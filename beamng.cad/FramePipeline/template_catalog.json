@@ -271,6 +271,15 @@
       ]
     },
     {
+      "id": "drive_shaft",
+      "label": "Driveshaft",
+      "representation": "bulk",
+      "generator": "Assign this CAD group to a fixed-axis shaft route or a suspension halfshaft in Driveline.",
+      "required": false,
+      "repeatable": true,
+      "hardpoints": []
+    },
+    {
       "id": "front_propshaft",
       "label": "Front driveshaft section",
       "representation": "bulk",
@@ -902,6 +911,7 @@
   ],
   "mvp_base_roles": [
     "frame",
+    "drive_shaft",
     "panel",
     "accessory",
     "fl_wheel",

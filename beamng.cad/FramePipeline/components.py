@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 import numpy as np
-from scipy.spatial import ConvexHull, Delaunay, cKDTree
+from scipy.spatial import ConvexHull, Delaunay, QhullError, cKDTree
 from scipy.optimize import linprog
 
 HERE=Path(__file__).resolve().parent
@@ -25,7 +25,8 @@ from frame_harness.cad import Body, audit_body, volume_properties
 from frame_harness.calibration import fit_masses
 from frame_harness.projection import axial_columns, modal_frequencies, project_springs, reduced_mass_damping
 from frame_harness.build import node_table, beam_table
-from prepare_frame import read_stl, write_dae
+from binary_stl import read_stl_array as read_stl
+from prepare_frame import write_dae
 from appearance_textures import mesh_uvs
 
 
@@ -86,11 +87,51 @@ def native_moments(record,mass,triangles):
     return center,tensor*mass
 
 
+class MissingMassError(ValueError):
+    """Physical mass inputs are absent."""
+
+
+class MissingGeometryError(ValueError):
+    """No exported bodies are available for the component."""
+
+
+def coilover_mass_materials(component,data):
+    entries=component.get('CoiloverMassMaterials')
+    if not entries:return data
+    if component.get('MvpRole') not in ('fl_spring_damper','fr_spring_damper','rl_spring_damper','rr_spring_damper'):
+        return data
+    if (component.get('MassPolicy') or 'cad')!='cad':return data
+    densities={'steel':7850.,'aluminum_6061':2700.}
+    bodies={record['Id']:record for record in data['Meshes']}
+    reviewed={}
+    for entry in entries:
+        body,material=entry['BodyId'],entry['Material']
+        if body in reviewed or body not in bodies or material not in densities:
+            raise ValueError('Review coilover mass materials after changing the body assignment')
+        record=bodies[body]
+        native=record.get('NativeUnitDensityProperties')
+        if not native or len(native)!=12 or not math.isfinite(native[3]) or native[3]<=0:
+            raise MissingMassError(record['Body']+': export current native CAD area or volume for the project material')
+        density=densities[material]
+        surface=record.get('BodyKind')=='surface'
+        reviewed[body]=record|dict(DensityKgM3=density,MassKg=None if surface else native[3]*density,
+            MassSource='Project coilover material applied to native CAD area or volume',ProjectMassMaterial=material)
+    return data|{'Meshes':[reviewed.get(r['Id'],r) for r in data['Meshes']]}
+
+
 def read_geometry(component):
     policy=component.get('MassPolicy') or 'cad'
     if policy not in ('cad','custom','exclude'):raise ValueError('Unknown mass policy')
+    if component.get('_AttachmentAppearanceOnly'):
+        from vehicle_revisions import appearance_meshes
+        meshes,inputs=appearance_meshes(component)
+        meshes=[(record | dict(mass_contribution=dict(kind='appearance',mass_kg=0.)),triangles) for record,triangles in meshes]
+        center=np.concatenate([triangles.reshape(-1,3) for _,triangles in meshes]).mean(axis=0)
+        return meshes,(0.,center,np.zeros((3,3))),inputs
+    if not component.get('GeometryDirectory'):raise MissingGeometryError('Export CAD geometry first')
     root=Path(component['GeometryDirectory']).resolve()
     data=json.loads((root/'geometry.json').read_text(encoding='utf-8-sig'))
+    data=coilover_mass_materials(component,data)
     meshes=[];moments=[]
     for record in data['Meshes']:
         path=(root/record['File']).resolve()
@@ -103,8 +144,8 @@ def read_geometry(component):
             if mode not in ('thickness','ignore'):raise ValueError('Choose how surface bodies contribute to weight')
             thickness=component.get('Thickness') or 0.;density=record.get('DensityKgM3') or 0.
             if mode=='thickness' and policy=='cad':
-                if not math.isfinite(thickness) or thickness<=0:raise ValueError(record['Body']+': enter Surface thickness mm, or choose Exclude surface mass')
-                if not math.isfinite(density) or density<=0:raise ValueError(record['Body']+': assign a SolidWorks material with positive density, or exclude surface mass')
+                if not math.isfinite(thickness) or thickness<=0:raise MissingMassError(record['Body']+': enter Surface thickness mm, or choose Exclude surface mass')
+                if not math.isfinite(density) or density<=0:raise MissingMassError(record['Body']+': assign a SolidWorks material with positive density, or exclude surface mass')
             elif policy=='custom':thickness=max(float(thickness),1e-6);density=1.
             else:thickness=0.;density=0.
             if record.get('NativeUnitDensityProperties') is not None:
@@ -124,18 +165,27 @@ def read_geometry(component):
         else:
             if record.get('NativeUnitDensityProperties') is not None:
                 mass=record.get('MassKg') if policy=='cad' else record['NativeUnitDensityProperties'][3] if policy=='custom' else 0.
-                if policy!='exclude' and (not mass or not math.isfinite(mass) or mass<=0):raise ValueError(record['Body']+': assign a SolidWorks material and export again')
+                if policy!='exclude' and (not mass or not math.isfinite(mass) or mass<=0):raise MissingMassError(record['Body']+': assign a SolidWorks material and export again')
                 center,inertia=native_moments(record,mass,triangles)
             else:
                 body=Body(record['Id'],triangles.reshape(-1,3),np.arange(triangles.size//3).reshape(-1,3))
                 _,audit=audit_body(body)
                 if not audit.get('valid'):raise ValueError(record['Body']+': CAD volume is not closed and consistently oriented')
                 mass=record.get('MassKg') if policy=='cad' else audit['volume_m3'] if policy=='custom' else 0.
-                if policy!='exclude' and (not mass or not math.isfinite(mass) or mass<=0):raise ValueError(record['Body']+': assign a SolidWorks material and export again')
+                if policy!='exclude' and (not mass or not math.isfinite(mass) or mass<=0):raise MissingMassError(record['Body']+': assign a SolidWorks material and export again')
                 center=np.array(audit['center_m']);inertia=mass/audit['volume_m3']*np.array(audit['inertia_per_density'])
             record=record|{'mass_contribution':dict(kind='solid',mass_kg=mass)}
+        if 'ProjectMassMaterial' in record:
+            record['mass_contribution'].update(density_source='project_coilover_material',
+                material=record['ProjectMassMaterial'],density_kg_m3=record['DensityKgM3'])
+        if record.get('ProjectSheetMaterial') and record.get('BodyKind')=='surface' and policy=='cad' and mode=='thickness':
+            record['mass_contribution'].update(density_source='project_sheet_material',
+                material=record['ProjectSheetMaterial'],density_kg_m3=density)
+        if record.get('ProjectBodyMaterial') and policy=='cad' and 'ProjectMassMaterial' not in record and mass>0:
+            record['mass_contribution'].update(density_source='project_body_material',
+                material=record['ProjectBodyMaterial'],density_kg_m3=record['DensityKgM3'])
         meshes.append((record,triangles));moments.append((mass,center,inertia))
-    if not meshes:raise ValueError('Component has no bodies')
+    if not meshes:raise MissingGeometryError('Component has no bodies')
     mass=sum(m for m,_,_ in moments)
     center=sum(m*c for m,c,_ in moments)/mass if mass else np.concatenate([t.reshape(-1,3) for _,t in meshes]).mean(axis=0)
     inertia=np.zeros((3,3))
@@ -144,9 +194,20 @@ def read_geometry(component):
     if policy=='custom':
         data=data|{'custom_mass_measure':mass}
         custom=float(component.get('CustomMassKg') or 0)
-        if not math.isfinite(custom) or custom<=0 or mass<=0:raise ValueError('Custom mass must be positive and geometry must define a mass distribution')
+        if not math.isfinite(custom) or custom<=0 or mass<=0:raise MissingMassError('Custom mass must be positive and geometry must define a mass distribution')
         scale=custom/mass;mass=custom;inertia*=scale
-        for record,_ in meshes:record['mass_contribution']['mass_kg']*=scale
+        for record,_ in meshes:
+            contribution=record['mass_contribution']
+            contribution['mass_kg']*=scale
+            if contribution['kind']=='surface':
+                areal_mass=contribution['mass_kg']/contribution['area_m2']
+                contribution['areal_mass_kg_m2']=areal_mass
+                contribution['density_source']='custom_mass_allocation'
+                # A custom mass can be distributed over area without a
+                # measured thickness. Its numerical integration thickness
+                # does not establish a material density.
+                contribution['density_kg_m3']=(areal_mass/float(component['Thickness'])
+                                                if (component.get('Thickness') or 0)>0 else None)
     if component.get('_VisualMass'):
         from component_representation import combine
         mass,center,inertia=combine([(mass,center,inertia)]+[(v['mass'],v['center'],v['inertia']) for v in component['_VisualMass']])
@@ -245,7 +306,7 @@ def covered_triangle(triangle,source):
     return sum(area(p) for p in remaining)<=tolerance
 
 
-def panel_surface(triangles,settings,spacing):
+def _panel_surfaces(triangles,settings,spacing,anchors):
     center=np.array(settings['center_m']);axes=np.array(settings['axes'])
     local=(triangles-center)@axes.T;points=local.reshape(-1,3)
     lo=points.min(axis=0);hi=points.max(axis=0)
@@ -267,20 +328,40 @@ def panel_surface(triangles,settings,spacing):
     # PCA leaves grid corners a few ulps away from identical boundary points.
     # Exact np.unique retains both and Qhull drops one, leaving an unbound node.
     samples=[]
-    for p in [*boundary,*itertools.product(xx,yy)]:
-        if inside(p) and not any(np.linalg.norm(np.asarray(p)-q)<1e-8 for q in samples):samples.append(p)
+    protected=set()
+    for index,p in enumerate([*boundary,*itertools.product(xx,yy)]):
+        if inside(p) and not any(np.linalg.norm(np.asarray(p)-q)<1e-8 for q in samples):
+            if index<len(boundary):protected.add(len(samples))
+            samples.append(p)
     uv=np.asarray(samples)
     faces=[]
     for f in Delaunay(uv).simplices:
         q=uv[f]
         if inside(q.mean(axis=0)) and all(inside((q[i]+q[(i+1)%3])/2) for i in range(3)) and covered_triangle(q,projected):faces.append(f.tolist())
     if not faces:raise ValueError('No panel surface could be generated')
-    p=np.column_stack((uv,np.full(len(uv),(lo[2]+hi[2])/2)))@axes+center
-    # Separate sparse out-of-plane locators give the planar sheet a volumetric
-    # graph. Their mass is fitted, not added to the CAD material mass.
+    faces=np.asarray(faces,dtype=int)
+    z=(lo[2]+hi[2])/2
+    points=np.column_stack((uv,np.full(len(uv),z)))@axes+center
+    for anchor in anchors:
+        protected.update(np.flatnonzero(np.linalg.norm(points-np.asarray(anchor['Position']),axis=1)<1e-7))
+    # Separate out-of-plane locators give the planar sheet a volumetric graph.
     depth=max(spacing*.25,(hi[2]-lo[2])/2)
-    helpers=np.array([p[f].mean(axis=0)+axes[2]*depth*side for f in faces[::max(1,len(faces)//4)] for side in (-1,1)])
-    return np.vstack((p,helpers)),np.array(faces,dtype=int)
+    def with_locators(surface,surface_faces):
+        helpers=np.array([surface[f].mean(axis=0)+axes[2]*depth*side
+                          for f in surface_faces[::max(1,len(surface_faces)//4)] for side in (-1,1)])
+        return np.vstack((surface,helpers))
+
+    from panel_quality import improve
+    try:
+        revised_uv,revised_faces,quality=improve(uv,faces,protected,covered_triangle)
+    except (ValueError,QhullError) as error:
+        settings['mesh_quality']=dict(original_grid_retained=True,fallback_reason=str(error))
+    else:
+        if quality:
+            revised=np.column_stack((revised_uv,np.full(len(revised_uv),z)))@axes+center
+            yield with_locators(revised,revised_faces),revised_faces,quality
+    yield with_locators(points,faces),faces,None
+
 
 
 def expand(rows):
@@ -338,18 +419,52 @@ def component_masses(points,mass,center,inertia):
     return masses,report
 
 
+def _component_graph(component,anchors,points,moments):
+    base_count=len(points);names=[component['Id']+'_n'+str(i) for i in range(base_count)]
+    for anchor in sorted(anchors,key=lambda a:a['Id']):
+        if anchor.get('Status')!='resolved':raise ValueError(anchor['Name']+': mounting reference needs repair')
+        p=np.asarray(anchor['Position'],float)
+        # A dedicated anchor may be close to a surface node, but must not be coincident.
+        if np.min(np.linalg.norm(points-p,axis=1))<1e-7:
+            index=int(np.argmin(np.linalg.norm(points-p,axis=1)))
+            if '_mount_' in names[index]:raise ValueError('Two anchors occupy the same point; reuse the existing anchor')
+            names[index]=component['Id']+'_mount_'+anchor['Id']
+        else:points=np.vstack((points,p));names.append(component['Id']+'_mount_'+anchor['Id'])
+    mass,center,inertia=moments;masses,fit=component_masses(points,mass,center,inertia)
+    if not fit['accepted']:raise ValueError(component['Name']+': graph cannot fit CAD mass/COM/inertia; adjust representation')
+    edges=set()
+    for cell in Delaunay(points).simplices:
+        edges.update(tuple(sorted(pair)) for pair in itertools.combinations(map(int,cell),2))
+    edges=sorted(e for e in edges if np.linalg.norm(points[e[0]]-points[e[1]])>1e-7)
+    columns,_,_=axial_columns(points,edges)
+    rank=int(np.linalg.matrix_rank(columns,tol=1e-8))
+    if rank!=3*len(points)-6:raise ValueError(component['Name']+': unsupported internal mechanism')
+    return points,names,masses,fit,edges,columns,rank
+
+
 def generate_component(component,anchors,folder,cgal=None):
+    from component_representation import visual,acknowledgement
+    from steering_visuals import uses_cad_axis
+    steering=component.get('SteeringAppearance') or {}
+    if steering.get('Enabled'):
+        if uses_cad_axis(steering) and visual(component):
+            raise ValueError('Use full vehicle generation for a steering wheel fixed to the frame')
+        if component.get('Method')!='rigid':
+            raise ValueError('Steering animation preview requires the rigid representation')
     folder.mkdir(parents=True,exist_ok=False)
     meshes,moments,geometry=read_geometry(component);triangles=np.concatenate([t for _,t in meshes])
     settings=suggest(triangles,moments[0]);spacing=component.get('Spacing') or settings['spacing_m']
     contributions={r['Id']:r['mass_contribution'] for r,_ in meshes}
-    from component_representation import visual,acknowledgement
     if moments[0]==0 and not visual(component):raise ValueError(component['Name']+': zero mass; explicitly select Visual only or supply mass')
     if visual(component):
-        if moments[0]==0 and component.get('MassAcknowledgement')!=acknowledgement(component):raise ValueError('Acknowledge Visual only — mass excluded for this geometry')
+        if moments[0]==0 and not component.get('_AttachmentAppearanceOnly') and component.get('MassAcknowledgement')!=acknowledgement(component):raise ValueError('Acknowledge Visual only — mass excluded for this geometry')
         parent=component.get('VisualParentId')
         if not parent or parent==component['Id']:raise ValueError('Choose a physical parent for this visual-only component.')
         if anchors:raise ValueError('Visual-only parts follow their parent. Put mounting points on the physical parent, or choose Physical for independent mounts.')
+        if component.get('_AttachmentDefaultFixed'):
+            from vehicle_revisions import appearance_meshes
+            meshes=appearance_meshes(component)[0]
+            triangles=np.concatenate([t for _,t in meshes])
         points,inverse=np.unique(triangles.reshape(-1,3),axis=0,return_inverse=True)
         write_off(folder/'preview.off',points,inverse.reshape(-1,3));write_dae(folder/'component.dae',meshes)
         part={'information':{'name':component['Name'],'authors':'BeamNG CAD'},'slotType':component['Id'],
@@ -358,10 +473,28 @@ def generate_component(component,anchors,folder,cgal=None):
         report=dict(settings=settings,mass={'actual_mass_kg':moments[0],'accepted':True},mass_contributions=contributions,nodes=0,beams=0,collision_triangles=0,
                     visual_parent=parent,qualification='visual_only',limitations=['Skin follows its physical parent; no independent nodes, collision or breakaway. Any included mass belongs to that parent.'])
         write(folder/'report.json',report);write(folder/'component.jbeam',{component['Id']:part});return part,report
+    if component.get('Method')=='stiff_panel':
+        from stiff_panel import generate
+        return generate(component,anchors,folder,meshes,moments,contributions)
+    if component.get('Method')=='rigid':
+        from compact_rigid import generate
+        from rigid_visuals import render
+        part,report=generate(component,anchors,moments)
+        allocation={row[0]:row[-1]['nodeWeight'] for row in part['nodes'][1:]}
+        if uses_cad_axis(steering):
+            from vehicle_revisions import appearance_meshes
+            meshes,report['steering_appearance_input']=appearance_meshes(component)
+        render_meshes,report['rigid_render']=render(component['Id'],part,{component['Id']:allocation},meshes,[r['Id'] for r,_ in meshes],steering)
+        write_dae(folder/'component.dae',render_meshes)
+        write_off(folder/'preview.off',[r[1:4] for r in part['nodes'][1:]],[])
+        report['mass_contributions']=contributions
+        write(folder/'report.json',report);write(folder/'component.jbeam',{component['Id']:part})
+        return part,report
     for value in (spacing,component.get('Alpha',0),component.get('WrapOffset',0)):
         if not math.isfinite(value) or value<0:raise ValueError('Geometry parameters must be finite and nonnegative')
     template=settings['classification'] if component['Template']=='auto' else component['Template']
-    if template=='panel' and component.get('Method','auto')!='alpha_wrap':points,faces=panel_surface(triangles,settings,spacing)
+    if template=='panel' and component.get('Method','auto')!='alpha_wrap':
+        surfaces=_panel_surfaces(triangles,settings,spacing,anchors)
     elif template=='bulk' or template=='panel':
         method=component.get('Method','auto')
         exact=exact_convex_solid(meshes) if method=='auto' else None
@@ -390,32 +523,11 @@ def generate_component(component,anchors,folder,cgal=None):
         center=np.array(moments[1]);points=np.vstack((points,center))
         axes=np.array(settings['axes']);extent=np.array(settings['principal_extent_m'])
         points=np.vstack((points,[center+axis*length*.35*sign for axis,length in zip(axes,extent) for sign in (-1,1)]))
+        surfaces=((points,faces,None),)
     else:raise ValueError('Choose panel or bulk; suspension templates are specified separately')
-    collision_nodes=set(map(int,np.asarray(faces).reshape(-1)))
-    base_count=len(points);names=[component['Id']+'_n'+str(i) for i in range(base_count)]
-    for anchor in sorted(anchors,key=lambda a:a['Id']):
-        if anchor.get('Status')!='resolved':raise ValueError(anchor['Name']+': mounting reference needs repair')
-        p=np.asarray(anchor['Position'],float)
-        # A dedicated anchor may be close to a surface node, but must not be coincident.
-        if np.min(np.linalg.norm(points-p,axis=1))<1e-7:
-            index=int(np.argmin(np.linalg.norm(points-p,axis=1)))
-            if '_mount_' in names[index]:raise ValueError('Two anchors occupy the same point; reuse the existing anchor')
-            names[index]=component['Id']+'_mount_'+anchor['Id']
-        else:points=np.vstack((points,p));names.append(component['Id']+'_mount_'+anchor['Id'])
-    mass,center,inertia=moments;masses,fit=component_masses(points,mass,center,inertia)
-    if not fit['accepted']:raise ValueError(component['Name']+': graph cannot fit CAD mass/COM/inertia; adjust representation')
-    edges=set()
-    for cell in Delaunay(points).simplices:
-        edges.update(tuple(sorted(pair)) for pair in itertools.combinations(map(int,cell),2))
-    edges=sorted(e for e in edges if np.linalg.norm(points[e[0]]-points[e[1]])>1e-7)
-    columns,_,_=axial_columns(points,edges)
-    rank=int(np.linalg.matrix_rank(columns,tol=1e-8))
-    if rank!=3*len(points)-6:raise ValueError(component['Name']+': unsupported internal mechanism')
-    springs=project_springs(columns,edges,masses,np.full(len(edges),150000.),180,'local_capped')
-    damping=reduced_mass_damping(springs,masses,edges,.6)
-    torsions=[];bending=None
     material_path=Path(component['GeometryDirectory'])/'material-snapshot.json'
     provisional=component.get('ProvisionalElastic')
+    plate=None
     if template=='panel' and (material_path.is_file() or provisional):
         from frame_harness.materials import load_snapshot
         from panel_bending import hinges,screen
@@ -432,11 +544,27 @@ def generate_component(component,anchors,folder,cgal=None):
         thickness=float(component.get('Thickness') or settings['principal_extent_m'][2])
         if thickness<=0:raise ValueError('Panel bending needs a positive physical thickness')
         young=properties[0]['young_pa'];poisson=properties[0]['poisson'];rigidity=young*thickness**3/(12*(1-poisson**2))
-        torsions=hinges(points,faces,masses,rigidity)
-        springs,damping,screening=screen(points,masses,edges,springs,damping,torsions)
-        bending=dict(model='Discrete isotropic plate hinges; provisional, not a calibrated panel response',
-                     young_pa=young,poisson=poisson,thickness_m=thickness,rigidity_nm=rigidity,hinges=len(torsions),**screening)
-        if provisional:bending['provisional_material']=provisional
+        plate=dict(young_pa=young,poisson=poisson,thickness_m=thickness,rigidity_nm=rigidity)
+
+    for points,faces,quality in surfaces:
+        try:
+            points,names,masses,fit,edges,columns,rank=_component_graph(component,anchors,points,moments)
+            springs=project_springs(columns,edges,masses,np.full(len(edges),150000.),180,'local_capped')
+            damping=reduced_mass_damping(springs,masses,edges,.6)
+            torsions=[];bending=None
+            if plate:
+                torsions=hinges(points,faces,masses,plate['rigidity_nm'])
+                springs,damping,screening=screen(points,masses,edges,springs,damping,torsions)
+                bending=dict(model='Discrete isotropic plate hinges; provisional, not a calibrated panel response',
+                             hinges=len(torsions),**plate,**screening)
+                if provisional:bending['provisional_material']=provisional
+        except (ValueError,QhullError,np.linalg.LinAlgError) as error:
+            if not quality:raise
+            settings['mesh_quality']=dict(original_grid_retained=True,fallback_reason=str(error))
+            continue
+        if quality:settings['mesh_quality']=quality
+        break
+    collision_nodes=set(map(int,np.asarray(faces).reshape(-1)))
     group=component['Id']+'_structure'
     nodes=[['id','posX','posY','posZ']]+[[name,*p.tolist(),{'nodeWeight':float(m),'collision':i in collision_nodes,'selfCollision':False,'group':[group],'nodeMaterial':'|NM_METAL'}] for i,(name,p,m) in enumerate(zip(names,points,masses))]
     beams=[['id1:','id2:']]+[[names[a],names[b],{'beamSpring':float(k),'beamDamp':float(d),'beamDeform':1e30,'beamStrength':1e30,'breakGroup':'','beamPrecompression':1}] for (a,b),k,d in zip(edges,springs,damping)]
@@ -470,7 +598,11 @@ def bind_weightless_visuals(parts,reports):
     return groups
 
 
-def attach(parts,anchors,connections,project_assembly=False):
+def attach(parts,anchors,connections,project_assembly=False,stiff_panel_owners=()):
+    # Stage the appended bolts and any diagnostic projection so a failed
+    # assembly can be repaired and retried without duplicating constraints.
+    originals=parts
+    parts={owner:part|{'beams':list(part.get('beams',[['id1:','id2:']]))} for owner,part in originals.items()}
     by_anchor={a['Id']:a for a in anchors};by_node={};owners={}
     for owner,part in parts.items():
         for name,node in node_table(part).items():
@@ -478,6 +610,12 @@ def attach(parts,anchors,connections,project_assembly=False):
             by_node[name]=node;owners[name]=owner
     groups=[]
     for connection in connections:
+        basis=connection.get('StrengthBasis') or 'per_beam'
+        if connection.get('ReleaseExtension') is not None:
+            raise ValueError(connection['Name']+': release extension needs the native vehicle generation route with short breakable connectors')
+        if basis=='whole_fastener':
+            raise ValueError(connection['Name']+': whole-fastener strength needs the native vehicle generation route and a calibrated point mount')
+        if basis!='per_beam':raise ValueError('Unknown fastener strength basis: '+str(basis))
         a=by_anchor[connection['AnchorA']];b=by_anchor[connection['AnchorB']]
         if a['ComponentId']==b['ComponentId']:raise ValueError('Mount must connect different components')
         if a.get('Status')!='resolved' or b.get('Status')!='resolved':raise ValueError('Repair mounting references before building')
@@ -518,26 +656,9 @@ def attach(parts,anchors,connections,project_assembly=False):
                      'breakGroup':group,'breakGroupType':0,'disableMeshBreaking':True,'disableTriangleBreaking':True,'beamPrecompression':1}
             parts[b['ComponentId']]['beams'].append([source,n,options]);edges.append([source,n])
         groups.append(dict(id=connection['Id'],name=connection['Name'],group=group,edges=edges,parent=a['ComponentId'],child=b['ComponentId'],support_direction_minimum_singular_value=conditioning,support_distance_m=max(float(np.linalg.norm(np.array(by_node[n]['position'])-pa)) for n in supports)))
-    names=list(by_node);indices={n:i for i,n in enumerate(names)}
-    all_beams=[b for part in parts.values() for b in beam_table(part)]
-    endpoints=[[indices[b['a']],indices[b['b']]] for b in all_beams]
-    xyz=np.array([by_node[n]['position'] for n in names]);masses=np.array([by_node[n]['options']['nodeWeight'] for n in names])
-    columns,_,_=axial_columns(xyz,endpoints);rank=int(np.linalg.matrix_rank(columns,tol=1e-8))
-    if rank!=3*len(xyz)-6:raise ValueError('Mounted assembly has unconstrained motion; use separated mounting points')
-    frequencies=modal_frequencies(columns,masses,[b['spring'] for b in all_beams])
-    scale=min(1.,(350/frequencies[-1])**2)
-    if frequencies[-1]>350.01:
-        # Adding a spring to a frame already at its spectral cap necessarily
-        # raises the cap. A *reported* <=1% numerical projection belongs to the
-        # new, diagnostic assembly, never to the original calibrated artifact.
-        if not project_assembly or scale<.99:
-            raise ValueError(f'Mounts exceed the 350 Hz numerical limit ({frequencies[-1]:.1f} Hz); reduce connection stiffness or revise the layout')
-        for part in parts.values():
-            rows=[]
-            for row,options in expand(part['beams']):
-                rows.append([*row[:2],options|{'beamSpring':options['beamSpring']*scale,'beamDamp':options['beamDamp']*math.sqrt(scale)}])
-            part['beams']=[['id1:','id2:']]+rows
-        frequencies=modal_frequencies(columns,masses,[b['spring']*scale for b in all_beams])
-    else:scale=1.
-    return groups,dict(rank=rank,expected_rank=3*len(xyz)-6,maximum_frequency_hz=float(frequencies[-1]),assembly_spring_scale=scale,
-                       qualification='diagnostic assembly; source frame calibration does not qualify attached components')
+    from component_assembly import screen
+    result=screen(parts,by_node,project_assembly,stiff_panel_owners)
+    for owner,part in parts.items():
+        originals[owner]['beams']=part['beams']
+        if 'torsionbars' in part:originals[owner]['torsionbars']=part['torsionbars']
+    return groups,result

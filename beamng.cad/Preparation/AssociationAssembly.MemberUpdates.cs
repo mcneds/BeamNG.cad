@@ -44,12 +44,15 @@ namespace BeamNG.Cad.Preparation
         private static void RemoveInstances(ModelDoc2 assembly,ComponentDefinition component)
         {
             if(component==null)return;
-            var instances=Scopes(component).SelectMany(s=>s.Item2.Selections).Select(s=>Resolve(assembly,s.ComponentReference) as Component2).Where(c=>c!=null).GroupBy(c=>c.Name2).Select(g=>g.First()).ToArray();
-            foreach(var instance in instances)
-            {
-                assembly.ClearSelection2(true);
-                if(!instance.Select4(false,null,false)||!assembly.Extension.DeleteSelection2(0))throw new InvalidOperationException("Could not replace companion member of "+component.Name);
-            }
+            var instances=Scopes(component).SelectMany(s=>s.Item2.Selections).Select(s=>Resolve(assembly,s.ComponentReference) as Component2)
+                .Where(c=>c!=null).GroupBy(c=>c.Name2).Select(g=>g.First()).ToArray();
+            foreach(var instance in instances)RemoveInstance(assembly,instance,component.Name);
+        }
+        private static void RemoveInstance(ModelDoc2 assembly,Component2 instance,string groupName)
+        {
+            assembly.ClearSelection2(true);
+            if(!instance.Select4(false,null,false)||!assembly.Extension.DeleteSelection2(0))
+                throw new InvalidOperationException("Could not replace companion member of "+groupName);
         }
         private Component2 InsertMember(ModelDoc2 assembly,Group member)
         {

@@ -95,6 +95,8 @@ def apply(part, manifest, per_axle_kg):
         if not math.isclose(before[0],wheel['wheel_mass_kg'],abs_tol=1e-8):
             raise ValueError('Wheel generated mass differs from its manifest')
         allocation=wheel['mass_allocation']
+        if allocation.get('model')=='cad_body_roles':
+            raise ValueError(corner+': remove wheel support reuse to preserve the reviewed tire and rotating metal masses')
         if allocation.get('added_per_axle_node_kg',0)!=0 or updated['mass_allocations'].get(owner):
             raise ValueError('Start with wheel mass entirely in its rings')
         replacement,extra,detail=wheel_support_mass(options,[1.,1.],span,minimum=1.+per_axle_kg)

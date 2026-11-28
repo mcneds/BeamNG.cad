@@ -3,7 +3,7 @@ local componentRecorder
 local job,running,t,samples,file,nodes,byName,initial,origin,lastPos,forward,left,distance,braking,switchDone
 local sampleAt=0
 local firstBreak=false
-local diagnosticSamples={}
+local motionFile,motionSamples
 local referenceNodes={}
 local fixtureTreadNodes,fixtureMinimumClearance={},nil
 local articulationIndex,articulationBase
@@ -14,9 +14,10 @@ local coiloverBeams={}
 local toeLinkBeams={}
 local steeringTieBeams={}
 local frequencyRecorder
+local steeringVisualCommand=0
 local function finish(state,reason)
   if not running then return end
-  running=false;if file then file:flush();file:close() end
+  running=false;if file then file:flush();file:close();file=nil end
   if frequencyRecorder then frequencyRecorder.finish();frequencyRecorder=nil end
   for _,name in ipairs({'steering','throttle','brake','parkingbrake'}) do
     input.allowedInputSources[name]=savedInputSources[name]
@@ -29,13 +30,20 @@ local function finish(state,reason)
     velocitySnapshot[node.name]=(obj:getNodeVelocityVector(node.cid)-comVelocity):length()
     local p=obj:getAbsNodePosition(node.cid);finalPositions[node.name]={p.x,p.y,p.z}
   end end
-  assert(jsonWriteFile(job.output..'/motion_diagnostics.json',{job_id=job.id,motion_reference_version=job.motion_reference and job.motion_reference.version,samples=diagnosticSamples,physics_steps=physicsSteps,physics_dt_min=physicsDtMin,physics_dt_max=physicsDtMax,position_source='getAbsNodePosition',sampling_clock='updateGFX',telemetry_requested_sample_interval_s=.02,motion_decimation=1},false),'Could not publish motion diagnostics')
+  if motionFile then
+    local metadata=jsonEncode({job_id=job.id,motion_reference_version=job.motion_reference and job.motion_reference.version,
+      physics_steps=physicsSteps,physics_dt_min=physicsDtMin,physics_dt_max=physicsDtMax,position_source='getAbsNodePosition',
+      sampling_clock='updateGFX',telemetry_requested_sample_interval_s=.02,motion_decimation=1})
+    assert(motionFile:write('],',metadata:sub(2),'\n'),'Could not finish motion diagnostics')
+    assert(motionFile:close(),'Could not close motion diagnostics')
+    motionFile=nil
+  end
   -- Successful controls are needed to distinguish a session-order effect from
   -- an actual candidate regression. Keep the same bounded startup window.
   assert(jsonWriteFile(job.output..'/startup_diagnostics.json',{job_id=job.id,samples=startupSamples},false),'Could not publish startup diagnostics')
   -- The controller may shut down an owned headless process as soon as this
   -- marker appears. Publish it last, after every recording has closed.
-  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,status=state,reason=reason,samples=samples,motion_samples=#diagnosticSamples,simulated_seconds=t,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
+  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,status=state,reason=reason,samples=samples,motion_samples=motionSamples,simulated_seconds=t,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
   -- FS:renameFile is available in the game-engine VM, not the vehicle VM.
   obj:queueGameEngineLua(string.format([[
     if FS:renameFile(%q,%q)~=0 then
@@ -100,7 +108,7 @@ local function start(manifest)
     end
   end
   obj:setSleepingEnabled(false)
-  job=manifest;running=true;t=0;samples=0;sampleAt=0;distance=0;braking=false;switchDone=false;nodes={};byName={};initial={}
+  job=manifest;running=true;t=0;samples=0;sampleAt=0;distance=0;braking=false;switchDone=false;nodes={};byName={};initial={};steeringVisualCommand=0
   -- Native automation filter omits user steering assists. Keep this owned
   -- recording independent of gamepad settings and physical controller input.
   savedInputSources={}
@@ -109,7 +117,7 @@ local function start(manifest)
     input.allowedInputSources[name]={cadHarness=true}
   end
   local mass=0;local count=0;local fixed=0
-  firstBreak=false;diagnosticSamples={};physicsSteps=0;physicsDtMin=math.huge;physicsDtMax=0
+  firstBreak=false;motionSamples=0;physicsSteps=0;physicsDtMin=math.huge;physicsDtMax=0
   startupSamples={}
   fixtureTreadNodes={};fixtureMinimumClearance=nil
   articulationIndex=nil;articulationBase=nil
@@ -310,6 +318,9 @@ local function start(manifest)
   jsonWriteFile(job.output..'/compiled.json',{diagnostic=job.diagnostic,mass_kg=mass,node_count=count,explicit_nodes=job.manifest.nodes,actual_nodes=actualNodes,wheel_names=names,tire_physics=tirePhysics,powertrain=devices,device_graph=actualDevices,controllers=controllerStates,fixed_nodes=fixed,beams=beamData,torsionbars=compiledTorsions,steering=steeringCompiled},true)
   file=io.open(job.output..'/vehicle.csv','w');if not file then finish('failed','Cannot create telemetry file');return end
   file:write('t,speed,forward_speed,forward_distance,lateral_distance,distance,up_z,relative_node_speed,broken,rpm,cvt_ratio,throttle,brake,av_FL,av_FR,av_RL,av_RR,travel_FL,travel_FR,travel_RL,travel_RR\n')
+  motionFile=io.open(job.output..'/motion_diagnostics.json','w')
+  if not motionFile then finish('failed','Cannot create motion diagnostics file');return end
+  assert(motionFile:write('{"samples":['),'Could not start motion diagnostics')
   origin=obj:getPosition();lastPos=origin;forward=obj:getDirectionVector();left=obj:getDirectionVectorUp():cross(forward)
   controller.mainController.setGearboxMode('realistic');controller.mainController.shiftToGearIndex(job.scenario=='reverse' and -1 or 2)
   electrics.setIgnitionLevel(3)
@@ -400,6 +411,29 @@ local function updateGFX(dt)
       if braking then brake=1 else throttle=1 end
     elseif job.scenario=='left_turn' or job.scenario=='right_turn' then
       throttle=speed<3 and .35 or 0;steering=job.scenario=='left_turn' and -0.7 or 0.7
+    end
+  end
+  if job.scenario=='steering_visual' then
+    local target=0
+    if t<12.5 then
+      brake=1
+      if t>=4 and t<6.5 then target=-1 elseif t>=8 and t<10.5 then target=1 end
+    elseif t<22 then
+      throttle=math.max(0,math.min(.4,(3-speed)*.25));brake=math.max(0,math.min(.2,(speed-3)*.1))
+      target=t<18 and -.35 or .35
+    elseif t<38 then
+      throttle=math.max(0,math.min(.65,(6-speed)*.25));brake=math.max(0,math.min(.2,(speed-6)*.1))
+      target=t<31 and -.2 or .2
+    else brake=1 end
+    steeringVisualCommand=steeringVisualCommand+math.max(-dt*.75,math.min(dt*.75,target-steeringVisualCommand))
+    steering=steeringVisualCommand
+    for label,at in pairs({neutral=3.8,left=6,right=10,['return']=12,['low-left']=17,['low-right']=21,['medium-left']=29,['medium-right']=35}) do
+      if t>=at and t-dt<at then
+        local tag='steering-'..label
+        jsonWriteFile(job.output..'/'..tag..'-input.json',{job_id=job.id,session_id=job.session_id,physics_time=t,
+          steering_degrees=electrics.values.steering,speed_m_s=speed,command=steering},true)
+        obj:queueGameEngineLua(string.format('vehicleharness_bridge.capture(%q,%g,%q)',tag,t,job.id))
+      end
     end
   end
   input.event('throttle',throttle,'FILTER_AI',nil,nil,nil,'cadHarness')
@@ -500,7 +534,7 @@ local function updateGFX(dt)
       end
       for name,device in pairs(powertrain.getDevices()) do
         deviceState[name]={mode=device.mode,gear_index=device.gearIndex,ratio=device.gearRatio,
-          input_av=device.inputAV,output_av=device.outputAV1,output_torque=device.outputTorque1,clutch_ratio=device.clutchRatio}
+          input_av=device.inputAV,output_av=device.outputAV1,output_av2=device.outputAV2,output_torque=device.outputTorque1,clutch_ratio=device.clutchRatio}
       end
       for _,wheel in pairs(wheels.wheels) do
         wheelState[wheel.name]={propulsion_torque=wheel.propulsionTorque,braking_torque=wheel.brakingTorque,friction_torque=wheel.frictionTorque,
@@ -512,13 +546,17 @@ local function updateGFX(dt)
       for _,bar in pairs(v.data.torsionbars or {}) do
         torsionAngles[tostring(bar.cid)]=obj:getTorsionbarAngle(bar.cid)
       end
-      diagnosticSamples[#diagnosticSamples+1]={t=t,fastest_node=fastest,component_speed=perComponent,axle_length=axes,mechanism_positions=mechanismPositions,
+      local motionSample={t=t,fastest_node=fastest,component_speed=perComponent,axle_length=axes,mechanism_positions=mechanismPositions,
         torsion_angles_rad=torsionAngles,
         aero_force_world_n={aeroForce.x,aeroForce.y,aeroForce.z},aero_torque_com_world_nm={aeroTorque.x,aeroTorque.y,aeroTorque.z},
         reference_positions=referencePositions,actuator_rest_lengths=actuatorLengths,rack_target_m=rackTarget,rack_targets_m=rackTargets,steering_command=steering,
         steering_applied=electrics.values.steering_input,control_filter=input.state.steering.filter,control_source=input.state.steering.source,
         devices=deviceState,wheel_torques=wheelState,coilovers=springState,steering_loads=steeringLoads,gear=electrics.values.gear,
         brake_input=electrics.values.brake,parking_input=electrics.values.parkingbrake}
+      -- Encode one sample at a time. Keep the same JSON schema and publish
+      -- completion only after the last sample and the file have closed.
+      assert(motionFile:write(motionSamples==0 and '' or ',',jsonEncode(motionSample)),'Could not write motion sample')
+      motionSamples=motionSamples+1
     end
     local roles=job.manifest.device_contract and job.manifest.device_contract.roles or {engine='mainEngine',transmission='gearbox'}
     local engine=powertrain.getDevice(roles.engine);local gearbox=powertrain.getDevice(roles.transmission);local av={}
@@ -550,4 +588,30 @@ local function protected(fn)
   end
 end
 M.start=protected(start);M.onPhysicsStep=protected(onPhysicsStep);M.updateGFX=protected(updateGFX)
+function M.checkSpawn(test)
+  local ok,result=pcall(function()
+    local nodes,devices={},{}
+    local count=0
+    for _,node in pairs(v.data.nodes) do
+      count=count+1;if node.name then nodes[node.name]=true end
+    end
+    assert(count>0,'Vehicle compiled no nodes')
+    for _,name in ipairs(test.required_nodes) do assert(nodes[name],'Missing archive node '..name) end
+    for name,device in pairs(powertrain.getDevices()) do devices[name]=device.type end
+    for name,expected in pairs(test.required_devices) do
+      assert(devices[name]==expected.type,'Missing or wrong archive powertrain device '..name)
+    end
+    return {node_count=count,devices=devices}
+  end)
+  local completion=ok and result or {reason=tostring(result)}
+  completion.job_id=test.id;completion.session_id=test.session_id
+  completion.status=ok and 'completed' or 'failed'
+  local destination=test.output..'/completion.json'
+  jsonWriteFile(destination..'.tmp',completion,false)
+  obj:queueGameEngineLua(string.format([[
+    if FS:renameFile(%q,%q)~=0 then
+      vehicleharness_bridge.completed('failed','Could not publish spawn report',%q)
+    else vehicleharness_bridge.completed(%q,%q,%q) end
+  ]],destination..'.tmp',destination,test.id,completion.status,completion.reason or '',test.id))
+end
 return M

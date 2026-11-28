@@ -77,11 +77,13 @@ def validate_fixed_mounts(part,declarations):
         raise ValueError('Fastener attachment length changed; regenerate the frame graph explicitly')
 
 
-def prepare(source, output, previous=None):
+def prepare(source, output, previous=None, *, frame_only=False):
     from frame_harness.build import sha256, write_json, node_table, beam_table
     from build_static_frame import INPUTS, validate_inputs
     source, output = Path(source).resolve(), Path(output).resolve()
     validate_inputs(source)
+    if frame_only and (source/'fixed-graph.jbeam').exists():
+        raise ValueError('A fixed graph retains its original mount layout. Prepare a fresh hull for frame-only calibration.')
     material_snapshot=source/'material-snapshot.json'
     geometry=read(source/'geometry.json') if (source/'geometry.json').exists() else {}
     if geometry.get('MaterialSource')=='solidworks' and not material_snapshot.exists():
@@ -97,7 +99,8 @@ def prepare(source, output, previous=None):
     texture_names=list(dae_texture_assets(source/'mochi.dae'))
     for name,data in dae_texture_assets(source/'mochi.dae').items():
         (snapshot/name).write_bytes(data);hashes[name]=sha256(snapshot/name)
-    for name in INPUTS + tuple(n for n in ('geometry.json','material-snapshot.json','frame-mounts.json','fixed-graph.jbeam','fixed-graph-info.json') if (source/n).exists()):
+    optional=('geometry.json','material-snapshot.json','welded-panels.json','frame-mounts.json','fixed-graph.jbeam','fixed-graph-info.json')
+    for name in INPUTS + tuple(n for n in optional if (source/n).exists() and not (frame_only and n=='frame-mounts.json')):
         before = sha256(source/name); shutil.copy2(source/name, snapshot/name)
         if sha256(snapshot/name) != before or sha256(source/name) != before:
             raise ValueError('Source changed during snapshot: '+name)
@@ -112,6 +115,7 @@ def prepare(source, output, previous=None):
         if sha256(snapshot/'mochi.dae')!=before:raise ValueError('Physical CAD snapshot changed')
         hashes[physical]=before
     if (snapshot/'fixed-graph.jbeam').is_file():
+        if (snapshot/'welded-panels.json').exists():raise ValueError('Welded panels require a fresh calibrated frame graph')
         raw=read(snapshot/'fixed-graph.jbeam')
         info=read(snapshot/'fixed-graph-info.json')
         if sha256(snapshot/'fixed-graph.jbeam')!=info['graph_sha256']:raise ValueError('Fixed graph snapshot changed')
@@ -174,7 +178,10 @@ def prepare(source, output, previous=None):
     if material_snapshot.exists():
         for key in ('density_kg_m3','young_pa','poisson'):config.pop(key,None)
         config.update(material_source='solidworks',actual_condition='assigned_in_cad')
+    if (snapshot/'welded-panels.json').exists():
+        config['welded_panel_input']='welded-panels.json'
     config.update(fixtures=fixtures, cut_fixture=dict(load_nodes=cut,load_vectors={n:[0,-.5,0] for n in cut}))
+    from planned_mounts import reference_fixtures,reference_response_pairs
     # Spatial correspondence only suggests selections. Approval is always cleared.
     if previous and (Path(previous)/'review.json').exists():
         old=read(Path(previous)/'review.json')
@@ -187,7 +194,7 @@ def prepare(source, output, previous=None):
             def remap(n):
                 if n not in used:
                     p=old_positions[n]
-                    nearest=min(names,key=lambda k:sum((a-b)**2 for a,b in zip(nodes[k]['position'],p)))
+                    nearest=n if n in nodes and nodes[n]['position']==p else min(names,key=lambda k:sum((a-b)**2 for a,b in zip(nodes[k]['position'],p)))
                     if sum((a-b)**2 for a,b in zip(nodes[nearest]['position'],p))>(span*.1)**2:
                         raise ValueError('Previous fixture is too far from the new graph')
                     if nearest in used.values():raise ValueError('Previous fixtures collapse onto one node')
@@ -197,10 +204,21 @@ def prepare(source, output, previous=None):
                 return dict(fixed_nodes=[remap(n) for n in f.get('fixed_nodes') or []],load_nodes=[remap(n) for n in f['load_nodes']],
                             load_vectors={remap(n):v for n,v in f['load_vectors'].items()})
             try:
-                remapped={k:remap_fixture(v) for k,v in old['fixtures'].items()};remapped_cut=remap_fixture(old['cut_fixture'])
+                # The review UI edits the global fixtures and the cut. Mount
+                # fixtures are regenerated from the current CAD points below.
+                remapped={k:remap_fixture(old['fixtures'][k]) for k in fixtures}
+                remapped_cut=remap_fixture(old['cut_fixture'])
                 fixtures=remapped;config.update(fixtures=fixtures,cut_fixture=remapped_cut)
             except (ValueError,KeyError):pass
-    from planned_mounts import reference_fixtures,reference_response_pairs
+            else:
+                previous_graph=Path(previous)/'source'/'mochi_raw.jbeam'
+                old_part=read(previous_graph)['mochi'] if previous_graph.is_file() else part
+                old_mounts=reference_fixtures(old_part,old['fixtures']['flex']['fixed_nodes'])
+                for key,fixture in old['fixtures'].items():
+                    if key in fixtures or key in old_mounts:continue
+                    prior_mapping=used.copy()
+                    try:fixtures[key]=remap_fixture(fixture)
+                    except (ValueError,KeyError):used=prior_mapping
     fixtures.update(reference_fixtures(part,fixtures['flex']['fixed_nodes']))
     config.update(fixtures=fixtures,reference_cases=list(fixtures),reference_response_pairs=reference_response_pairs(fixtures))
     write_json(snapshot/'reference.json', config)
@@ -271,12 +289,13 @@ def calibrate(job, resume=False, live=False, game=None, profile=None, diagnostic
         case='solidworks-assigned' if config.get('material_source')=='solidworks' else '4130-annealed'
     chosen=case
     if verification not in ('quick','full'):raise ValueError('Unknown verification mode')
-    state=run_calibration(project(job,game,profile),source/'reference.json',study,resume=resume,live=live and verification=='full',diagnostic=diagnostic,case=case,save_report=save_report)
+    welded=bool(config.get('welded_panel_input'))
+    state=run_calibration(project(job,game,profile),source/'reference.json',study,resume=resume,live=live and verification=='full' and not welded,diagnostic=diagnostic,case=case,save_report=save_report)
     for case in state['candidates']:
         artifact=study/case/'calibration.json'
         state['candidates'][case]['artifact_sha256']=sha256(artifact)
     write_json(study/'calibration-study.json',state)
-    if live and verification=='quick':
+    if live and (verification=='quick' or welded):
         from frame_harness.verification import run_quick
         from frame_harness.progress import emit
         quick=run_quick(project(job,game,profile),study,state,chosen,save_report=save_report)
@@ -357,6 +376,7 @@ def package(job, case, output):
     for name in ('mesh-review.json','mesh-review-evidence.json','build-result.json','quick-verification.json','quick-result.json'):
         if (job/'study'/name).exists():shutil.copy2(job/'study'/name,provenance/name)
     if (job/'source/material-snapshot.json').exists():shutil.copy2(job/'source/material-snapshot.json',provenance/'material-snapshot.json')
+    if (job/'source/welded-panels.json').exists():shutil.copy2(job/'source/welded-panels.json',provenance/'welded-panels.json')
     record=dict(format='truemesh-static-frame-build',version=1,status='succeeded',
         zip_file='work/dist/ak1di_mochi.zip',zip_sha256=sha256(target), stages=['CAD calibration','Package'],
         calibration=dict(generation=str(job),case=case,artifact_sha256=sha256(artifact),vehicle_sha256=sha256(vehicle),
@@ -364,7 +384,7 @@ def package(job, case, output):
                          local_mount_reference_qualified=spec.get('local_mount_reference_qualified',True)),
         generation_status='succeeded',recording_status=('not_run' if not state.get('runs') else
             'completed' if all(r['status']=='completed' for r in state['runs']) and state['status'] in ('completed','completed_with_limitations') else state['status']),
-        qualification_status='qualified' if qualification.get('accepted') else 'diagnostic',
+        qualification_status='elastic_only' if spec['reference_config'].get('welded_panel_input') else 'qualified' if qualification.get('accepted') else 'diagnostic',
         limitations=(state.get('limitations',[])+qualification.get('reasons',[]) +
             [qualification.get('qualification_scope','Fracture and mesh separation require current-generation live and rendered evidence.')]))
     record['calibration_files_sha256']={p.relative_to(output).as_posix():sha256(p) for p in provenance.iterdir()}
@@ -382,6 +402,7 @@ def main():
     for name in ('source','output','job','game','profile','cancel-file','previous'): p.add_argument('--'+name,type=Path)
     p.add_argument('--case',help='Candidate to calibrate, verify or package; defaults to the captured SolidWorks assignments')
     p.add_argument('--resume',action='store_true')
+    p.add_argument('--frame-only',action='store_true',help='Generate without the vehicle mounting plan')
     p.add_argument('--diagnostic',action='store_true')
     p.add_argument('--save-report',action='store_true',help='Keep full successful-run reports and raw diagnostics; failures are always retained')
     p.add_argument('--verification',choices=['quick','full'],default='full')
@@ -389,7 +410,7 @@ def main():
     if a.cancel_file: os.environ['BEAMNG_CAD_CANCEL']=str(a.cancel_file)
     if a.action=='doctor': print('PASS Python, NumPy, SciPy, Matplotlib and shared calibration package');return
     if a.action=='fixed-preview':fixed_preview(a.job,a.source)
-    elif a.action=='prepare': prepare(a.source,a.output,a.previous)
+    elif a.action=='prepare': prepare(a.source,a.output,a.previous,frame_only=a.frame_only)
     elif a.action=='package': package(a.job,a.case or ('solidworks-assigned' if (a.job/'source/material-snapshot.json').exists() else '4130-annealed'),a.output)
     else:
         calibrate(a.job,resume=a.resume or a.action=='verify',live=a.action=='verify',game=a.game,profile=a.profile,diagnostic=a.diagnostic,case=a.case,verification=a.verification,save_report=a.save_report)

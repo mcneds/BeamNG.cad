@@ -39,6 +39,8 @@ The site is ready for Cloudflare Pages deployment. Only four selected milestone 
 
 ## Preparing a GitHub checkout
 
+Use the [project map](AGENTS.md#project-map) to register a new source path and find the add-in package copy list.
+
 The root `.gitignore` excludes compiled output, IDE state, Python/Node caches, local configuration, logs, `artifacts/`, the old `docs/` tree and per-run JSON files in `tools/`. It keeps application source, tests, examples, vendored calibration source and required calibration fixtures. Do not ignore `dependencies/` wholesale: the add-in copies its Python packages during the build.
 
 Preview the exact candidate files without initializing or changing this workspace's Git repository:

@@ -1,4 +1,4 @@
-param([string]$PythonExecutable)
+param([string]$PythonExecutable, [string]$ScratchRoot)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $PythonExecutable) {
@@ -12,10 +12,21 @@ if (-not $PythonExecutable) {
 if (-not $PythonExecutable -or -not (Test-Path -LiteralPath $PythonExecutable)) {
     throw 'Pass -PythonExecutable with the full path to Python 3.10 or newer.'
 }
+if (-not $ScratchRoot) { $ScratchRoot = Join-Path $root 'artifacts\test-scratch' }
+$ScratchRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ScratchRoot)
+$scratch = Join-Path $ScratchRoot ('regression-' + [Guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($scratch)
+$previousEnvironment = @{}
+foreach ($name in @('TEMP', 'TMP', 'TMPDIR', 'PYTHONPATH')) {
+    $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
 Push-Location $root
-$previousPythonPath=$env:PYTHONPATH
-$env:PYTHONPATH=(Join-Path $root 'dependencies\cad-calibration\Test Harness')+';'+(Join-Path $root 'dependencies\cad-calibration\Vehicle Wizard')+$(if($previousPythonPath){';'+$previousPythonPath})
 try {
+    foreach ($name in @('TEMP', 'TMP', 'TMPDIR')) {
+        [Environment]::SetEnvironmentVariable($name, $scratch, 'Process')
+    }
+    $previousPythonPath=$previousEnvironment['PYTHONPATH']
+    $env:PYTHONPATH=(Join-Path $root 'dependencies\cad-calibration\Test Harness')+';'+(Join-Path $root 'dependencies\cad-calibration\Vehicle Wizard')+$(if($previousPythonPath){';'+$previousPythonPath})
     & dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:OutputPath=bin/gui-check/
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     & powershell -NoProfile -File tools/Test-CompanionProvenance.ps1 -OutputDirectory (Join-Path $root 'beamng.cad\bin\gui-check')
@@ -48,4 +59,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Preparation worker cancellation failed.' }
     Write-Output 'PASS compile, Python, settings persistence and preparation worker checks.'
 }
-finally { $env:PYTHONPATH=$previousPythonPath; Pop-Location }
+finally {
+    foreach ($name in $previousEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
+    }
+    Pop-Location
+    try { [IO.Directory]::Delete($scratch) } catch [IO.IOException] {
+        Write-Output "Test scratch retained at $scratch"
+    }
+}

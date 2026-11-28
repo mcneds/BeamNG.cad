@@ -45,7 +45,7 @@ namespace BeamNG.Cad.Preparation
             }
             return null;
         }
-        // Retained for automation callers. The interactive workflow uses CreateAsync.
+        // Retained for native automation of SolidWorks temporary displays.
         public HullPreview(ISldWorks app, ModelDoc2 model, string file, string orientation)
             : this(app, model, file, orientation, true) { }
         public HullPreview(ISldWorks app, ModelDoc2 model, string file, string orientation, bool visible)

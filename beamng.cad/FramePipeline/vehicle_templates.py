@@ -53,13 +53,81 @@ def frame_mounts(definition):
     return mounts
 
 
+def resolved_wheel_datums(definition):
+    """The suspension provides the hub centre and positive axis for template halfshafts."""
+    from driveline import FIXED_AXIS_VERSION
+    spec = definition['driveline']
+    if spec.get('version',1) < 2:
+        return spec
+    spec = copy.deepcopy(spec)
+    endpoints = {e['id']: e for e in spec['endpoints']}
+    for device in spec['devices']:
+        if device['type'] != 'wheel':
+            continue
+        for port in device['ports']:
+            endpoint = endpoints.get(port['endpoint'])
+            template_datum = spec['version']>=FIXED_AXIS_VERSION
+            if endpoint is not None and (template_datum or endpoint.get('axis') is None):
+                points = definition['hardpoints'][device['wheel']]
+                axis = np.asarray(points['hub_axis']) - points['hub']
+                if np.linalg.norm(axis) < 1e-8:
+                    raise ValueError(device['id'] + ': suspension hub axis is undefined')
+                if template_datum or endpoint.get('position') is None:endpoint['position']=list(points['hub'])
+                endpoint['axis']=(axis / np.linalg.norm(axis)).tolist()
+    return spec
+
+
+def rigid_frame_housings(definition, housing_owners):
+    from driveline import FIXED_AXIS_VERSION
+
+    owners = set(definition.get('rigid_housings', []))
+    if owners and ((definition.get('driveline') or {}).get('version') != FIXED_AXIS_VERSION or owners - housing_owners):
+        raise ValueError('Rigid frame attachment requires a housing in the current driveline')
+    if owners.intersection(definition.get('fixed_mounts', {})):
+        raise ValueError('A rigidly fixed housing cannot also use individual mounting sites')
+    return owners
+
+
 def frame_mount_plan(definition,components):
     """Only release mounts need a short, separate parent-node patch.
 
     Structural point constraints already connect to the frame's existing nodes;
     unused locator cages must not consume CAD mass or the calibration budget.
     """
-    shaft_chains.validate(definition,components)
+    if definition.get('driveline'):
+        if any(definition.get(key) for key in ('shafts','halfshafts','shaft_chains','fixed_shafts')):raise ValueError('A driveline graph cannot also declare earlier shaft representations; migrate their ownership explicitly')
+        from driveline import validate
+        resolved=resolved_wheel_datums(definition)
+        validate(resolved,dict(Components=components))
+        shaft_owners={s['component'] for s in definition['driveline']['shafts']}
+        housing_owners={d['component'] for d in definition['driveline']['devices'] if d['type']!='wheel'}
+        endpoints={e['id']:e for e in resolved['endpoints']}
+        for device in definition['driveline']['devices']:
+            if device['type']!='wheel':continue
+            endpoint=endpoints[device['ports'][0]['endpoint']];points=definition['hardpoints'][device['wheel']]
+            hub=np.asarray(points['hub'],float);axis=np.asarray(points['hub_axis'],float)-hub
+            if np.linalg.norm(axis)<1e-8:raise ValueError(device['id']+': suspension hub axis is undefined')
+            axis/=np.linalg.norm(axis);declared=np.asarray(endpoint['axis'],float);declared/=np.linalg.norm(declared)
+            if np.linalg.norm(np.cross(np.asarray(endpoint['position'])-hub,axis))>1e-4 or abs(axis@declared)<.999:
+                raise ValueError(device['id']+': wheel port centre and axis must lie on its declared suspension hub axis')
+        shaft_ends={e for s in definition['driveline']['shafts'] for e in (s['a'],s['b'])}
+        rigid_housings=rigid_frame_housings(definition,housing_owners)
+        housing_owners.update(endpoints[l['b'] if l['a'] in shaft_ends else l['a']]['component'] for l in definition['driveline']['connections'] if l['kind']=='bearing')
+        fixed=set(definition.get('fixed_mounts',{}))
+        if shaft_owners&fixed:raise ValueError('Shaft bodies cannot also be rigidly mounted to the chassis')
+        site_owners=housing_owners-rigid_housings
+        names={c['Id']:c.get('Name') or c['Id'] for c in components}
+        if site_owners-fixed:
+            missing=', '.join(sorted(names.get(owner,owner) for owner in site_owners-fixed))
+            raise ValueError('Driveline housings need explicit reviewed mounts: '+missing+'. '
+                             'Use Joints > Fasteners > Frame attachments to set Fixed to frame for rigid housings.')
+        for owner in site_owners:
+            points=np.asarray(definition['fixed_mounts'][owner],float)
+            if points.ndim!=2 or points.shape[1]!=3 or len(points)<3 or not np.isfinite(points).all() or np.linalg.matrix_rank(points-points[0],tol=1e-8)<2:
+                raise ValueError(names.get(owner,owner)+': driveline housing/carrier needs three finite, separated, non-collinear mounting sites')
+    else:
+        rigid_frame_housings(definition,set())
+        shaft_chains.validate(definition,components)
     fixed=definition.get('fixed_mounts',{})
     panel_owners={v['Id'] for v in components if v.get('Template')=='panel'}
     rigid_panels=set(definition.get('fixed_panel_components',[]))
@@ -75,7 +143,9 @@ def frame_mount_plan(definition,components):
             elif key.endswith(('inner_front','inner_rear')):plan[name]['reference_pair']=corner+'_'+key.split('_')[0]
     for mount in definition.get('attachment_contract',[]):
         name='fastener_'+mount['id']
-        if name in plan and mount['group']:plan[name].update(mode='short',attachment_length_m=mount['length'])
+        if name in plan and mount['group']:
+            if mount.get('strength_basis')=='whole_fastener':plan[name]['mode']='point'
+            else:plan[name].update(mode='short',attachment_length_m=mount['length'])
     return plan
 
 
@@ -109,6 +179,8 @@ def rigid_mass_points(moments,hardpoints):
     covariance=(np.trace(inertia)/2*np.eye(3)-inertia)/mass
     eigen,axes=np.linalg.eigh(covariance)
     if mass<=0 or min(eigen)<=0:raise ValueError('Rigid CAD mass distribution must have positive volume')
+    if not len(points):
+        return np.asarray(center)+np.vstack((np.eye(3),-np.eye(3)))*np.sqrt(3*eigen)@axes.T,np.full(6,mass/6)
     inverse=(axes/np.sqrt(eigen))@axes.T
     share=.6
     for _ in range(80):
@@ -297,7 +369,7 @@ class Structure:
         self.groups[frame_owner]=self.frame_ids.copy();self.joints=[];self.mounts=[];self.connection_torsions=[]
         self.spherical_constraint_rows=[];self.steering_constraints=[]
         self.mass_allocations={frame_owner:{n:v['options']['nodeWeight'] for n,v in self.nodes.items()}}
-        self.rigid_owners=set();self.fixed_owners=set();self.fixed_attachment_contract={}
+        self.rigid_owners=set();self.fixed_owners=set();self.rigid_frame_housings=set();self.fixed_attachment_contract={}
         self.rigid_member_allocations={}
         self.rigidifier_nodes=set()
         self.axial_rigid_owners=set()
@@ -333,11 +405,18 @@ class Structure:
             report['representation']='Required hardpoints and six symmetric residual-moment quadrature nodes'
             report['allocation_method']='Log-det constrained positive hardpoint mass fit; three opposite residual point pairs preserve mass, COM and inertia'
             if not report['accepted']:raise ValueError(owner+': fixed representation cannot fit CAD mass/COM/inertia')
+        spec=getattr(self,'reaction_graph',None)
+        if spec is not None and owner in self.reaction_owners:
+            from driveline_physics import housing_points
+            extra=housing_points(spec,owner,xyz)
+            if extra:
+                if set(extra)&set(required):raise ValueError(owner+': cannot form reaction triangle on declared axis')
+                return self.rigid_component(component,required|extra,shared)
         edges=list(itertools.combinations(range(len(xyz)),2))
         columns,_,_=axial_columns(xyz,edges)
         if not minimal and np.linalg.matrix_rank(columns,tol=1e-8)!=3*len(xyz)-6:raise ValueError(owner+': rigid representation has an internal mechanism')
         from rigid_bracing import reinforce
-        springs,dampers,torsions=reinforce(xyz,edges,masses)
+        springs,dampers,torsions=reinforce(xyz,edges,masses,angular=owner not in self.axial_rigid_owners)
         if minimal:
             from rigid_bracing import gradient
             angular=[]
@@ -407,9 +486,21 @@ class Structure:
             assembled_node_masses_kg=dict(zip(names,map(float,masses))),
             scope='Numerical rigid-carrier fit uses assembled pivot/axle masses; full coupled tangent audited; CAD ownership unchanged')
     def geometry_component(self,component,points,scratch,cgal):
+        if component.get('Method')=='rigid':
+            result=self.rigid_component(component,{component['Id']+'_mount_'+str(i):p for i,p in enumerate(points)})
+            self.reports[component['Id']]['render_as_rigid_prop']=True
+            return result
         anchors=[dict(Id=str(i),Name=component['Name']+' mount '+str(i),Status='resolved',Position=p) for i,p in enumerate(points)]
         part,report=c.generate_component(component,anchors,Path(scratch)/component['Id'],cgal)
-        rigid_housing=component.get('MvpRole') in ('engine','cvt','front_diff','rear_diff','rear_final_drive','shaft_carrier')
+        if component.get('_DrivelineHousing') and getattr(self,'reaction_graph',None):
+            from driveline_physics import housing_points
+            existing=[node['position'] for node in node_table(part).values()]
+            extra=housing_points(self.reaction_graph,component['Id'],existing)
+            if extra:
+                points=list(points)+list(extra.values())
+                anchors=[dict(Id=str(i),Name=component['Name']+' mount '+str(i),Status='resolved',Position=p) for i,p in enumerate(points)]
+                part,report=c.generate_component(component,anchors,Path(scratch)/component['Id']/'reaction-sites',cgal)
+        rigid_housing=component.get('_DrivelineHousing',False) or component.get('MvpRole') in ('engine','cvt','front_diff','rear_diff','rear_final_drive','shaft_carrier')
         compact_solid=(component.get('Template')=='bulk' and
                        report.get('settings',{}).get('wrap',{}).get('selected_method')=='exact_convex_solid' and
                        len(node_table(part))<=32)
@@ -480,10 +571,19 @@ class Structure:
             names.append(name);self.nodes[name]=node;self.owners[name]=owner
             self.part['nodes'].append([name,*node['position'],node['options']])
         self.new_beams.extend(part['beams'][1:])
-        self.collision_edges.update((b['a'],b['b']) for b in beam_table(part))
+        internal_edges=[(b['a'],b['b']) for b in beam_table(part)]
+        if report.get('bending',{}).get('model')=='self-equilibrated axial truss':
+            # The relative axial coefficients balance the panel's internal
+            # preload at every CAD node. Per-edge caps would introduce an
+            # unbalanced force at spawn. Mounts remain adjustable separately.
+            self.spectral_edges.update(internal_edges)
+        else:
+            self.collision_edges.update(internal_edges)
         self.part.setdefault('triangles',[['id1:','id2:','id3:']]).extend(part.get('triangles',[])[1:])
         self.part.setdefault('torsionbars',[['id1:','id2:','id3:','id4:']]).extend(part.get('torsionbars',[])[1:])
         self.groups[owner]=names;self.reports[owner]=report['mass']|{'representation':report}
+        if report.get('render_as_rigid_prop'):
+            self.reports[owner]['render_as_rigid_prop']=True
         self.mass_allocations[owner]={n:self.nodes[n]['options']['nodeWeight'] for n in names}
         if rigid_housing or compact_solid:
             self.rigid_owners.add(owner);self.axial_rigid_owners.add(owner)
@@ -508,7 +608,7 @@ class Structure:
             self.mounts.append(dict(id=name,name=name,group=release,parent=self.frame_owner,child=self.owners[child],
                                     edges=[[parent,child] for parent in patch['parents']],attachment_length_m=.006))
         self.joints.append(dict(id=name,kind='spherical',parent=self.frame_owner,child=self.owners[child],nodes=[*parents,child]))
-    def spherical(self,name,parents,child,*,parent_owner):
+    def spherical(self,name,parents,child,*,parent_owner,kind='spherical'):
         # Shared ball/hinge nodes may have been created by another component.
         # Their first owner is not the owner of this joint's support body.
         if (len(parents)!=3 or len(set(parents))!=3 or
@@ -527,8 +627,8 @@ class Structure:
         self.part.setdefault('torsionbars',[['id1:','id2:','id3:','id4:']]).append(row)
         self.spherical_constraint_rows.append(row)
         self.connection_torsions.append(options)
-        self.joints.append(dict(id=name,kind='spherical',parent=parent_owner,child=self.owners[child],nodes=[*parents,child]))
-    def finish(self):
+        self.joints.append(dict(id=name,kind=kind,parent=parent_owner,child=self.owners[child],nodes=[*parents,child]))
+    def finish(self, *, calibration=None, corners=None, roles=None, namespace=None):
         from vehicle_conditioning import refit_joint_constraints
         self.joint_refits=refit_joint_constraints(self)
         for joint in self.joints:
@@ -582,12 +682,27 @@ class Structure:
                     priority_nodes=list(getattr(self,'numerical_mass',{}).get('nodes',{})),
                     priority=getattr(self,'wishbone_loaded_priority',1.) if owner in getattr(self,'wishbone_owners',set()) else 1.)
                 connections.extend(selected)
-            from fixed_structure import attach
-            for owner in sorted(self.fixed_owners):
-                rows,self.fixed_attachment_contract[owner]=attach(self.part,self.groups[owner],self.frame_ids)
-                connections.extend(row[-1] for row in rows)
+        from fixed_structure import attach
+        fixed_owners=self.rigid_frame_housings.copy()
+        if getattr(self,'condition_rigid_bodies',False):fixed_owners.update(self.fixed_owners)
+        rack=getattr(self,'steering_contract',{})
+        rack_owner=rack['component'] if rack.get('fixed_housing_member') is not None else None
+        if rack_owner:fixed_owners.add(rack_owner)
+        for owner in sorted(fixed_owners):
+            names=rack['housing_nodes'] if owner==rack_owner else self.groups[owner]
+            rows,report=attach(self.part,names,self.frame_ids)
+            if owner==rack_owner:
+                report.update(member=rack['fixed_housing_member'],scope='CAD housing fixed to the chassis; the separately classified rack member translates')
+            self.fixed_attachment_contract[owner]=report
+            connections.extend(row[-1] for row in rows)
         from rigid_bracing import budget_connections
+        if calibration is not None:
+            from vehicle_calibration import prepare_assembly, finish_assembly
+            calibrated, staged = prepare_assembly(self, corners, roles, calibration, namespace)
+            connections.extend(calibrated)
         self.connection_budget=budget_connections(self.part,self.nodes,connections)
+        if calibration is not None:
+            self.applied_calibration = finish_assembly(self.part, staged, calibration['steering'], self.connection_budget)
         self.part['beams'].append(dict(beamType='|NORMAL',beamPrecompression=1,beamSpring=250000,beamDamp=40,beamDeform=1e30,beamStrength=1e30,breakGroup=''))
         return self.part
 
@@ -735,14 +850,23 @@ def wheel_axis_points(points,center=None,half_span=.075):
     return hub-axis,hub+axis
 
 
-def generate(project,frame,definition,*,scratch=None,cgal=None):
+def generate(project,frame,definition,*,scratch=None,cgal=None,calibration=None):
     from frame_harness.progress import emit
-    chains=shaft_chains.validate(definition,project['Components'])
+    drive_graph=definition.get('driveline')
+    if drive_graph:
+        drive_graph=resolved_wheel_datums(definition)
+        from driveline import validate as validate_drive
+        from driveline_physics import owners as drive_owners
+        validate_drive(drive_graph,project)
+        chains={};drive_components=drive_owners(drive_graph)
+    else:
+        rigid_frame_housings(definition,set())
+        chains=shaft_chains.validate(definition,project['Components']);drive_components=set()
     for name,position in frame_mounts(definition).items():
         patch=frame.get('cadMountPatches',{}).get(name)
         if patch is None or not np.allclose(patch['position'],position,atol=1e-7,rtol=0):raise ValueError('Mount moved or missing after frame calibration: '+name)
     model=TemplateModel(definition);checks={corner:Mechanism(model,corner).inspect() for corner in model.data['corners']}
-    single=[v for v in project['Components'] if not v['MvpRole'].startswith('panel') and v['MvpRole'] not in shaft_chains.REPEATABLE_ROLES|{'accessory'}]
+    single=[v for v in project['Components'] if not v['MvpRole'].startswith('panel') and v['MvpRole'] not in shaft_chains.REPEATABLE_ROLES|{'accessory'} and (v['Id'] not in drive_components or v['MvpRole'].endswith('_wheel'))]
     roles={v['MvpRole']:v for v in single}
     if len(roles)!=len(single):raise ValueError('Duplicate single-owner role')
     graph=Structure(frame,roles['frame']['Id']);meshes={};bindings={};corners={};wheel_rows=[];hydros=[]
@@ -798,6 +922,7 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
         raise ValueError('Rear toe link length scale must be between 0.98 and 1.02')
     if rear_length_scale!=1 and definition['templates']['rear_suspension'] not in ('double_wishbone','trailing_radius_toe','trailing_ball_radius_toe'):
         raise ValueError('Rear toe link adjustment requires a rear suspension with toe links')
+    from wheel_body_roles import assignments as wheel_body_assignments, pressure_wheel as assign_pressure_wheel_mass
     for corner_index,corner in enumerate(('FL','FR','RL','RR')):
         emit('Build suspension',completed=corner_index,total=4,detail=corner)
         corner_length_scale=graph.alignment.get(corner,{}).get('length_scale',rear_length_scale if corner[0]=='R' else 1.)
@@ -805,8 +930,10 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
         ball_radius_toe=model.data['corners'][corner]['template']=='trailing_ball_radius_toe'
         radius_toe=model.data['corners'][corner]['template']=='trailing_radius_toe' or ball_radius_toe
         cad_wheel=parameters.get('wheel_mass_model')=='cad_axisymmetric'
-        wheel_moments=c.read_geometry(roles[prefix+'_wheel'])[1]
-        axle_points=wheel_axis_points(p,wheel_moments[1] if cad_wheel else None,
+        wheel=roles[prefix+'_wheel']
+        wheel_roles=wheel_body_assignments(wheel)
+        wheel_meshes,wheel_moments,_=c.read_geometry(wheel)
+        axle_points=wheel_axis_points(p,wheel_moments[1] if cad_wheel or wheel_roles else None,
             float(parameters.get('wheel_axle_half_span_m',.045)) if cad_wheel else .075)
         def node(role):return graph.frame_joint_nodes.get(corner+'_'+role,corner+'_'+role)
         if wishbone:
@@ -925,31 +1052,38 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
                    shortBoundRange=.08*ratio,longBoundRange=.08*ratio,boundZone=.01,beamLimitSpring=150000,beamLimitDamp=250,
                    dampCutoffHz=100)
         shock_options[corner]=dict(spring=spring_options,damper=graph.new_beams[-1][2])
-        mass=c.read_geometry(roles[prefix+'_wheel'])[1][0]
-        meshes[roles[prefix+'_wheel']['Id']]=c.read_geometry(roles[prefix+'_wheel'])[0];bindings[roles[prefix+'_wheel']['Id']]=['tire_'+corner]
-        options=wheel_options(mass,front,parameters,total)
+        mass=wheel_moments[0]
+        meshes[wheel['Id']]=wheel_meshes;bindings[wheel['Id']]=['tire_'+corner]
+        # Allocate CAD moments and budget the reference carcass before changing
+        # contact resolution. Otherwise refinement silently softens its recipe
+        # a second time through the per-node low-mass budget.
+        from tire_resolution import REFERENCE_RAYS,DEFAULT_RAYS,refine,validate_rays
+        requested_rays=validate_rays(parameters.get('tire_rays',DEFAULT_RAYS))
+        options=wheel_options(mass,front,dict(parameters,tire_rays=REFERENCE_RAYS),total)
         axes=[ids['axis_in'],ids['axis_out']]
-        allocation=cad_wheel_support_mass if cad_wheel else wheel_support_mass
-        extra=dict(moments=wheel_moments,axis=p['hub_axis']-p['hub']) if cad_wheel else {}
-        axis_masses=[graph.nodes[n]['options']['nodeWeight'] for n in axes]
-        # Keep the CAD wheel mass/inertia in its rotating rings. The support
-        # target is an audit, not permission to strip mass out of the rim or
-        # change the body's inertia. Ballast is a separate explicit experiment.
         additive=parameters.get('loaded_node_mass_policy','reported_ballast')!='preserve_cad'
-        wheel_minimum=min(axis_masses)
-        options,axle_mass,wheel_allocation=allocation(options,
-            axis_masses,
-            np.linalg.norm(graph.point(axes[1])-graph.point(axes[0]))/2,
-            minimum=wheel_minimum,**extra)
+        if wheel_roles:
+            options,wheel_allocation=assign_pressure_wheel_mass(options,wheel,wheel_roles,wheel_meshes,
+                wheel_moments,p['hub'],p['hub_axis']-p['hub'])
+            axle_mass=0.
+        else:
+            allocation=cad_wheel_support_mass if cad_wheel else wheel_support_mass
+            extra=dict(moments=wheel_moments,axis=p['hub_axis']-p['hub']) if cad_wheel else {}
+            axis_masses=[graph.nodes[n]['options']['nodeWeight'] for n in axes]
+            options,axle_mass,wheel_allocation=allocation(options,axis_masses,
+                np.linalg.norm(graph.point(axes[1])-graph.point(axes[0]))/2,
+                minimum=min(axis_masses),**extra)
+            wheel_allocation['model']='legacy_cad_axisymmetric' if cad_wheel else 'legacy_provisional'
         wheel_allocation['support_mass_source']='separate_reported_ballast' if additive else 'cad_carrier_mass_only'
-        if cad_wheel:
+        if cad_wheel or wheel_roles:
             wheel_allocation['center_error_m']=float(np.linalg.norm((graph.point(axes[0])+graph.point(axes[1]))/2-wheel_moments[1]))
         if parameters.get('cad_tire_budget',False):
             options,wheel_allocation['experimental_tire_budget']=cad_tire_budget(options)
+        options,wheel_allocation['contact_resolution']=refine(options,requested_rays)
         for name in axes:graph.nodes[name]['options']['nodeWeight']+=axle_mass
-        graph.mass_allocations[roles[prefix+'_wheel']['Id']]={name:axle_mass for name in axes} if axle_mass else {}
+        graph.mass_allocations[wheel['Id']]={name:axle_mass for name in axes} if axle_mass else {}
         carrier=roles[prefix+('_upright' if wishbone or radius_toe else '_trailing_arm')]['Id']
-        graph.rebudget_carrier(carrier,roles[prefix+'_wheel']['Id'])
+        graph.rebudget_carrier(carrier,wheel['Id'])
         torque_arm=brake_reaction_node(graph,carrier,[ids['axis_in'],ids['axis_out']])
         # The generic pressure-wheel generator staggers its two rings. Mirror
         # that construction across the vehicle, with node1 outboard and node2
@@ -974,15 +1108,43 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
     from attachment_contract import prepare_points,connect as connect_fasteners
     authored_mounts=definition.get('attachment_contract')
     parent_locators=prepare_points(fixed,authored_mounts,graph.frame_owner) if authored_mounts is not None else {}
-    from drive_axes import resolve as resolve_drive_axis
-    crank_axis,crank_report=resolve_drive_axis(roles['engine'],roles['cvt'],parameters)
-    graph.drive_axes={roles['engine']['Id']:crank_axis}
+    if drive_graph:
+        from driveline_physics import housing_points
+        endpoints={e['id']:e for e in drive_graph['endpoints']}
+        engine_device=next(d for d in drive_graph['devices'] if d['type']=='engine')
+        cvt_device=next(d for d in drive_graph['devices'] if d['type']=='cvt')
+        engine_owner=engine_device['component'];cvt_owner=cvt_device['component']
+        crank_axis=np.array(endpoints[engine_device['ports'][0]['endpoint']]['axis'])
+        crank_report=dict(method='cad_endpoint',axis=crank_axis.tolist(),scope='Explicit driveline engine output axis')
+        shaft_owners={s['component'] for s in drive_graph['shafts']}
+        if shaft_owners&set(fixed):raise ValueError('Shaft bodies cannot also be rigidly mounted to the chassis')
+        housing_owners={d['component'] for d in drive_graph['devices'] if d['type']!='wheel'}
+        graph.rigid_frame_housings=rigid_frame_housings(definition,housing_owners)
+        if drive_graph['version']>=2:
+            graph.reaction_graph=drive_graph;graph.reaction_owners=housing_owners
+        if not housing_owners<=set(fixed)|graph.rigid_frame_housings:raise ValueError('Every device housing needs explicit reviewed frame mounts or a fixed-to-frame assignment')
+    else:
+        from drive_axes import resolve as resolve_drive_axis
+        crank_axis,crank_report=resolve_drive_axis(roles['engine'],roles['cvt'],parameters)
+        engine_owner=roles['engine']['Id'];cvt_owner=roles['cvt']['Id']
+    graph.drive_axes={engine_owner:crank_axis}
+    rack=definition.get('steering',{})
+    if rack.get('fixed_housing_member') is not None:
+        if fixed.get(rack['component']):raise ValueError('Fixed CAD housing cannot also use explicit rack mounts')
+        fixed[rack['component']]=[]
     for component_index,(owner,points) in enumerate(fixed.items()):
         emit('Build fixed components',completed=component_index,total=len(fixed),detail=owner)
         comp=next(v for v in project['Components'] if v['Id']==owner)
         if definition.get('steering',{}).get('component')==owner:
             from translating_rack import generate as generate_rack
             names,mesh=generate_rack(graph,project,definition,points,hydros)
+        elif drive_graph and owner in housing_owners:
+            required={owner+'_mount_'+str(i):p for i,p in enumerate(points)}
+            if drive_graph['version']==1:required.update(housing_points(drive_graph,owner,points))
+            if scratch is None:names,mesh=graph.rigid_component(comp,required)
+            else:
+                extra=[p for key,p in required.items() if key.startswith('driveline_axis_') and not any(np.linalg.norm(np.asarray(p)-q)<1e-7 for q in points)]
+                names,mesh=graph.geometry_component(comp|dict(_DrivelineHousing=True),list(points)+extra,scratch,cgal)
         elif scratch is not None:
             if parameters.get('engine_reaction_support',False) and comp.get('MvpRole')=='engine':
                 comp=comp|dict(_ExperimentalReactionSupport=True,_ReactionAxis=crank_axis.tolist(),
@@ -998,6 +1160,10 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
             if not release and definition.get('steering',{}).get('component')!=owner:graph.fixed_owners.add(owner)
             for i in range(len(points)):graph.patch(owner+'_'+str(i),owner+'_mount_'+str(i),release+'_'+str(i) if release else None,
                     parameters.get('panel_mount_strength_n',4000),damping=None if release else parameters.get('fixed_mount_damping_ns_m',120),direct=not release)
+    for owner in sorted(graph.rigid_frame_housings):
+        comp=next(v for v in project['Components'] if v['Id']==owner)
+        _,meshes[owner]=graph.rigid_component(comp,housing_points(drive_graph,owner))
+        bindings[owner]=[owner+'_structure']
     if authored_mounts is not None:connect_fasteners(graph,authored_mounts,parent_locators)
     if parameters.get('reuse_loaded_joint_supports',False):
         preferred=set()
@@ -1010,51 +1176,90 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
                 owner=roles[role]['Id']
                 for direction in (-1,1):preferred.update(wheel_reaction_nodes(graph,owner,direction).values())
         graph.preferred_joint_supports={owner:set(names)&preferred for owner,names in graph.groups.items()}
-    shafts=definition.get('halfshafts',{})|definition.get('shafts',{})
+    shafts={} if drive_graph else definition.get('halfshafts',{})|definition.get('shafts',{})
+    routed_sections=[];fixed_axis_nodes={}
+    if drive_graph:
+        from driveline_physics import fixed_axis_declarations, ideal_declarations
+        hub_owners={corner:roles[corner.lower()+('_upright' if model.data['corners'][corner]['template'] in ('double_wishbone','trailing_radius_toe','trailing_ball_radius_toe') else '_trailing_arm')]['Id'] for corner in corners}
+        shafts=ideal_declarations(drive_graph,hub_owners)|fixed_axis_declarations(drive_graph)
     for shaft_index,(owner,declaration) in enumerate(shafts.items()):
         emit('Connect shafts',completed=shaft_index,total=len(shafts),detail=owner)
         comp=next(v for v in project['Components'] if v['Id']==owner)
         if owner in meshes:raise ValueError('A halfshaft cannot also have fixed chassis mounts: '+owner)
-        if 'corner' in declaration:
+        ideal='ideal_id' in declaration
+        fixed_axis='fixed_axis_id' in declaration
+        routed=ideal or fixed_axis
+        if routed:
+            housing,suspension=declaration['parents']
+        elif 'corner' in declaration:
             corner=declaration['corner'];prefix=corner.lower()
             housing=roles['front_diff' if corner[0]=='F' else ('rear_final_drive' if 'rear_final_drive' in roles else 'rear_diff')]['Id']
             suspension=roles[prefix+('_upright' if model.data['corners'][corner]['template'] in ('double_wishbone','trailing_radius_toe','trailing_ball_radius_toe') else '_trailing_arm')]['Id']
         else:
             housing=roles[declaration['inner_role']]['Id'];suspension=roles[declaration['outer_role']]['Id']
         mesh,moments,_=c.read_geometry(comp);shaft_nodes=[];parents=[]
+        if moments[0]<=0:raise ValueError(owner+': shaft needs positive CAD mass')
         for end,parent in [('inner',housing),('outer',suspension)]:
-            n=owner+'_'+end;p=np.array(declaration[end],float);shaft_nodes.append(n)
+            n=owner+'_'+end;p=np.array(declaration[end],float)
+            if routed:
+                n=next((site for site in graph.groups[parent] if np.linalg.norm(graph.point(site)-p)<1e-7),n)
+            station=(parent,declaration[end+'_datum']) if fixed_axis else None
+            if station:
+                n=fixed_axis_nodes.setdefault(station,n)
+            shaft_nodes.append(n)
             if n in graph.nodes:
-                if (not share_outer or owner not in definition.get('halfshafts',{}) or end!='outer'
+                if routed and ((not fixed_axis and n not in graph.groups[parent]) or np.linalg.norm(graph.point(n)-p)>1e-7):raise ValueError(owner+': shaft endpoint node identity conflicts with another owner')
+                if not routed and (not share_outer or owner not in definition.get('halfshafts',{}) or end!='outer'
                     or n not in graph.mass_allocations[parent] or not np.allclose(graph.point(n),p,atol=1e-9,rtol=0)):
                     raise ValueError('Invalid shared shaft endpoint: '+n)
                 graph.nodes[n]['options']['nodeWeight']+=moments[0]/2
                 graph.nodes[n]['options']['group'].append(owner+'_structure')
                 parents.extend(graph.groups[parent])
-                graph.joints.append(dict(id=n,kind='shared_ball',parent=parent,child=owner,nodes=[n]))
+                graph.joints.append(dict(id=owner+'_'+end if fixed_axis else n,kind='fixed_axis_locator' if fixed_axis else 'shared_ball',parent=parent,child=owner,nodes=[n]))
                 continue
             options=dict(nodeWeight=moments[0]/2,collision=False,selfCollision=False,group=[owner+'_structure'])
             graph.nodes[n]=dict(position=p.tolist(),options=options);graph.owners[n]=owner
             graph.part['nodes'].append([n,*p.tolist(),options]);support=joint_supports(graph,parent,p);parents.extend(support)
-            graph.spherical(owner+'_'+end,support,n,parent_owner=parent)
+            graph.spherical(owner+'_'+end,support,n,parent_owner=parent,kind='fixed_axis_locator' if fixed_axis else 'spherical')
         plunge=float(declaration.get('plunge_m',.06))
-        if not 0<plunge<np.linalg.norm(graph.point(shaft_nodes[1])-graph.point(shaft_nodes[0]))*.5:raise ValueError('Invalid halfshaft plunge range')
-        graph.beam(*shaft_nodes,beamType='|BOUNDED',beamSpring=0,beamDamp=0,shortBoundRange=plunge,longBoundRange=plunge,
-                   boundZone=.01,beamLimitSpring=20000,beamLimitDamp=50,dampCutoffHz=100)
+        length=float(np.linalg.norm(graph.point(shaft_nodes[1])-graph.point(shaft_nodes[0])))
+        if length<.001 or not (0<=plunge<length*.5 if routed else 0<plunge<length*.5):
+            raise ValueError(owner+': invalid shaft length or half travel')
+        if plunge:
+            graph.beam(*shaft_nodes,beamType='|BOUNDED',beamSpring=0,beamDamp=0,shortBoundRange=plunge,longBoundRange=plunge,
+                       boundZone=.01,beamLimitSpring=20000,beamLimitDamp=50,dampCutoffHz=100)
+        if routed:
+            routed_sections.append(dict(id=declaration['fixed_axis_id' if fixed_axis else 'ideal_id'],component=owner,representation='fixed_axis' if fixed_axis else 'ideal',
+                endpoints=shaft_nodes,nodes=list(dict.fromkeys(shaft_nodes+parents)) if fixed_axis else shaft_nodes,
+                parents=declaration['parents'],rest_length_m=length,half_travel_m=plunge,
+                **{key:declaration[key] for key in ('measurement','joins') if key in declaration}))
         graph.groups[owner]=shaft_nodes;graph.mass_allocations[owner]={n:moments[0]/2 for n in shaft_nodes}
-        for n in parents:graph.nodes[n]['options']['group'].append(owner+'_structure')
+        for n in dict.fromkeys(parents):graph.nodes[n]['options']['group'].append(owner+'_structure')
         graph.reports[owner]=dict(target_mass_kg=moments[0],actual_mass_kg=moments[0],allocation_method='endpoint_lumped',
             center_error_m=float(np.linalg.norm((graph.point(shaft_nodes[0])+graph.point(shaft_nodes[1]))/2-moments[1])),
             limitations=['Endpoint mass approximation; shaft bending/rotational inertia and physical spline strength are not calibrated.'])
-        graph.joints.append(dict(id=owner+'_plunge',kind='telescopic',nodes=shaft_nodes,travel_m=plunge*2))
+        if plunge:graph.joints.append(dict(id=owner+'_plunge',kind='telescopic',nodes=shaft_nodes,travel_m=plunge*2))
         meshes[owner]=mesh;bindings[owner]=[owner+'_structure']
     graph.shaft_chains=shaft_chains.generate(graph,chains,project['Components'],meshes,bindings,joint_supports)
+    if drive_graph:
+        from driveline_physics import generate as generate_drive
+        graph.driveline_hub_owners={corner:roles[corner.lower()+('_upright' if model.data['corners'][corner]['template'] in ('double_wishbone','trailing_radius_toe','trailing_ball_radius_toe') else '_trailing_arm')]['Id'] for corner in corners}
+        generate_drive(drive_graph,graph,project,meshes,bindings,joint_supports)['sections'].extend(routed_sections)
     graph.part['hydros']=[['id1:','id2:']]+hydros
     graph.part['pressureWheels']=[['name','hubGroup','group','node1:','node2:','nodeS','nodeArm:','wheelDir']]+wheel_rows
     from suspension_loads import configure as configure_suspension
     from vehicle_drivetrain import generate as drivetrain
-    engine=roles['engine']['Id'];cvt=roles['cvt']['Id']
-    drive,contract=drivetrain(definition['templates']['drivetrain'],parameters,reaction_nodes(graph,engine,cvt),graph.groups[cvt][0]);graph.part.update(drive)
+    engine=engine_owner;cvt=cvt_owner
+    if drive_graph:
+        from driveline import compile as compile_drive,wheel_reactions
+        from driveline_physics import reaction as reaction_basis
+        basis=reaction_basis(graph,engine,crank_axis)
+        engine_reactions=[basis['torqueCoupling'],basis['torqueArm2'],basis['torqueArm']]
+        drive,contract=compile_drive(drive_graph,engine_reactions,graph.groups[cvt][0],parameters)
+        wheel_reaction=wheel_reactions(drive_graph)
+        wheel_housing={corner:value['component'] for corner,value in wheel_reaction.items()}
+    else:drive,contract=drivetrain(definition['templates']['drivetrain'],parameters,reaction_nodes(graph,engine,cvt),graph.groups[cvt][0])
+    graph.part.update(drive)
     if graph.shaft_chains:
         contract['shaft_chains']={key:dict(device=value['powertrain_device'],components=[s['component'] for s in value['segments']]) for key,value in graph.shaft_chains.items()}
         contract['assumptions'].append('Articulated shaft sections share the existing ideal powertrain connection; no additional gear reduction or Cardan angular-speed correction is inferred.')
@@ -1065,8 +1270,10 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
     for row in wheel_rows:
         corner=row[0];reaction=dict(nodeArm=corners[corner]['brake_reaction_node'])
         if corner in contract['driven_wheels']:
-            housing=roles['front_diff' if corner[0]=='F' else ('rear_final_drive' if 'rear_final_drive' in roles else 'rear_diff')]['Id']
-            torque=wheel_reaction_nodes(graph,housing,row[7])
+            housing=wheel_housing[corner] if drive_graph else roles['front_diff' if corner[0]=='F' else ('rear_final_drive' if 'rear_final_drive' in roles else 'rear_diff')]['Id']
+            if drive_graph:
+                torque=reaction_basis(graph,housing,wheel_reaction[corner]['axis'])
+            else:torque=wheel_reaction_nodes(graph,housing,row[7])
             axle='front' if corner[0]=='F' else 'rear'
             options=row[-1];rays=options['numRays']*2
             # Native pressure-wheel wheel.nodes is the rotating hub ring.
@@ -1077,6 +1284,10 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
         corners[corner]['reaction_nodes']=reaction
     from vehicle_conditioning import allocate_support_mass
     allocate_support_mass(graph,corners,drive['mainEngine']['torqueReactionNodes:'],parameters)
+    for wheel in corners.values():
+        if wheel['mass_allocation'].get('model')=='cad_body_roles':
+            wheel['mass_allocation']['minimum_support_node_kg']=min(
+                graph.numerical_mass['nodes'][wheel['nodes'][key]]['target_kg'] for key in ('axis_in','axis_out'))
     if graph.numerical_mass['added_mass_kg']:
         actual_mass=sum(v['options']['nodeWeight'] for v in graph.nodes.values())+sum(v['wheel_mass_kg'] for v in corners.values())
         for row in wheel_rows:
@@ -1094,10 +1305,17 @@ def generate(project,frame,definition,*,scratch=None,cgal=None):
     for corner,wheel in corners.items():
         if corner not in contract['driven_wheels']:continue
         axle='front' if corner[0]=='F' else 'rear'
-        housing_inertias[axle]=min(housing_inertias.get(axle,float('inf')),reaction_inertia(graph,wheel['reaction_nodes']))
+        key=corner if drive_graph else axle
+        housing_inertias[key]=min(housing_inertias.get(key,float('inf')),reaction_inertia(graph,wheel['reaction_nodes']))
     from vehicle_drivetrain import configure_carrier
-    configure_carrier(graph.part,contract,housing_inertias,wheel_inertias,parameters)
-    part=graph.finish()
+    if drive_graph:
+        from driveline_physics import configure
+        configure(graph.part,contract,wheel_inertias,housing_inertias,parameters)
+    else:configure_carrier(graph.part,contract,housing_inertias,wheel_inertias,parameters)
+    if calibration is None:
+        part=graph.finish()
+    else:
+        part=graph.finish(calibration=calibration,corners=corners,roles=roles,namespace=project['Identity']['namespace'])
     if authored_mounts is not None:
         from attachment_contract import audit_release
         graph.release_audit=audit_release(part,graph.mounts,graph.owners,bindings)

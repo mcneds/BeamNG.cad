@@ -13,7 +13,8 @@ namespace BeamNG.Cad.Preparation
     {
         internal static List<MovingMember> AssignedCoiloverMembers(ComponentDefinition component)
         {
-            var pieces=component.AppearanceCoilover?.Pieces;
+            if(CoiloverAppearance.IsProcedural(component))return null;
+            var pieces=component.AppearanceCoilover?.Pieces?.Where(piece=>CoiloverAppearance.Kinds.Contains(piece.Kind)).ToList();
             if(pieces==null||!CoiloverAppearance.Kinds.All(k=>pieces.Count(p=>p.Kind==k&&p.BodyIds?.Count>0)==1))return null;
             var ids=pieces.SelectMany(p=>p.BodyIds??new List<string>()).ToArray();
             if(ids.Length==0||ids.Distinct().Count()!=ids.Length||!ids.OrderBy(x=>x).SequenceEqual(component.BodyIds.OrderBy(x=>x)))return null;
@@ -44,7 +45,7 @@ namespace BeamNG.Cad.Preparation
             export.Components=members.Select(m=>new ComponentDefinition {Id=m.Id,Name=m.Name,Template=component.Template,Configuration=component.Configuration,
                 Selections=m.Selections,BodyIds=m.BodyIds,CadSourceDocument=source.GetPathName(),AppearanceSelections=m.Selections,
                 AppearanceConfiguration=component.Configuration,AppearanceSourceDocument=source.GetPathName(),SurfaceMassMode=component.SurfaceMassMode,Thickness=component.Thickness}).ToList();
-            export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.TemplateDefinitionPath="";export.Save();
+            export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.Driveline=null;export.TemplateDefinitionPath="";export.Save();
             var copier=new AssociationAssembly(app,source) {copyPartsOnly=true};
             var generated=await copier.Create(export,Path.Combine(revision,"parts"),(value,message)=>progress?.Invoke(value*65/100,message),token);
             var generatedReceipt=JsonFile.Read<Receipt>(generated.ReceiptPath);
@@ -59,6 +60,8 @@ namespace BeamNG.Cad.Preparation
             {
                 revised=OpenAssembly(outputPath,out var ignored);Activate(revised);RebaseReferences(source,revised,output);
                 var target=output.Components.Single(c=>c.Id==componentId);var previousGroup=old.Groups.Single(g=>g.Id==componentId);
+                if(target.AppearanceCoilover?.Procedure is CoiloverProcedure procedure)
+                    target.AppearanceCoilover.Procedure=procedure.SettingsOnly();
                 // Record original-source keys for subsequent source assignment updates.
                 var sourceKeys=new Dictionary<string,string>();
                 foreach(var pair in sourceBodies)

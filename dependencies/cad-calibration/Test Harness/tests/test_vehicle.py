@@ -16,6 +16,19 @@ def fixture_capture(path):
 
 
 class GenericVehicleTests(unittest.TestCase):
+    def test_rolling_acceleration_uses_post_command_interpolated_crossings(self):
+        import numpy as np
+        from frame_harness.vehicle import acceleration_times
+        t = np.array([0., 3., 5., 6., 8., 10.])
+        speed = np.array([22., 4., 8., 12., 18., 22.]) / 3.6
+        metrics = acceleration_times(t, speed)
+        self.assertAlmostEqual(metrics['speed_at_throttle_command_kmh'], 6.)
+        self.assertAlmostEqual(metrics['throttle_command_to_20_kmh_s'], 5.)
+        self.assertAlmostEqual(metrics['rolling_10_to_20_kmh_s'], 3.5)
+        self.assertIsNone(acceleration_times(t, speed*.5)['rolling_10_to_20_kmh_s'])
+        self.assertIsNone(acceleration_times(t, speed+3.)['rolling_10_to_20_kmh_s'])
+        self.assertIsNone(acceleration_times(t[2:], speed[2:])['speed_at_throttle_command_kmh'])
+
     def test_compiled_paired_hydros_require_both_distinct_declared_supports(self):
         from frame_harness.vehicle import steering_compiled
         contract=dict(actuators=[dict(nodes=['left','rack']),dict(nodes=['right','rack'])],

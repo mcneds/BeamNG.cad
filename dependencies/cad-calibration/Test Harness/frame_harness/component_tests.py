@@ -17,20 +17,135 @@ from .capture import usable_capture
 from .vehicle import intake,rendered_meshes_loaded
 
 SCENARIOS={'component_settle':15.,'component_load':12.,'mount_release':12.,'mount_load_release':14.,'rack_sweep':16.}
-SOURCE_FILES=(Path(__file__),Path(__file__).parent/'session.py',Path(__file__).parent/'capture.py',Path(__file__).parent/'assets.py',*(Path(__file__).parent/'lua'/name for name in ('component_recorder.lua','vehicle_bridge.lua','vehicle_recorder.lua','session_bridge.lua','visuals.lua')))
+SOURCE_FILES=(Path(__file__),Path(__file__).parent/'session.py',Path(__file__).parent/'capture.py',Path(__file__).parent/'assets.py',*(Path(__file__).parent/'lua'/name for name in ('component_recorder.lua','mountCouplers.lua','vehicle_bridge.lua','vehicle_recorder.lua','session_bridge.lua','visuals.lua')))
 SOURCE_HASHES={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in SOURCE_FILES}
+
+
+def mount_connections(mount):
+    if mount.get('representation')!='point_coupler':
+        return mount.get('edges',[])
+    nodes=mount.get('coupler_nodes')
+    if (not isinstance(nodes,list) or len(nodes)!=2 or not all(isinstance(n,str) and n for n in nodes)
+            or nodes[0]==nodes[1] or mount.get('edges')!=[]
+            or not all(isinstance(mount.get(k),str) and mount[k] for k in ('group','coupler_tag'))):
+        raise ValueError('Invalid point coupler declaration: '+str(mount.get('id')))
+    return [nodes]
+
+
+def attachment_scenarios(manifest):
+    breakable=[m for m in manifest['mounts'] if m['group']]
+    def measurable(m):
+        value=m.get('bolt_strength_n' if m.get('representation')=='point_coupler' else 'per_beam_strength_n')
+        return bool(mount_connections(m)) and type(value) in (int,float) and np.isfinite(value) and value>0
+    return [s for s in SCENARIOS if s!='rack_sweep' and (s!='mount_release' or breakable) and
+            (s!='mount_load_release' or breakable and all(measurable(m) for m in breakable))]
+
+
+def mount_observation_matches(mount, observation, broken):
+    total=len(mount_connections(mount))
+    if (not isinstance(observation,dict) or type(observation.get('total')) is not int or type(observation.get('broken')) is not int
+            or total<=0 or observation['total']!=total or observation['broken']!=broken or not 0<=broken<=total):
+        return False
+    if mount.get('representation')!='point_coupler':
+        return True
+    cids=[observation.get(key) for key in ('parent_cid','child_cid')]
+    return (all(type(cid) is int and cid>=0 for cid in cids) and cids[0]!=cids[1]
+            and observation.get('attached_once') is True and observation.get('coupler_tag')==mount['coupler_tag']
+            and observation.get('coupler_nodes')==mount['coupler_nodes']
+            and observation.get('attached') is (broken==0) and observation.get('detached') is (broken==1))
+
+
+def describe_release_failure(run,manifest,completion,result,record=None):
+    record=read_json(run/'mount_events.json') if record is None else record
+    if not isinstance(record,dict) or not all(completion.get(k) and record.get(k)==completion[k] for k in ('job_id','session_id')):
+        return result
+    job=read_json(run/'job.json')
+    if (not isinstance(job,dict) or job.get('scenario')!='mount_load_release' or
+            job.get('id')!=completion['job_id'] or job.get('session_id')!=completion['session_id']):
+        return result
+    events=record.get('events')
+    if not isinstance(events,dict) or 'non_mount_beam_failures' not in events:
+        return result
+    names={}
+    if run.parent.name=='tests':
+        snapshot=read_json(run.parent.parent/'project.snapshot.json') or {}
+        if (isinstance(snapshot,dict) and isinstance(snapshot.get('Identity'),dict) and isinstance(snapshot.get('Components'),list)
+                and manifest.get('model') and snapshot['Identity'].get('namespace')==manifest['model']):
+            names={c['Id']:c['Name'] for c in (snapshot.get('Components') or []) if isinstance(c,dict) and isinstance(c.get('Id'),str) and isinstance(c.get('Name'),str) and c['Name']}
+    reason=result['reason']
+    failure=completion.get('telemetry_failure') or {}
+    rejected=failure.get('rejected_nodes') if isinstance(failure,dict) else None
+    if isinstance(rejected,list) and rejected and isinstance(rejected[0],dict):
+        node=rejected[0]
+        speed=node.get('relative_speed_m_s')
+        if (node.get('speed_limit_exceeded') and type(speed) in (int,float) and np.isfinite(speed) and
+                reason==f"Component telemetry speed limit: {node.get('component')} / {node.get('node')}"):
+            owner=names.get(node.get('component')) or node['component']
+            reason=f"{owner} exceeded the relative speed limit at {speed:,.1f} m/s."
+            limit=failure['limits'].get('relative_speed_m_s') if isinstance(failure.get('limits'),dict) else None
+            failure_time=failure.get('time')
+            if type(limit) in (int,float) and type(failure_time) in (int,float) and np.isfinite([limit,failure_time]).all():
+                reason=f"{owner} reached {speed:,.1f} m/s at {failure_time:.4f} s, exceeding the {limit:g} m/s relative speed limit."
+    scans=events['non_mount_beam_failures']
+    scan=scans[0] if isinstance(scans,list) and scans and isinstance(scans[0],dict) else {}
+    beams=scan.get('beams')
+    end=scan.get('time');start=scan.get('previous_scan_time')
+    if (isinstance(beams,list) and beams and all(isinstance(b,dict) and type(b.get('cid')) is int
+            and all(isinstance(b.get(k),dict) and type(b[k].get('cid')) is int for k in ('a','b')) for b in beams)
+            and type(end) in (int,float) and np.isfinite(end) and end>=0
+            and (start is None or type(start) in (int,float) and np.isfinite(start) and 0<=start<=end)):
+        ends=[b[k] for b in beams for k in ('a','b')]
+        node_names={e['name'] for e in ends if isinstance(e.get('name'),str)}
+        owners=sorted({names.get(e['component'],e['component']) for e in ends if isinstance(e.get('component'),str)})
+        mounts=[]
+        for m in manifest.get('mounts',[]):
+            if not m.get('group'):continue
+            try:connections=mount_connections(m)
+            except ValueError:continue
+            if any(n in node_names for edge in connections for n in edge):
+                label=m.get('name') or m.get('id')
+                if not label:continue
+                owner=names.get(m.get('child'))
+                mounts.append(f'{owner} / {label}' if owner and not label.startswith(owner) else label)
+        locations=sorted(set(mounts)) or owners
+        where=' on '+', '.join(owners[:3]) if mounts and owners else ''
+        if locations:where+=(' at ' if mounts else ' on ')+', '.join(locations[:3])
+        if len(locations)>3:where+=f' and {len(locations)-3} more'
+        when=f'by {end:.4f} s' if start is None else f'between {start:.4f} and {end:.4f} s'
+        losses=scan.get('broken_fastener_connectors')
+        label='non-mount beam was' if len(beams)==1 else 'non-mount beams were'
+        reason=reason.rstrip('.')+f'. {len(beams)} {label} first observed broken{where} {when}.'
+        if type(losses) is int and losses==0:reason+=' No fastener release had been observed at that scan.'
+        elif type(losses) is int and losses>0:reason+=f' The scan recorded {losses} broken fastener connectors.'
+        result['first_non_mount_damage']=dict(previous_scan_time=start,time=end,beam_count=len(beams),owners=owners,mounts=sorted(set(mounts)),
+                                               broken_fastener_connectors=losses)
+    elif scans:
+        return result
+    if reason!=result['reason']:
+        result['original_reason']=result['reason']
+        result['reason']=reason
+    return result
 
 
 def analyze(run,manifest,scenario,completion):
     result={'status':'failed','recording_status':completion.get('status','incomplete'),'scenario':scenario,'directory':str(run),'checks':{},'metrics':{}}
-    if completion.get('status')!='completed':return result|{'reason':completion.get('reason','Recording incomplete'),
-        'telemetry_failure':completion.get('telemetry_failure')}
+    if completion.get('status')!='completed':
+        result.update(reason=completion.get('reason') or 'Recording incomplete',telemetry_failure=completion.get('telemetry_failure'))
+        return describe_release_failure(run,manifest,completion,result) if scenario=='mount_load_release' else result
     with (run/'component.csv').open() as f:rows=list(csv.DictReader(f))
     if len(rows)!=completion.get('samples') or len(rows)<10:return result|{'reason':'Incomplete telemetry'}
     data={k:np.array([float(r[k]) for r in rows]) for k in rows[0]};t=data['t']
     if any(not np.isfinite(v).all() for v in data.values()) or np.any(np.diff(t)<=0) or t[-1]<SCENARIOS[scenario]-.05:
         return result|{'reason':'Invalid telemetry or early completion'}
     compiled=read_json(run/'compiled.json') or {};checks=result['checks'];metrics=result['metrics']
+    travel_limits={m['id']:m['release_extension_m'] for m in manifest.get('mounts',[]) if m.get('release_extension_m') is not None}
+    if travel_limits:
+        observed=compiled.get('short_link_release_travel_m')
+        checks['compiled_short_link_release_travel']=(bool(completion.get('job_id')) and compiled.get('job_id')==completion['job_id'] and
+            isinstance(observed,dict) and observed.keys()==travel_limits.keys() and all(
+                isinstance(values,list) and len(values)==3 and all(type(value) in (int,float) and np.isfinite(value)
+                    and np.isclose(value,travel_limits[fastener],rtol=1e-5,atol=1e-6) for value in values)
+                for fastener,values in observed.items()))
     if manifest.get('component_meshes'):checks['rendered_component_meshes_loaded']=rendered_meshes_loaded(run,manifest,completion)
     checks['compiled_mass']=abs(compiled.get('mass_kg',0)-manifest['expected_dry_mass_kg'])<max(.01,manifest['expected_dry_mass_kg']*.005)
     expected_nodes=len(manifest['nodes'])
@@ -48,16 +163,21 @@ def analyze(run,manifest,scenario,completion):
         checks['capture_'+label]=usable_capture(run/(label+'.png'))
     metrics['maximum_relative_speed']=float(max(data['relative_speed']))
     metrics['final_displacement_m']=float(data['maximum_component_displacement'][-1])
+    record=read_json(run/'mount_events.json') or {}
+    if scenario in ('mount_release','mount_load_release') or any(m.get('representation')=='point_coupler' for m in manifest.get('mounts',[])):
+        identity_key='natural_recording_identity' if scenario=='mount_load_release' else 'mount_recording_identity'
+        checks[identity_key]=all(completion.get(key) and record.get(key)==completion[key] for key in ('job_id','session_id'))
     if scenario=='mount_release':
-        events=(read_json(run/'mount_events.json') or {}).get('events',{})
+        events=record.get('events',{})
         first=events.get('first',{}).get('mounts',{});released=events.get('release',{}).get('mounts',{})
         seen=set();first_groups=set()
         for mount in manifest['mounts']:
             if mount['group'] and mount['child'] not in seen:first_groups.add(mount['group']);seen.add(mount['child'])
         expected_first={m['id'] for m in manifest['mounts'] if m['group'] in first_groups}
         checks['independent_mount_failure']=bool(expected_first) and all(
-            first.get(m['id'],{}).get('broken')==(len(m['edges']) if m['id'] in expected_first else 0) for m in manifest['mounts'])
-        checks['all_breakable_mounts_release']=all(released.get(m['id'],{}).get('broken')==(len(m['edges']) if m['group'] else 0) for m in manifest['mounts'])
+            mount_observation_matches(m,first.get(m['id'],{}),len(mount_connections(m)) if m['id'] in expected_first else 0) for m in manifest['mounts'])
+        checks['all_breakable_mounts_release']=bool(expected_first) and all(mount_observation_matches(m,released.get(m['id'],{}),
+            len(mount_connections(m)) if m['group'] else 0) for m in manifest['mounts'])
         supported={manifest['nodes'][n]['component'] for n in manifest['chassis_nodes']}
         while True:
             expanded=supported|{v for m in manifest['mounts'] if not m['group'] and (m['parent'] in supported or m['child'] in supported) for v in (m['parent'],m['child'])}
@@ -72,25 +192,49 @@ def analyze(run,manifest,scenario,completion):
     elif scenario=='mount_load_release':
         checks['release_travel_guard']=completion.get('travel_guard')=='detached_translation_removed_v1' and 'maximum_guarded_displacement' in data and max(data['maximum_guarded_displacement'])<=100
         metrics['maximum_guarded_displacement_m']=float(max(data['maximum_guarded_displacement'])) if 'maximum_guarded_displacement' in data else None
-        record=read_json(run/'mount_events.json') or {};events=record.get('events',{}).get('natural',[])
-        checks['natural_recording_identity']=record.get('job_id')==completion.get('job_id') and bool(record.get('job_id'))
+        events=record.get('events',{}).get('natural',[])
         checks['force_induced_failure']=bool(events) and all(3<=e.get('time',0)<=SCENARIOS[scenario] and
             np.isfinite(e.get('applied_force_n',np.nan)) and e['applied_force_n']>0 for e in events)
         final=events[-1].get('mounts',{}) if events else {}
-        checks['all_breakable_mounts_release']=all(final.get(m['id'],{}).get('broken')==(len(m['edges']) if m['group'] else 0) for m in manifest['mounts'])
+        breakable=[m for m in manifest['mounts'] if m['group']]
+        checks['all_breakable_mounts_release']=bool(breakable) and all(mount_observation_matches(m,final.get(m['id'],{}),
+            len(mount_connections(m)) if m['group'] else 0) for m in manifest['mounts'])
+        point_groups={m['group'] for m in breakable if m.get('representation')=='point_coupler'}
+        if point_groups:
+            # A native group cut reports infinity on its passive members. At
+            # least one loaded member must independently initiate each group.
+            initiators=set()
+            for m in breakable:
+                row=final.get(m['id'],{})
+                force=row.get('break_force_n')
+                if ((m.get('representation')!='point_coupler' and row.get('broken',0)>0)
+                    or (row.get('break_force_state')=='finite' and type(force) in (int,float) and np.isfinite(force) and force>0)):
+                    initiators.add(m['group'])
+            checks['point_coupler_load_release_observed']=point_groups<=initiators
         metrics['first_recorded_failure_force_n']=events[0].get('applied_force_n') if events else None
         metrics['failure_events']=len(events)
         result['qualification_scope']='Generated connector failure under a force ramp; thresholds are not calibrated physical bolt strengths.'
     else:
         checks['no_broken_mounts']=max(data['broken'])==0
+        points=[m for m in manifest.get('mounts',[]) if m.get('representation')=='point_coupler']
+        if points:
+            final=record.get('events',{}).get('final',{}).get('mounts',{})
+            checks['native_point_mounts_remain_attached']=all(mount_observation_matches(m,final.get(m['id'],{}),0) for m in points)
         tail=t>t[-1]-2;metrics['settled_relative_speed']=float(np.percentile(data['relative_speed'][tail],95))
         checks['settled']=metrics['settled_relative_speed']<.15
         if scenario=='component_load':checks['bounded_displacement']=max(data['maximum_component_displacement'])<.15
         if scenario=='rack_sweep':
             record=read_json(run/'rack_motion.json') or {};rack=record.get('samples',[]);native=read_json(run/'rack_compiled.json') or {}
             checks['rack_recording_complete']=bool(completion.get('job_id')) and record.get('job_id')==completion['job_id'] and len(rack)==len(rows)
-            checks['native_rails_loaded']=native.get('job_id')==completion.get('job_id') and native.get('rails')==3 and native.get('slidenodes')==3
             contract=manifest['steering_contract']
+            # Early three-guide receipts recorded counts only.
+            rails=contract.get('rail_nodes')
+            sliders=contract.get('rail_sliders')
+            checks['native_rails_loaded']=(native.get('job_id')==completion.get('job_id') and
+                native.get('rails')==(len(rails) if rails else 3) and
+                native.get('slidenodes')==(len(sliders) if sliders else 3))
+            if 'rail_nodes' in native:
+                checks['native_rails_loaded'] &= native['rail_nodes']==rails and native.get('rail_sliders')==sliders
             if 'actuators' in contract:
                 from .vehicle_motion import rack_actuator_target
                 pairs=lambda rows:sorted(tuple(sorted(row)) for row in rows)
@@ -112,6 +256,8 @@ def analyze(run,manifest,scenario,completion):
     result['checks']={k:bool(v) for k,v in checks.items()}
     result['status']='passed' if all(checks.values()) else 'failed'
     result['reason']=None if result['status']=='passed' else ', '.join(k for k,v in checks.items() if not v)
+    if result['status']=='failed' and scenario=='mount_load_release':
+        return describe_release_failure(run,manifest,completion,result,record)
     return result
 
 
@@ -173,6 +319,17 @@ def stage_components(source,vehicle,model,fixed,run,diagnostic=None):
     return expected,changed,written
 
 
+def fixture_supports(manifest,scenario):
+    if scenario=='component_settle':
+        return []
+    # A fixed point target cannot latch. Restrain the supporting chassis instead.
+    endpoints={n for m in manifest['mounts'] if m.get('representation')=='point_coupler' for n in mount_connections(m)[0]}
+    fixed=[n for n in manifest['chassis_nodes'] if n not in endpoints]
+    if endpoints and not fixed:
+        raise ValueError('Point-coupler fixture needs chassis support nodes outside its coupler endpoints')
+    return fixed
+
+
 def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_load_application='mass_distributed'):
     if scenario not in SCENARIOS:raise ValueError('Unknown component test')
     if gearbox_mode not in ('neutral','park'):raise ValueError('Unsupported fixture gearbox mode')
@@ -185,7 +342,7 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
     session.retire();root=session.root;check_recording_space(root,run)
     mod=root/'mods/unpacked/vehicle_harness';vehicle=mod/'vehicles'/manifest['model']
     if not vehicle.resolve().is_relative_to(mod.resolve()):raise ValueError('Unsafe staging directory')
-    fixed=manifest['chassis_nodes'] if scenario!='component_settle' else []
+    fixed=fixture_supports(manifest,scenario)
     expected,changed,written=stage_components(source,vehicle,manifest['model'],fixed,run)
     write_json(run/'staging.json',dict(changed_files=changed,written_bytes=written))
     output=session.control/'results'/stamp;output.mkdir(parents=True)
@@ -201,8 +358,15 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
         completion={'status':'cancelled','reason':'Test cancelled'};session.close_process()
     except Exception as error:completion={'status':'failed','reason':str(error)};session.close_process()
     finally:
-        session.archive_recording(output,run)
-        session.archive_logs(run)
+        archive_issues=[]
+        try:session.archive_recording(output,run)
+        except (OSError,ValueError) as error:archive_issues.append('Recording archive: '+str(error))
+        try:session.archive_logs(run)
+        except OSError as error:archive_issues.append('BeamNG log archive: '+str(error))
+    if archive_issues:
+        if completion.get('status')=='completed':
+            completion=dict(completion,status='failed',reason=archive_issues[0])
+        completion['archive_issues']=archive_issues
     if completion.get('status')=='completed' and (completion.get('job_id')!=stamp or completion.get('session_id')!=session.id):
         completion={'status':'failed','reason':'Recording identity mismatch'}
     if (run/'completion.json').is_file():shutil.copy2(run/'completion.json',run/'recorder_completion.json')
@@ -250,9 +414,7 @@ def compact_success(run):
 def verify(manifest_path,game,profile,repeats=3,save_report=False):
     path=Path(manifest_path).resolve();project=HarnessProject(game=Path(game),userpath=Path(profile),runs=path.parent/'tests')
     manifest,_=intake(path)
-    breakable=[m for m in manifest['mounts'] if m['group']]
-    scenarios=[s for s in SCENARIOS if s!='rack_sweep' and (s!='mount_release' or breakable) and
-               (s!='mount_load_release' or breakable and all(m.get('per_beam_strength_n',0)>0 for m in breakable))]
+    scenarios=attachment_scenarios(manifest)
     results=[]
     owned=DriveSession(project,'vehicle');owned.visible_for_evidence=True
     with owned as session:
@@ -275,6 +437,8 @@ def verify(manifest_path,game,profile,repeats=3,save_report=False):
             'manifest_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
             'verifier_sha256':SOURCE_HASHES,'verifier_unchanged':unchanged,
             'scope':'Mounting/stability scenarios; real panel stiffness and material rupture unqualified'}
+    if results and results[-1].get('scenario')=='mount_load_release' and results[-1].get('original_reason'):
+        result['reason']=results[-1]['reason']
     if passed and not save_report:
         for record in results:compact_success(record['directory'])
     write_json(path.parent/'component-verification.json',result);return result

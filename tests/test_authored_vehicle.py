@@ -6,9 +6,11 @@ from unittest.mock import patch
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'beamng.cad/FramePipeline'),str(ROOT/'dependencies/cad-calibration/Test Harness')]
+from test_driveline import fixed_axis_graph
 from test_vehicle_template_graph import fixture
-from joint_authoring import definition,requests
+from joint_authoring import definition,requests,resolve_bindings
 from authored_shafts import compile_chains
+from frame_attachments import build_project
 from joint_contract import validate
 from shaft_chains import validate as validate_shafts
 from vehicle_templates import generate,frame_mount_plan
@@ -50,6 +52,60 @@ class AuthoredVehicleTests(unittest.TestCase):
             self.assertEqual(row['mode'],'short' if mount['group'] else 'direct')
             if mount['group']:self.assertEqual(row['attachment_length_m'],mount['length'])
             else:self.assertNotIn('attachment_length_m',row)
+
+    def test_explicit_rigid_driveline_housings_preserve_physical_owners_and_datums(self):
+        project, _ = authored('primary')
+        components = {c['Id']: c for c in project['Components']}
+        components['frame']['Template'] = 'calibrated_frame'
+        drive = project['Driveline'] = fixed_axis_graph()
+        housings = {d['component'] for d in drive['devices'] if d['type'] != 'wheel'}
+        shafts = {s['component'] for s in drive['shafts']}
+        for owner in sorted(housings | shafts, reverse=True):
+            if owner not in components:
+                role = 'drive_housing' if owner in housings else 'drive_shaft'
+                components[owner] = dict(Id=owner, Name=owner, MvpRole=role, Template='bulk',
+                                         Representation='physical', BodyIds=[owner], GeometryDirectory='analytic')
+                project['Components'].append(components[owner])
+
+        crank = next(e for e in drive['endpoints'] if e['id'] == 'motor_output1')
+        center = crank.pop('position')
+        crank.pop('axis')
+        crank.update(anchor='crank_center', axis_anchor='crank_axis')
+        project['Anchors'].extend([
+            dict(Id='crank_center', Name='Crank center', ComponentId='motor', Status='resolved', Position=center),
+            dict(Id='crank_axis', Name='Crank axis', ComponentId='motor', Status='resolved', Position=[.1, 0., 0.]),
+        ])
+        # A native fixed placement alone does not opt in to this representation.
+        project['JointWorkspace']['Placements'] = [dict(ComponentId=o, Fixed=True) for o in housings]
+        with self.assertRaisesRegex(ValueError, 'explicit reviewed mounts'):
+            frame_mount_plan(definition(project), project['Components'])
+
+        for owner in housings:
+            components[owner]['FrameAttachment'] = 'fixed'
+        effective = build_project(project)
+        spec = definition(effective)
+        plan = frame_mount_plan(spec, effective['Components'])
+
+        owners_by_anchor = {a['Id']: a['ComponentId'] for a in project['Anchors']}
+        saved_connections = project['Connections']
+        active_connections = [c for c in saved_connections if owners_by_anchor[c['AnchorB']] not in housings]
+        self.assertEqual(spec['rigid_housings'], sorted(housings))
+        self.assertTrue(any(owners_by_anchor[c['AnchorB']] == 'front_diff' for c in saved_connections))
+        self.assertEqual(effective['Connections'], active_connections)
+        self.assertTrue({'crank_center', 'crank_axis'} <= {a['Id'] for a in effective['Anchors']})
+        motor = next(c for c in effective['Components'] if c['Id'] == 'motor')
+        self.assertEqual(motor['Representation'], 'physical')
+        self.assertEqual(motor['BodyIds'], ['motor'])
+        self.assertEqual(motor['GeometryDirectory'], 'analytic')
+        self.assertEqual(next(e for e in spec['driveline']['endpoints'] if e['id'] == crank['id'])['axis'], [1., 0., 0.])
+        self.assertFalse(any(m['child'] in housings for m in spec['attachment_contract']))
+        self.assertEqual({name for name in plan if name.startswith('fastener_')},
+                         {'fastener_' + c['Id'] for c in active_connections})
+
+        components['variable'].pop('FrameAttachment')
+        effective = build_project(project)
+        with self.assertRaisesRegex(ValueError, 'explicit reviewed mounts'):
+            frame_mount_plan(definition(effective), effective['Components'])
 
     def test_authored_graphs_preserve_mass_and_detachable_boundaries_in_two_layouts(self):
         for variant,conditioned in (('primary',False),('independent_rear',False),('primary',True)):
@@ -113,6 +169,77 @@ class AuthoredVehicleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Unused hinge'):definition(project)
         project['JointWorkspace']['Joints'][-1]['Status']='positioning_only'
         definition(project)
+
+    def test_one_side_captures_supply_opposite_hardpoints_and_keep_direct_overrides(self):
+        for variant in ('primary','independent_rear','radius_toe'):
+            with self.subTest(variant=variant):
+                project,_=authored(variant)
+                bindings=project['JointWorkspace']['Bindings']
+                anchors={a['Id']:a for a in project['Anchors']}
+                for binding in bindings:
+                    key=binding['Request']
+                    if key.startswith(('FR.','RR.')) and key!='FR.hub_axis':
+                        anchor=anchors[key]
+                        project['Anchors'].remove(anchor)
+                        binding.update(Point='mirror',MirrorRequest=key[0]+'L'+key[2:],AnchorId=None)
+                # Re-capturing the source updates the mirror without creating a second CAD anchor.
+                anchors['FL.hub']['Position']=[.81,-.75,.44]
+                anchors['FR.hub_axis']['Position']=[-.79,-.75,.44]
+                result=definition(project)
+                for key in ('FR','RR'):
+                    for name,position in result['hardpoints'][key].items():
+                        source=result['hardpoints'][key[0]+'L'][name]
+                        expected=anchors['FR.hub_axis']['Position'] if (key,name)==('FR','hub_axis') else [-source[0],*source[1:]]
+                        self.assertEqual(position,expected)
+                project['Driveline']=dict(version=3)
+                values=resolve_bindings(project)
+                self.assertEqual(values['FR.hub'],[-.81,-.75,.44])
+                self.assertEqual(values['FR.hub_axis'],[-.79,-.75,.44])
+
+    def test_mirror_requires_a_matching_captured_source_and_respects_the_target_joint(self):
+        project,_=authored('primary')
+        workspace=project['JointWorkspace']
+        source=next(b for b in workspace['Bindings'] if b['Request']=='FL.upper_ball')
+        target=next(b for b in workspace['Bindings'] if b['Request']=='FR.upper_ball')
+        position=next(a['Position'] for a in project['Anchors'] if a['Id']==source['AnchorId'])
+        target.update(Point='mirror',MirrorRequest=source['Request'],AnchorId=None,JointId='right-ball')
+        joint=dict(Id='right-ball',Name='Right ball',Kind='spherical',Status='approved',Parent=target['ComponentId'],
+                   Child='fr_upright',Center=[-position[0],*position[1:]])
+        workspace['Joints'].append(joint)
+        self.assertIn('right-ball',definition(project)['joint_contract']['native_joints'])
+        joint['Center'][1]+=.01
+        with self.assertRaisesRegex(ValueError,'mirrored point does not lie'):definition(project)
+        target['MirrorRequest']='RL.upper_ball'
+        with self.assertRaisesRegex(ValueError,'matching hardpoint'):definition(project)
+        target['MirrorRequest']=source['Request']
+        workspace['Bindings'].remove(source)
+        with self.assertRaisesRegex(ValueError,'capture a CAD point for FL.upper_ball'):definition(project)
+
+    def test_halfshaft_mirrors_follow_the_assigned_component_endpoint(self):
+        project,_=authored('primary')
+        bindings=project['JointWorkspace']['Bindings']
+        for role,owner in (('fl_halfshaft','left-cad-id'),('fr_halfshaft','right-cad-id')):
+            next(c for c in project['Components'] if c['MvpRole']==role)['Id']=owner
+            for anchor in project['Anchors']:
+                if anchor['ComponentId']==role:anchor['ComponentId']=owner
+            for binding in bindings:
+                if binding['ComponentId']==role:
+                    binding.update(ComponentId=owner,Request=owner+'.'+binding['Request'].split('.')[-1])
+        for endpoint in ('inner_joint','outer_joint'):
+            target=next(b for b in bindings if b['Request']=='right-cad-id.'+endpoint)
+            project['Anchors']=[a for a in project['Anchors'] if a['Id']!=target['AnchorId']]
+            target.update(Point='mirror',MirrorRequest='left-cad-id.'+endpoint,AnchorId=None)
+        next(a for a in project['Anchors'] if a['Id']=='fl_halfshaft.inner_joint')['Position']=[.11,.02,.34]
+        compiled=definition(project)['halfshafts']
+        self.assertEqual(compiled['right-cad-id']['inner'],[-.11,.02,.34])
+        self.assertEqual(compiled['right-cad-id']['outer'],[-compiled['left-cad-id']['outer'][0],*compiled['left-cad-id']['outer'][1:]])
+        target['MirrorRequest']='left-cad-id.inner_joint'
+        with self.assertRaisesRegex(ValueError,'matching hardpoint'):resolve_bindings(project)
+        target['MirrorRequest']='rl_halfshaft.outer_joint'
+        with self.assertRaisesRegex(ValueError,'matching hardpoint'):resolve_bindings(project)
+        target['MirrorRequest']='left-cad-id.outer_joint'
+        project['Components'].append(dict(Id='ambiguous-left',MvpRole='fl_halfshaft'))
+        with self.assertRaisesRegex(ValueError,'matching hardpoint'):resolve_bindings(project)
 
     def test_native_ball_attachment_cannot_be_replaced_by_a_hinge(self):
         project,_=authored('primary');binding=next(b for b in project['JointWorkspace']['Bindings'] if b['Request']=='FL.upper_ball')

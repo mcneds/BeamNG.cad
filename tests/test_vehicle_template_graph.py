@@ -69,6 +69,47 @@ def fixture(variant, customize=None):
 
 
 class VehicleTemplateGraphTests(unittest.TestCase):
+    def test_coincident_export_on_opposite_trailing_arms_names_both_bodies(self):
+        from full_vehicle_worker import check_opposing_body_ownership
+        arms=[dict(Id=side,Name=side+' arm',MvpRole=side+'_trailing_arm',GeometryDirectory=side) for side in ('rl','rr')]
+        inputs={'rl':{'left.stl':'left-hash'},'rr':{'right.stl':'right-hash'}}
+        check_opposing_body_ownership(arms,inputs)
+        inputs['rr']['copy.stl']='left-hash'
+        records=[{'Meshes':[{'File':'left.stl','Body':'TaggedBody_0005'}]},
+                 {'Meshes':[{'File':'copy.stl','Body':'TaggedBody_0039'}]}]
+        with patch('full_vehicle_worker.read',side_effect=records):
+            with self.assertRaisesRegex(ValueError,'rl arm / TaggedBody_0005 and rr arm / TaggedBody_0039'):
+                check_opposing_body_ownership(arms,inputs)
+
+    def test_reviewed_wheel_cad_masses_fill_one_pressure_wheel_without_axle_mass(self):
+        project,frame,spec,cad=fixture('primary')
+        wheel=next(c for c in project['Components'] if c['Id']=='fl_wheel')
+        masses={'tire':8.,'rim':6.,'rotating_hub':1.,'rotor':3.}
+        wheel['BodyIds']=list(masses)
+        wheel['WheelBodyRoles']=[dict(BodyId=role,Role=role) for role in masses]
+
+        def geometry(component):
+            if component['Id']!=wheel['Id']:
+                return cad(component)
+            _,moments,data=cad(component)
+            meshes=[(dict(Id=body,mass_contribution=dict(mass_kg=mass)),None) for body,mass in masses.items()]
+            return meshes,moments,data
+
+        with patch.object(c,'read_geometry',side_effect=geometry):
+            graph,part,wheels,*_=generate(project,frame,spec)
+        rows=[row for row in part['pressureWheels'][1:] if row[0]=='FL']
+        self.assertEqual(len(rows),1)
+        options=rows[0][-1]
+        self.assertAlmostEqual(2*options['numRays']*options['nodeWeight'],8.)
+        self.assertAlmostEqual(2*options['numRays']*options['hubNodeWeight'],10.)
+        self.assertEqual(graph.mass_allocations[wheel['Id']],{})
+        allocation=wheels['FL']['mass_allocation']
+        self.assertEqual(allocation['role_mass_kg'],masses)
+        self.assertAlmostEqual(allocation['native_hub_inertia_kg_m2'],10.*options['hubRadius']**2)
+        self.assertAlmostEqual(allocation['ring_spin_inertia_kg_m2']-allocation['cad_spin_inertia_kg_m2'],
+                               allocation['spin_inertia_error_kg_m2'])
+        self.assertEqual(wheels['FR']['mass_allocation']['model'],'legacy_provisional')
+
     def test_rigid_panel_preview_is_explicit_and_does_not_make_release_mounts(self):
         def rigid_panels(spec,components,moments):
             spec['fixed_panel_components']=[v['Id'] for v in components if v['Template']=='panel' and v['Id'] in spec['fixed_mounts']]
@@ -285,6 +326,10 @@ class VehicleTemplateGraphTests(unittest.TestCase):
                     self.assertEqual(len(patch_data['parents']),{'short':3,'joint':1,'direct':0}[patch_data['mode']])
                 for corner in wheels:
                     row=next(r for r in part['pressureWheels'][1:] if r[0]==corner)
+                    self.assertEqual(row[-1]['numRays'],24)
+                    resolution=wheels[corner]['mass_allocation']['contact_resolution']
+                    self.assertEqual(resolution['reference_rays'],16)
+                    self.assertAlmostEqual(resolution['ring_mass_kg'],wheels[corner]['wheel_mass_kg'])
                     start,end=map(graph.point,row[3:5]);hub=np.array(spec['hardpoints'][corner]['hub'])
                     self.assertGreater(abs(start[0]),abs(end[0]))
                     np.testing.assert_allclose((start+end)/2,hub,atol=1e-9)

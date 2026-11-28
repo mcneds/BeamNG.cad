@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BeamNG.Cad.Preparation;
@@ -63,22 +64,52 @@ namespace BeamNG.Cad.UI
             project.JointWorkspace.Bindings.Add(new HardpointBinding {Request=request.Id,ComponentId=owner.Id,AnchorId=anchor.Id});
             project.JointWorkspace.Mode="authored";Save();RefreshLists();status.Text=request.Label+": CAD reference saved.";
         }
+        private Task MirrorJointPoints(string targetId=null,char? sourceSide=null)
+        {
+            var requests=mvpCatalog.JointRequests(project);
+            var workspace=JointWorkspace.ForCurrentAssembly(project);
+            var additions=new List<HardpointBinding>();
+            foreach(var target in requests.Where(r=>targetId==null||r.Id==targetId))
+            {
+                if(project.JointWorkspace.Bindings.Any(b=>b.Request==target.Id))continue;
+                var source=VehicleReadiness.MirrorSource(project,workspace,requests,target);
+                if(source==null||(sourceSide.HasValue&&source.Role[1]!=char.ToLowerInvariant(sourceSide.Value)))continue;
+                additions.Add(new HardpointBinding {Request=target.Id,ComponentId=VehicleReadiness.SavedRequestOwner(project,target).Id,
+                    Point="mirror",MirrorRequest=source.Id});
+            }
+            if(additions.Count==0)throw new InvalidOperationException("Capture the opposite CAD point and leave the destination hardpoint empty to mirror it.");
+            project.JointWorkspace.Bindings.AddRange(additions);
+            project.JointWorkspace.Mode="authored";Save();RefreshLists();
+            status.Text="Mirrored "+additions.Count+(additions.Count==1?" hardpoint":" hardpoints")+" across BeamNG X = 0.";
+            return Task.CompletedTask;
+        }
+        private Task RemoveMirroredPoint(JointRequest request)
+        {
+            project.JointWorkspace.Bindings.RemoveAll(b=>b.Request==request.Id&&!string.IsNullOrEmpty(b.MirrorRequest));
+            Save();RefreshLists();status.Text="Removed the mirrored point for "+request.Label+".";
+            return Task.CompletedTask;
+        }
         private void BindJointCenter(JointRequest request)
         {
             var owner=RequestOwner(request);var choices=project.JointWorkspace.Joints.Where(j=>j.Status=="approved"&&j.Center?.Length==3&&(j.Parent==owner.Id||j.Child==owner.Id)).ToList();
             if(choices.Count==0)throw new InvalidOperationException("Scan and approve a joint on "+owner.Name+", or capture its actual CAD point.");
             var previous=project.JointWorkspace.Bindings.FirstOrDefault(b=>b.Request==request.Id);
             var captured=project.Anchors.FirstOrDefault(a=>a.Id==previous?.AnchorId&&a.Status=="resolved"&&a.ComponentId==owner.Id);
+            var workspace=JointWorkspace.ForCurrentAssembly(project);
+            var mirrored=!string.IsNullOrEmpty(previous?.MirrorRequest)&&
+                VehicleReadiness.MirrorSource(project,workspace,mvpCatalog.JointRequests(project),request)?.Id==previous.MirrorRequest;
             using(var picker=new Form {Text="Choose reviewed joint for "+request.Label,Width=680,Height=350,StartPosition=FormStartPosition.CenterParent})
             {
                 var items=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=choices};
-                var keepPoint=new CheckBox {Text="Keep the captured CAD point on this joint (for distinct hinge pivots / bearing endpoints)",Dock=DockStyle.Bottom,Height=44,Enabled=captured!=null,Checked=captured!=null};
+                var canKeepPoint=captured!=null||mirrored;
+                var keepPoint=new CheckBox {Text=mirrored?"Keep the mirrored point on this joint":"Keep the captured CAD point on this joint (for distinct hinge pivots / bearing endpoints)",Dock=DockStyle.Bottom,Height=44,Enabled=canKeepPoint,Checked=canKeepPoint};
                 var apply=new Button {Text="Bind selected joint",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};picker.Controls.Add(items);picker.Controls.Add(keepPoint);picker.Controls.Add(apply);
                 if(picker.ShowDialog(this)!=DialogResult.OK)return;
                 var selected=(JointDefinition)items.SelectedItem;
                 project.JointWorkspace.Bindings.RemoveAll(b=>b.Request==request.Id);
                 project.JointWorkspace.Bindings.Add(new HardpointBinding {Request=request.Id,ComponentId=owner.Id,JointId=selected.Id,
-                    AnchorId=keepPoint.Checked?captured.Id:null,Point=keepPoint.Checked?"anchor":"center"});
+                    AnchorId=keepPoint.Checked?captured?.Id:null,MirrorRequest=keepPoint.Checked&&mirrored?previous.MirrorRequest:null,
+                    Point=keepPoint.Checked?(mirrored?"mirror":"anchor"):"center"});
                 project.JointWorkspace.Mode="authored";Save();RefreshLists();
             }
         }
@@ -119,10 +150,12 @@ namespace BeamNG.Cad.UI
             }
             selection.Show(Assignment(component));model.ViewZoomToSelection();model.GraphicsRedraw2();
         }
-        private Task EditMovingMembers()
+        private Task EditMovingMembers()=>EditMovingMembers(Required());
+
+        private Task EditMovingMembers(ComponentDefinition component)
         {
-            var component=Required();
             var editor=new MovingMembersPanel(app,model,project,component);
+            ConfigureCoiloverAppearance(editor,component.Id);
             editor.Saved+=()=>{Save();RefreshLists();};
             editor.AppearanceRefreshRequested+=()=>RunMovingOperation(editor,()=>RefreshCompanionAppearances(component));
             editor.SplitRequested+=()=>RunMovingOperation(editor,async()=>
@@ -134,18 +167,125 @@ namespace BeamNG.Cad.UI
             });
             editor.Show(this);return Task.CompletedTask;
         }
+
+        private void ConfigureCoiloverAppearance(MovingMembersPanel dialog,string componentId)
+        {
+            var appearance=dialog.CoiloverAppearanceEditor;
+            if(appearance==null)return;
+            var geometry=appearance.ProcedureEditor;
+            var projectPath=project.FilePath;
+
+            ComponentDefinition CurrentOwner()=>ComponentAssignments.SameDocument(projectPath,project.FilePath)
+                ?project.Components.FirstOrDefault(c=>c.Id==componentId&&CoiloverAppearance.Supported(c))
+                :null;
+            ComponentDefinition RequireOwner()=>CurrentOwner()??
+                throw new InvalidOperationException("Open Moving pieces for the coilover in the current project.");
+            void RefreshAppearance()
+            {
+                var owner=CurrentOwner();
+                if(owner!=null&&TryAttachmentConfiguration(out var configuration))
+                    geometry.SetSelectionContext(selection.Document,configuration);
+                appearance.SetComponent(owner);
+            }
+            RefreshAppearance();
+            ProjectChanged+=RefreshAppearance;
+            dialog.Disposed+=(s,e)=>ProjectChanged-=RefreshAppearance;
+
+            void ChangeAppearance(Func<ComponentDefinition,string> change, Func<ComponentDefinition,string> afterSave = null)
+            {
+                RunMovingOperation(dialog,()=>{
+                    var owner=RequireOwner();
+                    var previous=owner.AppearanceCoilover;
+                    var previousState=owner.AppearancePackageState;
+                    var previousError=owner.AppearancePackageError;
+                    owner.AppearanceCoilover=new CoiloverAppearance {
+                        HousingMount=previous?.HousingMount??"top",
+                        Pieces=previous?.Pieces?.ToList()??new List<CoiloverMeshAssignment>(),
+                        Procedure=previous?.Procedure?.Copy()
+                    };
+                    string message;
+                    try
+                    {
+                        message=change(owner);
+                        PersistProject();
+                    }
+                    catch
+                    {
+                        owner.AppearanceCoilover=previous;
+                        owner.AppearancePackageState=previousState;
+                        owner.AppearancePackageError=previousError;
+                        throw;
+                    }
+                    ProjectChanged?.Invoke();RefreshLists();
+                    var detail=afterSave?.Invoke(owner);
+                    status.Text=detail==null?message:message+" "+detail;
+                    return Task.CompletedTask;
+                });
+            }
+
+            void ChangeProcedure(Func<ComponentDefinition,CoiloverProcedure,string> change, Func<ComponentDefinition,string> afterSave = null)
+            {
+                ChangeAppearance(owner=>{
+                    var procedure=owner.AppearanceCoilover.Procedure??new CoiloverProcedure();
+                    owner.AppearanceCoilover.Procedure=procedure;
+                    var message=change(owner,procedure);
+                    CoiloverAppearance.Pending(owner);
+                    return message;
+                },afterSave);
+            }
+
+            string ReviewOriginalMeasurement(ComponentDefinition owner, string key)
+            {
+                if (key != "main_original" && key != "tender_original") return null;
+                CoiloverMeasuredGeometry measured;
+                try
+                {
+                    measured = CoiloverSeatGeometry.MeasureOriginal(app, model, owner, JointWorkspace.ForCurrentAssembly(project), key);
+                }
+                catch (Exception error) when (error is COMException || error is InvalidOperationException)
+                {
+                    return "SolidWorks could not measure this spring. You can enter its geometry manually.";
+                }
+                return measured == null
+                    ? "Could not measure a round-wire coil from this body. You can enter its geometry manually."
+                    : geometry.ReviewMeasurement(dialog, key, measured);
+            }
+
+            geometry.EnabledRequested+=value=>ChangeProcedure((owner,procedure)=>{
+                procedure.Enabled=value;
+                return value?"Generated spring geometry enabled.":"Generated spring geometry disabled.";
+            });
+            geometry.SettingsRequested+=()=>ChangeProcedure((owner,procedure)=>{
+                geometry.ReadSettings(procedure);
+                return "Spring geometry settings saved.";
+            });
+            geometry.CaptureRequested+=key=>ChangeProcedure((owner,procedure)=>{
+                procedure.Picks[key]=CoiloverSeatGeometry.Capture(app,model,owner,JointWorkspace.ForCurrentAssembly(project),key);
+                return CoiloverProcedurePanel.ReferenceLabel(key)+" saved.";
+            },owner=>ReviewOriginalMeasurement(owner,key));
+            geometry.ShowRequested+=key=>RunMovingOperation(dialog,()=>{
+                CoiloverSeatGeometry.Show(app,model,RequireOwner(),JointWorkspace.ForCurrentAssembly(project),key);
+                status.Text="Selected "+CoiloverProcedurePanel.ReferenceLabel(key).ToLowerInvariant()+" in SolidWorks.";
+                return Task.CompletedTask;
+            });
+            geometry.ClearRequested+=key=>ChangeProcedure((owner,procedure)=>{
+                procedure.Picks.Remove(key);
+                return CoiloverProcedurePanel.ReferenceLabel(key)+" cleared.";
+            });
+        }
+
         private void RunMovingOperation(MovingMembersPanel dialog,Func<Task> action)
         {
             Run(async()=>
             {
-                dialog.Enabled=false;dialog.OperationFeedback("Working…");
+                dialog.Enabled=false;dialog.OperationFeedback("Working…");dialog.CoiloverAppearanceEditor?.SetFeedback("Working…");
                 try
                 {
                     selection.ValidateDocument();await action();
-                    dialog.OperationFeedback(status.Text);
+                    dialog.OperationFeedback(status.Text);dialog.CoiloverAppearanceEditor?.SetFeedback(status.Text);
                 }
-                catch(OperationCanceledException){dialog.OperationFeedback("Cancelled. Saved classifications retained.");throw;}
-                catch(Exception error){dialog.OperationFailed(error);throw;}
+                catch(OperationCanceledException){dialog.OperationFeedback("Cancelled. Saved classifications retained.");dialog.CoiloverAppearanceEditor?.SetFeedback("Cancelled.");throw;}
+                catch(Exception error){dialog.CoiloverAppearanceEditor?.SetFeedback(error.Message,true);dialog.OperationFailed(error);throw;}
                 finally {if(!dialog.IsDisposed)dialog.Enabled=true;}
             },false);
         }

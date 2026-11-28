@@ -17,6 +17,7 @@ from .cad import audit_body, extract_member, read_bodies
 from .models import ParameterSet, TestScenario
 from .generation import inputs, scenario as configured_scenario
 from .projection import axial_columns, modal_frequencies, project_springs, reduced_mass_damping
+from .progress import StageProgress, emit
 
 MATERIAL_CASES = {
     '4130-annealed': {'yield_pa':360.6e6, 'ultimate_pa':560.5e6},
@@ -55,6 +56,23 @@ def mass_properties(audits, density):
     return float(mass), center, inertia
 
 
+def node_mass_report(positions, masses, mass, center, inertia):
+    actual_mass = float(masses.sum())
+    actual_center = masses@positions/actual_mass
+    offset = positions-actual_center
+    actual_inertia = sum(m*(np.dot(v,v)*np.eye(3)-np.outer(v,v)) for m,v in zip(masses,offset))
+    report = {
+        'target_mass_kg':mass, 'actual_mass_kg':actual_mass,
+        'center_error_m':float(np.linalg.norm(actual_center-center)),
+        'inertia_relative_error':float(np.linalg.norm(actual_inertia-inertia)/np.linalg.norm(inertia)),
+        'minimum_node_mass_kg':float(masses.min()), 'target_center_m':center.tolist(),
+        'actual_center_m':actual_center.tolist(), 'target_inertia_kg_m2':inertia.tolist(),
+        'actual_inertia_kg_m2':actual_inertia.tolist(),
+    }
+    report['accepted'] = report['center_error_m']<=.005 and report['inertia_relative_error']<=.05
+    return report
+
+
 def fit_masses(positions, mass, center, inertia, minimum_weights=None):
     r = positions-center; scale = max(np.linalg.norm(np.ptp(positions,axis=0)),1e-3)
     x,y,z = (r/scale).T
@@ -81,31 +99,84 @@ def fit_masses(positions, mass, center, inertia, minimum_weights=None):
         # polytope for the unique second-stage allocation.
         fractions,balancing=balance(features,target,fractions,importance*balanced.x[-1]*.999,importance)
     masses = fractions/fractions.sum()*mass
-    actual_center = masses@positions/mass
-    rr = positions-actual_center
-    actual_inertia = sum(m*(np.dot(v,v)*np.eye(3)-np.outer(v,v)) for m,v in zip(masses,rr))
-    report = {'target_mass_kg':mass,'actual_mass_kg':float(masses.sum()),'center_error_m':float(np.linalg.norm(actual_center-center)),
-              'inertia_relative_error':float(np.linalg.norm(actual_inertia-inertia)/np.linalg.norm(inertia)),
-              'minimum_node_mass_kg':float(masses.min()),'target_center_m':center.tolist(),'actual_center_m':actual_center.tolist(),
-              'target_inertia_kg_m2':inertia.tolist(),'actual_inertia_kg_m2':actual_inertia.tolist(),
-              'allocation_method':'maximum minimum positive mass with exact CAD moments' if exact else 'bounded approximate CAD moments',
-              'maximum_minimum_mass_kg':float(balanced.x[-1]*mass) if balanced.success else None}
+    report = node_mass_report(positions, masses, mass, center, inertia)
+    report.update(allocation_method='maximum minimum positive mass with exact CAD moments' if exact else 'bounded approximate CAD moments',
+                  maximum_minimum_mass_kg=float(balanced.x[-1]*mass) if balanced.success else None)
     if minimum_weights is not None:
         report['allocation_method']='maximum minimum mass relative to CAD proximity weights; exact CAD moments' if exact else report['allocation_method']
         report['allocation_weights']=importance.tolist()
     if balancing is not None:report['balance']=balancing
-    report['accepted'] = report['center_error_m']<=.005 and report['inertia_relative_error']<=.05
     return masses,report
 
 
+def seed_springs(part, seed):
+    from .torsion import table as torsion_table
+
+    if graph_identity(seed)!=graph_identity(part):
+        raise ValueError('Elastic seed graph differs from this generation')
+    values = [b['spring'] for b in beam_table(seed)] + [v['options'].get('spring') for v in torsion_table(seed)]
+    springs = np.asarray(values,dtype=float)
+    if not np.all(np.isfinite(springs)) or np.any(springs<=0):
+        raise ValueError('Elastic seed requires positive finite stiffness on the same graph')
+    return springs
+
+
+def seed_masses(seed, names, positions, mass, center, inertia):
+    nodes = node_table(seed)
+    masses = np.asarray([nodes[name]['options'].get('nodeWeight') for name in names],dtype=float)
+    if not np.all(np.isfinite(masses)) or np.any(masses<=0):
+        raise ValueError('Fitted seed requires positive finite node masses')
+    report = node_mass_report(positions, masses, mass, center, inertia)
+    if not np.isclose(report['actual_mass_kg'],mass,rtol=1e-8,atol=0.) or not report['accepted']:
+        raise ValueError('Fitted seed mass, centre of mass or inertia differs from the current CAD reference')
+    report['allocation_method'] = 'Sealed fitted seed verified against current CAD mass moments'
+    return masses,report
+
+
+def graph_responses(columns, springs, names, scenarios):
+    """Solve all unit loads with the same fixed supports in one factorization."""
+    springs=np.asarray(springs,dtype=float)
+    index={n:i for i,n in enumerate(names)}
+    groups={}
+    for scenario in scenarios:
+        fixed=frozenset(scenario.fixed_nodes)
+        groups.setdefault(fixed,[]).append(scenario)
+    results={}
+    for fixed,group in groups.items():
+        free=[3*i+j for i,n in enumerate(names) if n not in fixed for j in range(3)]
+        matrix=columns[free]
+        loads=np.zeros((3*len(names),len(group)))
+        for j,scenario in enumerate(group):
+            for n,v in scenario.resolved_load_vectors().items():
+                i=3*index[n]
+                loads[i:i+3,j]=v
+        loads=loads[free]
+        displacement=np.linalg.solve((matrix*springs)@matrix.T,loads)
+        forces=springs[:,None]*(matrix.T@displacement)
+        for j,scenario in enumerate(group):
+            results[scenario.name]=(float(loads[:,j]@displacement[:,j]),forces[:,j])
+    return results
+
+
 def graph_response(columns, springs, names, scenario):
-    free = np.array([3*i+j for i,n in enumerate(names) if n not in scenario.fixed_nodes for j in range(3)])
-    matrix = columns[free]; load = np.zeros(3*len(names))
-    for n,v in scenario.resolved_load_vectors().items():
-        load[3*names.index(n):3*names.index(n)+3] = v
-    k = (matrix*springs)@matrix.T
-    u = np.zeros_like(load); u[free] = np.linalg.solve(k,load[free])
-    return float(load@u), springs*(columns.T@u)
+    return graph_responses(columns,springs,names,[scenario])[scenario.name]
+
+
+def joint_support_capacity_floor(part, elements, scenarios, targets, responses, capacities):
+    """Keep numerical frame supports elastic up to the CAD tube yield proxy at a joint."""
+    surface={node for row in part.get('triangles',[])[1:] if isinstance(row,list) for node in row[:3]}
+    joints={node for patch in part.get('cadMountPatches',{}).values() if patch.get('mode')=='joint'
+            for node in patch['parents']}
+    internal=np.array([bool(surface) and any(n not in surface for n in row) for row in elements])
+    envelope=capacities.copy()
+    used=[]
+    for scenario in scenarios:
+        if len(scenario.load_nodes)!=1 or scenario.load_nodes[0] not in joints or scenario.name not in targets:continue
+        force=responses[scenario.name][1]
+        required=np.abs(force[internal])*targets[scenario.name]['first_yield_force_n']
+        envelope[internal]=np.maximum(envelope[internal],required)
+        used.append(scenario.name)
+    return envelope,dict(load_cases=used,raised_elements=int(np.count_nonzero(envelope>capacities)))
 
 
 def fit_yield_capacities(initial, forces, targets):
@@ -130,12 +201,12 @@ def fit_yield_capacities(initial, forces, targets):
                      'minimum_multiplier':float(np.min(capacity/initial)),'maximum_multiplier':float(np.max(capacity/initial))}
 
 
-def surface_distances(points, body):
+def surface_distances(points, body, *, progress=None):
     """Exact point-to-triangle minimum, including edge/vertex Voronoi regions."""
     t = body.vertices[body.faces]; a,b,c = t[:,0],t[:,1],t[:,2]
     ab,ac = b-a,c-a; normal = np.cross(ab,ac); nn = np.sum(normal*normal,axis=1)
     result = []
-    for p in points:
+    for done, p in enumerate(points, 1):
         ap = p-a; signed = np.sum(ap*normal,axis=1)
         projected = p-signed[:,None]*normal/np.maximum(nn[:,None],1e-30)
         v = projected-a
@@ -148,10 +219,12 @@ def surface_distances(points, body):
             edge = r-q; fraction = np.clip(np.sum((p-q)*edge,axis=1)/np.maximum(np.sum(edge*edge,axis=1),1e-30),0,1)
             best = np.minimum(best,np.sum((p-q-fraction[:,None]*edge)**2,axis=1))
         result.append(np.sqrt(best.min()))
+        if progress is not None and done % 128 == 0:
+            progress(done)
     return np.array(result)
 
 
-def associate(part, bodies):
+def associate(part, bodies, *, progress=None):
     nodes = node_table(part); names = list(nodes); xyz = np.array([nodes[n]['position'] for n in names])
     shell = np.array([i for i,n in enumerate(names) if n.startswith('sh')]); edges = beam_table(part)
     adjacency = {i:set() for i in shell}
@@ -160,7 +233,7 @@ def associate(part, bodies):
         if a in adjacency and b in adjacency:
             adjacency[a].add(b); adjacency[b].add(a)
     memberships = {n:[] for n in names}; rows = []; reports = []
-    for body in bodies:
+    for index, body in enumerate(bodies, 1):
         distance = surface_distances(xyz[shell],body)
         # Each vertex needs a local locator basis. Global noncollinearity alone
         # allowed 16 meshes to fail VY selection in Drive, even with 12 nodes.
@@ -200,6 +273,8 @@ def associate(part, bodies):
                         'surface_distance_max_m':float(surface_distances(pts,body).max()),
                         'vertex_coverage_max_m':float(np.linalg.norm(body.vertices[:,None,:]-pts[None,:,:],axis=2).min(axis=1).max()),
                         'noncollinear':bool(len(spread)>=2 and spread[1]>1e-5),'binding':'engine node-group binding; no authored per-vertex weights'})
+        if progress is not None:
+            progress(index, body)
     for row in part['nodes'][1:]:
         if isinstance(row,list):
             if len(row)==4: row.append({})
@@ -225,10 +300,27 @@ def configure_mesh_breaking(part, associations, native_mesh=True):
     return visible
 
 
-def make_candidate(part, bodies, audits, targets, material, config, elastic_template=None, symmetry_sections=None, elastic_seed=None):
+def make_candidate(part, bodies, audits, targets, material, config, elastic_template=None, symmetry_sections=None, elastic_seed=None,
+                   *, body_names=None):
+    elastic_only = bool(config.get('welded_panel_input'))
+    verify_seed = config.get('verify_fitted_seed',False)
+    if verify_seed and elastic_seed is None:
+        raise ValueError('Fitted seed verification requires a sealed elastic seed file')
     fit_target=float(config.get('elastic_fit_target_error',.01))
     if not np.isfinite(fit_target) or not 0<fit_target<=.08:
         raise ValueError('Elastic fit stopping target must be positive and at most 8%; acceptance remains independently checked')
+    body_names = body_names or {}
+
+    def measured_distance(points, body, index, stage, unit):
+        name = body_names.get(body.name, body.name)
+        total = len(points)
+        distances = surface_distances(points, body, progress=lambda done: stage.update(
+            index, f'{name}. Checked {done} of {total} {unit} on this body'))
+        stage.update(index+1, f'{name}. Checked {total} {unit}')
+        return distances
+
+    node_progress = StageProgress('Match CAD to nodes', len(bodies))
+    node_progress.update(0, 'Preparing the frame graph', boundary=True)
     part = copy.deepcopy(part); nodes = node_table(part); names = list(nodes)
     xyz = np.array([nodes[n]['position'] for n in names]); edges = beam_table(part)
     endpoints = np.array([[names.index(e['a']),names.index(e['b'])] for e in edges])
@@ -238,6 +330,7 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
     angular_ids=[[names.index(n) for n in t['nodes']] for t in torsions]
     if torsions:
         columns=np.column_stack((columns,torsion_columns(xyz,angular_ids)))
+    fitted_springs = seed_springs(part,elastic_seed) if verify_seed else None
     assigned=material.get('bodies')
     physical=[assigned[b.name] if assigned is not None else dict(material,young_pa=config['young_pa'],density_kg_m3=config['density_kg_m3']) for b in bodies]
     mass,center,inertia = mass_properties(audits,[m['density_kg_m3'] for m in physical])
@@ -245,7 +338,8 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
     # then put much of the frame mass in those numerical helpers and starve the
     # members carrying load. Prefer nodes near actual CAD, with a nonzero floor
     # everywhere; the independent mass/COM/inertia constraints remain exact.
-    nearest=np.min([surface_distances(xyz,body) for body in bodies],axis=0)
+    nearest=np.min([measured_distance(xyz, body, i, node_progress, 'nodes') for i, body in enumerate(bodies)],axis=0)
+    node_progress.update(len(bodies), f'Checked {len(xyz)} nodes against the CAD bodies', boundary=True)
     proximity_length=max(np.linalg.norm(np.ptp(xyz,axis=0))*.025,1e-6)
     minimum_weights=1+3*np.exp(-(nearest/proximity_length)**2)
     structural={n for p in part.get('cadMountPatches',{}).values() if p.get('mode')=='joint' for n in p['parents']}
@@ -260,7 +354,11 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         # Fixture reactions are force application points too. Starving these
         # shell nodes can cap the entire frame's usable spring stiffness.
         if structural and n in reactions:minimum_weights[i]=max(minimum_weights[i],12.)
-    masses,mass_report = fit_masses(xyz,mass,center,inertia,minimum_weights)
+    emit('Fit node mass', detail=f'Assigning positive masses to {len(xyz)} nodes using the CAD mass, centre and inertia')
+    reference_masses,mass_report = fit_masses(xyz,mass,center,inertia,minimum_weights)
+    masses = reference_masses
+    if verify_seed:
+        masses,mass_report = seed_masses(elastic_seed,names,xyz,mass,center,inertia)
     mass_report['cad_proximity_length_m']=float(proximity_length)
     mass_report['loaded_frame_mass_contributions_kg']={n:float(masses[names.index(n)]) for n in sorted(structural|global_loads|reactions)}
     mid = xyz[endpoints].mean(axis=1)
@@ -275,8 +373,10 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         lengths=np.r_[lengths,np.ones(len(torsions))]
     count=columns.shape[1];volume=np.zeros(count)
     raw=np.zeros(count);initial_yield=np.zeros(count);initial_ultimate=np.zeros(count)
-    for body,audit,properties in zip(bodies,audits,physical):
-        distance = surface_distances(mid,body)
+    material_progress = StageProgress('Assign material to elements', len(bodies))
+    material_progress.update(0, f'Checking {len(mid)} beam and torsion-bar positions against each CAD body', boundary=True)
+    for index, (body,audit,properties) in enumerate(zip(bodies,audits,physical)):
+        distance = measured_distance(mid, body, index, material_progress, 'element positions')
         width = max(.05,np.linalg.norm(np.ptp(body.vertices,axis=0))*.2)
         weight = np.exp(-np.minimum((distance/width)**2,700))*characteristic
         volume_for_material=audit.get('native_mass_kg',audit['volume_m3']*properties['density_kg_m3'])/properties['density_kg_m3']
@@ -285,12 +385,23 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         raw += properties['young_pa']*contribution/lengths**2
         initial_yield += properties['yield_pa']*contribution/lengths
         initial_ultimate += properties['ultimate_pa']*contribution/lengths
+    material_progress.update(len(bodies), 'Assigned CAD material to the frame elements', boundary=True)
     from .reflection import constraint_groups,average_groups
     coefficient_groups,reflection_report=constraint_groups(part,symmetry_sections,audits,
         {b.name:dict({'poisson':config.get('poisson',.29)},**properties) for b,properties in zip(bodies,physical)})
     if reflection_report['applied']:raw=average_groups(raw,coefficient_groups)
     areas = volume/lengths
-    springs=raw*min(1.,(config['frequency_limit_hz']/modal_frequencies(columns,masses,raw)[-1])**2)
+    if verify_seed:
+        if reflection_report['applied'] and not np.allclose(fitted_springs,average_groups(fitted_springs,coefficient_groups),rtol=1e-8,atol=0.):
+            raise ValueError('Fitted seed stiffness differs across current reflection constraints')
+        emit('Check modal limit', detail='Checking fitted seed springs and masses against the current modal limit')
+        highest = modal_frequencies(columns,masses,fitted_springs)[-1]
+        if highest>config['frequency_limit_hz']*(1.+1e-10):
+            raise ValueError(f'Fitted seed highest mode {highest:g} Hz exceeds the current {config["frequency_limit_hz"]:g} Hz limit')
+        springs = fitted_springs
+    else:
+        emit('Check modal limit', detail='Finding the highest mode in the initial material estimate')
+        springs=raw*min(1.,(config['frequency_limit_hz']/modal_frequencies(columns,masses,raw)[-1])**2)
     # Fit families, not unconstrained independent edges: dominant orientation x longitudinal region.
     region = np.minimum(2,((mid[:,1]-mid[:,1].min())/max(np.ptp(mid[:,1]),1e-9)*3).astype(int))
     family = np.argmax(abs(directions),axis=1)+3*region
@@ -305,10 +416,21 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
     for name,target in targets.items():
         if name in ('flex','torsion'):continue
         scenario=configured_scenario(config,name)
-        bound=sum(np.dot(v,v)/masses[names.index(n)] for n,v in scenario.resolved_load_vectors().items())/(2*np.pi*config['frequency_limit_hz'])**2
+        loads = scenario.resolved_load_vectors()
+        limit_squared = (2*np.pi*config['frequency_limit_hz'])**2
+        bound=sum(np.dot(v,v)/masses[names.index(n)] for n,v in loads.items())/limit_squared
+        ceiling=max(target['compliance_m_n'],4*float(bound))
+        if verify_seed:
+            # A seed can move mass away from a load point, but that cannot
+            # increase the compliance permitted by the normal calibration.
+            original_bound=sum(np.dot(v,v)/reference_masses[names.index(n)] for n,v in loads.items())/limit_squared
+            ceiling=min(ceiling,max(target['compliance_m_n'],4*float(original_bound)))
         local_targets[name]=dict(cad_compliance_m_n=target['compliance_m_n'],modal_compliance_lower_bound_m_n=float(bound),
-                                compliance_ceiling_m_n=max(target['compliance_m_n'],4*float(bound)),modal_budget_fraction=.25)
-    if elastic_template is not None:
+                                compliance_ceiling_m_n=ceiling,modal_budget_fraction=.25)
+    if verify_seed:
+        fit_log=dict(attempted=True,elastic_seed='Fitted seed masses and stiffness checked against current CAD and numerical limits',
+                     preserves_standard_local_ceilings=True)
+    elif elastic_template is not None:
         template,template_report=elastic_template
         springs=np.r_[[b['spring'] for b in beam_table(template)],[v['options']['spring'] for v in torsion_table(template)]]
         fit_log=copy.deepcopy(template_report['fit'])
@@ -321,12 +443,14 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         if not set(pair)<=set(targets):continue
         response_pairs.append((pair[0],pair[1],targets[pair[0]]['compliance_m_n']/targets[pair[1]]['compliance_m_n']))
     complete={'flex','torsion'}<=required and required<=set(targets)
-    if complete and elastic_template is None:
-        from .elastic_fit import objective as response_objective
+    if complete and elastic_template is None and not verify_seed:
+        from .elastic_fit import FitProgress, objective as response_objective
         from scipy.sparse import csc_matrix
+        setup = StageProgress('Prepare load cases', len(targets))
+        setup.update(0, 'Preparing fixture constraints and load vectors', boundary=True)
         weighted=csc_matrix(columns/np.sqrt(np.repeat(masses,3))[:,None])
         cases=[];matrices={}
-        for name,target in targets.items():
+        for index, (name,target) in enumerate(targets.items(), 1):
             scenario=configured_scenario(config,name)
             free=np.array([3*i+j for i,n in enumerate(names) if n not in scenario.fixed_nodes for j in range(3)])
             load=np.zeros(3*len(names))
@@ -335,14 +459,26 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
             if key not in matrices:matrices[key]=csc_matrix(columns[free])
             cases.append((matrices[key],load[free],local_targets[name]['compliance_ceiling_m_n'],True) if name in local_targets
                          else (matrices[key],load[free],target['compliance_m_n']))
+            setup.update(index, name)
+        setup.update(len(cases), f'{len(cases)} load cases across {len(matrices)} fixture constraint sets', boundary=True)
         limit=(2*np.pi*config['frequency_limit_hz'])**2
         case_names=list(targets)
         paired_indices=[(case_names.index(a),case_names.index(b),ratio) for a,b,ratio in response_pairs]
         initial=springs.copy()
+        family_budget = 80
+        family_progress = FitProgress('Initial stiffness fit', family_budget, len(cases))
         def objective(values):
-            value,gradient,_=response_objective(values[family],initial,weighted,cases,limit,regularizer=0,response_pairs=paired_indices)
+            family_progress.begin_evaluation()
+            value,gradient,_=response_objective(values[family],initial,weighted,cases,limit,regularizer=0,
+                                                response_pairs=paired_indices,progress=family_progress.detail)
             return value+.001*float(values@values),np.bincount(family,weights=gradient,minlength=9)+.002*values
-        fit=minimize(objective,np.zeros(9),jac=True,method='L-BFGS-B',bounds=[(-4,4)]*9,options={'maxiter':80,'ftol':1e-9})
+        def family_iteration(_):
+            family_progress.iterations += 1
+            family_progress.detail('Completed an iteration fitting stiffness by direction')
+        fit=minimize(objective,np.zeros(9),jac=True,method='L-BFGS-B',bounds=[(-4,4)]*9,callback=family_iteration,
+                     options={'maxiter':family_budget,'ftol':1e-9})
+        family_progress.finish(fit)
+        emit('Check modal limit', detail='Finding the highest mode after the initial stiffness fit')
         springs=initial*np.exp(fit.x[family]); highest=modal_frequencies(columns,masses,springs)[-1]
         if highest>config['frequency_limit_hz']: springs *= (config['frequency_limit_hz']/highest)**2
         fit_log={'attempted':True,'optimizer_success':bool(fit.success),'objective':float(fit.fun),'family_log_multipliers':fit.x.tolist()}
@@ -351,33 +487,32 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         # fundamental limitation of the existing node layout.
         initial=springs.copy();last_fit={}
         if elastic_seed is not None:
-            if graph_identity(elastic_seed)!=graph_identity(part):raise ValueError('Elastic seed graph differs from this generation')
-            seed=np.r_[[b['spring'] for b in beam_table(elastic_seed)],
-                       [v['options']['spring'] for v in torsion_table(elastic_seed)]]
-            if seed.shape!=initial.shape or not np.isfinite(seed).all() or np.any(seed<=0):
-                raise ValueError('Elastic seed requires positive finite stiffness on the same graph')
-            initial=seed.copy()
+            initial=seed_springs(part,elastic_seed)
+            emit('Check modal limit', detail='Checking stiffness carried over from the seed graph')
             initial*=min(1.,(config['frequency_limit_hz']/modal_frequencies(columns,masses,initial)[-1])**2)
             fit_log['elastic_seed']='Sealed source graph stiffness used only as optimizer initialization; all current CAD and numerical criteria reevaluated'
         if reflection_report['applied']:initial=average_groups(initial,coefficient_groups)
+        refinement_progress = FitProgress('Stiffness fit', ELASTIC_FIT_MAX_ITERATIONS, len(cases))
         def edge_objective(values):
+            refinement_progress.begin_evaluation()
             expanded=values[coefficient_groups]
-            value,gradient,stats=response_objective(expanded,initial,weighted,cases,limit,response_pairs=paired_indices)
+            value,gradient,stats=response_objective(expanded,initial,weighted,cases,limit,response_pairs=paired_indices,
+                                                    progress=refinement_progress.detail)
             last_fit.update(values=values.copy(),stats=stats)
             return value,np.bincount(coefficient_groups,weights=gradient,minlength=len(values))
-        from .progress import emit
-        iterations=0
         def fit_progress(values):
-            nonlocal iterations
-            iterations+=1
-            if iterations%25==0:
-                errors=last_fit['stats']['projected_relative_errors']
-                emit('Stiffness fit',completed=iterations,total=ELASTIC_FIT_MAX_ITERATIONS,
-                     detail=f'Max response error {max(errors):.1%}; flex {errors[0]:.1%}, torsion {errors[1]:.1%}; {len(errors)} load cases')
-                if np.array_equal(values,last_fit['values']) and max(errors)<fit_target:raise StopIteration
+            refinement_progress.iterations += 1
+            errors=last_fit['stats']['projected_relative_errors']
+            worst=max(errors)
+            refinement_progress.detail(f'Max response error {worst:.1%}. Flex {errors[0]:.1%}, torsion {errors[1]:.1%}. '
+                                       f'{len(cases)} load cases')
+            if refinement_progress.iterations % 25 == 0 and np.array_equal(values,last_fit['values']) and worst<fit_target:
+                raise StopIteration
         coefficient_count=int(coefficient_groups.max())+1
         refinement=minimize(edge_objective,np.zeros(coefficient_count),jac=True,method='L-BFGS-B',bounds=[ELASTIC_FIT_LOG_BOUNDS]*coefficient_count,callback=fit_progress,
                             options={'maxiter':ELASTIC_FIT_MAX_ITERATIONS,'maxfun':30*ELASTIC_FIT_MAX_ITERATIONS,'ftol':1e-10,'maxls':30,'maxcor':50})
+        refinement_progress.finish(refinement)
+        emit('Check modal limit', detail='Finding the highest mode after stiffness refinement')
         springs=initial*np.exp(refinement.x[coefficient_groups]); highest=modal_frequencies(columns,masses,springs)[-1]
         if highest>config['frequency_limit_hz']: springs*=(config['frequency_limit_hz']/highest)**2
         fit_log['edge_refinement']={'success':bool(refinement.success),'message':str(refinement.message),
@@ -387,9 +522,15 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
                                     'log_multipliers':refinement.x[coefficient_groups].tolist(),'log_bounds':list(ELASTIC_FIT_LOG_BOUNDS),
                                     'target_max_response_error':fit_target}
     yield_force=initial_yield.copy()
-    damage_targets={name:target for name,target in targets.items() if name in config.get('reference_cases',('flex','torsion'))}
+    damage_targets={} if elastic_only else {name:target for name,target in targets.items() if name in config.get('reference_cases',('flex','torsion'))}
     if {'flex','torsion'}<=set(damage_targets):
-        stresses={s:graph_response(columns,springs,names,configured_scenario(config,s))[1] for s in damage_targets}
+        yield_progress = StageProgress('Fit yield capacities', len(damage_targets))
+        yield_progress.update(0, 'Measuring the force on each element under its load cases', boundary=True)
+        stresses = {}
+        for index, name in enumerate(damage_targets, 1):
+            stresses[name] = graph_response(columns,springs,names,configured_scenario(config,name))[1]
+            yield_progress.update(index, name)
+        yield_progress.update(len(stresses), 'Fitting capacity to the measured element forces', boundary=True)
         def damage_objective(values):
             trial=yield_force*np.exp(values[family])
             return sum(np.log(1/np.max(abs(stresses[s])/trial)/damage_targets[s]['first_yield_force_n'])**2 for s in ('flex','torsion'))+.01*float(values@values)
@@ -402,7 +543,16 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         # preserves separating global onsets where the graph can represent them;
         # incompatible targets remain visible and cannot qualify physically.
         yield_force,fit_log['damage_refinement']=fit_yield_capacities(yield_force,stresses,damage_targets)
+    response_names=config.get('reference_cases',('flex','torsion'))
+    scenarios=[configured_scenario(config,name) for name in response_names]
+    emit('Solve frame fixtures',detail=f'Solving {len(scenarios)} elastic load cases with shared fixture supports')
+    fitted_responses=graph_responses(columns,springs,names,scenarios)
+    support_capacity=None
+    if elastic_only:
+        elements=[[e['a'],e['b']] for e in edges]+[t['nodes'] for t in torsions]
+        yield_force,support_capacity=joint_support_capacity_floor(part,elements,scenarios,targets,fitted_responses,yield_force)
     strength=yield_force*initial_ultimate/initial_yield
+    emit('Check damping', detail='Checking the fitted stiffness and damping against the simulation step')
     damping=reduced_mass_damping(springs[:axial_count],masses,endpoints,config['damping_ratio'])
     if not torsions and reflection_report['applied']:damping=average_groups(damping,coefficient_groups)
     damping_report=None
@@ -429,11 +579,16 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
         part['torsionbars']=[['id1:','id2:','id3:','id4:']]+[
             [*t['nodes'],t['options']|dict(spring=float(k),damp=float(c),deform=float(fy),strength=float(fu))]
             for t,k,c,fy,fu in zip(torsions,springs[axial_count:],damping[axial_count:],yield_force[axial_count:],strength[axial_count:])]
-    associations=associate(part,bodies)
+    binding = StageProgress('Bind CAD meshes', len(bodies))
+    binding.update(0, 'Finding frame nodes that can carry each CAD mesh', boundary=True)
+    associations=associate(part,bodies,progress=lambda index, body: binding.update(index,body_names.get(body.name,body.name)))
+    binding.update(len(bodies), 'CAD mesh node groups assigned', boundary=True)
     physical=configure_mesh_breaking(part,associations)
     measurements={}
-    for name in config.get('reference_cases',('flex','torsion')):
-        compliance,force=graph_response(columns,springs,names,configured_scenario(config,name))
+    responses = StageProgress('Check fitted responses', len(response_names))
+    responses.update(0, 'Comparing the fitted frame responses with the CAD targets', boundary=True)
+    for index, name in enumerate(response_names, 1):
+        compliance,force=fitted_responses[name]
         first_yield=float(1/np.max(abs(force)/yield_force)); ultimate=float(1/np.max(abs(force)/strength))
         measurements[name]={'compliance_m_n':compliance,'elastic_yield_proxy_n':first_yield,'elastic_ultimate_proxy_n':ultimate,
                             'reference':targets.get(name),'elastic_only':name not in damage_targets}
@@ -441,16 +596,18 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
             local_targets[name].update(actual_compliance_m_n=compliance,
                 numerical_ceiling_met=bool(compliance<=local_targets[name]['compliance_ceiling_m_n']*1.1),
                 yield_target_n=targets[name]['first_yield_force_n'],actual_yield_proxy_n=first_yield,
-                yield_floor_met=bool(first_yield>=targets[name]['first_yield_force_n']*(1-1e-8)),
+                yield_floor_met=elastic_only or bool(first_yield>=targets[name]['first_yield_force_n']*(1-1e-8)),
                 cad_reference_qualified=bool(abs(compliance/targets[name]['compliance_m_n']-1)<=.1 and
-                    abs(first_yield/targets[name]['first_yield_force_n']-1)<=.15))
+                    (elastic_only or abs(first_yield/targets[name]['first_yield_force_n']-1)<=.15)))
+        responses.update(index, name)
+    responses.update(len(response_names), 'Checking response limits and the highest final mode', boundary=True)
     paired_responses=[]
     for first,second,target_ratio in response_pairs:
         actual_ratio=measurements[first]['compliance_m_n']/measurements[second]['compliance_m_n']
         paired_responses.append(dict(first=first,second=second,cad_ratio=target_ratio,actual_ratio=actual_ratio,
                                      relative_error=abs(actual_ratio/target_ratio-1),accepted=bool(abs(actual_ratio/target_ratio-1)<=.1)))
     accepted=mass_report['accepted'] and complete and all(v['accepted'] for v in paired_responses) and all(abs(measurements[name]['compliance_m_n']/targets[name]['compliance_m_n']-1)<=.1 and
-        abs(measurements[name]['elastic_yield_proxy_n']/targets[name]['first_yield_force_n']-1)<=.15 for name in ('flex','torsion')) and all(v['numerical_ceiling_met'] and v['yield_floor_met'] for v in local_targets.values())
+        (elastic_only or abs(measurements[name]['elastic_yield_proxy_n']/targets[name]['first_yield_force_n']-1)<=.15) for name in ('flex','torsion')) and all(v['numerical_ceiling_met'] and v['yield_floor_met'] for v in local_targets.values())
     report={'mass':mass_report,'fit':fit_log,'reflection':reflection_report,'responses':measurements,'offline_accepted':bool(accepted),
             'highest_linear_mode_hz':float(modal_frequencies(columns,masses,springs)[-1]),
             'beam_material_volume_m3':float(volume.sum()),'visible_failure_beams':sum(physical),
@@ -458,6 +615,7 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
             'mesh_breaking_policy':'Existing shell edges shared by CAD mesh locator groups; internal support edges do not break visible meshes',
             'material':material,'actual_condition':'SolidWorks assignments; physical condition unverified' if assigned is not None else 'unknown','ultimate_thresholds':'Elastic capacity proxies, not validated ductile rupture loads'}
     report['local_mount_reference']=local_targets
+    if support_capacity is not None:report['numerical_joint_support_capacity']=support_capacity
     report['paired_mount_responses']=paired_responses
     report['local_mount_reference_qualified']=all(v['cad_reference_qualified'] for v in local_targets.values())
     if torsions:
@@ -520,9 +678,11 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
     from .reference import build_frame,solve_frame,analytical_checks
     from .runner import run_test, saved_recording_failure
     from .session import DriveSession
-    from .progress import emit
     output=output.resolve(); output.mkdir(parents=True,exist_ok=True)
     config=json.loads(reference.read_text()); state_path=output/'calibration-study.json'
+    verify_seed=config.get('verify_fitted_seed',False)
+    if not isinstance(verify_seed,bool) or (verify_seed and not config.get('elastic_seed_file')):
+        raise ValueError('Fitted seed verification requires a sealed elastic seed file')
     reference_model=config.get('reference_model','tube_frame')
     if reference_model!='tube_frame':
         raise ValueError('Unsupported reference model: '+reference_model+'. This backend supports frame tubes; panels/solids require a geometry-based reference backend.')
@@ -567,19 +727,44 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
         # An interrupted audit is rebuilt deterministically, including incomplete
         # candidate directories. It must never enter live testing with half a fit.
         state['candidates']={};state['limitations']=[]
+        panels = {}
+        if config.get('welded_panel_input'):
+            name = config['welded_panel_input']
+            if name != 'welded-panels.json' or name not in identity['source'] or assigned is None:
+                raise ValueError('Expected a sealed native welded-panel snapshot')
+            saved = json.loads((project.source/name).read_text(encoding='utf-8-sig'))
+            if saved.get('version') not in (1, 2) or not saved.get('panels'):
+                raise ValueError('Invalid welded-panel snapshot')
+            panels = {p['body']: p for p in saved['panels']}
+            allowed_models = (None, 'mitc3plus_faceted') if saved['version'] == 2 else (None,)
+            if len(panels) != len(saved['panels']) or any(p.get('reference_model') not in allowed_models for p in panels.values()):
+                raise ValueError('Invalid welded-panel reference models or duplicate body ownership')
+            formed = any(p.get('reference_model') == 'mitc3plus_faceted' for p in panels.values())
+            if formed:
+                state['limitations'].append('Formed panels use a linear faceted shell reference with MITC3+ transverse shear. Weld failure, sheet yield and buckling are outside qualification.')
+            if any(not p.get('reference_model') for p in panels.values()):
+                state['limitations'].append('Flat panels use an elastic plane-stress reference. Local sheet bending and weld failure are outside qualification.')
         shutil.copy2(reference,output/'reference.json')
         bodies=[]; audits=[]; sections={}; issues=[]
         cad_bodies=read_bodies(project.source/generation['mesh'])
         if not cad_bodies:raise ValueError('CAD source contains no bodies')
         if assigned is not None:
             load_snapshot(project.source/generation['material_snapshot'],[b.name for b in cad_bodies])
+        if panels.keys()-{b.name for b in cad_bodies}:
+            raise ValueError('Welded-panel snapshot does not match the frame geometry')
         geometry_path=project.source/'geometry.json'
         geometry=json.loads(geometry_path.read_text()) if geometry_path.exists() else {}
         body_names={m['Id']:m.get('Body',m['Id']) for m in geometry.get('Meshes',[])}
         native_records={m['Id']:m for m in geometry.get('Meshes',[])}
-        for index,body in enumerate(cad_bodies):
-            emit('CAD body audit',completed=index,total=len(cad_bodies),detail=body_names.get(body.name,body.name))
-            body,audit=audit_body(body); override=config.get('body_overrides',{}).get(body.name,{})
+        audit_progress = StageProgress('CAD body audit', len(cad_bodies))
+        audit_progress.update(0, 'Checking CAD geometry, mass and tube sections', boundary=True)
+        for index,body in enumerate(cad_bodies, 1):
+            panel = panels.get(body.name)
+            if panel and panel['surface_audit']:
+                audit = panel['surface_audit'].copy()
+            else:
+                body,audit=audit_body(body)
+            override=config.get('body_overrides',{}).get(body.name,{})
             if 'mass_properties' in override:
                 audit.update(override['mass_properties']); audit.update(valid=True,override=True)
             bodies.append(body); audits.append(audit)
@@ -590,8 +775,10 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
                     raise ValueError(body_names[body.name]+': SolidWorks mass differs from audited mesh/material mass by more than 5%')
                 audit.update(native_mass_kg=native_mass,mass_source='SolidWorks MassProperty2; tessellated COM and normalized inertia',
                              tessellated_mass_kg=mesh_mass)
-            try: sections[body.name]=override.get('section') or extract_member(body)
-            except ValueError as exc: issues.append(f'{body_names.get(body.name,body.name)} ({body.name}): {exc}')
+            if not panel:
+                try: sections[body.name]=override.get('section') or extract_member(body)
+                except ValueError as exc: issues.append(f'{body_names.get(body.name,body.name)} ({body.name}): {exc}')
+            audit_progress.update(index, body_names.get(body.name,body.name), boundary=index==len(cad_bodies))
         unresolved=[a['name'] for a in audits if not a['valid']]
         if not unresolved:
             original=sum(a.get('original_signed_volume_m3',a['volume_m3']) for a in audits)
@@ -611,9 +798,16 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             emit('Independent CAD reference'); print('Constructing independent CAD frame reference...',flush=True)
             try:
                 frame=build_frame(sections,config.get('young_pa',205e9),config.get('poisson',.29),materials=assigned)
+                if panels:
+                    from .membrane import add_panels
+                    add_panels(frame, panels.values(), assigned)
                 for scenario in config.get('reference_cases',('flex','torsion')):
                     strengths={n:m['yield_pa'] for n,m in assigned.items()} if assigned is not None else MATERIAL_CASES['4130-annealed']['yield_pa']
                     targets[scenario]=solve_frame(frame,positions,configured_scenario(config,scenario),strengths)
+                    if panels:
+                        targets[scenario]['model']=('Linear tube frame with welded formed-shell panels; tube yield proxy only' if formed else
+                                                   'Linear tube frame with welded plane-stress panels; tube yield proxy only')
+                        targets[scenario]['welded_panels']=len(panels)
             except ValueError as exc: reference_error=str(exc); targets={}
         if reference_error: state['limitations'].append(reference_error)
         write_json(output/'geometry-audit.json',{'bodies':audits,'sections':sections,'section_issues':issues,'reference_error':reference_error,('reference_targets_assigned' if assigned is not None else 'reference_targets_annealed'):targets,
@@ -631,7 +825,9 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             case_targets=copy.deepcopy(targets)
             if assigned is None:
                 for t in case_targets.values(): t['first_yield_force_n']*=material['yield_pa']/MATERIAL_CASES['4130-annealed']['yield_pa']
-            generated,report=make_candidate(part,bodies,measured,case_targets,material,config,elastic_template,symmetry_sections=sections,elastic_seed=elastic_seed)
+            generated,report=make_candidate(part,bodies,measured,case_targets,material,config,elastic_template,
+                                            symmetry_sections=sections,elastic_seed=elastic_seed,body_names=body_names)
+            emit('Save calibrated candidate', detail=name)
             if generation.get('render_binding'):
                 from .skin import apply_skin
                 if generation.get('runtime_assets',{}).get('cadSkin.lua')!='lua/controller/cadSkin.lua':

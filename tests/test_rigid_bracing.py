@@ -9,6 +9,15 @@ from frame_harness.projection import axial_columns
 
 
 class AngularBracingTests(unittest.TestCase):
+    def test_long_rack_arms_do_not_rotate_about_a_short_mass_locator_pair(self):
+        points=np.array([[-.21,0,0],[.21,0,0],[0,0,0],[-.0014,-.00093,.0022],
+                         [0,-.016,.037],[.095,.003,-.004],[-.10,.002,-.004]])
+        edges=list(itertools.combinations(range(len(points)),2))
+        mass=np.array([2.,2.,2.,.021,2.,.021,.021])
+        _,_,bars=reinforce(points,edges,mass)
+        self.assertTrue(bars)
+        self.assertFalse(any(set(ids[1:3])=={2,3} for ids,_,_ in bars))
+
     def test_emitted_angular_levers_retain_screened_geometry(self):
         # Lexicographic energy deduplication used to emit a different ordering
         # than the one screened, making nearly parallel lever/axis pairs.

@@ -30,6 +30,11 @@ namespace BeamNG.Cad.UI
             }
             finally {updating=false;}
         }
+        internal void FitWidth(int width)
+        {
+            owner.Width=Math.Max(90,width-90);
+            owner.DropDownWidth=Math.Max(owner.Width,360);
+        }
         public void SelectOwner(string id)
         {
             updating=true;

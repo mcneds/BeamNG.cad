@@ -12,6 +12,7 @@ import unittest
 import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'beamng.cad/FramePipeline'))
+from binary_stl import read_stl_array
 spec=importlib.util.spec_from_file_location('prepare',ROOT/'beamng.cad/FramePipeline/prepare_frame.py')
 prepare=importlib.util.module_from_spec(spec);spec.loader.exec_module(prepare)
 
@@ -116,8 +117,25 @@ class PreparationTests(unittest.TestCase):
             path=Path(folder)/'mesh.stl'
             for data in (b'bad',b' '*80+struct.pack('<I',1),b' '*80+struct.pack('<I',0)):
                 path.write_bytes(data)
-                with self.assertRaises(ValueError):prepare.read_stl(path)
+                for read in (prepare.read_stl, read_stl_array):
+                    with self.assertRaises(ValueError):read(path)
             prepare.write_stl(path,[[(float('nan'),0,0),(1,0,0),(0,1,0)]])
-            with self.assertRaises(ValueError):prepare.read_stl(path)
+            for read in (prepare.read_stl, read_stl_array):
+                with self.assertRaises(ValueError):read(path)
+
+    def test_stl_bulk_reader_preserves_order_orientation_and_signed_zero(self):
+        import numpy as np
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'mesh.stl'
+            prepare.write_stl(path, [[(-0., 2., 3.), (4., 0., -6.), (-7., 8., -0.)],
+                                     [(10., 11., 12.), (13., -14., 15.), (16., 17., 18.)]])
+            for mapping in ('XYZ', 'X-ZY', '-ZYX', '+Y,-Z'):
+                with self.subTest(mapping=mapping):
+                    expected = np.asarray(prepare.read_stl(path, mapping), dtype=float)
+                    actual = read_stl_array(path, mapping)
+                    self.assertEqual(actual.shape, expected.shape)
+                    self.assertEqual(actual.tobytes(), expected.tobytes())
+                    self.assertTrue(actual.flags.writeable)
 
 if __name__=='__main__': unittest.main()

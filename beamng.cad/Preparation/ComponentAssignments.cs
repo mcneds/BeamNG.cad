@@ -49,8 +49,7 @@ namespace BeamNG.Cad.Preparation
                 var custom=visual!="missing";
                 if(CoiloverAppearance.Active(c))
                 {
-                    var assigned=CoiloverAppearance.Kinds.Count(k=>c.AppearanceCoilover.Pieces.Any(p=>p.Kind==k&&p.Selections?.Count>0));
-                    visual="coilover "+assigned+"/3";custom=true;
+                    visual=CoiloverAppearance.IsConfigured(c)?"generated springs":"coilover split";custom=true;
                 }
                 else if(visual=="missing")visual=cad=="saved"?"uses CAD":cad=="other assembly"?"source CAD":cad=="missing"?"unassigned":"check CAD";
                 else if(visual=="saved")visual="custom";
@@ -66,6 +65,22 @@ namespace BeamNG.Cad.Preparation
             component.AppearanceSourceDocument=document;component.AppearanceDirectory=null;component.AppearanceTransform=null;
             component.AppearancePackageState="pending";component.AppearancePackageError=null;
         }
+        public static FrameAssignment CombinedPhysical(ComponentDefinition component,FrameAssignment selection,string document)
+        {
+            RequireSelection(selection);
+            var existing=component.Selections??new List<SelectionReference>();
+            if(existing.Count>0)
+            {
+                if(!SameDocument(Source(component,false),document))
+                    throw new InvalidOperationException("The group's saved CAD belongs to another or unverified assembly. Set to selected to replace it. No assignment changed.");
+                if(component.Configuration!=selection.Configuration)
+                    throw new InvalidOperationException("Activate the group's saved configuration before adding CAD. No assignment changed.");
+            }
+            // Resolve the combined references before committing so unavailable
+            // saved geometry and overlapping body/component picks are checked too.
+            return new FrameAssignment {Configuration=selection.Configuration,Selections=Copy(existing.Concat(selection.Selections)
+                .GroupBy(s=>new {s.Kind,s.Reference,s.ComponentReference}).Select(g=>g.First()).ToList())};
+        }
         public static void Physical(VehicleProject project,ComponentDefinition component,FrameAssignment selection,List<string> bodyIds,string document)
         {
             RequireSelection(selection);
@@ -74,6 +89,29 @@ namespace BeamNG.Cad.Preparation
             if(conflicts.Count>0)throw new InvalidOperationException("Selected bodies already belong to: "+string.Join(", ",conflicts.Select(c=>c.Name))+". No assignment changed.");
             component.Selections=Copy(selection.Selections);component.Configuration=selection.Configuration;component.BodyIds=bodyIds.ToList();
             component.CadSourceDocument=document;component.GeometryDirectory=null;
+        }
+        public static int RemovePhysical(VehicleProject project,ComponentDefinition component,
+            Dictionary<string,SelectionReference> savedBodies,IEnumerable<string> selectedBodyIds,string document)
+        {
+            if(component.BodyIds?.Count>0&&!new HashSet<string>(component.BodyIds).SetEquals(savedBodies.Keys))
+                throw new InvalidOperationException("The component's saved body ownership has changed. Replace its CAD assignment before removing individual bodies.");
+
+            var selected=new HashSet<string>(selectedBodyIds);
+            var remaining=savedBodies.Where(body=>!selected.Contains(body.Key)).ToList();
+            var removed=savedBodies.Count-remaining.Count;
+            if(removed==0)return 0;
+            if(remaining.Count==0)ClearPhysical(component);
+            else Physical(project,component,new FrameAssignment {Configuration=component.Configuration,Selections=remaining.Select(body=>body.Value).ToList()},
+                remaining.Select(body=>body.Key).ToList(),document);
+            return removed;
+        }
+        public static void ClearPhysical(ComponentDefinition component)
+        {
+            component.Selections=new List<SelectionReference>();
+            component.BodyIds=new List<string>();
+            component.CadSourceDocument=null;
+            component.Configuration=null;
+            component.GeometryDirectory=null;
         }
         private static void RequireSelection(FrameAssignment selection)
         {

@@ -14,6 +14,12 @@ def configuration(catalog, project):
         option=next((o for o in group['options'] if o['id']==value),None)
         if option is None:raise ValueError('Unknown '+group['label']+' template: '+value)
         selected[group['id']]=dict(id=value,label=option['label']);ids.update(option['roles']);links.extend(option['associations'])
+    if project.get('Driveline'):
+        from driveline import SHAFT_ROLE, drive_role
+        ids={role for role in ids if not drive_role(role)}
+        ids.add(SHAFT_ROLE)
+        ids.update(c['MvpRole'] for c in project['Components'] if drive_role(c.get('MvpRole')))
+        links=[link for link in links if not drive_role(link['from_role']) and not drive_role(link['to_role'])]
     return selected,ids,links
 
 
@@ -54,7 +60,8 @@ def inventory(project, project_path=None):
                 group['files_sha256'][name]=hashlib.sha256(path.read_bytes()).hexdigest()
             group['geometry_status']='exported';group['bodies']=data['Meshes']
             try:
-                _,moments,_=c.read_geometry(component);group['mass_kg']=moments[0];group['mass_status']='ready'
+                _,moments,effective=c.read_geometry(component);group['mass_kg']=moments[0];group['mass_status']='ready'
+                if component.get('CoiloverMassMaterials'):group['bodies']=effective['Meshes']
                 if moments[0]==0 and not group['visual_parent']:raise ValueError('Choose a physical parent for weightless surfaces')
             except ValueError as e:group['mass_status']='needs_input';group['mass_issue']=str(e)
         except (OSError,ValueError,KeyError) as e:
@@ -64,11 +71,14 @@ def inventory(project, project_path=None):
     for definition in definitions.values():
         if definition['id'] not in active_roles:continue
         assigned=[g['id'] for g in groups if g['role']==definition['id']]
+        from driveline import drive_role
+        if project.get('Driveline') and drive_role(definition['id']):definition=definition|dict(repeatable=True,required=False)
         state=('duplicate' if len(assigned)>1 and not definition['repeatable'] else 'tagged') if assigned else ('missing' if definition['required'] else 'optional')
         roles.append(definition|dict(status=state,components=assigned))
         if state=='duplicate':errors.append(definition['label']+': assign this role to one grouped component')
     role_groups={r['id']:r['components'] for r in roles}
-    anchors=project.get('Anchors',[]);connections=project.get('Connections',[]);by_anchor={a['Id']:a for a in anchors}
+    from frame_attachments import active_points
+    anchors,connections=active_points(project);by_anchor={a['Id']:a for a in anchors}
     for anchor in anchors:
         if anchor.get('Status')!='resolved':errors.append(anchor['Name']+': mounting point needs repair')
     associations=[]
@@ -83,16 +93,24 @@ def inventory(project, project_path=None):
         associations.append(relation|dict(from_components=left,to_components=right,
                             status='review_hardpoints_and_joint' if left and right else 'awaiting_groups',candidate_connections=candidates))
     shaft_review=[]
+    driveline_review=None
+    if project.get('Driveline'):
+        from driveline import resolve,validate
+        try:
+            data=validate(resolve(project),project)
+            driveline_review=dict(status='references_and_topology_passed',devices=len(data['devices']),shafts=len(data['shafts']),qualification='unqualified')
+        except (ValueError,KeyError,TypeError) as error:
+            errors.append('Driveline: '+str(error));driveline_review=dict(status='needs_repair',issue=str(error),qualification='unqualified')
     for role in ('front_propshaft','cvt_output_shaft'):
         sections=role_groups.get(role,[])
-        if len(sections)>1:
+        if len(sections)>1 and not project.get('Driveline'):
             shaft_review.append(dict(role=role,sections=sections,status='needs_reviewed_chain',
                 message='Define the ordered shaft sections, their joint centres, plunge and carrier supports in the template. Assignment order is not physical order.'))
     return dict(kind='cad_component_inventory',version=1,project_path=str(project_path) if project_path else None,
                 source_document=project.get('SourceDocument'),project_fingerprint=c.fingerprint(project),
                 catalog_sha256=hashlib.sha256(catalog_path.read_bytes()).hexdigest(),roles=roles,components=groups,
                 selected_templates=selected,outside_current_setup=[g['id'] for g in groups if g['role'] and not g['in_current_setup']],
-                anchors=anchors,connections=connections,planned_associations=associations,shaft_chain_review=shaft_review,errors=errors,
+                anchors=anchors,connections=connections,planned_associations=associations,shaft_chain_review=shaft_review,driveline_review=driveline_review,errors=errors,
                 tagging_complete=not errors and all(r['status']!='missing' for r in roles),
                 qualification='unqualified',limitations=['Tags identify CAD ownership only. Reviewed hardpoints, material inputs, generation and native verification are still required. Strut generation remains planned.',
                 'File hashes describe the last CAD export. Refresh tagged CAD after changing the assembly before reusing the inventory.'])
