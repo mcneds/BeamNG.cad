@@ -21,6 +21,11 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Build add-in
         run: dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false -p:OutputPath=bin/ci/
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Verify project map and packaged runtime files
+        run: python tools/check-project-map.py --output beamng.cad/bin/ci
       - name: Check workspace and frame controls
         shell: powershell
         run: |

@@ -2,12 +2,56 @@
 
 ## Project map
 
-- `beamng.cad/`: SolidWorks COM add-in, targeting .NET Framework 4.7.2 and C# 8. `Preparation/` owns CAD intake and saved project contracts; `UI/` owns the native workflow.
-- `beamng.cad/FramePipeline/`: Python preparation, calibrated generation, joints, packaging and verification integration. Active geometry scripts live in `generation/`.
-- `dependencies/cad-calibration/`: required vendored calibration and vehicle-wizard source. The add-in copies these packages into its output; do not remove or ignore this directory wholesale.
-- `tests/` and `tools/`: regression fixtures, native checks and documentation exporters.
-- `website/`: maintained Astro Starlight handbook. Read [website/README.md](website/README.md) and the [maintenance guide](website/src/content/docs/contributors/documentation.md) before changing its tooling or evidence.
-- `docs/`, `artifacts/` and application `bin/` directories contain local archives, working data and experiment evidence. They are not authoritative maintained instructions or normal publishable inputs.
+Start here when choosing where to make a change or deciding what belongs in a release. Paths ending in `/` register the directory and its descendants. The most specific path takes precedence. A new tracked file must inherit a role from this map or add a row here. A new add-in Python file, template, or reference asset must also be listed in [RuntimeFiles.props](beamng.cad/RuntimeFiles.props) to ship.
+
+<!-- project-map:start -->
+| Path | Role | Responsibility |
+| --- | --- | --- |
+| `beamng.cad/MainSwAddIn.cs` | add-in | SolidWorks COM entry point and command registration |
+| `beamng.cad/StlAssemblyExporter.cs` | add-in | CAD tessellation, selected-body STL and appearance export |
+| `beamng.cad/Preparation/` | add-in | CAD ownership, persistent references, material intake and saved project contracts |
+| `beamng.cad/UI/` | add-in | Native workflows and embedded preview shaders |
+| `beamng.cad/Properties/` | add-in | Assembly metadata and resource source |
+| `beamng.cad/Resources/` | add-in | Embedded command artwork |
+| `beamng.cad/FramePipeline/` | add-in | Calibrated frame and vehicle generation, joints, packaging and verification |
+| `beamng.cad/FramePipeline/ballast_optimization.py` | test | Offline ballast studies |
+| `beamng.cad/FramePipeline/clutch_compliance.py` | test | Offline clutch compliance calculations |
+| `beamng.cad/FramePipeline/joint_inference.py` | test | Offline joint proposal investigations |
+| `beamng.cad/FramePipeline/synthetic_clearance.py` | test | Synthetic fixture clearance analysis |
+| `beamng.cad/FramePipeline/synthetic_vehicle.py` | test | Synthetic fixture recipes |
+| `dependencies/cad-calibration/Test Harness/frame_harness/` | add-in | Vendored Python calibration, vehicle checks and Lua runtime support |
+| `dependencies/cad-calibration/Test Harness/examples/4130-reference.json` | add-in | Packaged frame reference material |
+| `dependencies/cad-calibration/Test Harness/` | test | Other vendored harness source, test fixtures and examples |
+| `dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/` | add-in | Vendored vehicle kinematics package |
+| `dependencies/cad-calibration/Vehicle Wizard/` | test | Other vendored wizard source and fixtures |
+| `dependencies/cad-calibration/Test Programs/` | test | Vendored test vehicle and fixture assets |
+| `examples/` | test | Reviewed source examples and fixtures |
+| `tests/` | test | Offline application and compatibility regressions |
+| `tools/` | test | Source-only checks, fixture tooling and diagnostics |
+| `tools/generate-docs-wrap.py` | handbook | Offline extraction of reviewed wrap presets |
+| `tools/docs-wrap-blender.py` | handbook | Blender worker for the wrap exporter |
+| `tools/generate-docs-graph.py` | handbook | Offline extraction of graph layers |
+| `tools/generate-docs-evidence.py` | handbook | Calibration and mate evidence exporter |
+| `website/` | handbook | Astro Starlight source and reviewed assets |
+| `website/tests/` | test | Browser regressions for the handbook |
+| `website/src/` | handbook | Pages, components and reviewed evidence sources |
+| `website/public/` | handbook | Public illustrations, examples and selected downloads |
+| `beamng.cad/beamng.cad.csproj` | build | Add-in compilation, resource embedding and output assembly |
+| `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list |
+| `beamng.cad.slnx` | build | .NET solution |
+| `.github/` | build | CI and repository automation |
+| `.gitattributes` | build | Byte-preserving source policy |
+| `.gitignore` | build | Working data and generated output exclusions |
+| `AGENTS.md` | build | Contributor instructions and file registration |
+| `README.md` | build | Project entry point |
+| `LICENSE` | build | Software license |
+| `LICENSE-EXCEPTION.txt` | build | Host-linking terms |
+| `THIRD-PARTY-NOTICES.md` | build | Dependency and asset notices |
+<!-- project-map:end -->
+
+The add-in build compiles C# from its production folders, embeds its resources, and copies the registered sidecar files and vendored packages. Generated BeamNG packages are assembled by the pipeline from saved project inputs. Each package has its own manifest and receipt. The handbook builds separately from `website/`. Read [website/README.md](website/README.md) and the [maintenance guide](website/src/content/docs/contributors/documentation.md) before changing site tooling or evidence.
+
+Keep one-off scripts, CAD captures, saved projects, logs and experiment output under ignored `artifacts/` or `docs/`. Commit a script under `tools/` when it supports a repeatable regression, a maintained diagnostic, or a documented export. Keep generated build directories out of Git. CI runs `python tools/check-project-map.py` against the Git index and checks the sidecar inventory from an isolated add-in build.
 
 ## Implementation boundaries
 

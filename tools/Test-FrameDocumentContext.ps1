@@ -102,7 +102,7 @@ public static class FrameDocumentContextTest {
    next.PerformClick();Application.DoEvents();
    var editor=Find(workspace,"DrivelineWorkspace");var canvas=Find(workspace,"DrivelineCanvas");
    Check(Equals(Prop(workspace,"CurrentStage"),"Driveline")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id")&&
-    Find(editor,"DrivelineCaptureAxis").Visible&&canvas.AccessibleDescription.Contains("FL output"),
+    Find(editor,"DrivelineCaptureCentre").Visible&&canvas.AccessibleDescription.Contains("FL output"),
     "Review driveline graph opens the exact socket despite duplicate names and a shared shaft ID");
    Action refresh=()=>{Call(project,"Save");Call(Get(workspace,"components"),"ReloadProject");Application.DoEvents();};
    SupplyDrivelineDatum(Prop(editor,"Draft"),"shared-id");Set(editor,"graphDirty",true);

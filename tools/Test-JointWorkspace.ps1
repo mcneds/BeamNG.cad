@@ -78,7 +78,7 @@ public static class JointWorkspaceTest {
   Check(((IList)Get(filtered,"Joints")).Count==1&&((IList)Get(workspace,"Joints")).Count==2,"only an inherited source scan is filtered from existing companions");
   var reference=(Control)New(code,"UI.ReferenceSkeleton");
   reference.GetType().GetMethod("Configure").Invoke(reference,new[]{catalog,project});
-  var panel=(Control)New(code,"UI.JointWorkspacePanel",reference,new TabPage("Points"),new TabPage("Fasteners"));
+  var panel=(Control)New(code,"UI.JointWorkspacePanel",reference,new TabPage("Points"),new TabPage("Fasteners"),new TabPage("Welds"));
   using(var form=new Form {Text="Joints & mounts - test fixture",Width=1100,Height=740}){
    form.Controls.Add(panel);form.Show();panel.GetType().GetMethod("Configure").Invoke(panel,new[]{catalog,project});Application.DoEvents();
    var list=(ListBox)panel.Controls.Find("JointRequests",true).Single();var search=(TextBox)panel.Controls.Find("JointSearch",true).Single();
