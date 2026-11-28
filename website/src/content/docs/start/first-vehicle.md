@@ -1,88 +1,34 @@
 ---
 title: "Your first CAD vehicle"
-description: "Tag, review, calibrate, package and verify an assembly without confusing appearance with physics."
+description: "Take a saved assembly through ownership review, frame calibration, packaging and its first BeamNG checks."
 sidebar:
   order: 5
 ---
 
-This guided path assumes the [add-in is installed](/start/install/) and [settings are configured](/start/settings/). Your first checkpoint is a reviewed CAD inventory; a complete drivable vehicle needs the subsequent joint, frame and verification steps.
+Start with the assembly and configuration you intend to simulate. Save a separate vehicle project if you already have an appearance trial. A mesh swap keeps the donor vehicle's physics. To test your assembly's physics, start with its CAD bodies, materials and joint references. See [installation](/start/install/) and [settings](/start/settings/) for the prerequisites.
 
-**Start by tagging your real CAD groups and exporting their inventory.** The first
-checkpoint is a complete, non-overlapping set of physical owners and a review of
-your suspension hardpoints. Swapping your meshes onto the synthetic vehicle is
-useful for appearance, but continues to test the synthetic vehicle's physics.
+## Review the CAD inventory
 
-1. Save the assembly in its intended configuration. In **Settings**, choose a
-   **Build directory** on a drive with sufficient free space and leave **Save full build report** unchecked unless
-   a full recording is needed. Check material assignments in SolidWorks. Keep
-   the assembly's preparation and project JSON files beside it.
-2. In **Define Frame**, use the current frame selection and check its body list.
-   Save that assignment; wait to prepare/calibrate the final frame until its
-   mounting plan has been reviewed in step 5.
-3. Open **Components / mounts → Vehicle setup / MVP**. For the current vehicle,
-   choose **front double wishbone**, **rear trailing arm**, and **CVT / rear final
-   drive with geared front output**. Choose **Start fresh from CAD** and save a
-   new project filename to keep an existing appearance trial separately. The new
-   project lists the required groups with empty assignments and a distinct mod
-   identity; no mesh, physical package or hardpoint coordinates are imported.
-   **Apply vehicle setup** adds any required rows after changing the layout. Use the
-   checklist for this configuration. It requests the frame, engine/CVT/housings,
-   front driveshaft, front arms/uprights/tie rods, rear trailing arms, steering
-   rack, four halfshafts, four spring/damper groups, four wheel groups and panels.
-   Optional brake/accessory/separate CVT-output-shaft groups may be absent when
-   there is no separate CAD group for them.
-4. Under **Components → CAD assignment**, select an unassigned group row, pick
-   its CAD bodies or instances, and use **Assign current selection**. This saves
-   into that row; repeating the action replaces its selection. Use **New tagged
-   group** only to add another group, such as a repeated panel or shaft section.
-   It immediately adds and selects a saved empty row. Choose its role and name,
-   then assign CAD. Repeated panel/shaft roles carry over; unique roles such as
-   frame start as an unassigned new component to avoid accidental duplicates.
-   **Assign whole components** explicitly expands to their
-   owning instances. For the frame, use **Use saved frame**. Each body has one
-   physical owner; independently moving arms, wheels and panels need separate
-   groups. Name repeated panels individually. For surfaces, use **Physical
-   properties** to enter thickness and material, or exclude their mass and
-   choose a physical parent. A weightless skin has no independent breakaway.
-5. In **Build / test**, choose **Refresh tagged CAD** and correct missing roles,
-   duplicate ownership, unresolved references and material errors. **Stop here
-   for the first review.** The **Log** gives the project and inventory paths
-   (`<assembly>.beamng-project.json` and its `.inventory.json` companion). Keep
-   their referenced export directories available. Review actual pivot centres,
-   wheel axes and dimensions, spring/damper endpoints, mounts, travel and the
-   CVT/differential ratio and reverse arrangement against that inventory.
-   The tested example's coordinates and ratios are not defaults for your car.
-6. In **Joints & mounts**, choose **Authored CAD joints**, review native mates
-   and bind every requested hardpoint to your CAD. Follow the
-   [joint and fastener workflow](/guides/joints/), including
-   the moving rack and physical parameters. **Check definition** reports missing
-   or incompatible inputs. An existing reviewed JSON definition can still use
-   **Reviewed template definition** and **Load template hardpoints**. Then prepare the
-   frame afresh, review its hull and fixtures, **Calibrate CAD frame**, and
-   **Package calibrated mod**. Preparation includes this definition's mount plan;
-   changing it later requires fresh calibration.
-7. Return to **Build / test → Regenerate physics / package**. This builds the
-   full vehicle from your CAD properties and reviewed template. Check its receipt
-   and `manifest.json`. Without a complete authored or imported definition, the component builder is
-   not a complete drivable-vehicle generator.
-8. First run **settle, supported drivetrain and articulation** against that new
-   manifest. Inspect resting wheel orientation, suspension motion and captures
-   before driving. The current UI's **Verify package** runs the full 24-test
-   suite; the shorter first pilot uses the command below. After the pilot passes,
-   run **Verify package**, then use **Manage project mod** to install the reviewed
-   package. A failed pilot needs diagnosis and a new revision before acceptance.
+Save the frame selection and assign each physical body to one owner. An arm that moves relative to an upright needs its own group. Include the wheel, steering, driveline and suspension groups required by your vehicle layout. For a sheet that contributes mass, review its thickness and material. For a massless appearance skin, identify the physical parent it follows. See [component assignments and materials](/guides/components/).
 
-From the project root, set the paths for your installation and the new build:
+Run **Refresh tagged CAD** and read the inventory saved beside the vehicle project. Resolve missing required roles, duplicate ownership, unresolved references and material errors before continuing. Keep the referenced export directories. The first checkpoint is a list of physical owners you can trace back to the saved assembly.
 
-```powershell
-$calibrationPython = 'C:\BeamNGCad\venv\Scripts\python.exe'
-$game = 'D:\SteamLibrary\steamapps\common\BeamNG.drive'
-$profile = 'C:\BeamNGCad\harness'
-$manifest = 'C:\BeamNGCad\builds\vehicle\manifest.json'
-& $calibrationPython tools/test-synthetic-vehicle.py $manifest --scenario settle supported articulation --game $game --profile $profile
-```
+## Confirm joints and mounts
 
-Despite its historical filename, this pilot tool consumes the exported-vehicle
-manifest, not a fixed synthetic frame. Always pass your own game and isolated profile paths as shown.
-It stops on failure and records `pilot-verification.json` beside the manifest.
-Successful reports are compacted by default; failures retain diagnostic evidence.
+Bind the required hardpoints to CAD references and review the native mates, or import a reviewed template definition and check its bindings against this assembly. Confirm pivot centres, wheel axes, spring and damper endpoints, and travel against the actual mechanism. Check driveline ratios and torque direction against the intended drivetrain. A display mesh alone cannot supply these measurements. See [joints and fasteners](/guides/joints/) and [driveline inputs](/guides/shafts/).
+
+Run **Check definition** and resolve missing or incompatible inputs. The reviewed mounting plan supplies the frame attachment locations used during preparation.
+
+## Prepare and calibrate the frame
+
+Prepare the assigned frame with its current materials and mounting plan. Inspect the hull against the CAD, then review orientation, fixed nodes, load nodes and load directions. Approve the fixtures before calibrating. The calibration report compares the generated graph with the CAD-derived reference. Once the geometry and numerical checks pass, package the calibrated frame. See [frame calibration](/guides/calibration/).
+
+## Generate the vehicle package
+
+Generate the full vehicle from the calibrated frame, component exports and reviewed joint definition. Keep the completed build directory. Its `static_frame_build.json` receipt identifies the ZIP and its `manifest.json` identifies the vehicle used by the verifier. If the build reports changed frame geometry, material or mount inputs, prepare and calibrate the updated frame before regenerating. See [project files and build receipts](/reference/files/).
+
+## Verify the generated revision
+
+Use **Check archive spawn** to confirm the completed ZIP loads with the expected nodes and powertrain devices. Run the [first vehicle pilot](/guides/verification/#first-vehicle-pilot) against that build's manifest. Inspect how the wheels rest, how the suspension moves and what the captures show. If a check fails, keep the evidence with that revision.
+
+After the pilot passes, run **Verify scenarios** for the repeated driving checks. Read the acceptance result and its manual review items before installing the reviewed package. See [verification](/guides/verification/) and [package installation](/guides/install-package/).
