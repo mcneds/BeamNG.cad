@@ -2,6 +2,7 @@
 import argparse,hashlib,importlib.util,json,re
 from pathlib import Path
 import numpy as np
+from scipy.integrate import trapezoid
 spec=importlib.util.spec_from_file_location('node_probe',Path(__file__).with_name('probe-node-perturbation.py'))
 probe=importlib.util.module_from_spec(spec);spec.loader.exec_module(probe)
 
@@ -30,7 +31,7 @@ def analyze(run):
         maximum_broken_beams=float(max(r['broken'])),minimum_up_z=float(min(r['up_z'])),instability_log=instability,
         peak_relative_node_speed_m_s=float(max(r['relative_node_speed'][active])),recovery_relative_node_speed_peak_m_s=float(max(r['relative_node_speed'][recovery])),
         maximum_node_speed_m_s=float(max(np.linalg.norm(data[:,5:],axis=1))),
-        peak_force_n=float(max(abs(data[:,1]))),force_work_j=float(np.trapezoid(data[:,1]*data[:,5],data[:,0])),
+        peak_force_n=float(max(abs(data[:,1]))),force_work_j=float(trapezoid(data[:,1]*data[:,5],data[:,0])),
         evidence_sha256={n:hashlib.sha256((run/n).read_bytes()).hexdigest() for n in names+['motion_diagnostics.json','beamng.log']})
     result['recovery_screen_passed']=not instability and result['maximum_broken_beams']==0 and result['minimum_up_z']>.5 and result['recovery_relative_node_speed_peak_m_s']<.5
     return result

@@ -175,8 +175,11 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
         # Frame skin locators must be visible to the support reduction before
         # component meshes and their runtime bindings are emitted.
         original_controllers=original.get('controller',[['fileName']])[1:]
-        for row in original_controllers:
-            if row[0] not in {r[0] for r in part['controller'][1:]}:part['controller'].append(row)
+        if original_controllers:
+            controllers=part.setdefault('controller',[['fileName']])
+            for row in original_controllers:
+                if row[0] not in {r[0] for r in controllers[1:]}:
+                    controllers.append(row)
         if profile is not None and profile['remove_frame_support_links']:
             from frame_support_reduction import apply
             frame_supports=dict(model=model,chassis_nodes=graph.frame_ids,mounts=graph.mounts)
@@ -192,7 +195,9 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     from welded_panel_skin import continuous_sheets, share_member_locators
     contents[prefix+frame_dae]=continuous_sheets(part,contents[prefix+frame_dae],source['Components'],model)
     share_member_locators(part,frame,model)
-    if any(row[0]=='cadSkin' for row in part['controller'][1:]):
+    skin_regions={row[0]:dict(region_count=len(row[1]['regions']))
+                  for row in part.get('controller',[])[1:] if row[0]=='cadSkin'}
+    if skin_regions:
         # A saved frame can carry an earlier renderer. The vehicle worker owns
         # the final flexbodies and ships their controller from its recorded sources.
         contents[prefix+'lua/controller/cadSkin.lua']=implementation['harness/lua/cadSkin.lua']
@@ -279,7 +284,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
                   vehicle_directory='vehicles/'+model,nodes=nodes,explicit_beams=len(beam_table(part)),chassis_nodes=graph.frame_ids,fixed_nodes=[],
                   wheels=wheels,expected_wheel_names=list(wheels),allows_generated_wheel_graph=True,expected_dry_mass_kg=mass,cad_dry_mass_kg=expected,numerical_mass=numerical_mass,spawn_z=.06+nodes[ref]['position'][2]-minimum,
                   device_contract=devices,joints=graph.joints,mounts=graph.mounts,component_parts={v['Id']:model for v in source['Components']},component_meshes=component_meshes,render_bindings=bindings,
-                  required_controllers={row[0]:dict(region_count=len(row[1]['regions'])) for row in part['controller'][1:] if row[0]=='cadSkin'},
+                  required_controllers=skin_regions,
                   torsionbars=part.get('torsionbars',[])[1:],collision_policy=graph.collision_policy,
                   component_reports=graph.reports,connection_budget=graph.connection_budget,fixed_attachment_contract=graph.fixed_attachment_contract,rigid_refits=getattr(graph,'rigid_refits',{}),frame_locator_conditioning=getattr(graph,'frame_locator_conditioning',{}),geometry_inputs_sha256=inputs,project_fingerprint=project_fingerprint,
                   mass_allocations=graph.mass_allocations,joint_refits=graph.joint_refits,shaft_chains=graph.shaft_chains,driveline_physics=getattr(graph,'driveline_physics',None),component_roles={v['Id']:v.get('MvpRole') for v in source['Components']},

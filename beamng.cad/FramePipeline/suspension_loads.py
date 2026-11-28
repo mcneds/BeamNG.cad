@@ -105,6 +105,8 @@ def installed_travel(parameters, corner, ride_length, damper):
             if travel <= 0:
                 raise ValueError(f'{corner}: {key} ({length:.4f} m) leaves no {motion} travel from the ride eye length ({ride_length:.4f} m)')
             damper[option] = travel
+        if option not in damper:
+            continue
         result[end + '_eye_length_m'] = ride_length + sign * damper[option]
         result[end + '_source'] = key if key in parameters else 'nominal_wheel_travel_estimate'
     return result

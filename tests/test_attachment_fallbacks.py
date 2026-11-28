@@ -285,7 +285,7 @@ class AttachmentFallbackTests(unittest.TestCase):
             graph = SimpleNamespace(nodes=frame_nodes, owners=dict.fromkeys(frame_nodes, 'frame'),
                                     frame_ids=list(frame_nodes), mass_allocations={'frame': {key: n['options']['nodeWeight']
                                                                                             for key, n in frame_nodes.items()}},
-                                    reports={}, joints=[], mounts=[], numerical_mass=dict(added_mass_kg=0.),
+                                    reports={}, joints=[], mounts=[], numerical_mass=dict(added_mass_kg=0., nodes={}),
                                     collision_policy=dict(limitation='Fixture graph'), connection_budget={},
                                     fixed_attachment_contract={}, joint_refits={}, shaft_chains={})
             return graph, original, {'FL': dict(wheel_mass_kg=0., ride_reference=dict(kind='fixture'))}, {}, {}, {}, {}

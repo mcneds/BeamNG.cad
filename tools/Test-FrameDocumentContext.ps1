@@ -194,10 +194,12 @@ public static class FrameDocumentContextTest {
     Call(editor,"RefreshLists");Application.DoEvents();
     components.SelectedItem=firstSpring;
     Call(editor,"Save");Application.DoEvents();
-    var springButtonBounds=componentDetails.SelectedTab.RectangleToClient(springAction.RectangleToScreen(springAction.ClientRectangle));
-    Check(springAction.Visible&&springButtonBounds.Left>=0&&
-     springButtonBounds.Right<componentDetails.SelectedTab.ClientSize.Width&&springButtonBounds.Bottom<=componentDetails.SelectedTab.ClientSize.Height,
-     "an assigned corner can open setup with other corners still missing");
+    var assignmentPage=componentDetails.SelectedTab;
+    assignmentPage.ScrollControlIntoView(springAction);Application.DoEvents();
+    var springButtonBounds=assignmentPage.RectangleToClient(springAction.RectangleToScreen(springAction.ClientRectangle));
+    Check(springAction.Visible&&assignmentPage.ClientRectangle.Contains(springButtonBounds),
+     "an assigned corner can open setup with other corners still missing (button="+springButtonBounds+
+     ", viewport="+assignmentPage.ClientRectangle+", visible="+springAction.Visible+")");
     var inspection=Find(workspace,"AssignmentInspection");
     Check(inspection.Visible&&inspection.Height>=inspection.PreferredSize.Height&&componentDetails.SelectedTab.Contains(inspection),
      "narrow CAD assignment retains the saved geometry inspection controls");

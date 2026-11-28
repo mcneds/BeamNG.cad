@@ -1,6 +1,7 @@
 import importlib.util,unittest,json,tempfile
 from pathlib import Path
 import numpy as np
+from scipy.integrate import trapezoid
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('node_probe',ROOT/'tools/probe-node-perturbation.py')
 probe=importlib.util.module_from_spec(spec);spec.loader.exec_module(probe)
@@ -41,7 +42,7 @@ class NodePerturbationTests(unittest.TestCase):
     def test_bounded_zero_mean_and_release(self):
         e=probe.excitation('FR',1000);t=np.linspace(6,10,8001);f=np.array([probe.waveform(x,e) for x in t])
         self.assertLessEqual(max(abs(f)),1000)
-        self.assertAlmostEqual(np.trapezoid(f,t),0,places=8)
+        self.assertAlmostEqual(trapezoid(f,t),0,places=8)
         self.assertEqual(probe.waveform(0,e),0);self.assertEqual(probe.waveform(11,e),0)
         for force in (1001,float('nan'),-100):
             with self.assertRaises(ValueError):probe.excitation('FR',force)
