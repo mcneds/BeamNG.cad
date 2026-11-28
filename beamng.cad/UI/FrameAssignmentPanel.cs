@@ -23,11 +23,11 @@ namespace BeamNG.Cad.UI
             define.Click+=(s,e)=>DefineRequested?.Invoke();useSaved.Click+=(s,e)=>UseSavedRequested?.Invoke();
             actions.Controls.Add(define);actions.Controls.Add(useSaved);body.Controls.Add(actions);Controls.Add(body);
         }
-        public void SetState(bool frameSelected,string configuration,FrameAssignment saved,string projectState,string[] otherConfigurations,string error)
+        public void SetState(bool frameSelected,string configuration,FrameAssignment saved,string projectState,string[] otherConfigurations,string error,bool canAssign)
         {
             Visible=frameSelected;
             var available=saved?.Selections?.Count>0 && string.IsNullOrEmpty(error);
-            useSaved.Enabled=available;
+            useSaved.Enabled=available&&canAssign;
             state.Text=!string.IsNullOrEmpty(error)?"Could not read the saved frame: "+error:
                 available?"Frame definition saved for configuration '"+configuration+"'. Its selection and hull settings reload after restarting SolidWorks.":
                 "No frame definition saved for configuration '"+configuration+"'. Define it once using the button below.";

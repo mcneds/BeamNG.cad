@@ -51,10 +51,14 @@ def rendered_meshes_loaded(directory,manifest,completion):
     names=[name for group in manifest.get('component_meshes',{}).values() for name in group]
     counts=evidence.get('vertices',{})
     props=evidence.get('props',{})
-    rigid={name for binding in manifest.get('coilover_render',{}).values() for kind in ('housing','shaft') for name in binding['meshes'][kind]}
+    coilovers=manifest.get('coilover_render',{}).values()
+    rigid={name for binding in coilovers for kind in ('housing','shaft','separator') for name in binding['meshes'].get(kind,[])}
+    fitted={name for binding in coilovers for kind in ('main_spring','tender_spring') for name in binding['meshes'].get(kind,[])}
+    def has_vertices(name):
+        return isinstance(counts.get(name),(int,float)) and counts[name]>0
     return bool(names and completion.get('job_id') and evidence.get('job_id')==completion['job_id'] and evidence.get('success') and
                 all(props.get(name) is True if name in rigid else
-                    props.get(name) is True or isinstance(counts.get(name),(int,float)) and counts[name]>0 for name in names))
+                    has_vertices(name) if name in fitted else props.get(name) is True or has_vertices(name) for name in names))
 
 
 def steering_compiled(contract,actual):
@@ -76,6 +80,35 @@ def steering_compiled(contract,actual):
                 set(actual.get('sliders',{}))==set(sliders) and
                 all(actual['rails'][name].get('nodes')==nodes and actual['rails'][name].get('capped') is True for name,nodes in rails.items()) and
                 all(actual['sliders'][name]==dict(rail=rail,attached=True,fixed=True) for name,rail in sliders.items()))
+
+
+def acceleration_times(t, forward_speed):
+    """Interpolate forward-speed crossings after the acceleration scenario commands throttle."""
+    start = 4.
+    metrics = dict(speed_at_throttle_command_kmh=None, throttle_command_to_20_kmh_s=None,
+                   rolling_10_to_20_kmh_s=None)
+    if not t[0] <= start < t[-1]:
+        return metrics
+    kmh = forward_speed * 3.6
+    initial = float(np.interp(start, t, kmh))
+    metrics['speed_at_throttle_command_kmh'] = initial
+    times = np.r_[start, t[t > start]]
+    speeds = np.r_[initial, kmh[t > start]]
+
+    def crossing(target):
+        indices = np.flatnonzero((speeds[:-1] < target) & (speeds[1:] >= target))
+        if not len(indices):
+            return None
+        i = indices[0]
+        return float(np.interp(target, speeds[i:i+2], times[i:i+2]))
+
+    at_twenty = start if initial >= 20 else crossing(20)
+    if at_twenty is not None:
+        metrics['throttle_command_to_20_kmh_s'] = at_twenty - start
+        at_ten = start if initial == 10 else crossing(10)
+        if initial <= 10 and at_ten is not None:
+            metrics['rolling_10_to_20_kmh_s'] = at_twenty - at_ten
+    return metrics
 
 
 def analyze(directory,manifest,scenario,completion):
@@ -160,9 +193,16 @@ def analyze(directory,manifest,scenario,completion):
     for name,wheel in manifest.get('wheels',{}).items():
         allocation=wheel.get('mass_allocation')
         if allocation:
-            masses=[metadata.get('actual_nodes',{}).get(wheel['nodes'][key],{}).get('mass_kg') for key in ('axis_in','axis_out')]
-            checks[name+'_loaded_axle_mass']=all(isinstance(value,(int,float)) and np.isfinite(value) and
-                value>=allocation['minimum_support_node_kg']-1e-6 for value in masses)
+            axle_checks=[]
+            for key in ('axis_in','axis_out'):
+                node=wheel['nodes'][key]
+                targets=[value for value in (loaded.get(node,{}).get('target_kg'),
+                                             allocation.get('minimum_support_node_kg')) if value is not None]
+                actual_mass=metadata.get('actual_nodes',{}).get(node,{}).get('mass_kg')
+                axle_checks.append(bool(targets) and all(type(t) in (int,float) and np.isfinite(t) and t>0 for t in targets)
+                                   and type(actual_mass) in (int,float) and np.isfinite(actual_mass)
+                                   and actual_mass>=max(targets)-1e-6)
+            checks[name+'_loaded_axle_mass']=all(axle_checks)
         if wheel.get('reaction_nodes'):
             actual=metadata.get('tire_physics',{}).get(name,{}).get('reaction_nodes',{})
             checks[name+'_torque_reaction_nodes']=all(actual.get(k)==v for k,v in wheel['reaction_nodes'].items())
@@ -179,7 +219,9 @@ def analyze(directory,manifest,scenario,completion):
     if scenario=='settle':
         tail=t>t[-1]-5;metrics['settled_relative_speed_m_s']=float(np.percentile(data['relative_node_speed'][tail],95));checks['settled']=metrics['settled_relative_speed_m_s']<.15
         checks['stays_upright']=bool(np.min(data['up_z'][tail])>.65);checks['low_drift']=float(max(data['speed'][tail]))<.25
-    elif scenario=='acceleration':checks['20kmh_within_20s']=bool(np.any((t<=24)&(t>=4)&(data['forward_speed']>=20/3.6)))
+    elif scenario=='acceleration':
+        metrics.update(acceleration_times(t,data['forward_speed']))
+        checks['20kmh_within_20s']=bool(np.any((t<=24)&(t>=4)&(data['forward_speed']>=20/3.6)))
     elif scenario=='braking':
         start=np.flatnonzero(data['brake']>.9);checks['reached_test_speed']=bool(len(start) and data['speed'][start[0]]>=19.5/3.6)
         stop=np.flatnonzero((data['brake']>.9)&(data['speed']<1/3.6));distance=float(data['distance'][stop[0]]-data['distance'][start[0]]) if len(start) and len(stop) else None
@@ -293,8 +335,14 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
             completion={'status':'failed','reason':str(exc),'job_id':stamp}
             active.close_process()
         finally:
-            active.archive_recording(output,run,archive_root=manifest_path.parent/'tests')
-            active.archive_logs(run)
+            archive_issues=[]
+            try:active.archive_recording(output,run,archive_root=manifest_path.parent/'tests')
+            except (OSError,ValueError) as error:archive_issues.append('Recording archive: '+str(error))
+            try:active.archive_logs(run)
+            except OSError as error:archive_issues.append('BeamNG log archive: '+str(error))
+        if archive_issues:
+            if completion.get('status')=='completed':completion=dict(completion,status='failed',reason=archive_issues[0])
+            completion['archive_issues']=archive_issues
         if completion.get('job_id')!=stamp:completion={'status':'failed','reason':'Recording job identity differs'}
         if (run/'completion.json').is_file():shutil.copy2(run/'completion.json',run/'recorder_completion.json')
         completion=finite_completion(completion)

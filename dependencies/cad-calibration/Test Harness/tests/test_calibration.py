@@ -8,9 +8,9 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 from frame_harness.cad import Body, audit_body, polygon_properties, volume_properties
-from frame_harness.calibration import fit_masses, surface_distances, graph_response, graph_identity
+from frame_harness.calibration import fit_masses, surface_distances, graph_response, graph_identity, make_candidate, seed_masses, seed_springs
 from frame_harness.calibration import run_calibration
-from frame_harness.calibration import fit_yield_capacities
+from frame_harness.calibration import fit_yield_capacities, joint_support_capacity_floor
 from frame_harness.damage import component_count
 from frame_harness.models import ParameterSet, TestScenario
 from frame_harness.projection import axial_columns
@@ -92,6 +92,20 @@ class CadTests(unittest.TestCase):
 
 
 class ReferenceTests(unittest.TestCase):
+    def test_welded_joint_loads_raise_only_internal_supports(self):
+        part={'triangles':[['id1:','id2:','id3:'],['a','b','c']],
+              'cadMountPatches':{'pivot':{'mode':'joint','parents':['p']},
+                                 'bolt':{'mode':'fastener','parents':['f']}}}
+        elements=[['a','b'],['a','p'],['b','p','c','a'],['b','p']]
+        cases=[TestScenario(name,16.,0.,['c'],[node],100.) for name,node in [('joint-x','p'),('fastener-x','f')]]
+        targets={s.name:{'first_yield_force_n':100.} for s in cases}
+        responses={'joint-x':(1.,np.array([4.,-3.,.5,0.])), 'fastener-x':(1.,np.full(4,100.))}
+        before=np.array([20.,20.,20.,20.])
+        actual,report=joint_support_capacity_floor(part,elements,cases,targets,responses,before)
+        np.testing.assert_array_equal(actual,[20.,300.,50.,20.])
+        np.testing.assert_array_equal(before,[20.]*4)
+        self.assertEqual(report,dict(load_cases=['joint-x'],raised_elements=2))
+
     def test_mount_yield_envelope_preserves_global_onsets_and_exposes_conflicts(self):
         forces={'flex':np.array([1.,.02,.01,0]),'torsion':np.array([.02,1.,.01,0]),
                 'mount':np.array([.01,.01,1.,.1]),'same_mount':np.array([.01,.01,1.,.1])}
@@ -158,6 +172,63 @@ class ReferenceTests(unittest.TestCase):
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_seed_stiffness_requires_the_same_graph_and_positive_coefficients(self):
+        part = spring_fixture(ParameterSet())['mochi']
+        seed = copy.deepcopy(part)
+        self.assertTrue(np.all(seed_springs(part, seed)>0.))
+        edge = next(row for row in seed['beams'][1:] if isinstance(row,list))
+        if len(edge)==2:
+            edge.append({})
+        edge[2]['beamSpring'] = 0.
+        with self.assertRaisesRegex(ValueError,'positive finite stiffness'):
+            seed_springs(part, seed)
+        next(row for row in seed['nodes'][1:] if isinstance(row,list))[1] += .001
+        with self.assertRaisesRegex(ValueError,'graph differs'):
+            seed_springs(part, seed)
+
+    def test_fitted_seed_mass_must_match_current_cad(self):
+        names = ['a','b']
+        positions = np.array([[-1.,0.,0.],[1.,0.,0.]])
+        seed = {'nodes':[['id','posX','posY','posZ'],['a',-1.,0.,0.,{'nodeWeight':2.}],
+                         ['b',1.,0.,0.,{'nodeWeight':2.}]]}
+        center = np.zeros(3)
+        inertia = np.diag([0.,4.,4.])
+        masses, report = seed_masses(seed,names,positions,4.,center,inertia)
+        np.testing.assert_array_equal(masses,[2.,2.])
+        self.assertTrue(report['accepted'])
+        with self.assertRaisesRegex(ValueError,'differs from the current CAD'):
+            seed_masses(seed,names,positions,4.01,center,inertia)
+        seed['nodes'][2][4]['nodeWeight'] = float('nan')
+        with self.assertRaisesRegex(ValueError,'positive finite node masses'):
+            seed_masses(seed,names,positions,4.,center,inertia)
+
+    def test_fitted_seed_is_evaluated_under_current_fixture_and_modal_limits(self):
+        body = box()
+        audit = volume_properties(body)
+        positions = body.vertices/np.sqrt(3.)
+        names = [f'sh{i}' for i in range(len(positions))]
+        ends = np.array([(i,j) for i in range(len(names)) for j in range(i+1,len(names))])
+        part = {'nodes':[['id','posX','posY','posZ'],
+                         *[[name,*p,{'nodeWeight':1.}] for name,p in zip(names,positions)]],
+                'beams':[['id1:','id2:'],*[[names[i],names[j],{'beamSpring':1000.}] for i,j in ends]]}
+        seed = copy.deepcopy(part)
+        seed['nodes'][-1][4]['fixed'] = True
+        columns = axial_columns(positions,ends)[0]
+        fixture = {'fixed_nodes':names[:-1], 'load_nodes':names[-1:], 'load_vectors':{names[-1]:[0.,0.,-1.]}}
+        load = TestScenario('flex',16.,0.,names[:-1],names[-1:],100.,load_vectors=fixture['load_vectors'])
+        targets = {name:{'compliance_m_n':graph_response(columns,np.full(len(ends),1000.),names,load)[0],
+                         'first_yield_force_n':100.} for name in ('flex','torsion')}
+        config = {'verify_fitted_seed':True, 'welded_panel_input':'welded-panels.json', 'frequency_limit_hz':100.,
+                  'damping_ratio':.05, 'fixtures':{'flex':fixture,'torsion':fixture}}
+        material = {'bodies':{body.name:{'density_kg_m3':1., 'young_pa':200.e9, 'yield_pa':300.e6, 'ultimate_pa':450.e6}}}
+        result,report = make_candidate(part,[body],[audit],targets,material,config,elastic_seed=seed)
+        self.assertTrue(report['offline_accepted'])
+        self.assertNotIn('fixed',result['nodes'][-1][4])
+        np.testing.assert_array_equal(seed_springs(part,result),seed_springs(part,seed))
+        tighter = config | {'frequency_limit_hz':1.}
+        with self.assertRaisesRegex(ValueError,'exceeds the current'):
+            make_candidate(part,[body],[audit],targets,material,tighter,elastic_seed=seed)
+
     def test_spawn_height_accounts_for_reference_node_and_clears_free_cut_fixture(self):
         nodes={'ref':{'position':[0,0,.5]},'bottom':{'position':[0,1,.1]}}
         part={'refNodes':[['ref:','back:'],['ref','bottom']]}

@@ -90,6 +90,26 @@ def ride_reference(model,corner,alignment):
     return height-p['hub'][2],extension,'level_axle_plane'
 
 
+def installed_travel(parameters, corner, ride_length, damper):
+    """Convert installed eye-to-eye limits to BeamNG travel about the loaded pose."""
+    axle = 'front' if corner.startswith('F') else 'rear'
+    result = {}
+    for end, option, sign, motion in [('min', 'shortBoundRange', -1, 'bump'),
+                                      ('max', 'longBoundRange', 1, 'droop')]:
+        key = f'{axle}_{end}_shock_eye_length_m'
+        if key in parameters:
+            length = parameters[key]
+            if type(length) not in (int, float) or not math.isfinite(length) or length <= 0:
+                raise ValueError(f'{corner}: {key} requires a positive finite eye-to-eye length in metres')
+            travel = sign * (length - ride_length)
+            if travel <= 0:
+                raise ValueError(f'{corner}: {key} ({length:.4f} m) leaves no {motion} travel from the ride eye length ({ride_length:.4f} m)')
+            damper[option] = travel
+        result[end + '_eye_length_m'] = ride_length + sign * damper[option]
+        result[end + '_source'] = key if key in parameters else 'nominal_wheel_travel_estimate'
+    return result
+
+
 def configure(graph,corners,roles,model,definition,shock_options):
     from vehicle_wizard.kinematics import Mechanism
     order=list(corners);positions={n:graph.point(n) for n in graph.nodes}
@@ -150,6 +170,7 @@ def configure(graph,corners,roles,model,definition,shock_options):
         force=sprung*9.81/ratio
         captured_length=float(np.linalg.norm(p['shock_bottom']-p['shock_top']))
         length=float(np.linalg.norm(reference['shock_bottom']-reference['shock_top']))
+        corners[corner]['installed_shock_travel'] = installed_travel(parameters, corner, length, shock_options[corner]['damper'])
         from coilover_springs import rates,crossover_beam,settings_for_corner
         settings,settings_source=settings_for_corner(roles,corner,parameters)
         law=rates(settings,length,shock_options[corner]['damper']['shortBoundRange'])

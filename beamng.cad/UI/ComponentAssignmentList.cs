@@ -40,7 +40,13 @@ namespace BeamNG.Cad.UI
             if(e.Index>=0&&e.Index<Items.Count && Items[e.Index] is ComponentDefinition c)
             {
                 var flags=TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
-                var bounds=new Rectangle(e.Bounds.X+3,e.Bounds.Y+3,e.Bounds.Width-6,Font.Height+1);
+                var bounds=new Rectangle(e.Bounds.X+11,e.Bounds.Y+3,Math.Max(0,e.Bounds.Width-14),Font.Height+1);
+                if(c.Selections==null||c.Selections.Count==0)
+                {
+                    var color=SystemInformation.HighContrast||(e.State&DrawItemState.Selected)!=0?e.ForeColor:Color.DarkGoldenrod;
+                    using(var marker=new SolidBrush(color))
+                        e.Graphics.FillRectangle(marker,e.Bounds.X+3,bounds.Y,4,e.Bounds.Height-6);
+                }
                 TextRenderer.DrawText(e.Graphics,c.Label,Font,bounds,e.ForeColor,flags);
                 bounds.Y+=Font.Height+2;
                 TextRenderer.DrawText(e.Graphics,c.AssignmentSummary,Font,bounds,e.ForeColor,flags);

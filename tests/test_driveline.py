@@ -1,5 +1,6 @@
 """Offline graph/mass/constraint checks, not native vehicle qualification."""
 import copy
+import hashlib
 from pathlib import Path
 import sys
 import unittest
@@ -8,10 +9,10 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'beamng.cad/FramePipeline'))
 import driveline as d
-from driveline_physics import configure
+from driveline_physics import configure, fixed_axis_declarations, ideal_declarations
 
 
-def graph(layout='rwd'):
+def graph(layout='rwd', *, with_clutch=True):
     result=dict(version=1,devices=[],endpoints=[],shafts=[],connections=[])
     def device(identity,kind,owner=None,wheel=None,ratio=None):
         item=dict(id=identity,name=identity,type=kind,component=owner or identity,ports=[],parameters={})
@@ -25,8 +26,12 @@ def graph(layout='rwd'):
         result['devices'].append(item)
     def connect(a,b,port=1):
         result['connections'].append(dict(id='link_'+str(len(result['connections'])),a=a+'_output'+str(port),b=b+'_input1',kind='direct'))
-    device('motor','engine');device('engagement','clutch','motor');device('variable','cvt');device('reduction','reduction',ratio=8)
-    connect('motor','engagement');connect('engagement','variable');connect('variable','reduction')
+    device('motor','engine')
+    if with_clutch:
+        device('engagement','clutch','motor')
+        connect('motor','engagement')
+    device('variable','cvt');device('reduction','reduction',ratio=8)
+    connect('engagement' if with_clutch else 'motor','variable');connect('variable','reduction')
     if layout=='awd':
         device('takeoff','splitter');device('front_gears','reduction',ratio=.125);device('front_diff','differential',ratio=8)
         connect('reduction','takeoff');connect('takeoff','front_gears',2);connect('front_gears','front_diff');rear='takeoff'
@@ -38,7 +43,224 @@ def graph(layout='rwd'):
     return result
 
 
+def fixed_axis_graph(layout='awd', *, with_clutch=True):
+    spec=graph(layout,with_clutch=with_clutch);spec['version']=3
+    endpoints={e['id']:e for e in spec['endpoints']}
+    for link in spec['connections'][:]:
+        if not link['b'].startswith('wheel_'):continue
+        spec['connections'].remove(link)
+        wheel=endpoints[link['b']]
+        wheel.pop('position');wheel.pop('axis')
+        spec['shafts'].append(dict(id='drive_'+link['b'],component='axle_'+link['b'],
+                                   a=link['a'],b=link['b'],representation='ideal'))
+    if layout=='awd':
+        spec['connections']=[l for l in spec['connections'] if l['a']!='front_gears_output1']
+        endpoints['front_diff_input1']['position']=[2,0,0]
+        spec['endpoints'].append(dict(id='shared_centre',component='rear_section',position=[1,0,0]))
+        spec['shafts'].extend([
+            dict(id='rear_section',component='rear_section',a='front_gears_output1',b='shared_centre',representation='fixed_axis'),
+            dict(id='front_section',component='front_section',a='shared_centre',b='front_diff_input1',representation='fixed_axis')])
+    return spec
+
+
+def project_with_halfshaft_circles():
+    spec = fixed_axis_graph('rwd')
+    owners = {e['component']: e['component'] for e in spec['endpoints']}
+    owners.update({s['component']: 'drive_shaft' for s in spec['shafts']})
+    anchors = []
+    for index, normal in ((1, [3, 4, 0]), (2, [-3, 4, 0])):
+        end = next(e for e in spec['endpoints'] if e['id'] == f'final_output{index}')
+        end.pop('position')
+        end.pop('axis')
+        end['anchor'] = f'final_centre{index}'
+        anchors.append(dict(Id=end['anchor'], ComponentId='final', Status='resolved',
+                            Position=[0, 0, 0], CircleAxis=normal))
+    return dict(Driveline=spec, Anchors=anchors, Components=[dict(Id=owner, Name=owner, MvpRole=role)
+                                                            for owner, role in owners.items()])
+
+
 class DrivelineTests(unittest.TestCase):
+    def test_native_engine_requires_clutch_before_the_cvt_or_shaft(self):
+        with self.assertRaisesRegex(ValueError,r'motor:.*launch clutch.*variable \(CVT\)'):
+            d.compile(fixed_axis_graph('rwd',with_clutch=False),['a','b','c'],'v',{})
+        for physical in (False, True):
+            with self.subTest(physical=physical):
+                spec = fixed_axis_graph('rwd')
+                endpoints = {e['id']: e for e in spec['endpoints']}
+                crank = endpoints['motor_output1']
+                clutch = endpoints['engagement_output1']
+                cvt = endpoints['variable_input1']
+                link = next(link for link in spec['connections'] if link['a'] == clutch['id'])
+                if physical:
+                    spec['connections'].remove(link)
+                    spec['shafts'].append(dict(id='extension', component='extension_group',
+                        a=clutch['id'], b=cvt['id'], representation='fixed_axis'))
+                    cvt['position'] = [.2, 0, 0]
+                else:
+                    cvt.pop('position')
+                cvt.pop('axis')
+                part, contract = d.compile(spec, ['cr1', 'cr2', 'cr3'], 'case', {})
+                self.assertEqual(part['mainEngine']['torqueReactionNodes:'], ['cr1', 'cr2', 'cr3'])
+                devices = contract['devices']
+                native_clutch=contract['roles']['clutch']
+                self.assertEqual(devices[native_clutch]['inputName'],'mainEngine')
+                self.assertEqual(devices['gearbox']['inputName'], 'shaft_extension' if physical else native_clutch)
+                sections = fixed_axis_declarations(spec)
+                if physical:
+                    self.assertEqual(devices['shaft_extension']['inputName'], native_clutch)
+                    section = sections['extension_group']
+                    self.assertEqual(section['parents'], ['motor', 'motor'])
+                    self.assertEqual((section['inner'], section['outer']), (clutch['position'], cvt['position']))
+                else:
+                    self.assertNotIn('shaft_extension', devices)
+                    self.assertEqual(sections, {})
+                for missing in ('axis', 'position'):
+                    with self.subTest(missing=missing):
+                        old_value = crank.pop(missing)
+                        with self.assertRaisesRegex(ValueError, 'motor_output1:.*engine crankshaft'):
+                            d.validate(spec)
+                        crank[missing] = old_value
+
+    def test_fixed_axis_shaft_resolves_two_native_centres_without_port_axes(self):
+        spec = fixed_axis_graph('rwd')
+        a, b = 'variable_output1', 'reduction_input1'
+        spec['connections'].remove(next(link for link in spec['connections'] if link['a'] == a and link['b'] == b))
+        spec['shafts'].append(dict(id='cvt_shaft', component='cvt_shaft_group', a=a, b=b, representation='fixed_axis'))
+        endpoints = {e['id']: e for e in spec['endpoints']}
+        anchors = []
+        for key, point in ((a, [0, 0, 0]), (b, [.2, 0, 0])):
+            end = endpoints[key]
+            end.pop('position')
+            end.pop('axis')
+            end['anchor'] = key + '_centre'
+            anchors.append(dict(Id=end['anchor'], ComponentId=end['component'], Status='resolved',
+                                Position=point, CircleAxis=[1, 0, 0]))
+        shafts = {s['component'] for s in spec['shafts']}
+        groups = shafts | {e['component'] for e in endpoints.values()}
+        components = [dict(Id=owner, Name=owner, MvpRole='drive_shaft' if owner in shafts else owner)
+                      for owner in groups]
+        project = dict(Driveline=spec, Anchors=anchors, Components=components)
+
+        resolved = d.resolve(project)
+        section = fixed_axis_declarations(resolved)['cvt_shaft_group']
+        self.assertEqual((section['inner'], section['outer']), tuple(anchor['Position'] for anchor in anchors))
+        self.assertTrue(all('axis' not in e for e in resolved['endpoints'] if e['id'] in (a, b)))
+        _, contract = d.compile(resolved, ['a', 'b', 'c'], 'v', {})
+        self.assertEqual(contract['devices']['drive_reduction']['inputName'], 'shaft_cvt_shaft')
+
+        endpoints['final_output1'].pop('axis')
+        with self.assertRaisesRegex(ValueError, 'final_output1: capture the attachment or reaction datum'):
+            d.resolve(project)
+
+    def test_halfshaft_circle_reaction_axes_are_oriented_inboard(self):
+        project = project_with_halfshaft_circles()
+        shaft = project['Driveline']['shafts'][0]
+        shaft['a'], shaft['b'] = shaft['b'], shaft['a']
+        resolved = d.resolve(project)
+        self.assertEqual(d.wheel_reactions(resolved), {
+            'RL': dict(component='final', axis=[-.6, -.8, 0]),
+            'RR': dict(component='final', axis=[.6, -.8, 0]),
+        })
+        self.assertTrue(all('axis' not in e and 'position' not in e for e in resolved['endpoints']
+                            if e['id'].startswith('wheel_')))
+
+    def test_halfshaft_circle_reaction_axis_requires_valid_native_metadata(self):
+        for normal in (None, [0, 1, 0], [1e-7, 1, 0], [1e-9, 0, 0], [1, 0], [float('inf'), 0, 0], [True, 0, 0]):
+            with self.subTest(normal=normal):
+                project = project_with_halfshaft_circles()
+                project['Anchors'][0]['CircleAxis'] = normal
+                with self.assertRaisesRegex(ValueError, 'final_output1: capture the attachment or reaction datum'):
+                    d.resolve(project)
+
+        project = project_with_halfshaft_circles()
+        project['Driveline']['version'] = 2
+        with self.assertRaisesRegex(ValueError, r'final_output[12]: capture the attachment or reaction datum'):
+            d.resolve(project)
+
+    def test_halfshaft_explicit_axis_and_joint_precede_circle_axis(self):
+        project = project_with_halfshaft_circles()
+        left = next(e for e in project['Driveline']['endpoints'] if e['id'] == 'final_output1')
+        right = next(e for e in project['Driveline']['endpoints'] if e['id'] == 'final_output2')
+        left['axis_anchor'] = 'left_axis'
+        project['Anchors'].append(dict(Id='left_axis', ComponentId='final', Status='resolved', Position=[0, 1, 0]))
+        right['joint'] = 'right_joint'
+        project['JointWorkspace'] = {'Joints': [dict(Id='right_joint', Status='approved', Parent='final',
+                                                      Child='shaft', Center=[0, 0, 0], Axis=[0, 0, -1])]}
+        self.assertEqual(d.wheel_reactions(d.resolve(project)), {
+            'RL': dict(component='final', axis=[0, 1, 0]),
+            'RR': dict(component='final', axis=[0, 0, -1]),
+        })
+
+    def test_fixed_axis_routes_and_template_halfshaft_slots(self):
+        for layout,corners in [('rwd',{'RL','RR'}),('awd',{'FL','FR','RL','RR'})]:
+            spec=fixed_axis_graph(layout)
+            spec['shafts'].reverse()
+            _,contract=d.compile(spec,['a','b','c'],'v',{})
+            self.assertEqual(set(contract['driven_wheels']),corners)
+            self.assertEqual(len([s for s in spec['shafts'] if s['representation']=='ideal']),len(corners))
+            if layout=='awd':
+                self.assertEqual(contract['devices']['shaft_front_section']['inputName'],'shaft_rear_section')
+
+    def test_fixed_axis_graph_reports_missing_or_incompatible_shaft_inputs(self):
+        cases=[
+            ('shaft endpoints must be separated', lambda spec: next(e for e in spec['endpoints'] if e['id']=='shared_centre').update(position=[0,0,0])),
+            ('legacy end centres', lambda spec: next(e for e in spec['endpoints'] if e['id']=='shared_centre').pop('position')),
+            ('physical owner is duplicated', lambda spec: spec['shafts'][-1].update(component='rear_section')),
+            ('shaft travel is controlled', lambda spec: spec['shafts'][0].update(half_travel_m=.02)),
+            ('use fixed-axis shaft routes', lambda spec: spec['connections'][0].update(kind='spherical')),
+        ]
+        for issue,edit in cases:
+            with self.subTest(issue=issue):
+                spec=fixed_axis_graph();edit(spec)
+                with self.assertRaisesRegex(ValueError,issue):d.validate(spec)
+        spec=fixed_axis_graph('rwd');shaft=spec['shafts'].pop()
+        spec['connections'].append(dict(id='bypass',a=shaft['a'],b=shaft['b'],kind='direct'))
+        with self.assertRaisesRegex(ValueError,'this suspension halfshaft'):d.validate(spec)
+
+    def test_measured_sections_keep_gaps_angles_and_own_caps(self):
+        spec=fixed_axis_graph()
+        # Ports remain topology while every physical section retains its measured CAD axis and caps.
+        for key in ('front_gears_output1','shared_centre','front_diff_input1'):
+            endpoint=next(e for e in spec['endpoints'] if e['id']==key)
+            endpoint.pop('position',None);endpoint.pop('axis',None)
+        def measure(shaft,axis,start,end):
+            shaft['measurement']=dict(axis_origin=start,axis=axis,input=start,output=end,input_normal=axis,output_normal=axis)
+        measure(spec['shafts'][-2],[1,0,0],[0,0,0],[.9,0,0])
+        measure(spec['shafts'][-1],[0,1,0],[1,0,0],[1,1,0])
+        declarations=fixed_axis_declarations(spec)
+        rear,front=(declarations[key] for key in ('rear_section','front_section'))
+        self.assertNotEqual(rear['outer_datum'],front['inner_datum'])
+        self.assertAlmostEqual(front['joins']['input']['gap_m'],.1)
+        self.assertAlmostEqual(front['joins']['input']['angle_deg'],90.)
+        self.assertEqual(front['outer'],[1,1,0])
+        measure(spec['shafts'][0],[0,1,0],[.05,0,0],[.05,.2,0])
+        for endpoint in spec['endpoints']:
+            if endpoint['id'].startswith('wheel_'):
+                endpoint['position']=[0,1,0]
+        halfshaft=ideal_declarations(spec,{c:c+'_upright' for c in d.CORNERS})[spec['shafts'][0]['component']]
+        self.assertEqual(halfshaft['outer'],[.05,.2,0])
+        self.assertEqual(halfshaft['joins']['input']['gap_m'],.05)
+
+    def test_live_shaft_measurement_requires_assigned_native_body(self):
+        spec=fixed_axis_graph()
+        shaft=spec['shafts'][-1];owner=shaft['component']
+        body_id='body_'+hashlib.sha256(b'occurrence|body').hexdigest()[:24]
+        shaft['measurement']=dict(shaft_axis='axis',input_cap='near',output_cap='far')
+        anchors=[dict(Id=key,ComponentId=owner,Kind='shaft_axis' if key=='axis' else 'shaft_cap',Status='resolved',
+                      Position=position,CircleAxis=[0,1,0],ComponentReference='occurrence',BodyReferences=['body'])
+                 for key,position in [('axis',[1,0,0]),('near',[1,0,0]),('far',[1,1,0])]]
+        owners={e['component'] for e in spec['endpoints']} | {s['component'] for s in spec['shafts']}
+        components=[dict(Id=key,Name=key,MvpRole='drive_shaft' if key in {s['component'] for s in spec['shafts']} else key,
+                         BodyIds=[body_id] if key==owner else []) for key in owners]
+        project=dict(Driveline=spec,Components=components,Anchors=anchors)
+        measured=d.resolve(project)['shafts'][-1]['measurement']
+        self.assertEqual(measured['axis'],[0,1,0])
+        self.assertNotIn('input_cap',measured)
+        anchors[-1]['Position']=[1.003,1,0]
+        with self.assertRaisesRegex(ValueError,'output cap.*cylinder axis'):d.resolve(project)
+        anchors[-1]['BodyReferences']=['another_body']
+        with self.assertRaisesRegex(ValueError,'repair.*output cap'):d.resolve(project)
+
     def test_layouts_and_device_ids_do_not_define_routing(self):
         for layout,driven in [('rwd',['RL','RR']),('fwd',['FL','FR']),('awd',['FL','FR','RL','RR'])]:
             spec=graph(layout);part,contract=d.compile(spec,['a','b','c'],'v',{})
@@ -105,6 +327,26 @@ class DrivelineTests(unittest.TestCase):
             self.assertGreater(budget['native_inertia_kg_m2'],0)
             self.assertLess(budget['step_eigenvalue'],2)
             self.assertTrue(all(np.isfinite(list(budget['expected'].values()))))
+
+    def test_clutch_load_follows_physical_split_port_and_open_diff_weights(self):
+        spec=graph('awd')
+        takeoff=next(v for v in spec['devices'] if v['id']=='takeoff')
+        takeoff['parameters']['primaryOutputID']=2
+        part,contract=d.compile(spec,['a','b','c'],'v',{})
+        # The alphabetic first child differs from the physical primary. The
+        # front diff senses the same weighted velocity to which it sends torque.
+        diff=next(r for r in part['powertrain'][1:] if r[1]=='drive_front_diff')
+        diff[4]['diffTorqueSplit']=.25
+        wheels=dict(FL=.10,FR=.18,RL=.001,RR=.002)
+        recoil=dict(FL=.03,FR=.05,RL=.0001,RR=.0002)
+        configure(part,contract,wheels,recoil,{})
+        budget=contract['coupling_budgets']['drive_engagement']
+        reduction=part['gearbox']['maxGearRatio']*8
+        a,b=.25*reduction,.75*reduction
+        self.assertEqual(budget['wheel_torque_per_input_torque'],{'FL':a,'FR':b})
+        measured=1/part['mainEngine']['inertia']+a*a/wheels['FL']+b*b/wheels['FR']
+        measured+=(a/np.sqrt(recoil['FL'])+b/np.sqrt(recoil['FR']))**2
+        self.assertAlmostEqual(1/budget['effective_inertia_kg_m2'],measured)
 
     def test_reviewed_coordinates_never_mask_broken_native_references(self):
         spec=graph();project=dict(Driveline=spec,Components=[dict(Id=x,Name=x) for x in {e['component'] for e in spec['endpoints']}])
@@ -211,6 +453,51 @@ def physical_fixture(postprocess=None):
 
 
 class DrivelinePhysicsTests(unittest.TestCase):
+    def test_fixed_axis_two_section_vehicle_uses_one_housing_and_shared_centre(self):
+        import components as c
+        from vehicle_templates import generate
+        def fixed_routes(spec,components,moments):
+            drive=spec['driveline'];drive['version']=3
+            endpoints={e['id']:e for e in drive['endpoints']}
+            for shaft in drive['shafts'][:]:
+                owner=shaft['component']
+                next(v for v in components if v['Id']==owner)['MvpRole']='drive_shaft'
+                for key in ('a','b'):
+                    old=shaft[key]
+                    link=next(l for l in drive['connections'] if old in (l['a'],l['b']))
+                    port=endpoints[link['b'] if link['a']==old else link['a']]
+                    port.update(position=endpoints[old]['position'])
+                    if not owner.endswith('_halfshaft'):port['axis']=endpoints[old]['axis']
+                    shaft[key]=port['id']
+                    drive['connections'].remove(link);drive['endpoints'].remove(endpoints[old])
+                shaft['representation']='ideal' if owner.endswith('_halfshaft') else 'fixed_axis'
+                if owner=='front_propshaft':
+                    b=shaft['b'];pa=np.array(endpoints[shaft['a']]['position']);pb=np.array(endpoints[b]['position'])
+                    drive['endpoints'].append(dict(id='shared_centre',component=owner,position=((pa+pb)/2).tolist()))
+                    shaft['b']='shared_centre'
+                    drive['shafts'].append(dict(id='second_section',component='second_section',a='shared_centre',b=b,representation='fixed_axis'))
+                    mass,centre,inertia=moments[owner]
+                    moments[owner]=(mass/2,centre,inertia/2);moments['second_section']=moments[owner]
+                    components.append(dict(Id='second_section',MvpRole='drive_shaft',Name='Second section',Template='bulk'))
+        project,frame,spec,cad=physical_fixture(fixed_routes)
+        with patch.object(c,'read_geometry',side_effect=cad):
+            structure,_,_,_,contract,meshes,bindings=generate(project,frame,spec)
+        sections={s['component']:s for s in structure.driveline_physics['sections']}
+        rear,front=(sections[k] for k in ('front_propshaft','second_section'))
+        self.assertEqual(rear['endpoints'][1],front['endpoints'][0])
+        self.assertEqual(rear['parents'],['rear_final_drive']*2)
+        self.assertEqual(rear['parents'],front['parents'])
+        self.assertFalse(structure.driveline_physics['rails'])
+        self.assertFalse(structure.driveline_physics['joints'])
+        for section in (rear,front):
+            owner=section['component']
+            self.assertEqual(section['half_travel_m'],0)
+            self.assertGreater(len(section['nodes']),2)
+            self.assertTrue(all(j['kind']=='fixed_axis_locator' for j in structure.joints if j['child']==owner))
+            self.assertAlmostEqual(sum(structure.mass_allocations[owner].values()),cad({'Id':owner})[1][0])
+            self.assertIn(owner,meshes);self.assertIn(owner,bindings)
+        self.assertEqual(contract['driven_wheels'],['FL','FR','RL','RR'])
+
     def test_ideal_port_routes_use_suspension_hubs_and_no_internal_shaft_nodes(self):
         import components as c
         from vehicle_templates import generate

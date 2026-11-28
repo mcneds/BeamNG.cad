@@ -1,23 +1,17 @@
 ---
-title: "Spring setup"
+title: "Coilovers and spring settings"
 description: "Assign telescoping shock meshes and configure optional two-stage spring laws."
 sidebar:
   order: 6
 ---
 
-In **Components → CAD assignment**, save one full CAD group for each required
-spring and damper assembly. Include the housing, shaft, spring, mounting eyes,
-seats, and associated hardware. When every required assembly is saved for the
-current configuration, click **Open Spring Setup**. Select each spring and
-damper group in the Components list to set them up in turn.
-
-For telescoping visuals, assign the housing (including its eye and spring seat),
-shaft (including its eye and seat), and coil spring into the three appearance
-slots. Each slot accepts multiple bodies, shows its saved body count, and can
-highlight its selection in SolidWorks.
+Select a `*_spring_damper` group in **Components**, then open **Coilover**.
+Assign the housing (including its eye and spring seat), shaft (including its eye
+and seat), and coil spring into the three slots. Each slot accepts multiple
+bodies, shows its saved body count, and can highlight its selection in SolidWorks.
 Choose whether the housing attaches to the chassis/top mount or suspension/bottom
 mount. Complete all slots, then use **Package saved appearances** on Appearance
-or Build. The split also applies when regenerating full-vehicle physics.
+or Build / test. The split also applies when regenerating full-vehicle physics.
 Selections survive restarts; partial or overlapping assignments block packaging
 without discarding saved work. Existing combined assignments stay usable until
 you opt into split visuals. Clear every slot to return to a combined mesh.
@@ -45,10 +39,10 @@ physical snapshot. These checks cover motion and rendering, not real shock ratin
 
 ## Optional two-stage springs
 
-Under **Spring physics** in **Spring Setup**, choose **Two-stage springs with crossover** for each
+In the same **Coilover** tab, choose **Two-stage springs with crossover** for each
 corner that needs it. Enter the main and tender spring rates in N/mm and the shock
 compression, in mm from the CAD ride position, where the crossover engages. Click
-**Apply component changes**, then **Regenerate physics / package**. Appearance-only
+**Save spring settings**, then **Regenerate physics / package**. Appearance-only
 packaging keeps the previous physics. The default remains the automatic single-rate
 spring; example values in the fields are not measured hardware specifications.
 
@@ -68,7 +62,7 @@ spring lockup and crossover-collar animation are not implemented. Housing and sh
 still telescope as rigid pieces. The settings describe spring force versus travel;
 they do not infer rates, preload or crossover position from coil geometry.
 
-![Earlier Coilover tab showing appearance assignments and two-stage controls](/assets/coilover-controls.png)
+![Coilover assignment and optional two-stage controls](/assets/coilover-controls.png)
 
 The native scalar fixture measured 2,000.7 N/m before crossover and 6,007.6 N/m
 after, against targets of 2,000 and 6,000 N/m. All four recordings passed the

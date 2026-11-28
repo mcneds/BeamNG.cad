@@ -1,6 +1,5 @@
 """Offline selector thumbnail from captured CAD; never invents missing geometry."""
 import io
-import json
 from pathlib import Path
 import numpy as np
 
@@ -17,7 +16,7 @@ def ensure(contents,project):
     from vehicle_revisions import appearance_meshes
     faces=[];colors=[]
     for comp in project['Components']:
-        for record,triangles in appearance_meshes(comp)[0]:
+        for record,triangles in appearance_meshes(comp, preview=True)[0]:
             triangles=np.asarray(triangles);facecolors=np.tile([.55,.58,.62,1.],(len(triangles),1))
             for group in record.get('AppearanceGroups',[]):
                 appearance=group['Appearance'];color=appearance.get('BaseColor',[.55,.58,.62,1.])

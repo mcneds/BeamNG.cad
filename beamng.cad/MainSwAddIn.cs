@@ -2,6 +2,7 @@ using SolidWorks.Interop.sldworks;
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using BeamNG.Cad.Properties;
@@ -17,6 +18,7 @@ using Xarial.XCad.UI.TaskPane;
 using Xarial.XCad.UI.Commands;                
 using Xarial.XCad.UI.Commands.Attributes;
 using Xarial.XCad.UI.Commands.Enums;
+using Xarial.XCad.UI.Commands.Structures;
 
 namespace BeamNG.Cad
 {
@@ -42,6 +44,10 @@ namespace BeamNG.Cad
             [Title("Components")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Components = 22,
+            [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
+            [Title("Materials")]
+            [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
+            Materials = 29,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Joints")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
@@ -102,9 +108,24 @@ namespace BeamNG.Cad
         private ISwTaskPane<DockedProjectHost> projectPane;
         private ProjectWorkspace workspace;
         private bool installing;
+
+        private static EnumCommandGroupSpec CreateWorkspaceCommandSpec(IXCommandManager commandManager)
+        {
+            var spec = XCommandManagerExtension.CreateSpecFromEnum<Commands_e>(commandManager, null, null);
+            var commands = spec.Commands.ToList();
+            // xCAD reads enum members in numeric order. Move Materials without changing command IDs.
+            var materials = commands.Single(command => (Commands_e)command.Value == Commands_e.Materials);
+            commands.Remove(materials);
+            var componentsIndex = commands.FindIndex(command => (Commands_e)command.Value == Commands_e.Components);
+            commands.Insert(componentsIndex + 1, materials);
+            spec.Commands = commands.ToArray();
+            return spec;
+        }
+
         public override void OnConnect()
         {
-            CommandManager.AddCommandGroup<Commands_e>().CommandClick += OnButtonClick;
+            CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
+                OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
                 var model = Application.Documents.Active?.Model as ModelDoc2;
                 if(model == null) throw new InvalidOperationException("Open an assembly first.");
@@ -125,7 +146,6 @@ namespace BeamNG.Cad
                     Process.Start(new ProcessStartInfo(Path.GetDirectoryName(settings.LastBuildReceipt)) { UseShellExecute=true });
                 }
             });
-
         }
         private void Guard(Action action) { try { action(); } catch(Exception e) { Application.ShowMessageBox(e.Message, MessageBoxIcon_e.Error); } }
         private void OnButtonClick(Commands_e cmd)=>Guard(()=>OpenWorkspace(cmd==Commands_e.Project?"Overview":cmd.ToString()));

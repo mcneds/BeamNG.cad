@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -32,6 +33,7 @@ namespace BeamNG.Cad.UI
         private readonly FramePreviewPane previewPane=new FramePreviewPane();
         private TabControl tabs=>previewPane.Editors;
         private readonly TabPage logTab = new TabPage("Preparation log");
+        private readonly TabPage materialTab = new TabPage("SolidWorks materials");
         private readonly Button accept;
         private readonly Button viewPrepared;
         private readonly Button stop;
@@ -41,6 +43,7 @@ namespace BeamNG.Cad.UI
         private int preparedStamp;
         private ComponentWorkflow componentWindow;
         private string prepared;
+        private string preparedHullForReuse;
         private string generation;
         private string requestedFixedGeneration;
         private string preparedFixedGeneration;
@@ -49,19 +52,27 @@ namespace BeamNG.Cad.UI
         private string preparedMaterials;
         private readonly FlowLayoutPanel materialActions=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Fill};
         private bool materialPicking;
+        internal Func<bool> ExternalCadTaskActive { get; set; }
+        internal Func<VehicleProject> CurrentProject { get; set; }
         private readonly ComboBox verificationMode=new ComboBox {Name="VerificationMode",DropDownStyle=ComboBoxStyle.DropDownList,Width=200};
         private readonly Button fixtures,calibrate,package,verify,diagnostics;
+        private readonly Button acceptFrameOnly;
         private bool fixturesApproved;
         private string mountPlanProblem;
+        private string materialProblem;
         internal bool IsBusy=>cancellation!=null||(previewWindow?.IsOptimizing??false);
         internal string PreviewStatus=>prepared!=null?"Prepared hull ready":previewStamp.HasValue&&previewWindow.HasSnapshot?"Proxy preview ready":null;
-        internal string TaskMessage=>(previewWindow?.IsOptimizing??false)?previewWindow.SearchMessage:status.Text+"\r\n"+progressText.Text;
+        internal string TaskMessage=>(previewWindow?.IsOptimizing??false)?previewWindow.SearchMessage:
+            taskElapsed.IsRunning&&progressPhase!=null?progressText.Text:status.Text+"\r\n"+progressText.Text;
+        internal int? TaskPercent=>taskElapsed.IsRunning&&taskProgress.Style==ProgressBarStyle.Continuous?taskProgress.Value:(int?)null;
         internal string TaskLog=>log.Text;
         internal event Action<string> NavigationRequested;
         internal void StopTask(){cancellation?.Cancel();previewWindow?.StopSearch();}
         internal void HideDockedTaskControls(){status.Visible=false;taskProgress.Visible=false;progressText.Visible=false;stop.Visible=false;}
         internal VehicleReadiness NextFrameStep(VehicleReadiness projectStep,VehicleProject project)
         {
+            if(materialProblem!=null)
+                return new VehicleReadiness {Title="Review Materials",Detail=materialProblem,Stage="Materials",ActionText="Review Materials"};
             if(generation!=null)
             {
                 if(!fixturesApproved)return FrameStep("Fixtures need review","Review orientation, supports and loads before calibrating.","Review fixtures");
@@ -103,26 +114,42 @@ namespace BeamNG.Cad.UI
         private readonly Label progressText=new Label {AutoSize=true,MaximumSize=new Size(560,0)};
         private readonly Stopwatch taskElapsed=new Stopwatch();
         private string progressPhase;
+        private TimeSpan phaseStartedAt;
+        private TimeSpan lastProgressAt;
         private string progressDetail="";
         private string batchDetail="";
         private string studyOutcome;
         private string taskResult="Finished";
-        private void ShowProgress(string line)
+        private string ShowProgress(string line)
         {
             // Worker output can still be queued when a task ends. It must not revive its UI.
-            if(!taskElapsed.IsRunning)return;
+            if(!taskElapsed.IsRunning)return null;
             try {
                 var data=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(line.Substring(13));
-                progressPhase=Convert.ToString(data["phase"]);
+                var phase=Convert.ToString(data["phase"]);
+                if(string.IsNullOrWhiteSpace(phase))throw new FormatException("Missing progress phase.");
                 var detail=data.ContainsKey("detail")?Convert.ToString(data["detail"]):"";
                 var done=data.ContainsKey("completed")&&data["completed"]!=null?Convert.ToDouble(data["completed"]):(double?)null;
                 var total=data.ContainsKey("total")&&data["total"]!=null?Convert.ToDouble(data["total"]):(double?)null;
-                taskProgress.Style=done.HasValue&&total>0?ProgressBarStyle.Continuous:ProgressBarStyle.Marquee;
-                if(done.HasValue&&total>0)taskProgress.Value=(int)Math.Max(0,Math.Min(100,done.Value/total.Value*100));
-                progressDetail=progressPhase+(done.HasValue&&total>0?" "+done.Value.ToString("0.##")+" / "+total.Value.ToString("0.##"):"")+" - "+detail;
-                if(progressPhase=="Test batch")batchDetail=progressDetail;
-                if(data.ContainsKey("outcome"))studyOutcome=progressDetail;
-            } catch(Exception) { pendingLog.Enqueue("Invalid progress record: "+line); }
+                var hasCount=done.HasValue&&total>0;
+                var measured=hasCount&&!(data.TryGetValue("indeterminate",out var indeterminate)&&Equals(indeterminate,true));
+                var summary=phase+(hasCount?" "+done.Value.ToString("0.##")+" / "+total.Value.ToString("0.##"):"");
+                if(!string.IsNullOrWhiteSpace(detail))summary+=" - "+detail;
+                var newPhase=phase!=progressPhase;
+                var outcome=data.ContainsKey("outcome");
+                var checkpoint=data.TryGetValue("checkpoint",out var value)&&Equals(value,true);
+                var record=newPhase||outcome||checkpoint||(measured&&done>=total&&summary!=progressDetail);
+
+                lastProgressAt=taskElapsed.Elapsed;
+                if(newPhase)phaseStartedAt=lastProgressAt;
+                progressPhase=phase;
+                progressDetail=summary;
+                taskProgress.Style=measured?ProgressBarStyle.Continuous:ProgressBarStyle.Marquee;
+                if(measured)taskProgress.Value=(int)Math.Max(0,Math.Min(100,done.Value/total.Value*100));
+                if(phase=="Test batch")batchDetail=summary;
+                if(outcome)studyOutcome=summary;
+                return record?"["+DateTime.Now.ToString("HH:mm:ss")+"] "+summary:null;
+            } catch(Exception) { pendingLog.Enqueue("Invalid progress record: "+line);return null; }
         }
         private readonly System.Windows.Forms.Timer saveTimer = new System.Windows.Forms.Timer { Interval=300 };
         private readonly System.Windows.Forms.Timer logTimer = new System.Windows.Forms.Timer { Interval=100 };
@@ -130,15 +157,23 @@ namespace BeamNG.Cad.UI
         private void FlushLog()
         {
             var text=new StringBuilder();
-            while(pendingLog.TryDequeue(out var line)) { if(line.StartsWith("CAD_PROGRESS "))ShowProgress(line);else text.AppendLine(line); }
+            while(pendingLog.TryDequeue(out var line))
+            {
+                var entry=line.StartsWith("CAD_PROGRESS ",StringComparison.Ordinal)?ShowProgress(line):line;
+                if(entry!=null)text.AppendLine(entry);
+            }
             if(taskElapsed.IsRunning)
             {
-                var detail=progressDetail==status.Text?"":progressDetail;
-                progressText.Text=(string.IsNullOrEmpty(detail)?"":detail+"\r\n")+
-                    (string.IsNullOrEmpty(batchDetail)?"":batchDetail+" | ")+"Elapsed "+taskElapsed.Elapsed.ToString(@"hh\:mm\:ss");
+                var elapsed=taskElapsed.Elapsed;
+                var detail=progressPhase==null&&progressDetail==status.Text?"":progressDetail;
+                var batch=string.IsNullOrEmpty(batchDetail)||batchDetail==detail?"":batchDetail+" | ";
+                progressText.Text=(string.IsNullOrEmpty(detail)?"":detail+"\r\n")+batch+"Elapsed "+FormatDuration(elapsed)+
+                    (progressPhase==null?"":" | Phase "+FormatDuration(elapsed-phaseStartedAt)+
+                    " | Last update "+FormatDuration(elapsed-lastProgressAt)+" ago");
             }
             if(text.Length>0 && !IsDisposed) log.AppendText(text.ToString());
         }
+        private static string FormatDuration(TimeSpan elapsed)=>elapsed.ToString(@"hh\:mm\:ss");
         private void UpdateTaskProgress(bool running)
         {
             // Drain the previous task before starting the next, and the final records before stopping.
@@ -155,7 +190,7 @@ namespace BeamNG.Cad.UI
                 var wasRunning=taskElapsed.IsRunning;
                 taskElapsed.Stop();taskProgress.Visible=false;taskProgress.Style=ProgressBarStyle.Continuous;taskProgress.Value=0;
                 if(wasRunning)
-                    progressText.Text=taskResult+" - "+status.Text+"\r\nElapsed "+taskElapsed.Elapsed.ToString(@"hh\:mm\:ss");
+                    progressText.Text=taskResult+" - "+status.Text+"\r\nElapsed "+FormatDuration(taskElapsed.Elapsed);
             }
         }
         private sealed class WorkerProgress : IProgress<string>
@@ -183,6 +218,8 @@ namespace BeamNG.Cad.UI
             controls.Controls.Add(new Label { AutoSize=true, MaximumSize=new Size(560,0), Text="Select bodies, faces, body/cut-list folders, or components in SolidWorks. Faces select their owning body; folders select their contained bodies. Generated meshes stay external." });
             var actions=new FlowLayoutPanel { AutoSize=true };
             AddButton(actions,"Use current selection",CaptureSelection);AddButton(actions,"Show saved selection",()=>selection.Show(frame));
+            AddButton(actions,"Move selection to Tabs",()=>MoveFrameBodies(toTabs:true));
+            AddButton(actions,"Move selection to Frame",()=>MoveFrameBodies(toTabs:false));
             AddButton(actions,"Load frame data",()=>{
                 if(cancellation!=null)return;
                 selection.SnapshotBodies(frame);
@@ -206,13 +243,11 @@ namespace BeamNG.Cad.UI
             var hullTab=new TabPage("Hull settings");hullTab.Controls.Add(hullOptions);
             var hullActions=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};hullTab.Controls.Add(hullActions);
             var buildTab=new TabPage("Build / calibration") {AutoScroll=true};
-            var materialTab=new TabPage("SolidWorks materials");
             var materialLayout=new TableLayoutPanel {Dock=DockStyle.Fill,RowCount=2,ColumnCount=1};
             materialLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));materialLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-            AddButton(materialActions,"Set material for current selection",()=>SetMaterials(false));
-            AddButton(materialActions,"Set material for saved frame",()=>SetMaterials(true));
+            AddButton(materialActions,"Set material for saved frame",()=>SetMaterials());
             AddButton(materialActions,"Refresh materials",()=>{if(cancellation==null)RefreshMaterials();});
-            materialActions.Controls.Add(new Label {AutoSize=true,MaximumSize=new Size(650,0),Text="Choose a material, click Apply, then Close. Shared part/configuration instances share body materials. Changes remain unsaved until you save your CAD documents."});
+            materialActions.Controls.Add(new Label {AutoSize=true,MaximumSize=new Size(650,0),Text="Choose a material and click Apply. Instances of the same part configuration share body materials. Save the CAD documents to keep changes."});
             materialLayout.Controls.Add(materialActions,0,0);materialLayout.Controls.Add(materialSummary,0,1);materialTab.Controls.Add(materialLayout);
             logTab.Controls.Add(log);tabs.TabPages.AddRange(new[]{hullTab,selectionTab,materialTab,buildTab,logTab});tabs.SelectedTab=hullTab;
             layout.Controls.Add(previewPane,0,0);
@@ -239,7 +274,8 @@ namespace BeamNG.Cad.UI
                 using(var picker=new OpenFileDialog {Filter="Generation review (review.json)|review.json",Title="Choose the frame generation whose nodes and beams must remain fixed"})
                     if(picker.ShowDialog(this)==DialogResult.OK){GenerationReview.Load(picker.FileName);requestedFixedGeneration=Path.GetDirectoryName(picker.FileName);Prepare();}
             });
-            accept=AddButton(hullActions,"Accept hull / review fixtures",()=>StartGeneration());accept.Enabled=false;
+            accept=AddButton(hullActions,"Accept hull for vehicle",()=>StartGeneration());accept.Enabled=false;
+            acceptFrameOnly=AddButton(hullActions,"Accept hull for frame only",()=>StartGeneration(frameOnly:true));acceptFrameOnly.Enabled=false;
             fixtures=AddButton(parameters,"Review fixtures",()=>ReviewFixtures());
             calibrate=AddButton(parameters,"Calibrate CAD frame",()=>RunCalibration(false));
             package=AddButton(parameters,"Package calibrated mod",()=>Package());
@@ -288,7 +324,7 @@ namespace BeamNG.Cad.UI
             saveTimer.Tick+=(s,e)=> {saveTimer.Stop();if(frame!=null)Try(()=>preparation.Save(frame));};
             logTimer.Tick+=(s,e)=>{FlushLog();CheckPreviewContext();};logTimer.Start();
             FormClosing+=(s,e)=> {
-                if(materialPicking) {e.Cancel=true;status.Text="Close the SolidWorks material picker first.";}
+                if(materialPicking) {e.Cancel=true;status.Text="Close the material picker first.";}
                 else if(IsBusy) {closing=true;StopTask();e.Cancel=true;}
                 else { if(saveTimer.Enabled && frame!=null) Try(()=>preparation.Save(frame)); saveTimer.Stop();previewWindow?.Dispose(); }
             };
@@ -303,6 +339,11 @@ namespace BeamNG.Cad.UI
         }
         private Button AddButton(Control parent,string label,Action action)
         { var button=new Button { Text=label,AutoSize=true };button.Click+=(s,e)=>Try(action);parent.Controls.Add(button);return button; }
+        internal void UseProjectMaterials(Action<bool> open)
+        {
+            tabs.TabPages.Remove(materialTab);
+            AddButton(accept.Parent,"Review Materials",()=>open(materialProblem!=null)).Name="ReviewFrameMaterials";
+        }
         private void Try(Action action) { try { action(); } catch(Exception e) {status.Text=e.Message;log.AppendText(e+System.Environment.NewLine);} }
         private void InspectSavedFrame()
         {
@@ -321,81 +362,108 @@ namespace BeamNG.Cad.UI
                 status.Text="Saved frame restored; some component data is lightweight. Choose Live proxy preview for an approximation, Load frame data to inspect materials, or Prepare actual hull for full preparation.";
             }
         }
-        private async void SetMaterials(bool savedFrame)
+        private async void SetMaterials()
         {
             if(IsBusy)return;
-            if(savedFrame && frame==null){status.Text="Define the frame selection first.";return;}
+            if(frame==null){status.Text="Define the frame selection first.";return;}
             cancellation=new CancellationTokenSource();
-            var attempted=false;
+            var mayHaveWritten=false;
+            MaterialSnapshot before=null;
             string previousFrameMaterials=null;
+            var previousContext=SynchronizationContext.Current;
             try
             {
                 Busy(true);
+                var targetTime=Stopwatch.StartNew();
                 progressDetail="Loading selected component data and inspecting material targets...";
                 status.Text=progressDetail;
                 System.Collections.Generic.List<Tuple<Component2,Body2>> targets;
                 using(var quiet=new MaterialUiUpdateScope(app))
                 {
                     quiet.Track(model);
-                    targets=selection.MaterialBodies(savedFrame?frame:null);
+                    targets=selection.MaterialBodies(frame);
                 }
-                // An unrelated stale/lightweight saved frame must not prevent a
-                // valid current selection from reaching the native picker.
-                if(frame!=null)
-                    try
-                    {
-                        var before=selection.ReadMaterials(frame);
-                        if(before.Bodies.TrueForAll(b=>b.Error==null))previousFrameMaterials=before.Fingerprint();
-                    }
-                    catch(Exception e) { pendingLog.Enqueue("Saved frame material snapshot unavailable: "+e.Message); }
                 using(var assignment=new BulkMaterialAssignment(app,model,targets))
                 {
+                    pendingLog.Enqueue("Material targets: "+targetTime.ElapsedMilliseconds+" ms.");
                     assignment.Status=message=>{
                         progressDetail=message;status.Text=message;
                         progressText.Refresh();status.Refresh();
                     };
-                    status.Text="Choose a material for "+assignment.Count+" unique bodies; click Apply, then Close.";
+                    status.Text="Choose a SolidWorks material for "+assignment.Count+" unique bodies.";
                     progressDetail=status.Text;
                     materialPicking=true;stop.Enabled=false;
                     NativeMaterialChoice choice;
-                    try { choice=await assignment.PickAsync(this); }
+                    try {choice=MaterialPicker.Pick(this,app,assignment.Count,pendingLog.Enqueue);}
                     finally { materialPicking=false;stop.Enabled=true; }
-                    if(choice==null){status.Text="Material picker closed without applying; bodies unchanged.";taskResult="Cancelled";return;}
-                    attempted=true;
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    if(choice==null){status.Text="Material assignment cancelled.";taskResult="Cancelled";return;}
+
+                    // The host message loop can supply a WPF context. Resume native
+                    // assignments and preview updates on this WinForms UI thread.
+                    if(!(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
+                        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+
+                    if(frame!=null)
+                    {
+                        var beforeTime=Stopwatch.StartNew();
+                        try
+                        {
+                            before=selection.ReadMaterials(frame);
+                            if(before.Bodies.TrueForAll(b=>b.Error==null))previousFrameMaterials=before.Fingerprint();
+                        }
+                        catch(Exception e) {pendingLog.Enqueue("Saved frame material snapshot unavailable: "+e.Message);}
+                        finally {pendingLog.Enqueue("Saved frame material snapshot before assignment: "+beforeTime.ElapsedMilliseconds+" ms.");}
+                    }
+
+                    var progressTime=Stopwatch.StartNew();
                     var result=await assignment.ApplyAsync(choice,(done,total,label)=>{
+                        if(done!=1 && done!=total && progressTime.ElapsedMilliseconds<12)return;
+                        progressTime.Restart();
                         taskProgress.Style=ProgressBarStyle.Continuous;taskProgress.Value=done*100/total;
-                        progressDetail="Assigning "+choice.Name+": "+done+" / "+total+" bodies";
+                        progressDetail="Checking "+choice.Name+": "+done+" / "+total+" bodies";
                         status.Text=progressDetail;
                     },cancellation.Token);
+                    mayHaveWritten=result.MayHaveWritten;
                     status.Text=result.Summary;
                     taskResult=result.Error!=null?"Failed":result.Cancelled?"Cancelled":"Finished";
                     pendingLog.Enqueue(choice.Name+": "+result.Summary);
                     foreach(var detail in result.Diagnostics)pendingLog.Enqueue(detail);
                     foreach(var label in result.Applied)pendingLog.Enqueue("Assigned: "+label);
+                    foreach(var label in result.AlreadyAssigned)pendingLog.Enqueue("Already assigned: "+label);
                     foreach(var label in result.Remaining)pendingLog.Enqueue("Not confirmed: "+label);
+                    if(!mayHaveWritten && result.AlreadyAssigned.Count>0 && frame!=null)
+                    {
+                        if(before!=null)materialSummary.Text=before.Summary();
+                        if(PreparedMaterialsChanged(previousFrameMaterials) || (generation!=null && previousFrameMaterials==null))
+                        {
+                            InvalidatePreview();
+                            status.Text+=previousFrameMaterials==null?" Saved frame could not be verified; prepare it again before building.":" Frame materials changed; prepare the frame again.";
+                        }
+                    }
                 }
             }
+            catch(OperationCanceledException){taskResult="Cancelled";status.Text="Material assignment cancelled.";}
             catch(Exception e){taskResult="Failed";status.Text=e.Message;pendingLog.Enqueue(e.ToString());}
             finally
             {
                 materialPicking=false;
                 var outcome=status.Text;
                 // Even a rejected readback may follow a successful native write.
-                if(attempted)
+                if(mayHaveWritten&&frame!=null)
                 {
+                    var afterTime=Stopwatch.StartNew();
                     try
                     {
-                        if(frame!=null)
+                        var after=selection.ReadMaterials(frame);
+                        var unverifiable=previousFrameMaterials==null || after.Bodies.Exists(b=>b.Error!=null);
+                        var fingerprint=unverifiable?null:after.Fingerprint();
+                        if(unverifiable || previousFrameMaterials!=fingerprint || PreparedMaterialsChanged(fingerprint))
                         {
-                            var after=selection.ReadMaterials(frame);
-                            var unverifiable=previousFrameMaterials==null || after.Bodies.Exists(b=>b.Error!=null);
-                            if(unverifiable || previousFrameMaterials!=after.Fingerprint())
-                            {
-                                InvalidatePreview();
-                                outcome+=unverifiable?" Saved frame could not be verified; prepare it again before building.":" Frame materials changed; prepare the frame again.";
-                            }
+                            InvalidatePreview();
+                            outcome+=unverifiable?" Saved frame could not be verified; prepare it again before building.":" Frame materials changed; prepare the frame again.";
                         }
-                        RefreshMaterials();
+                        materialSummary.Text=after.Summary();
                     }
                     catch(Exception e)
                     {
@@ -404,11 +472,16 @@ namespace BeamNG.Cad.UI
                         outcome+=" Saved frame could not be checked; prepare it again before building.";
                         pendingLog.Enqueue("Saved frame invalidated after material assignment: "+e.Message);
                     }
+                    finally {pendingLog.Enqueue("Saved frame material summary after assignment: "+afterTime.ElapsedMilliseconds+" ms.");}
                 }
-                status.Text=outcome;
-                cancellation.Dispose();cancellation=null;
-                Busy(false);
-                if(closing)Close();
+                try
+                {
+                    status.Text=outcome;
+                    cancellation.Dispose();cancellation=null;
+                    Busy(false);
+                    if(closing)Close();
+                }
+                finally {SynchronizationContext.SetSynchronizationContext(previousContext);}
             }
         }
         private void RefreshMaterials()
@@ -418,10 +491,63 @@ namespace BeamNG.Cad.UI
             try { snapshot=selection.ReadMaterials(frame); }
             catch(Exception e) { materialSummary.Text=e.Message;throw; }
             materialSummary.Text=snapshot.Summary();
-            if(prepared!=null && preparedMaterials!=null && preparedMaterials!=snapshot.Fingerprint())
+            if(prepared!=null && preparedMaterials!=null && PreparedMaterialsChanged(snapshot.Fingerprint()))
             {
                 InvalidatePreview();if(cancellation==null)Busy(false);status.Text="SolidWorks materials changed. Prepare again to capture and calibrate the new assignments.";
             }
+        }
+        private bool PreparedMaterialsChanged(string fingerprint)
+            => prepared!=null && preparedMaterials!=null && preparedMaterials!=fingerprint;
+
+        internal void OnComponentMaterialsChanged(IReadOnlyCollection<(string Document,string Configuration,string Body)> targets,int stampBeforeWrite)
+        {
+            if(frame==null||targets.Count==0)return;
+            string message;
+            try
+            {
+                if(!selection.MaterialTargetsOverlap(frame,targets) && !WeldMaterialsOverlap(targets))
+                {
+                    // SolidWorks can change the assembly stamp for material
+                    // writes to unrelated parts. Preserve only current captures.
+                    int stampAfterWrite=model.GetUpdateStamp();
+                    if(previewStamp==stampBeforeWrite)previewStamp=stampAfterWrite;
+                    if(prepared!=null&&preparedStamp==stampBeforeWrite)preparedStamp=stampAfterWrite;
+                    return;
+                }
+                message="Saved frame materials changed. Prepare the frame again before building.";
+            }
+            catch(Exception error)
+            {
+                pendingLog.Enqueue("Saved frame material overlap could not be verified: "+error.Message);
+                message="Saved frame materials could not be verified. Prepare the frame again before building.";
+            }
+
+            InvalidateMaterialPreparation(message);
+        }
+        internal void OnWeldedPhysicalPropertiesChanged()
+        {
+            InvalidateMaterialPreparation("Welded panel physical properties changed. Prepare the frame again before building.");
+        }
+        private void InvalidateMaterialPreparation(string message)
+        {
+            previewStamp=null;
+            InvalidatePreview();
+            if(previewWindow!=null&&!previewWindow.IsDisposed)previewWindow.MarkStale(message);
+            materialSummary.Text="Refresh materials to inspect the saved frame.";
+            status.Text=message;
+            Busy(false);
+        }
+        private bool WeldMaterialsOverlap(IReadOnlyCollection<(string Document,string Configuration,string Body)> targets)
+        {
+            if((prepared==null&&generation==null)||CurrentProject==null)return false;
+            var welds=CurrentProject().Components.Where(component=>component.WeldedToFrame);
+            var weldSelection=new FrameSelection(app,model,true);
+            foreach(var weld in welds)
+            {
+                AssignmentInspection.CheckDocument(weld,false,selection.Document);
+                if(weldSelection.MaterialTargetsOverlap(AssignmentInspection.Capture(weld,false),targets))return true;
+            }
+            return false;
         }
         private void RefreshCases()
         {
@@ -443,8 +569,8 @@ namespace BeamNG.Cad.UI
         private void InvalidatePreview()
         {
             prepared=null;generation=null;preparedFixedGeneration=null;
-            mountPlanProblem=null;fixturesApproved=false;
-            fixtures.Enabled=calibrate.Enabled=package.Enabled=verify.Enabled=false;accept.Enabled=viewPrepared.Enabled=false;
+            mountPlanProblem=null;materialProblem=null;fixturesApproved=false;
+            fixtures.Enabled=calibrate.Enabled=package.Enabled=verify.Enabled=false;accept.Enabled=viewPrepared.Enabled=acceptFrameOnly.Enabled=false;
             if(previewWindow!=null&&!previewWindow.IsDisposed)previewWindow.UpdateOptions(hullOptions.Value);
         }
         private FramePreviewWindow PreviewWindow()
@@ -476,7 +602,7 @@ namespace BeamNG.Cad.UI
         }
         private void CheckPreviewContext()
         {
-            if(cancellation!=null)return;
+            if(cancellation!=null||ExternalCadTaskActive?.Invoke()==true)return;
             try{RefreshDocumentContext();}
             catch(Exception error)
             {
@@ -541,6 +667,90 @@ namespace BeamNG.Cad.UI
             if(previewWindow!=null&&!previewWindow.IsDisposed)previewWindow.MarkStale("Frame selection changed.");
             RefreshMaterials();summary.Text=details;status.Text="Frame selection and hull settings saved beside the assembly; they reload after restarting SolidWorks. In Components / mounts, choose the frame and Use saved frame.";
         }
+
+        private void MoveFrameBodies(bool toTabs)
+        {
+            if(IsBusy||ExternalCadTaskActive?.Invoke()==true)return;
+            ValidateGeneration();
+            var current=CurrentProject?.Invoke()??settings.ProjectForDocument(selection.Document);
+            var prepPath=PreparationFile.FileName(selection.Document);
+            var prior=File.ReadAllBytes(prepPath);
+            var updates=PreparationFile.Load(selection.Document);
+            var saved=updates.Frame(selection.Configuration)??throw new InvalidOperationException("Define the frame selection first.");
+            var frameGroup=current.Components.SingleOrDefault(c=>c.Template=="calibrated_frame");
+            if(frameGroup==null)throw new InvalidOperationException("Use the saved frame in Components before moving bodies between groups.");
+            var frameBodies=selection.BodyReferences(saved);
+            if(!new HashSet<string>(frameGroup.BodyIds).SetEquals(frameBodies.Keys))
+                throw new InvalidOperationException("Frame and Components have different saved frame bodies. Use the saved frame in Components first.");
+            var tabsGroup=current.Components.SingleOrDefault(c=>string.Equals(c.Name,"Tabs",StringComparison.OrdinalIgnoreCase));
+            if(tabsGroup==null&&!toTabs)throw new InvalidOperationException("There is no Tabs group in this project.");
+            if(tabsGroup!=null&&(!tabsGroup.FixedToFrame||tabsGroup.Representation=="visual_only"))
+                throw new InvalidOperationException("Set Tabs to Fixed to frame in Frame attachments before moving bodies.");
+            var items=new FrameSelection(app,model,true);
+            var tabsBodies=tabsGroup?.Selections?.Count>0
+                ?items.BodyReferences(AssignmentInspection.Capture(tabsGroup,false))
+                :new Dictionary<string,SelectionReference>();
+            if(tabsGroup!=null&&!new HashSet<string>(tabsGroup.BodyIds).SetEquals(tabsBodies.Keys))
+                throw new InvalidOperationException("Tabs body ownership changed. Review its CAD assignment before moving bodies.");
+            var picked=selection.BodyReferences(selection.Capture());
+            var from=toTabs?frameBodies:tabsBodies;
+            var to=toTabs?tabsBodies:frameBodies;
+            if(picked.Count==0||picked.Keys.Any(id=>!from.ContainsKey(id)))
+                throw new InvalidOperationException("Select only bodies assigned to "+(toTabs?"Frame":"Tabs")+".");
+            if(toTabs&&picked.Count==frameBodies.Count)throw new InvalidOperationException("Keep at least one structural body in Frame.");
+            var locked=new HashSet<string>(current.JointWorkspace.Members.SelectMany(m=>m.BodyIds));
+            locked.UnionWith(current.Components.Where(c=>c.WeldedToFrame).SelectMany(c=>c.WeldSeams??new List<WeldSeam>())
+                .Select(s=>s.SupportBodyId));
+            var bodyReferences=new HashSet<string>(picked.Values.Select(p=>p.ComponentReference+"|"+p.Reference));
+            var usedPoints=current.ReferencedMountAnchorIds();
+            if(picked.Keys.Any(locked.Contains)||current.Anchors.Any(a=>usedPoints.Contains(a.Id)&&
+                a.BodyReferences?.Any(r=>bodyReferences.Contains(a.ComponentReference+"|"+r))==true))
+                throw new InvalidOperationException("A selected body supports a saved weld, joint or connection. Reassign that reference before moving the body.");
+            foreach(var row in picked){from.Remove(row.Key);to.Add(row.Key,row.Value);}
+            if(tabsBodies.Count==0&&tabsGroup!=null&&(current.Anchors.Any(a=>a.ComponentId==tabsGroup.Id&&usedPoints.Contains(a.Id))||
+                current.Components.Any(c=>c.VisualParentId==tabsGroup.Id)||tabsGroup.AppearanceSelections?.Count>0))
+                throw new InvalidOperationException("Tabs owns saved points or appearance. Move or clear those references before emptying it.");
+            var target=toTabs?"Tabs":"Frame";
+            var stamp=model.GetUpdateStamp();
+            var projectBytes=File.ReadAllBytes(current.FilePath);
+            var message=string.Join(System.Environment.NewLine,picked.Values.Select(p=>p.Name))+System.Environment.NewLine+System.Environment.NewLine+
+                "Move these bodies to "+target+"?";
+            if(MessageBox.Show(this,message,"Move CAD bodies",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+            ValidateGeneration();
+            if(model.GetUpdateStamp()!=stamp||!prior.SequenceEqual(File.ReadAllBytes(prepPath))||
+                !projectBytes.SequenceEqual(File.ReadAllBytes(current.FilePath)))
+                throw new InvalidOperationException("CAD or the project changed during review. Select the bodies again.");
+            saved.Selections=frameBodies.Values.ToList();
+            frameGroup.BodyIds.Clear();
+            if(tabsGroup==null)
+            {
+                tabsGroup=new ComponentDefinition {Name="Tabs",MvpRole="accessory",FrameAttachment="fixed"};
+                current.Components.Add(tabsGroup);
+            }
+            else tabsGroup.BodyIds.Clear();
+            ComponentAssignments.Physical(current,frameGroup,saved,frameBodies.Keys.ToList(),selection.Document);
+            if(tabsBodies.Count==0)
+            {
+                current.Anchors.RemoveAll(a=>a.ComponentId==tabsGroup.Id&&a.GeneratedSource=="auto_connect"&&!usedPoints.Contains(a.Id));
+                if(current.Anchors.Any(a=>a.ComponentId==tabsGroup.Id))
+                    throw new InvalidOperationException("Tabs contains saved CAD points. Remove or reassign them before emptying the group.");
+                current.Components.Remove(tabsGroup);
+            }
+            else ComponentAssignments.Physical(current,tabsGroup,new FrameAssignment {Configuration=selection.Configuration,
+                Selections=tabsBodies.Values.ToList()},tabsBodies.Keys.ToList(),selection.Document);
+            updates.Save(saved);
+            try{current.Save();}
+            catch(Exception error)
+            {
+                var rollback=prepPath+".rollback-"+Guid.NewGuid().ToString("N");
+                try{File.WriteAllBytes(rollback,prior);File.Replace(rollback,prepPath,null);}
+                catch(Exception restore){throw new AggregateException("Frame assignment rollback failed. The original is retained in the preparation backup.",error,restore);}
+                throw;
+            }
+            preparation=updates;frame=saved;InvalidatePreview();previewStamp=null;
+            InspectSavedFrame();
+            status.Text="Moved "+picked.Count+" bodies to "+target+". Prepare the updated frame to continue.";
+        }
         private void SaveOptions()
         {
             if(frame==null) return;
@@ -565,6 +775,7 @@ namespace BeamNG.Cad.UI
             foreach(Control control in stop.Parent.Controls) control.Enabled=!value;
             taskProgress.Enabled=progressText.Enabled=true;
             stop.Enabled=value;accept.Enabled=!value && prepared!=null;
+            acceptFrameOnly.Enabled=!value&&prepared!=null&&preparedFixedGeneration==null;
             viewPrepared.Enabled=!value&&prepared!=null;
             fixtures.Enabled=!value && generation!=null && !Directory.Exists(Path.Combine(generation,"study"));
             calibrate.Enabled=!value && generation!=null;
@@ -584,6 +795,21 @@ namespace BeamNG.Cad.UI
                 return true;
             } catch(IOException){return false;} catch(ArgumentException){return false;} catch(System.Collections.Generic.KeyNotFoundException){return false;}
         }
+        private static string FindLatestPreparedHull(string outputRoot)
+        {
+            // CAD run names start with their UTC creation timestamp. Python checks the
+            // candidate's geometry, settings, tools and sealed hull before reuse.
+            try
+            {
+                return Directory.EnumerateDirectories(outputRoot,"cad-*")
+                    .OrderByDescending(path=>Path.GetFileName(path),StringComparer.Ordinal)
+                    .Select(path=>Path.Combine(path,"prepared"))
+                    .FirstOrDefault(path=>File.Exists(Path.Combine(path,"hull-provenance.json"))&&
+                        File.Exists(Path.Combine(path,"mochi_hull.off")));
+            }
+            catch(IOException) {return null;}
+            catch(UnauthorizedAccessException) {return null;}
+        }
         private async void Prepare()
         {
             if(IsBusy) return;
@@ -593,23 +819,34 @@ namespace BeamNG.Cad.UI
             {
                 settings=new ExporterSettings(null); selection.ValidateDocument();if(frame==null)throw new InvalidOperationException("Define the frame selection first.");
                 SaveOptions();frame.Hull.Validate();preparation.Save(frame);settings.Save();
-                BuildStorage.EnsureDirectory(settings.FrameOutput);
-                var run=Path.Combine(settings.FrameOutput,"cad-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
+                var outputRoot=BuildStorage.EnsureDirectory(settings.FrameOutput);
+                var reusableHull=preparedHullForReuse??FindLatestPreparedHull(outputRoot);
+                var run=Path.Combine(outputRoot,"cad-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
                 var meshes=Path.Combine(run,"meshes");status.Text="Exporting selected frame bodies...";progressDetail="CAD export";
                 var timer=Stopwatch.StartNew();
                 var stamp=model.GetUpdateStamp();
                 if(previewStamp!=stamp&&previewWindow!=null&&!previewWindow.IsDisposed)previewWindow.MarkStale("Preparing a fresh CAD snapshot.");
-                await selection.ExportAsync(frame,meshes,cancellation.Token);
+                await selection.ExportPhysicalAsync(frame,meshes,cancellation.Token,line=>pendingLog.Enqueue(line));
                 pendingLog.Enqueue("CAD export: "+timer.ElapsedMilliseconds+" ms.");
                 var output=Path.Combine(run,"prepared");var script=Path.Combine(Path.GetDirectoryName(typeof(FrameWorkflow).Assembly.Location),"FramePipeline","prepare_frame.py");
+                var buildProject=settings.ProjectForDocument(selection.Document);
+                if(fixedGeneration!=null&&buildProject.Components.Any(c=>c.WeldedToFrame))
+                    throw new InvalidOperationException("Welded panels require a fresh frame graph. Use normal frame preparation.");
+                var weldProject=await FrameAttachmentExport.CaptureAsync(app,model,buildProject,Path.Combine(run,"weld-inputs"),cancellation.Token,line=>pendingLog.Enqueue(line));
+                if(weldProject!=null && ReportMaterialProblems(ProjectMaterialAudit.ReadPreparationIssues(
+                    meshes,JsonFile.Read<VehicleProject>(weldProject),includeFrame:false,includeWelds:true),
+                    "Welded material and sheet thickness inputs need attention before preparing the hull."))return;
                 var fileLogGate=new object();
                 var progress=new WorkerProgress(line=> {pendingLog.Enqueue(line);lock(fileLogGate)File.AppendAllText(Path.Combine(run,"preparation.log"),line+System.Environment.NewLine);});
                 status.Text="Preparing hull in background...";
                 tabs.SelectedTab=logTab;
                 progressDetail="Hull preparation";
-                await OwnedWorker.RunWithScratch(settings.PythonExecutable,script,"--geometry "+OwnedWorker.Quote(Path.Combine(meshes,"geometry.json"))
+                await OwnedWorker.RunWithScratch(fixedGeneration==null||weldProject!=null?settings.CalibrationPythonExecutable:settings.PythonExecutable,script,"--geometry "+OwnedWorker.Quote(Path.Combine(meshes,"geometry.json"))
                     +" --materials "+OwnedWorker.Quote(settings.FrameSource)+" --output "+OwnedWorker.Quote(output)
-                    +" --blender "+OwnedWorker.Quote(settings.BlenderExecutable)+" --cgal "+OwnedWorker.Quote(settings.CgalPythonExecutable),progress,cancellation.Token,null,settings.FrameOutput);
+                    +" --blender "+OwnedWorker.Quote(settings.BlenderExecutable)+" --cgal "+OwnedWorker.Quote(settings.CgalPythonExecutable)
+                    +(fixedGeneration==null?" --validate-sections":"")
+                    +(reusableHull==null?"":" --reuse-hull-from "+OwnedWorker.Quote(reusableHull))
+                    +(weldProject==null?"":" --project "+OwnedWorker.Quote(weldProject)),progress,cancellation.Token,null,settings.FrameOutput);
                 if(fixedGeneration!=null)
                 {
                     // Explicit fixed-graph refitting must still verify the old
@@ -627,7 +864,7 @@ namespace BeamNG.Cad.UI
                 catch(OperationCanceledException) when(!cancellation.IsCancellationRequested){previewError="Preview window closed. Prepared hull retained.";}
                 catch(Exception error) when(!(error is OperationCanceledException)){previewError="Preview unavailable: "+error.Message;pendingLog.Enqueue(error.ToString());}
                 cancellation.Token.ThrowIfCancellationRequested();validate();
-                prepared=output;preparedStamp=stamp;previewStamp=stamp;preparedFixedGeneration=fixedGeneration;
+                prepared=output;preparedHullForReuse=output;preparedStamp=stamp;previewStamp=stamp;preparedFixedGeneration=fixedGeneration;
                 preparedMaterials=JsonFile.Read<MaterialSnapshot>(Path.Combine(meshes,"material-snapshot.json")).Fingerprint();
                 RefreshMaterials();if(prepared==null)throw new InvalidOperationException("Materials changed during preparation. Prepare again.");
                 status.Text=previewError??(fixedGeneration!=null?"Prepared hull ready. Existing nodes and beams retained for refitting.":"Prepared hull ready for review.");
@@ -637,6 +874,40 @@ namespace BeamNG.Cad.UI
             finally{cancellation.Dispose();cancellation=null;Busy(false);if(closing)Close();}
         }
         private IProgress<string> ProgressLog()=>new WorkerProgress(line=>pendingLog.Enqueue(line));
+        private bool ReportMaterialProblems(IReadOnlyList<string> issues,string message)
+        {
+            if(issues.Count==0)return false;
+            materialProblem=message;
+            taskResult="Review Materials";
+            status.Text=message;
+            log.AppendText(string.Join(System.Environment.NewLine,issues)+System.Environment.NewLine);
+            tabs.SelectedTab=logTab;
+            return true;
+        }
+        private async System.Threading.Tasks.Task CheckWeldSnapshot(string output,VehicleProject vehicleProject,CancellationToken token)
+        {
+            var progress=ProgressLog();
+            var weldSnapshot=Path.Combine(output,"welded-panels.json");
+            if(File.Exists(weldSnapshot)||vehicleProject.Components.Any(c=>c.WeldedToFrame))
+            {
+                var worker=Path.Combine(Path.GetDirectoryName(typeof(FrameWorkflow).Assembly.Location),"FramePipeline","component_worker.py");
+                var snapshot=vehicleProject.Snapshot();
+                var root=Path.Combine(Path.GetDirectoryName(output),"weld-check-"+Guid.NewGuid().ToString("N"));
+                var stamp=model.GetUpdateStamp();
+                if(snapshot.Components.Any(c=>c.WeldedToFrame&&(c.WeldSeams?.Count>0||!string.IsNullOrEmpty(c.WeldReviewFingerprint))))
+                {
+                    var support=snapshot.Components.Single(c=>c.Template=="calibrated_frame");
+                    var capture=Path.Combine(root,"supports");
+                    var geometry=new FrameAssignment {Id=support.Id,Configuration=support.Configuration,Selections=support.Selections};
+                    await selection.ExportGeometryOnlyAsync(geometry,capture,token);
+                    support.GeometryDirectory=capture;
+                }
+                var path=await FrameAttachmentExport.CaptureAsync(app,model,snapshot,root,token,progress.Report);
+                if(model.GetUpdateStamp()!=stamp)throw new InvalidOperationException("CAD changed during the weld check. Review and prepare the frame again.");
+                await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,worker,
+                    "weld-check --project "+OwnedWorker.Quote(path??vehicleProject.FilePath)+" --output "+OwnedWorker.Quote(weldSnapshot),progress,token,null,settings.FrameOutput);
+            }
+        }
         private async System.Threading.Tasks.Task PrepareMountPlan(string output,CancellationToken token)
         {
             status.Text="Checking vehicle hardpoints for generation…";progressDetail="Mounting definition";
@@ -645,21 +916,65 @@ namespace BeamNG.Cad.UI
             if(vehicleProject.JointWorkspace.Mode=="authored")
             {
                 await JointReview.Refresh(app,model,vehicleProject,settings,progress,token);
-                var anchors=new MountAnchors(app,model);
-                foreach(var anchor in vehicleProject.Anchors){token.ThrowIfCancellationRequested();anchors.Update(anchor);}
+                var repair=AttachmentBuildIntake.RefreshPoints(app,model,vehicleProject,token,progress.Report);
                 vehicleProject.Save();
+                if(repair.Count>0)throw new InvalidOperationException(AttachmentBuildIntake.RepairMessage(repair));
             }
+            await CheckWeldSnapshot(output,vehicleProject,token);
+            var mountPath=Path.Combine(output,"frame-mounts.json");
             if(vehicleProject.JointWorkspace.Mode=="authored"||!string.IsNullOrWhiteSpace(vehicleProject.TemplateDefinitionPath))
-                await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Path.Combine(Path.GetDirectoryName(typeof(FrameWorkflow).Assembly.Location),"FramePipeline","component_worker.py"),
-                    "mount-plan --project "+OwnedWorker.Quote(vehicleProject.FilePath)+" --output "+OwnedWorker.Quote(Path.Combine(output,"frame-mounts.json")),progress,token,null,settings.FrameOutput);
-            else if(File.Exists(Path.Combine(output,"frame-mounts.json")))
+            {
+                var snapshot=vehicleProject.Snapshot();
+                var intake=Path.Combine(Path.GetDirectoryName(output),"mount-intake-"+Guid.NewGuid().ToString("N"));
+                var intakeSelection=new FrameSelection(app,model,true);
+                var stamp=model.GetUpdateStamp();
+                var configuration=intakeSelection.Configuration;
+                var generatedOwners=new HashSet<string>(snapshot.ActiveMountAnchors()
+                    .Where(a=>a.GeneratedSource=="auto_connect").Select(a=>a.ComponentId));
+                foreach(var component in snapshot.Components.Where(c=>generatedOwners.Contains(c.Id)))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if(component.Template=="calibrated_frame")
+                    {
+                        var frameCapture=Path.Combine(Path.GetDirectoryName(output),"meshes");
+                        var capturedPath=Path.Combine(frameCapture,"geometry.json");
+                        if(File.Exists(capturedPath))
+                        {
+                            var captured=JsonFile.Read<GeometryPackage>(capturedPath);
+                            if(captured.Configuration==configuration&&ComponentAssignments.SameDocument(captured.SourceDocument,selection.Document)&&
+                                new HashSet<string>(component.BodyIds).SetEquals(captured.Meshes.Select(mesh=>mesh.Id)))
+                            {
+                                component.GeometryDirectory=frameCapture;
+                                continue;
+                            }
+                        }
+                    }
+                    var directory=Path.Combine(intake,Guid.NewGuid().ToString("N"));
+                    await AttachmentBuildIntake.ExportGeometryAsync(intakeSelection,component,directory,token,progress.Report);
+                }
+                intakeSelection.ValidateDocument();
+                if(model.GetUpdateStamp()!=stamp||intakeSelection.Configuration!=configuration)
+                    throw new InvalidOperationException("CAD changed during mounting review. Prepare the frame again.");
+                var input=Path.Combine(intake,"project.json");
+                var report=Path.Combine(Path.GetDirectoryName(output),"mount-attachments.json");
+                try
+                {
+                    JsonFile.Write(input,snapshot);
+                    await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Path.Combine(Path.GetDirectoryName(typeof(FrameWorkflow).Assembly.Location),"FramePipeline","component_worker.py"),
+                        "mount-plan --project "+OwnedWorker.Quote(input)+" --output "+OwnedWorker.Quote(mountPath)+
+                        " --attachment-report "+OwnedWorker.Quote(report),progress,token,null,settings.FrameOutput);
+                    AttachmentBuildReport.WriteToLog(report,progress.Report);
+                }
+                finally{File.Delete(input);}
+            }
+            else if(File.Exists(mountPath))
                 throw new InvalidOperationException("Mounting definition changed since the previous generation attempt. Prepare the frame again.");
         }
-        private async void StartGeneration()
+        private async void StartGeneration(bool frameOnly=false)
         {
             if(IsBusy||prepared==null)return;
             var reviewAfterBuild=false;
-            mountPlanProblem=null;fixturesApproved=false;
+            mountPlanProblem=null;materialProblem=null;fixturesApproved=false;
             cancellation=new CancellationTokenSource();Busy(true);
             try{
                 settings=new ExporterSettings(null);
@@ -667,7 +982,14 @@ namespace BeamNG.Cad.UI
                 ValidateGeneration();
                 if(model.GetUpdateStamp()!=preparedStamp){InvalidatePreview();throw new InvalidOperationException("CAD changed since preparation. Prepare the frame again.");}
                 RefreshMaterials();if(prepared==null)throw new InvalidOperationException("Materials changed; prepare the frame again.");
-                try {await PrepareMountPlan(prepared,cancellation.Token);}
+                var frameExport=Path.Combine(Path.GetDirectoryName(prepared),"meshes");
+                if(ReportMaterialProblems(ProjectMaterialAudit.ReadPreparationIssues(frameExport,null,includeFrame:true,includeWelds:false),
+                    "Frame material inputs need attention before generation and calibration."))return;
+                try
+                {
+                    if(frameOnly)await CheckWeldSnapshot(prepared,settings.ProjectForDocument(selection.Document),cancellation.Token);
+                    else await PrepareMountPlan(prepared,cancellation.Token);
+                }
                 catch(InvalidOperationException error)
                 {
                     var reason=error.Message.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()??"Check the current mounting definition.";
@@ -681,9 +1003,9 @@ namespace BeamNG.Cad.UI
                 if(preparedFixedGeneration!=null)
                     await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Path.Combine(Path.GetDirectoryName(typeof(FrameWorkflow).Assembly.Location),"FramePipeline","calibration_worker.py"),
                         "fixed-preview --job "+OwnedWorker.Quote(preparedFixedGeneration)+" --source "+OwnedWorker.Quote(prepared),ProgressLog(),cancellation.Token,null,settings.FrameOutput);
-                generation=await CalibrationBuilder.PrepareAsync(settings,prepared,ProgressLog(),cancellation.Token);
+                generation=await CalibrationBuilder.PrepareAsync(settings,prepared,ProgressLog(),cancellation.Token,frameOnly);
                 settings.LastCalibrationGeneration=generation;settings.Save();
-                status.Text="Generation prepared. Orientation and fixtures need review.";
+                status.Text=(frameOnly?"Frame-only generation prepared.":"Vehicle frame generation prepared.")+" Review orientation and fixtures next.";
                 reviewAfterBuild=true;
             }catch(OperationCanceledException){taskResult="Cancelled";status.Text="Generation stopped.";}
             catch(Exception e){taskResult="Failed";status.Text=e.Message.IndexOf("Bind required CAD hardpoints",StringComparison.Ordinal)>=0?
@@ -708,6 +1030,7 @@ namespace BeamNG.Cad.UI
             cancellation=new CancellationTokenSource();Busy(true);tabs.SelectedTab=logTab;
             try{
                 status.Text=live?"Verifying this generation in the isolated BeamNG profile...":"Auditing CAD bodies and fitting this generation's graph...";
+                await CheckWeldSnapshot(Path.Combine(generation,"source"),settings.ProjectForDocument(selection.Document),cancellation.Token);
                 var selected=(string)materialCase.SelectedItem;
                 if(live)await CalibrationBuilder.VerifyModeAsync(settings,generation,selected,diagnostic?"full":verificationMode.SelectedIndex==0?"quick":"full",ProgressLog(),cancellation.Token,diagnostic);
                 else await CalibrationBuilder.CalibrateSelectedAsync(settings,generation,selected,ProgressLog(),cancellation.Token);
@@ -727,6 +1050,7 @@ namespace BeamNG.Cad.UI
             try{
                 settings=new ExporterSettings(null);
                 var project=settings.ProjectForDocument(selection.Document);
+                await CheckWeldSnapshot(Path.Combine(generation,"source"),project,cancellation.Token);
                 settings.LastBuildReceipt=await CalibrationBuilder.PackageProjectAsync(settings,generation,selected,project,ProgressLog(),cancellation.Token);
                 project.SelectFrameBuild(settings.LastBuildReceipt);settings.LastProjectPath=project.FilePath;settings.Save();
                 status.Text="Calibrated package created. Qualification is shown in Manage Mod; use it to customize or install.";

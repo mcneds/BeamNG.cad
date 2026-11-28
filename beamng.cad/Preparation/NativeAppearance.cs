@@ -50,7 +50,12 @@ namespace BeamNG.Cad.Preparation
             }
             finally {if(File.Exists(temporary))File.Delete(temporary);}
         }
-        public void Apply(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes)
+        // Register the finish. The caller refreshes once after applying all finishes to the part.
+        public void Apply(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes) =>
+            ApplyWithProgress(part,faces,folder,notes,null,null);
+
+        internal void ApplyWithProgress(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes,
+            Action<int> attachingFace,Action registering)
         {
             var sourceFile=Asset(file,folder,notes);
             if(string.IsNullOrEmpty(sourceFile))
@@ -71,13 +76,17 @@ namespace BeamNG.Cad.Preparation
                 item.Key.SetValue(material,value);
             }
             material.SetUDirection2(u[0],u[1],u[2]);material.SetVDirection2(v[0],v[1],v[2]);material.SetCenterPoint2(center[0],center[1],center[2]);
-            foreach(var face in faces)if(!material.AddEntity(face))throw new InvalidOperationException("Could not attach the copied appearance to an imported face.");
+            var faceIndex=0;
+            foreach(var face in faces)
+            {
+                attachingFace?.Invoke(++faceIndex);
+                if(!material.AddEntity(face))throw new InvalidOperationException("Could not attach the copied appearance to an imported face.");
+            }
+            registering?.Invoke();
             int id1=0,id2=0;
             var displayStates=part.ConfigurationManager.ActiveConfiguration.GetDisplayStates();
             if(!part.Extension.AddDisplayStateSpecificRenderMaterial(material,(int)swDisplayStateOpts_e.swSpecifyDisplayState,displayStates,out id1,out id2))
                 throw new InvalidOperationException("Could not save the copied native appearance: "+file);
-            part.Extension.UpdateRenderMaterialsInSceneGraph(true);
-            part.SetSaveFlag();
         }
     }
 }

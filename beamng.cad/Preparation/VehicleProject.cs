@@ -8,6 +8,16 @@ using BeamNG.Cad.FramePipeline;
 
 namespace BeamNG.Cad.Preparation
 {
+    [DataContract] internal sealed class VehicleCalibrationSelection
+    {
+        [DataMember] public string Name;
+        [DataMember] public string File;
+        [DataMember] public string Sha256;
+
+        internal static (string File,string Sha256) VersionOf(VehicleCalibrationSelection selection)=>
+            (selection?.File,selection?.Sha256);
+    }
+
     [DataContract] internal sealed class ProjectIdentity
     {
         [DataMember(Name="id")] public string Id;
@@ -43,8 +53,73 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public List<MvpTemplateChoice> MvpTemplates=new List<MvpTemplateChoice>();
         [DataMember] public JointWorkspace JointWorkspace=new JointWorkspace();
         [DataMember(EmitDefaultValue=false)] public Driveline Driveline;
+        // Populated only on the worker's build snapshot.
+        [DataMember(EmitDefaultValue=false)] public Dictionary<string,string> OptionalAttachmentGeometryIssues;
+        [DataMember(EmitDefaultValue=false)] public List<string> AttachmentFallbackApprovals;
+        [DataMember(EmitDefaultValue=false)] public VehicleCalibrationSelection VehicleCalibration;
+        private Dictionary<string,ComponentDefinition> savedPhysicalInputs;
+        private (string File,string Sha256) savedVehicleCalibration;
         public string FilePath {get;private set;}
         public string ProfilePath=>FilePath+".profile.json";
+        internal VehicleProject Snapshot()
+        {
+            using(var stream=new MemoryStream())
+            {
+                var serializer=new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(VehicleProject));
+                serializer.WriteObject(stream,this);stream.Position=0;
+                var snapshot=(VehicleProject)serializer.ReadObject(stream);
+                snapshot.FilePath=FilePath;
+                return snapshot;
+            }
+        }
+        internal IEnumerable<MountAnchor> ActiveMountAnchors()
+        {
+            var attached=new HashSet<string>(Components.Where(c=>c.WeldedToFrame||c.FixedToFrame).Select(c=>c.Id));
+            var rackMotion=JointWorkspace.RackMotion;
+            var referenced=ReferencedMountAnchorIds();
+            var inactiveEnds=new HashSet<string>(Anchors.Where(a=>attached.Contains(a.ComponentId)).Select(a=>a.Id));
+            var active=new HashSet<string>(Connections.Where(c=>!inactiveEnds.Contains(c.AnchorB)).SelectMany(c=>new[]{c.AnchorA,c.AnchorB}));
+            active.UnionWith(JointWorkspace.Bindings.Select(b=>b.AnchorId));
+            active.UnionWith(JointWorkspace.Joints.SelectMany(j=>j.AnchorIds));
+            var optional=new HashSet<string>();
+            if(Driveline!=null)
+            {
+                var requirements=Driveline.DatumRequirements();
+                var legacy=Driveline.Version<BeamNG.Cad.Preparation.Driveline.FixedAxisVersion;
+                foreach(var endpoint in Driveline.Endpoints)
+                {
+                    requirements.TryGetValue(endpoint.Id,out var level);
+                    (level>=1||legacy?active:optional).Add(endpoint.Anchor);
+                    (level>=2||legacy?active:optional).Add(endpoint.AxisAnchor);
+                }
+                active.UnionWith(Anchors.Where(a=>optional.Contains(a.Id)&&a.Status=="resolved").Select(a=>a.Id));
+                active.UnionWith(Driveline.Shafts.Where(s=>s.Measurement!=null).SelectMany(s=>s.Measurement.References));
+            }
+            if(rackMotion!=null&&JointWorkspace.Mode=="authored"&&JointWorkspace.RackAxisSource==RackMotionSettings.AxisPoints)
+            {
+                active.Add(rackMotion.AxisPointAId);
+                active.Add(rackMotion.AxisPointBId);
+            }
+            var dormant=new HashSet<string>(Connections.Where(c=>inactiveEnds.Contains(c.AnchorB)).SelectMany(c=>new[]{c.AnchorA,c.AnchorB}));
+            dormant.UnionWith(optional);
+            return Anchors.Where(a=>(a.GeneratedSource!="auto_connect"||referenced.Contains(a.Id))&&
+                (active.Contains(a.Id)||(!IsRackAxisPoint(a.Id)&&!attached.Contains(a.ComponentId)&&!dormant.Contains(a.Id))));
+        }
+        internal HashSet<string> ReferencedMountAnchorIds()
+        {
+            var ids=new HashSet<string>(Connections.SelectMany(c=>new[]{c.AnchorA,c.AnchorB}));
+            ids.UnionWith(JointWorkspace.Bindings.Select(b=>b.AnchorId));
+            ids.UnionWith(JointWorkspace.Joints.SelectMany(j=>j.AnchorIds));
+            if(Driveline!=null)
+            {
+                ids.UnionWith(Driveline.Endpoints.SelectMany(e=>new[]{e.Anchor,e.AxisAnchor}));
+                ids.UnionWith(Driveline.Shafts.Where(s=>s.Measurement!=null).SelectMany(s=>s.Measurement.References));
+            }
+            if(JointWorkspace.RackMotion is RackMotionSettings rack)
+                ids.UnionWith(new[]{rack.AxisPointAId,rack.AxisPointBId});
+            return ids;
+        }
+        internal bool IsRackAxisPoint(string id)=>JointWorkspace.RackMotion?.ContainsAnchor(id)==true;
         public static string PathFor(string document)=>document+".beamng-project.json";
         public static VehicleProject Load(string path)
         {
@@ -58,14 +133,86 @@ namespace BeamNG.Cad.Preparation
             project.JointWorkspace=project.JointWorkspace??new JointWorkspace();
             project.JointWorkspace.Normalize();
             project.Driveline?.Normalize();
-            foreach(var component in project.Components)
-            {
-                // Older projects inferred visual-only from excluded sheet mass.
-                // Preserve their parent, but require explicit current-geometry acknowledgement.
-                component.Representation=component.Representation??(!string.IsNullOrEmpty(component.VisualParentId)&&component.SurfaceMassMode=="ignore"?"visual_only":"physical");
-                component.MassPolicy=component.MassPolicy??"cad";
-            }
+            foreach(var component in project.Components)NormalizePhysicalInputs(component);
+            project.RememberPhysicalInputs();
             return project;
+        }
+
+        private static void NormalizePhysicalInputs(ComponentDefinition component)
+        {
+            component.Representation=component.Representation??
+                (!string.IsNullOrEmpty(component.VisualParentId)&&component.SurfaceMassMode=="ignore"?"visual_only":"physical");
+            component.MassPolicy=component.MassPolicy??"cad";
+            if(string.IsNullOrEmpty(component.SurfaceMaterialFallback))component.SurfaceMaterialFallback=null;
+            else if(component.SurfaceMaterialFallback!=ComponentDefinition.Steel4130SheetMaterial)
+                throw new InvalidDataException(component.Name+": Unknown project sheet material.");
+            var materials=component.BodyMaterialFallbacks;
+            if(materials?.Count==0)component.BodyMaterialFallbacks=null;
+            else if(materials!=null && (materials.Any(e=>e==null || string.IsNullOrWhiteSpace(e.BodyId) ||
+                BodyMaterialFallback.Label(e.Material)==null) || materials.Select(e=>e.BodyId).Distinct().Count()!=materials.Count))
+                throw new InvalidDataException(component.Name+": Invalid or duplicate project body material.");
+        }
+
+        private void RememberPhysicalInputs()
+        {
+            savedVehicleCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
+            savedPhysicalInputs=Components.ToDictionary(c=>c.Id,c=>new ComponentDefinition
+            {
+                Thickness=c.Thickness,SurfaceMassMode=c.SurfaceMassMode,Representation=c.Representation,
+                SurfaceMaterialFallback=c.SurfaceMaterialFallback,
+                MassPolicy=c.MassPolicy,CustomMassKg=c.CustomMassKg,VisualParentId=c.VisualParentId,
+                VisualParentMemberId=c.VisualParentMemberId,MassAcknowledgement=c.MassAcknowledgement,
+                FrameAttachment=c.FrameAttachment,WeldReviewFingerprint=c.WeldReviewFingerprint,
+                CoiloverMassMaterials=c.CoiloverMassMaterials?.Select(e=>new CoiloverMassMaterial{BodyId=e.BodyId,Material=e.Material}).ToList(),
+                BodyMaterialFallbacks=c.BodyMaterialFallbacks?.Select(e=>new BodyMaterialFallback{BodyId=e.BodyId,Material=e.Material}).ToList()
+            });
+        }
+
+        private void MergePhysicalInputs(VehicleProject persisted)
+        {
+            if(savedPhysicalInputs==null||persisted?.Components==null||persisted.Identity.Id!=Identity.Id)return;
+            var latest=persisted.Components.ToDictionary(c=>c.Id);
+            var adopt=new List<Action>();
+            var localCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
+            var diskCalibration=VehicleCalibrationSelection.VersionOf(persisted.VehicleCalibration);
+            if(diskCalibration!=savedVehicleCalibration&&diskCalibration!=localCalibration)
+            {
+                if(localCalibration!=savedVehicleCalibration)
+                    throw new InvalidOperationException("Vehicle calibration was edited elsewhere. Reload the project before choosing a record.");
+                adopt.Add(()=>VehicleCalibration=persisted.VehicleCalibration);
+            }
+            foreach(var current in Components)
+            {
+                if(!savedPhysicalInputs.TryGetValue(current.Id,out var opened)||!latest.TryGetValue(current.Id,out var disk))continue;
+                NormalizePhysicalInputs(disk);
+                void Merge<T>(T before,T local,T saved,Action<T> apply,string label)
+                {
+                    var equal=EqualityComparer<T>.Default;
+                    if(equal.Equals(saved,before)||equal.Equals(local,saved))return;
+                    if(!equal.Equals(local,before))throw new InvalidOperationException(current.Name+": "+label+
+                        " was edited elsewhere. Reload the project before changing this input.");
+                    adopt.Add(()=>apply(saved));
+                }
+                Merge(opened.Thickness,current.Thickness,disk.Thickness,v=>current.Thickness=v,"sheet thickness");
+                Merge(opened.SurfaceMassMode,current.SurfaceMassMode,disk.SurfaceMassMode,v=>current.SurfaceMassMode=v,"sheet mass mode");
+                Merge(opened.SurfaceMaterialFallback,current.SurfaceMaterialFallback,disk.SurfaceMaterialFallback,
+                    v=>current.SurfaceMaterialFallback=v,"project sheet material");
+                Merge(opened.Representation,current.Representation,disk.Representation,v=>current.Representation=v,"representation");
+                Merge(opened.MassPolicy,current.MassPolicy,disk.MassPolicy,v=>current.MassPolicy=v,"mass policy");
+                Merge(opened.CustomMassKg,current.CustomMassKg,disk.CustomMassKg,v=>current.CustomMassKg=v,"custom mass");
+                Merge(CoiloverMassMaterial.State(opened.CoiloverMassMaterials),CoiloverMassMaterial.State(current.CoiloverMassMaterials),
+                    CoiloverMassMaterial.State(disk.CoiloverMassMaterials),v=>current.CoiloverMassMaterials=disk.CoiloverMassMaterials,"coilover body materials");
+                Merge(BodyMaterialFallback.State(opened.BodyMaterialFallbacks),BodyMaterialFallback.State(current.BodyMaterialFallbacks),
+                    BodyMaterialFallback.State(disk.BodyMaterialFallbacks),v=>current.BodyMaterialFallbacks=disk.BodyMaterialFallbacks,"project body materials");
+                Merge((opened.VisualParentId,opened.VisualParentMemberId),(current.VisualParentId,current.VisualParentMemberId),
+                    (disk.VisualParentId,disk.VisualParentMemberId),v=>{current.VisualParentId=v.Item1;current.VisualParentMemberId=v.Item2;},"visual parent");
+                Merge(opened.MassAcknowledgement,current.MassAcknowledgement,disk.MassAcknowledgement,
+                    v=>current.MassAcknowledgement=v,"excluded mass review");
+                Merge((opened.FrameAttachment,opened.WeldReviewFingerprint),(current.FrameAttachment,current.WeldReviewFingerprint),
+                    (disk.FrameAttachment,disk.WeldReviewFingerprint),v=>{current.FrameAttachment=v.Item1;current.WeldReviewFingerprint=v.Item2;
+                        current.WeldSeams=disk.WeldSeams;},"frame attachment review");
+            }
+            foreach(var apply in adopt)apply();
         }
         public static VehicleProject CreateFresh(string document,string path,MvpCatalog catalog,string authoringMode)
         {
@@ -75,6 +222,11 @@ namespace BeamNG.Cad.Preparation
             var label=Path.GetFileNameWithoutExtension(document);
             var fresh=new VehicleProject {FilePath=path,SourceDocument=Path.GetFullPath(document),Identity=ProjectIdentity.Create(label)};
             fresh.JointWorkspace.Mode=authoringMode=="authored"?"authored":"legacy";
+            if(fresh.JointWorkspace.Mode=="authored")
+            {
+                fresh.Driveline=new Driveline {Version=Driveline.FixedAxisVersion};
+                fresh.JointWorkspace.RackMotion=new RackMotionSettings {AxisSource=RackMotionSettings.Unconfigured};
+            }
             catalog.AddMissingGroups(fresh);fresh.Save();new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""}.Save(fresh.ProfilePath);return fresh;
         }
         public static VehicleProject Open(string document)
@@ -103,14 +255,22 @@ namespace BeamNG.Cad.Preparation
         {
             Identity.Validate();
             // Back up the on-disk version, even after an in-memory clone/migration.
-            if(File.Exists(FilePath) && JsonFile.Read<VehicleProject>(FilePath).Version==2 && !File.Exists(FilePath+".v2.bak"))
+            var previous=File.Exists(FilePath)?JsonFile.Read<VehicleProject>(FilePath):null;
+            MergePhysicalInputs(previous);
+            if(previous?.Version==2 && !File.Exists(FilePath+".v2.bak"))
                 File.Copy(FilePath,FilePath+".v2.bak");
-            if(Driveline!=null&&File.Exists(FilePath))
+            if(Driveline!=null&&previous!=null)
             {
-                var oldVersion=JsonFile.Read<VehicleProject>(FilePath).Version;
+                var oldVersion=previous.Version;
                 if(oldVersion<4&&!File.Exists(FilePath+".v"+oldVersion+".bak"))File.Copy(FilePath,FilePath+".v"+oldVersion+".bak");
+                if(Driveline.Version>=Driveline.FixedAxisVersion&&previous.Driveline!=null&&previous.Driveline.Version<Driveline.FixedAxisVersion)
+                {
+                    var backup=FilePath+".driveline-v"+previous.Driveline.Version+".bak";
+                    if(!File.Exists(backup))File.Copy(FilePath,backup);
+                }
             }
             Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();JsonFile.Write(FilePath,this);
+            RememberPhysicalInputs();
         }
         public void SelectBuild(string receipt)
         {
@@ -142,6 +302,7 @@ namespace BeamNG.Cad.Preparation
 
     [DataContract] internal sealed class ComponentDefinition
     {
+        internal const string WeldReviewRequired = "review-required";
         public string Label=>Name+" ["+(string.IsNullOrEmpty(MvpRole)?Template:MvpRole)+"] | "+RepresentationLabel;
         public string RepresentationLabel=>Representation=="visual_only"?"Visual only · "+(MassPolicy=="exclude"?"mass excluded"+ (string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):MassPolicy=="custom"?CustomMassKg.ToString("G4")+" kg added to parent":SurfaceMassMode=="ignore"?"CAD solid mass; surface mass excluded"+(string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):"CAD mass added to parent"):MassPolicy=="exclude"?"Physical · zero mass — review required":MassPolicy=="custom"?"Physical · "+CustomMassKg.ToString("G4")+" kg":SurfaceMassMode=="ignore"?"Physical · excluded surface mass — review required":"Physical";
         public string AssignmentLabel=>Label+" | "+AssignmentSummary;
@@ -165,17 +326,57 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public CoiloverAppearance AppearanceCoilover;
         [DataMember(EmitDefaultValue=false)] public SteeringAppearance SteeringAppearance;
         [DataMember(EmitDefaultValue=false)] public CoiloverSpring CoiloverSpring;
+        [DataMember(EmitDefaultValue=false)] public List<WheelBodyRole> WheelBodyRoles;
+        [DataMember(EmitDefaultValue=false)] public List<CoiloverMassMaterial> CoiloverMassMaterials;
+        [DataMember(EmitDefaultValue=false)] public List<BodyMaterialFallback> BodyMaterialFallbacks;
         [DataMember] public HullOptions Hull=new HullOptions();
         [DataMember] public double Spacing=0;
         [DataMember] public double Thickness=0;
         [DataMember] public string SurfaceMassMode="thickness";
+        [DataMember(EmitDefaultValue=false)] public string SurfaceMaterialFallback;
+        internal const string Steel4130SheetMaterial = "steel_4130";
+        internal const string Steel4130SheetMaterialLabel = "4130 steel (7,850 kg/m³)";
+        internal const double Steel4130SheetDensity = 7850;
+        internal bool CanUseSheetMaterialFallback => Template!="calibrated_frame"&&!WeldedToFrame;
+        internal bool UseSheetMaterialFallback(BodyMaterial material) =>
+            CanUseSheetMaterialFallback && MassPolicy=="cad" && SurfaceMassMode!="ignore" &&
+            SurfaceMaterialFallback==Steel4130SheetMaterial && material?.ReadState==MaterialAuditState.Missing;
+        internal bool CanUseBodyMaterialFallback => CanUseSheetMaterialFallback && MassPolicy=="cad";
+        internal BodyMaterialFallback UnassignedBodyMaterial(BodyMaterial material,bool isSurface) =>
+            CanUseBodyMaterialFallback && material?.ReadState==MaterialAuditState.Missing && (!isSurface || SurfaceMassMode!="ignore")
+                ? BodyMaterialFallbacks?.FirstOrDefault(e=>e.BodyId==material.BodyId) : null;
         [DataMember] public string VisualParentId="";
         [DataMember] public string Representation="physical",MassPolicy="cad",VisualParentMemberId="",MassAcknowledgement="";
         [DataMember] public double CustomMassKg;
         [DataMember] public bool AutoConnectNormalFlip;
+        [DataMember(EmitDefaultValue=false)] public string FrameAttachment;
+        [DataMember(EmitDefaultValue=false)] public List<WeldSeam> WeldSeams;
+        [DataMember(EmitDefaultValue=false)] public string WeldReviewFingerprint;
+        public bool WeldedToFrame=>FrameAttachment=="welded";
+        public bool FixedToFrame=>FrameAttachment=="fixed";
+        internal bool IsFixedDrivelineHousing=>FixedToFrame&&Driveline.IsHousingRole(MvpRole);
         [DataMember] public string Method="auto";
         [DataMember] public double Alpha=0;
         [DataMember] public double WrapOffset=0;
+    }
+    [DataContract] internal sealed class BodyMaterialFallback
+    {
+        [DataMember] public string BodyId;
+        [DataMember] public string Material;
+
+        internal double Density => Material==ComponentDefinition.Steel4130SheetMaterial ? ComponentDefinition.Steel4130SheetDensity : 2700;
+        internal static string Label(string material) =>
+            material==ComponentDefinition.Steel4130SheetMaterial ? ComponentDefinition.Steel4130SheetMaterialLabel :
+            material=="aluminum_6061" ? CoiloverMassMaterial.Label(material) : null;
+
+        internal static string State(IEnumerable<BodyMaterialFallback> entries) => string.Join("|",
+            (entries ?? Enumerable.Empty<BodyMaterialFallback>()).OrderBy(e=>e.BodyId,StringComparer.Ordinal)
+            .Select(e=>e.BodyId+":"+e.Material));
+    }
+    [DataContract] internal sealed class WeldSeam
+    {
+        [DataMember] public string SupportBodyId;
+        [DataMember] public double[][] Path;
     }
     [DataContract] internal sealed class SteeringAppearance
     {
@@ -183,6 +384,14 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public double[] Pivot,Axis,Up;
         [DataMember] public string SourceHash,FitMethod;
         [DataMember] public double Radius,FitResidual;
+        [DataMember(EmitDefaultValue=false)] public SteeringWheelAxisBinding AxisBinding;
+
+        internal SteeringAppearance WithEnabled(bool enabled)
+        {
+            var copy=(SteeringAppearance)MemberwiseClone();
+            copy.Enabled=enabled;
+            return copy;
+        }
     }
     [DataContract] internal sealed class MountAnchor
     {
@@ -198,11 +407,27 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public double[] LocalPosition;
         [DataMember] public double[] Offset=new double[3];
         [DataMember] public double[] Position;
+        // Native circle normal in vehicle coordinates. The consumer chooses its sign.
+        [DataMember(EmitDefaultValue=false)] public double[] CircleAxis;
         [DataMember] public string Status="needs_repair";
         [DataMember(EmitDefaultValue=false)] public string GeneratedSource,GeometryHash;
+
+        internal void StoreResolvedGeometry(MountAnchor current)
+        {
+            Status=current.Status;
+            if(current.Status!="resolved")return;
+            Position=current.Position;
+            References=current.References;
+            BodyReferences=current.BodyReferences;
+            LocalPosition=current.LocalPosition;
+            CircleAxis=current.CircleAxis;
+            CoordinateSpace=current.CoordinateSpace;
+            ComponentReference=current.ComponentReference;
+        }
     }
     [DataContract] internal sealed class MountConnection
     {
+        public const string WholeFastener = "whole_fastener";
         public string Label=>Name+" ["+Template+"]";
         [DataMember] public string Id=Guid.NewGuid().ToString("N");
         [DataMember] public string Name="Attachment";
@@ -212,11 +437,20 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public double Spring=0;
         [DataMember] public double Damping=0;
         [DataMember] public double Strength=4000;
+        [DataMember(EmitDefaultValue=false)] public string StrengthBasis;
+        [DataMember(EmitDefaultValue=false)] public double? ReleaseExtension;
         // Empty means this fastener alone. Shared keys are explicit linked release sets.
         [DataMember] public string ReleaseSet="";
         [DataMember] public double AttachmentLength=0.006;
         [DataMember(EmitDefaultValue=false)] public string GeneratedSource,GeneratedKey,GeneratedHash;
         [DataMember] public bool UserEdited;
         [DataMember(EmitDefaultValue=false)] public double[] SupportPosition,Normal;
+
+        // Force interpretation and optional release travel do not change the approved CAD site.
+        internal bool SameProposalSettings(MountConnection other) =>
+            Name == other.Name && AnchorA == other.AnchorA && AnchorB == other.AnchorB &&
+            Template == other.Template && Spring == other.Spring && Damping == other.Damping &&
+            Strength == other.Strength && AttachmentLength == other.AttachmentLength &&
+            (ReleaseSet ?? "") == (other.ReleaseSet ?? "");
     }
 }

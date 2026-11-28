@@ -8,6 +8,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Drawing;
 using System.Windows.Forms;
@@ -78,10 +79,50 @@ public static class AssignmentStateTest {
   Check(((IList)Get(savedGroup,"Selections")).Count==2&&((IList)Get(savedGroup,"BodyIds")).Count==2,"appended CAD ownership survives project reload");
   state.GetMethod("Physical").Invoke(null,new object[]{project,group,extra,new System.Collections.Generic.List<string>{"body-b"},document});
   Check(((IList)Get(group,"Selections")).Count==1&&((IList)Get(group,"BodyIds")).Count==1,"set to selected still replaces the saved assignment");
+  state.GetMethod("Physical").Invoke(null,new object[]{project,group,combined,new List<string>{"body-a","body-b"},document});
+  state.GetMethod("Appearance").Invoke(null,new object[]{group,selection,document});
+  Put(group,"GeometryDirectory",Path.Combine(output,"old-export"));
+  var snapshot=(IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string),reference.GetType()));
+  snapshot.Add("body-a",reference);snapshot.Add("body-b",extraRef);
+  var remove=state.GetMethod("RemovePhysical");
+  var unrelated=new[] {"other-instance"};
+  Check((int)remove.Invoke(null,new object[]{project,group,snapshot,unrelated,document})==0&&Get(group,"GeometryDirectory")!=null,
+    "removing an unrelated selection preserves the saved assignment and export");
+  Put(group,"BodyIds",new List<string>{"body-a","stale-body"});
+  try{remove.Invoke(null,new object[]{project,group,snapshot,new[] {"body-a"},document});throw new Exception("Expected stale ownership refusal");}
+  catch(TargetInvocationException e){Check(e.InnerException is InvalidOperationException&&((IList)Get(group,"Selections")).Count==2,"stale ownership cannot remove or silently add bodies");}
+  Put(group,"BodyIds",new List<string>{"body-a","body-b"});
+  Check((int)remove.Invoke(null,new object[]{project,group,snapshot,new[] {"body-a","other-instance"},document})==1&&
+     ((IList)Get(group,"BodyIds")).Cast<string>().SequenceEqual(new[] {"body-b"})&&
+     (string)Get(((IList)Get(group,"Selections"))[0],"Reference")=="body-b-ref"&&Get(group,"GeometryDirectory")==null,
+    "partial removal keeps the other body's durable reference and invalidates the physical export");
+  snapshot.Remove("body-a");
+  Check((int)remove.Invoke(null,new object[]{project,group,snapshot,new[] {"body-b"},document})==1&&
+     ((IList)Get(group,"Selections")).Count==0&&((IList)Get(group,"BodyIds")).Count==0,
+    "removing the last selected body clears the CAD assignment");
+  state.GetMethod("Physical").Invoke(null,new object[]{project,group,extra,new List<string>{"body-b"},document});
+  state.GetMethod("ClearPhysical").Invoke(null,new[]{group});
+  projectType.GetMethod("Save").Invoke(project,null);
+  var cleared=((IList)Get(projectType.GetMethod("Load").Invoke(null,new object[]{path}),"Components")).Cast<object>()
+     .Single(c=>(string)Get(c,"Id")== (string)Get(group,"Id"));
+  Check(((IList)Get(cleared,"Selections")).Count==0&&((IList)Get(cleared,"BodyIds")).Count==0&&
+     Get(cleared,"CadSourceDocument")==null&&Get(cleared,"Configuration")==null&&
+     ((IList)Get(cleared,"AppearanceSelections")).Count==1,"clear persists without removing the component or its visual assignment");
   using(var form=new Form {Text="Saved assignment status",Width=850,Height=650}){
    var list=(ListBox)Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ComponentAssignmentList"),true);list.Dock=DockStyle.Left;list.Width=285;list.DataSource=((IEnumerable)Get(project,"Components")).Cast<object>().Concat(groups.Take(8)).ToList();
    form.Controls.Add(list);form.Show();Application.DoEvents();
    Check(list.GetItemText(component).Contains("Appearance: custom (pending)"),"accessible row text contains assignment status");
+   using(var row=new Bitmap(285,list.ItemHeight))using(var graphics=Graphics.FromImage(row)){
+    var draw=list.GetType().GetMethod("OnDrawItem",BindingFlags.Instance|BindingFlags.NonPublic);
+    var bounds=new Rectangle(0,0,row.Width,row.Height);
+    var missing=list.Items.IndexOf(component);var savedRow=list.Items.IndexOf(physical);
+    draw.Invoke(list,new object[]{new DrawItemEventArgs(graphics,list.Font,bounds,missing,DrawItemState.None,Color.Black,Color.White)});
+    var marker=SystemInformation.HighContrast?Color.Black:Color.DarkGoldenrod;
+    Check(row.GetPixel(4,8).ToArgb()==marker.ToArgb()&&list.GetItemText(component).Contains("CAD: unassigned"),
+      "missing CAD has a visible marker and accessible status text");
+    draw.Invoke(list,new object[]{new DrawItemEventArgs(graphics,list.Font,bounds,savedRow,DrawItemState.None,Color.Black,Color.White)});
+    Check(row.GetPixel(4,8).ToArgb()==Color.White.ToArgb(),"saved CAD uses the normal row treatment");
+   }
    foreach(var size in new[]{8.25f,10f,12f})using(var font=new Font("Segoe UI",size)){form.Font=font;form.PerformLayout();Application.DoEvents();Check(list.ItemHeight>=2*font.Height+4,"two-line status rows fit at "+size+"pt");form.Font=SystemFonts.MessageBoxFont;}
    using(var image=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));image.Save(Path.Combine(artifacts,"assignment-status.png"));}
    form.Close();

@@ -69,6 +69,23 @@ class SurfaceComponentTests(unittest.TestCase):
         triangles = sheet_geometry(self.root / 'bad')
         with self.assertRaisesRegex(ValueError, 'area differs'): module.sheet_moments(triangles, .002, 2700, 1.)
 
+    def test_custom_surface_density_reports_only_what_the_allocation_supports(self):
+        component=self.definition(MassPolicy='custom',CustomMassKg=2.512)
+        for thickness,expected_density in ((.002,1570.),(0.,None)):
+            component['Thickness']=thickness
+            meshes,(mass,_,_),_=module.read_geometry(component)
+            record=meshes[0][0]
+            self.assertEqual(record['DensityKgM3'],2700.)
+            report=record['mass_contribution']
+            self.assertAlmostEqual(mass,2.512)
+            self.assertAlmostEqual(report['mass_kg'],mass)
+            self.assertAlmostEqual(report['areal_mass_kg_m2'],3.14)
+            self.assertEqual(report['density_source'],'custom_mass_allocation')
+            if expected_density is None:
+                self.assertIsNone(report['density_kg_m3'])
+            else:
+                self.assertAlmostEqual(report['density_kg_m3'],expected_density)
+
     def test_excluded_surface_has_no_physics_and_requires_parent(self):
         component = self.definition(SurfaceMassMode='ignore',Representation='visual_only')
         from component_representation import acknowledgement

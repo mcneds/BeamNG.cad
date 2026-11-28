@@ -11,16 +11,18 @@ namespace BeamNG.Cad.UI
         private string draftBaseline="";
         private bool loadingDraft;
         private readonly Label draftState=new Label {Name="ComponentDraftState",AutoSize=true};
+        private readonly Button applyComponentDraft=new Button {Name="ApplyComponentChanges",Text="Apply component changes",AutoSize=true};
         private readonly FlowLayoutPanel draftFooter=new FlowLayoutPanel {Dock=DockStyle.Bottom,AutoSize=true,WrapContents=true};
         private string DraftKey()=>new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new object[] {
-            componentName.Text,(mvpRole.SelectedItem as MvpRole)?.Id,template.SelectedItem,method.SelectedItem,
-            spacing.Value,alpha.Value,wrapOffset.Value,thickness.Value,surfaceMass.SelectedIndex,
-            (visualParent.SelectedItem as AnchorItem)?.Id,representation.SelectedIndex,massPolicy.SelectedIndex,
-            customMass.Value,(visualMember.SelectedItem as AnchorItem)?.Id,flipAutoNormal.Checked,
-            CoiloverAppearance.Supported(draftOwner)?coiloverPanel.SpringSettings:null});
-        internal bool HasPendingChanges=>!loadingDraft&&draftOwner!=null&&DraftKey()!=draftBaseline;
+            componentName.Text,RoleFor(draftOwner),template.SelectedItem,method.SelectedItem,
+            spacing.Value,alpha.Value,wrapOffset.Value,flipAutoNormal.Checked});
+        private bool HasComponentDraft=>!loadingDraft&&draftOwner!=null&&(physicalProperties?.HasChanges==true||DraftKey()!=draftBaseline);
+        private string ComponentDraftIssue=>physicalProperties?.DraftIssue ??
+            (method.SelectedItem as string==StiffPanelMethod ? physicalProperties?.StiffPanelIssue : null);
+        internal bool HasPendingChanges=>HasComponentDraft||HasSpringDraft||HasPendingRackChanges;
         internal bool IsBusy=>cancel!=null;
-        internal string TaskMessage=>status.Text;
+        internal bool CanStopTask=>IsBusy&&!pickingComponentMaterial;
+        internal string TaskMessage {get=>status.Text;set=>status.Text=value;}
         internal string TaskLog=>log.Text;
         internal VehicleProject CurrentProject=>project;
         internal event Action ProjectChanged;
@@ -28,34 +30,44 @@ namespace BeamNG.Cad.UI
         internal event Action<VehicleProject,SolidWorks.Interop.sldworks.ModelDoc2> ContextChanged;
         internal event Action FreshProjectRequested;
         private bool routingStage,dockedNavigation;
-        internal void StopTask()=>cancel?.Cancel();
+        internal void StopTask()
+        {
+            if(pickingComponentMaterial)status.Text="Close the material picker to continue.";
+            else cancel?.Cancel();
+        }
         private void InitializeDrafts()
         {
-            var apply=new Button {Name="ApplyComponentChanges",Text="Apply component changes",AutoSize=true};
             var discard=new Button {Name="DiscardComponentChanges",Text="Discard",AutoSize=true};
-            apply.Click+=(s,e)=>{try{SaveParameters();}catch(Exception error){status.Text=error.Message;}};
+            applyComponentDraft.Click+=(s,e)=>{try{SaveParameters();}catch(Exception error){status.Text=error.Message;}};
             discard.Click+=(s,e)=>LoadParameters();
-            draftFooter.Controls.Add(draftState);draftFooter.Controls.Add(apply);draftFooter.Controls.Add(discard);Controls.Add(draftFooter);editor.BringToFront();
-            foreach(var input in new Control[] {componentName,mvpRole,template,method,surfaceMass,visualParent,representation,massPolicy,visualMember,customMass,thickness,spacing,alpha,wrapOffset,flipAutoNormal})
+            draftFooter.Controls.Add(draftState);draftFooter.Controls.Add(applyComponentDraft);draftFooter.Controls.Add(discard);Controls.Add(draftFooter);editor.BringToFront();
+            if(physicalProperties!=null)physicalProperties.Changed+=()=>{
+                if(!loadingDraft)UpdatePanelMethod(draftOwner);
+                UpdateDraftState();
+            };
+            foreach(var input in new Control[] {componentName,mvpRole,template,method,spacing,alpha,wrapOffset,flipAutoNormal})
             {
                 if(input is TextBox text)text.TextChanged+=(s,e)=>UpdateDraftState();
                 else if(input is ComboBox combo)combo.SelectedIndexChanged+=(s,e)=>UpdateDraftState();
                 else if(input is NumericUpDown number)number.ValueChanged+=(s,e)=>UpdateDraftState();
                 else if(input is CheckBox check)check.CheckedChanged+=(s,e)=>UpdateDraftState();
             }
-            coiloverPanel.SpringChanged+=UpdateDraftState;
             UpdateDraftState();
         }
         private void UpdateDraftState()
         {
             if(loadingDraft)return;
-            draftState.Text=HasPendingChanges?"Changes pending: component fields / spring settings":"Component changes saved";
+            var pending=HasComponentDraft;
+            if(pending)InvalidateHullPreview(draftOwner);
+            var issue=ComponentDraftIssue;
+            applyComponentDraft.Enabled=issue==null;
+            draftState.Text=issue??(pending?"Component changes pending":"Component changes saved");
         }
         internal bool ResolveDraft()
         {
-            if(!drivelinePanel.ResolveChanges())return false;
-            if(!HasPendingChanges)return true;
-            var answer=MessageBox.Show(this,"Apply changes to '"+draftOwner.Name+"' before continuing?\r\nYes applies all edited component fields and spring settings. No discards them.","Pending component changes",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+            if(!drivelinePanel.ResolveChanges()||!ResolveSuspensionDraft())return false;
+            if(!HasComponentDraft)return true;
+            var answer=MessageBox.Show(this,"Apply changes to '"+draftOwner.Name+"' before continuing? No discards the changes.","Pending component changes",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
             if(answer==DialogResult.Cancel)return false;
             if(answer==DialogResult.No){LoadParameters();return true;}
             try{SaveParameters();return true;}catch(Exception error){status.Text=error.Message;return false;}
@@ -64,7 +76,7 @@ namespace BeamNG.Cad.UI
         {
             if(refreshingComponents)return;
             var requested=Selected;
-            if(draftOwner!=null&&requested?.Id!=draftOwner.Id&&HasPendingChanges)
+            if(draftOwner!=null&&requested?.Id!=draftOwner.Id&&HasComponentDraft)
             {
                 refreshingComponents=true;components.SelectedItem=draftOwner;refreshingComponents=false;
                 if(!ResolveDraft())return;
@@ -78,7 +90,11 @@ namespace BeamNG.Cad.UI
             string title=stage=="Project"?"Vehicle setup / MVP":stage=="Joints"?"Joints & mounts":stage;
             var page=tabs.TabPages.Cast<TabPage>().FirstOrDefault(p=>p.Text==title);
             routingStage=true;try{if(page!=null)tabs.SelectedTab=page;}finally{routingStage=false;}
+            if(title=="Verify")UpdateVerificationState(project.LastBuildReceipt);
+            UpdateDraftFooterVisibility(tabs.SelectedTab?.Text);
         }
+        private void UpdateDraftFooterVisibility(string title)=>
+            draftFooter.Visible=title!="Driveline"&&(title!="Joints & mounts"||flipAutoNormal.Visible);
         internal void HideDockedTaskControls(){status.Visible=false;progress.Visible=false;stop.Visible=false;}
         internal void ShowAppearanceAssignments()=>continueTemplate();
         internal void FocusComponent(string componentId)

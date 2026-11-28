@@ -2,8 +2,71 @@
 import json
 from collections import Counter
 from pathlib import Path
+import shutil
+import tempfile
+import uuid
 from build_static_frame import completed_build,digest
 import components as c
+
+
+def check_archive_spawn(manifest_path, game):
+    """Mount the completed ZIP unchanged in a fresh owned game profile."""
+    from frame_harness.models import HarnessProject
+    from frame_harness.session import DriveSession
+
+    manifest_path=Path(manifest_path).resolve()
+    receipt=manifest_path.parent/'static_frame_build.json'
+    record,archive=completed_build(receipt)
+    manifest_sha=digest(manifest_path)
+    if manifest_sha!=record.get('component_manifest_sha256'):
+        raise ValueError('Select the completed package manifest for this archive')
+    manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
+    job_id=uuid.uuid4().hex[:12]
+    runs=manifest_path.parent/'tests'
+    run=runs/('spawn-'+job_id)
+    run.mkdir(parents=True)
+    completion={}
+    archive_issues=[]
+    with tempfile.TemporaryDirectory(prefix='bncad-') as directory:
+        project=HarnessProject(game=Path(game),userpath=Path(directory),runs=runs)
+        session=DriveSession(project,'vehicle')
+        session.visible_for_evidence=False
+        with session:
+            staged=session.root/'mods'/archive.name
+            shutil.copy2(archive,staged)
+            if digest(staged)!=record['zip_sha256']:
+                raise ValueError('The staged archive differs from the completed package')
+            output=session.control/'results'/job_id
+            output.mkdir(parents=True)
+            job=dict(id=job_id,model=manifest['model'],config=manifest['config'],duration=1.,
+                     spawn_z=manifest['spawn_z'],spawn_only=True,output='/settings/vehicle_harness/results/'+job_id,
+                     required_nodes=sorted(manifest.get('nodes',{})),
+                     required_devices=(manifest.get('device_contract') or {}).get('devices',{}))
+            try:
+                completion=session.execute(job,run,output,capture=False)
+            except KeyboardInterrupt:
+                completion=dict(status='cancelled',reason='Archive spawn cancelled')
+            except Exception as error:
+                completion=dict(status='failed',reason=str(error))
+            finally:
+                try:session.archive_recording(output,run)
+                except (OSError,ValueError) as error:archive_issues.append(str(error))
+                try:session.archive_logs(run)
+                except OSError as error:archive_issues.append(str(error))
+            if digest(staged)!=record['zip_sha256']:
+                raise ValueError('The archive changed during the spawn check')
+    current,_=completed_build(receipt)
+    if (current['zip_sha256'],digest(manifest_path))!=(record['zip_sha256'],manifest_sha):
+        raise ValueError('The package changed during the spawn check')
+    passed=completion.get('status')=='completed' and not archive_issues
+    status='passed' if passed else 'cancelled' if completion.get('status')=='cancelled' else 'failed'
+    evidence=dict(kind='exact_archive_spawn',status=status,archive_sha256=record['zip_sha256'],
+                  manifest_sha256=manifest_sha,completion=completion,archive_issues=archive_issues)
+    path=run/'archive-spawn.json'
+    c.write(path,evidence)
+    current['latest_archive_spawn']=dict(status=status,path=str(path),sha256=digest(path),archive_sha256=record['zip_sha256'])
+    c.write(receipt,current)
+    return evidence,path
 
 
 def record_vehicle_check(manifest_path,evidence_path,kind='pilot',diagnostic=None):

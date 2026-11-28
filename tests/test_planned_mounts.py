@@ -9,6 +9,81 @@ from planned_mounts import insert_mounts,reference_fixtures,reference_response_p
 
 
 class MountSupportTests(unittest.TestCase):
+    def test_native_release_extension_checks_final_short_links_without_changing_force_only_beams(self):
+        from attachment_contract import settings, connect, audit_release
+        from vehicle_templates import Structure
+        location=[.1,.2,.3]
+        shell=[direction*sign for direction in np.eye(3) for sign in (-1,1)]
+        frame={'nodes':[['id','posX','posY','posZ']]+[[str(i),*p,{'nodeWeight':1.}] for i,p in enumerate(shell)],
+               'beams':[['id1:','id2:']]}
+        insert_mounts(frame,{'fastener_b':{'mode':'short','position':location}})
+        graph=Structure(frame);child='panel_mount_0';options={'nodeWeight':.025}
+        graph.nodes[child]=dict(position=location,options=options);graph.part['nodes'].append([child,*location,options]);graph.owners[child]='panel'
+        connection=dict(Id='b',Template='breakable_fastener',Strength=4000.,Spring=800.,Damping=2.)
+        self.assertNotIn('release_extension_m',settings(connection,'panel'))
+        self.assertEqual(settings(connection,'panel'),settings(connection|{'ReleaseExtension':None},'panel'))
+        cfg=settings(connection|{'ReleaseExtension':.003},'panel')
+        connect(graph,[dict(id='b',parent='frame',child='panel',index=0,name='Bolt',position=location,**cfg)],{})
+        graph.part['beams'].extend(graph.new_beams)
+        self.assertEqual(len(graph.new_beams),3)
+        for _,_,opt in graph.new_beams:
+            self.assertEqual(opt['beamType'],'|ANISOTROPIC');self.assertAlmostEqual(opt['beamLongBound'],.5)
+            self.assertEqual(opt['beamStrength'],4000.);self.assertNotIn('springExpansion',opt)
+            opt['beamSpring']=700.  # The compiled expansion response must follow any final conditioning.
+        audit=audit_release(graph.part,graph.mounts,graph.owners)['short_link_release_limits']['b']
+        np.testing.assert_allclose(audit['elastic_tensions_at_extension_n'],[2.1]*3)
+        self.assertAlmostEqual(audit['intact_link_energy_bound_j'],3*.5*700*.006**2)
+        graph.part['beams'][-1]=graph.part['beams'][-2]
+        with self.assertRaisesRegex(ValueError,'Duplicate'):audit_release(graph.part,graph.mounts,graph.owners)
+        graph.part['beams'][-1]=graph.new_beams[-1]
+        graph.new_beams[0][-1]['beamLongBound']=2.
+        with self.assertRaisesRegex(ValueError,'travel'):audit_release(graph.part,graph.mounts,graph.owners)
+        for c in [connection|{'Template':'fixed','ReleaseExtension':.01},connection|{'ReleaseExtension':0},
+                  connection|{'ReleaseExtension':float('nan')},connection|{'ReleaseExtension':float('inf')},
+                  connection|{'ReleaseExtension':True},connection|{'ReleaseExtension':'six'},
+                  connection|{'ReleaseExtension':.01,'StrengthBasis':'whole_fastener','Spring':0,'Damping':0}]:
+            with self.assertRaisesRegex(ValueError,'[Ee]xtension'):settings(c,'panel')
+        with self.assertRaisesRegex(ValueError,'short breakable'):
+            components.attach({},[],[connection|{'Name':'Bolt','ReleaseExtension':.006}])
+
+    def test_whole_bolt_uses_one_calibrated_parent_and_one_independent_child(self):
+        from attachment_contract import settings, connect, audit_release
+        from vehicle_templates import Structure
+        point=[.1,.2,.3]
+        shell=[axis*sign for axis in np.eye(3) for sign in (-1,1)]
+        frame={'nodes':[['id','posX','posY','posZ']]+[[str(i),*p,{'nodeWeight':1}] for i,p in enumerate(shell)],
+               'beams':[['id1:','id2:']]}
+        patches=insert_mounts(frame,{'fastener_b':dict(mode='point',position=point)})
+        parent,=patches['fastener_b']['parents']
+        self.assertEqual(len(reference_fixtures(frame,['0','2','4'])),3)
+        graph=Structure(frame);child='panel_mount_0';options={'nodeWeight':.025,'group':['panel']}
+        graph.nodes[child]=dict(position=point,options=options);graph.part['nodes'].append([child,*point,options])
+        graph.owners[child]='panel'
+        connection=dict(Id='b',Template='breakable_fastener',Strength=4000)
+        self.assertNotIn('strength_basis',settings(connection,'panel'))
+        config=settings(connection|dict(StrengthBasis='whole_fastener'),'panel')
+        mount=dict(id='b',parent='frame',child='panel',index=0,name='Bolt',position=point,**config)
+        connect(graph,[mount],{})
+        saved,=graph.mounts
+        self.assertEqual(saved['coupler_nodes'],[parent,child]);self.assertFalse(saved['edges'])
+        self.assertEqual(saved['bolt_strength_n'],4000);self.assertEqual(saved['native_coupler_strength_n'],8000)
+        self.assertFalse(graph.new_beams)
+        audit=audit_release(graph.part,graph.mounts,graph.owners)
+        self.assertEqual(audit['status'],'passed')
+        self.assertEqual(audit['point_fastener_loads']['b']['child_unopposed_velocity_change_m_s'],80.)
+        options['couplerStrength']=4000
+        with self.assertRaisesRegex(ValueError,'strength'):audit_release(graph.part,graph.mounts,graph.owners)
+        options['couplerStrength']=8000;graph.nodes['0']['options']['tag']=saved['coupler_tag']
+        with self.assertRaisesRegex(ValueError,'ambiguous'):audit_release(graph.part,graph.mounts,graph.owners)
+
+    def test_whole_bolt_rejects_inapplicable_connector_settings_and_standalone_route(self):
+        from attachment_contract import settings
+        c=dict(Id='b',Name='Bolt',Template='breakable_fastener',StrengthBasis='whole_fastener')
+        self.assertEqual(settings(c|dict(AttachmentLength=.02),'panel')['length'],.02)
+        for override in (dict(Template='fixed'),dict(Spring=100),dict(Damping=5),dict(AttachmentLength=.07),dict(StrengthBasis='other')):
+            with self.subTest(override=override),self.assertRaises(ValueError):settings(c|override,'panel')
+        with self.assertRaisesRegex(ValueError,'native vehicle generation'):components.attach({},[],[c])
+
     def test_symmetric_hull_closes_helper_edges_before_properties_are_fitted(self):
         part={'nodes':[['id','posX','posY','posZ'],['l',-1.,0.,0.,{'nodeWeight':1.}],
                        ['r',1.,0.,0.,{'nodeWeight':1.}],['helper',-1.,0.,1.,{'nodeWeight':.1}]],

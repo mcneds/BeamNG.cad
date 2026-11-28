@@ -44,6 +44,7 @@ public static class FramePreviewTests {
   code=Assembly.LoadFrom(Path.Combine(directory,"beamng.cad.dll"));geometry=code.GetType("BeamNG.Cad.Preparation.PreviewGeometry");optionsType=code.GetType("BeamNG.Cad.Preparation.HullOptions");
   Postprocess();Docked(gpu);
   if(gpu){RunGpu(stl);Check(unhandled.Count==0,"GPU window lifecycle has no UI exceptions");return;}
+  ComponentPreview();
   var points=Points();var options=Options(9);var result=Proxy(points,options,CancellationToken.None);
   var source=(MeshGeometry3D)Field(result,"Source");var overlay=(MeshGeometry3D)Field(result,"Overlay");
   Check(source.IsFrozen&&overlay.IsFrozen&&source.Positions.Count==points.Length,"immutable meshes cross worker/UI boundary without dropping CAD triangles");
@@ -84,6 +85,87 @@ public static class FramePreviewTests {
    Console.WriteLine("MEASURED: saved CAD STL, "+fixture.Length/3+" triangles, 25-point grid, "+clock.ElapsedMilliseconds+" ms CPU projected-hull estimate; excludes capture/upload/display. "+Field(measured,"Summary"));
   }
   Console.WriteLine("Rendering capability tier: "+(RenderCapability.Tier>>16)+"; forced software: "+software+". This is not a SolidWorks live-host or GPU timing qualification.");
+ }
+ static void ComponentPreview(){
+  var directory=Path.Combine(Path.GetTempPath(),"beamng-component-preview-"+Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(directory);
+  var path=Path.Combine(directory,"preview.off");
+  var geometryPath=Path.Combine(directory,"geometry.json");
+  var stlPath=Path.Combine(directory,"body.stl");
+  try{
+   File.WriteAllText(geometryPath,"{\"Meshes\":[{\"File\":\"body.stl\"}]}");
+   using(var writer=new BinaryWriter(File.Create(stlPath))){
+    writer.Write(new byte[80]);writer.Write(1u);
+    foreach(float value in new[]{0f,1f,0f,10f,30f,-20f,12f,30f,-20f,10f,30f,-23f})writer.Write(value);
+    writer.Write((ushort)0);
+   }
+   var kind=code.GetType("BeamNG.Cad.Preparation.ComponentPreviewKind");
+   using(var form=(Form)Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.FramePreviewWindow"),Flags,null,new object[]{null,true},null)){
+    Check(form.Handle!=IntPtr.Zero,"component viewport accepts preview before its first Show");
+    Func<string,CancellationToken,Task> show=(mode,token)=>(Task)Call(form,"ShowComponentAsync",path,directory,Enum.Parse(kind,mode),token);
+    Action<Task> finish=task=>{Until(()=>task.IsCompleted);task.GetAwaiter().GetResult();};
+    var volume=(CheckBox)Field(form,"showVolume");
+    Check(volume.Parent==null&&((Control)Field(form,"capturePreview")).Parent==null,"component viewport omits approximation controls");
+
+    File.WriteAllText(path,"OFF\n4 3 0\n10 20 30\n12 20 30\n10 23 30\n10 20 34\n3 0 1 2\n2 0 1\n2 0 3\n");
+    finish(show("Collision",CancellationToken.None));
+    var scene=Field(form,"scene");
+    var source=(MeshGeometry3D)Field(scene,"Source");
+    var overlay=(MeshGeometry3D)Field(scene,"Overlay");
+    Check(source.IsFrozen&&overlay.IsFrozen,"component CAD and overlay are immutable at presentation");
+    Check(overlay.Positions.Count==48&&((string)Field(scene,"Summary")).Contains("4 unique"),
+     "component viewport combines collision edges and explicit beams without duplicating shared edges");
+    var center=(Point3D)Field(scene,"Center");var scale=(double)Field(scene,"Scale");
+    Check(source.Positions.Count==3,"component CAD retains all three exported triangle vertices");
+    var vertex=source.Positions[2];
+    var mapped=center+scale*new Vector3D(vertex.X,vertex.Y,vertex.Z);
+    Check((mapped-new Point3D(10,23,30)).Length<1e-9,
+     "component CAD STL uses the same BeamNG coordinate space as its generated preview");
+    var resultLayer=(CheckBox)Field(form,"showProxy");
+    var visual=(ModelVisual3D)Field(form,"visual");
+    resultLayer.Checked=false;
+    Check(((Model3DGroup)visual.Content).Children.Count==2&&ReferenceEquals(Field(form,"scene"),scene),
+     "hiding generated geometry keeps the CAD layer and retained result");
+    resultLayer.Checked=true;
+    Check(((Model3DGroup)visual.Content).Children.Count==3,"generated geometry can be shown again without rebuilding");
+
+    File.WriteAllText(path,"OFF\n3 1 0\n10 20 30\n12 20 30\n10 23 30\n3 0 1 2\n");
+    finish(show("Visual",CancellationToken.None));
+    scene=Field(form,"scene");
+    Check(((MeshGeometry3D)Field(scene,"Overlay")).Positions.Count==36&&((string)Field(scene,"Summary")).StartsWith("Visual surface"),
+     "visual-only preview displays its generated surface");
+
+    uint overBudget=(uint)(int)geometry.GetField("MaxSourceTriangles",Flags).GetRawConstantValue()+1u;
+    using(var writer=new BinaryWriter(File.OpenWrite(stlPath))){
+     writer.BaseStream.Position=80;
+     writer.Write(overBudget);
+     writer.BaseStream.SetLength(84+50L*overBudget);
+    }
+    File.WriteAllText(path,"OFF\n2 0 0\n10 20 30\n12 20 30\n");
+    finish(show("Rigid",CancellationToken.None));
+    scene=Field(form,"scene");
+    Check(((MeshGeometry3D)Field(scene,"Overlay")).Positions.Count>0&&((string)Field(scene,"Summary")).Contains("2 generated node positions"),
+     "rigid component point output produces visible node geometry");
+    Check(Field(scene,"Source")==null&&!((CheckBox)Field(form,"showSource")).Enabled,
+     "a CAD layer above the triangle budget does not prevent rendering the generated result");
+    using(var cancel=new CancellationTokenSource()){
+     cancel.Cancel();bool cancelled=false;
+     try{finish(show("Rigid",cancel.Token));}catch(OperationCanceledException){cancelled=true;}
+     Check(cancelled,"component preview observes job cancellation");
+    }
+    var stale=show("Rigid",CancellationToken.None);
+    Call(form,"MarkStale","Component changed.");
+    try{finish(stale);}catch(OperationCanceledException){}
+    Check(Field(form,"scene")==null&&((Label)Field(form,"state")).Text.StartsWith("Component changed."),"an in-flight component result cannot replace an invalidated view");
+    var closing=show("Rigid",CancellationToken.None);
+    form.Close();
+    try{finish(closing);}catch(OperationCanceledException){}
+    Check(form.IsDisposed&&unhandled.Count==0,"closing the component preview releases the viewport while a load is pending");
+   }
+  }finally{
+   File.Delete(path);File.Delete(geometryPath);File.Delete(stlPath);
+   Directory.Delete(directory);
+  }
  }
  static Point3D[] Cube(){
   var vertices=new[]{new Point3D(-.5,-.5,-.5),new Point3D(.5,-.5,-.5),new Point3D(.5,.5,-.5),new Point3D(-.5,.5,-.5),new Point3D(-.5,-.5,.5),new Point3D(.5,-.5,.5),new Point3D(.5,.5,.5),new Point3D(-.5,.5,.5)};

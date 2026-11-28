@@ -1,6 +1,6 @@
 """Declare chassis supports before frame calibration.
 
-Release mounts add three parent nodes at 6 mm offsets. Direct fixed mounts
+Release mounts use three short links or one coincident point for a whole bolt. Direct fixed mounts
 reuse existing frame nodes. Articulated pivots become loaded frame nodes before
 calibration, with both shell supports and inter-pivot load paths.
 """
@@ -77,7 +77,7 @@ def insert_mounts(part, declarations):
     for name,declaration in ordered:
         mode=declaration.get('mode','short') if isinstance(declaration,dict) else 'short'
         point=declaration['position'] if isinstance(declaration,dict) else declaration
-        if mode not in ('short','direct','joint'):raise ValueError('Unknown mounting representation: '+str(mode))
+        if mode not in ('short','point','direct','joint'):raise ValueError('Unknown mounting representation: '+str(mode))
         p=np.asarray(point,float)
         if p.shape!=(3,) or not np.isfinite(p).all():raise ValueError('Invalid mount position: '+name)
         if not name.replace('_','').isalnum():raise ValueError('Invalid semantic mount name')
@@ -114,7 +114,7 @@ def insert_mounts(part, declarations):
         # Three positive coordinate-axis offsets introduced a handed mount.
         length=float(declaration.get('attachment_length_m',.006)) if isinstance(declaration,dict) else .006
         if not np.isfinite(length) or not .001<=length<=.05:raise ValueError('Invalid short mounting link length')
-        offsets=np.array([[np.sqrt(.75),.5,0],[-np.sqrt(.75),.5,0],[0,0,1]])*length if mode=='short' else np.zeros((1,3)) if mode=='joint' else []
+        offsets=np.array([[np.sqrt(.75),.5,0],[-np.sqrt(.75),.5,0],[0,0,1]])*length if mode=='short' else np.zeros((1,3)) if mode in ('joint','point') else []
         for i,offset in enumerate(offsets):
             node='mount_'+name+'_'+str(i)
             if node in positions:raise ValueError('Mount node identity collision')
@@ -144,7 +144,7 @@ def insert_mounts(part, declarations):
     # when the short child beams are stiff. Carry these reactions into the same
     # loaded skeleton, with values determined by the full mounting response fit.
     for patch in patches.values():
-        if patch['mode']!='short':continue
+        if patch['mode'] not in ('short','point'):continue
         for parent in patch['parents']:
             for target in joints+interior:
                 if np.linalg.norm(positions[parent]-positions[target])>1e-5:beam(parent,target)

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'beamng.cad/FramePipeline'))
 from support_mass_fit import redistribute
+from vehicle_conditioning import allocate_support_mass, rigid_allocations
 
 
 class RedistributionTests(unittest.TestCase):
@@ -34,6 +35,32 @@ class RedistributionTests(unittest.TestCase):
         result=redistribute(g,{'0':2.})
         self.assertEqual(g.mass_allocations,before)
         self.assertAlmostEqual(result['remaining_support_shortfall_kg'],1.5)
+
+    def test_rack_support_floor_keeps_housing_and_slider_mass_separate(self):
+        graph=self.fixture()
+        raw=graph.mass_allocations['body'].copy()
+        graph.rigid_member_allocations={
+            'housing':dict(owner='body',weights={k:raw[k] for k in ('0','1','2')}),
+            'slider':dict(owner='body',weights={k:v for k,v in raw.items() if k not in ('0','1','2')})}
+        graph.steering_contract=dict(rail_sliders={'3':'guide'},rail_nodes={'guide':['0','1']},
+                                     actuators=[dict(nodes=['2','3'])])
+        graph.joints=[]
+        graph.reports={}
+        allocate_support_mass(graph,{},{},{})
+        ledger=graph.numerical_mass
+        self.assertEqual(set(ledger['nodes']),{'0','1','2','3'})
+        self.assertEqual(ledger['below_target_nodes'],[])
+        self.assertEqual(set(ledger['nodes']['3']['reasons']),
+                         {'steering rack actuator','steering rack sliding interface'})
+        for node in ledger['nodes']:
+            self.assertEqual(graph.nodes[node]['options']['nodeWeight'],2.)
+            self.assertEqual(ledger['nodes'][node]['cad_assembled_mass_kg'],raw[node])
+        self.assertEqual(ledger['added_by_component_kg'],{'body':4.5})
+        split=rigid_allocations(graph)
+        for member,allocation in split.items():
+            self.assertEqual(set(allocation),set(graph.rigid_member_allocations[member]['weights']))
+            for node,weight in allocation.items():
+                self.assertEqual(weight,graph.nodes[node]['options']['nodeWeight'])
 
     def test_missing_ownership_fails_without_mutation(self):
         g=self.fixture();g.mass_allocations['body']['0']=.4;before=copy.deepcopy(g.mass_allocations)

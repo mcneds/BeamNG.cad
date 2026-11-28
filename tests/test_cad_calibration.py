@@ -37,6 +37,29 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(calls,['JBeamShellGenerator.py','BeamNGVehicleInfoGenerator.py'])
         return job
 
+    def test_changing_a_mount_keeps_reviewed_global_loads(self):
+        source=self.root/'prepared'
+        fixture(source)
+        write_json(source/'frame-mounts.json',{'old_bolt':[.2,.1,.3]})
+        old=self.root/'old'
+        worker.prepare(source,old)
+        review=worker.read(old/'review.json')
+        flex=review['fixtures']['flex']
+        left,right=flex['load_nodes']
+        flex['load_vectors']={left:[0,0,-.25],right:[0,0,-.75]}
+        review['fixtures']['custom_load']=copy.deepcopy(flex)
+        review['approved']=True
+        write_json(old/'review.json',review)
+        write_json(source/'frame-mounts.json',{'new_bolt':[.4,.3,.2]})
+        new=self.root/'new'
+        worker.prepare(source,new,old)
+        result=worker.read(new/'review.json')
+        self.assertFalse(result['approved'])
+        self.assertEqual(result['fixtures']['flex'],flex)
+        self.assertEqual(result['fixtures']['custom_load'],flex)
+        self.assertTrue(any('new_bolt' in k for k in result['fixtures']))
+        self.assertFalse(any('old_bolt' in k for k in result['fixtures']))
+
     def make_artifact(self,job):
         part=worker.read(job/'source/mochi_raw.jbeam')
         case=job/'study/4130-annealed';case.mkdir(parents=True)

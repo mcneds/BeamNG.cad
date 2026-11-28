@@ -17,7 +17,8 @@ namespace BeamNG.Cad.Preparation
             public Group Old;
             public Dictionary<string,string[]> Scopes=new Dictionary<string,string[]>();
             public Dictionary<string,string[]> MemberSources=new Dictionary<string,string[]>();
-            public bool Replace,Rebind;
+            public bool Replace,Rebind,RepairAssignment;
+            public string[] HiddenKeys;
         }
         private ModelDoc2 OpenAssembly(string path,out bool opened)
         {
@@ -43,11 +44,35 @@ namespace BeamNG.Cad.Preparation
                     var value=Resolve(assembly,item.Kind=="component"?item.Reference:item.ComponentReference) as Component2;
                     if(value!=null)return value;
                 }
-            if(group==null)return null;
+            return group==null?null:FindInstanceByPart(assembly,group);
+        }
+        private static Component2 FindInstanceByPart(ModelDoc2 assembly,Group group)
+        {
             var candidates=(((AssemblyDoc)assembly).GetComponents(true) as object[]??Array.Empty<object>()).Cast<Component2>()
                 .Where(c=>ComponentAssignments.SameDocument(c.GetPathName(),group.Part)).ToArray();
             if(candidates.Length>1)throw new InvalidOperationException(group.Name+": companion instance is ambiguous. Repair its assignment before updating.");
             return candidates.SingleOrDefault();
+        }
+        private static Component2 FindUpdateInstance(ModelDoc2 assembly,UpdateGroup item,ComponentDefinition target,bool revised)
+        {
+            if(item.RepairAssignment&&item.Old!=null)
+            {
+                var part=item.Old.Members?.FirstOrDefault()??item.Old;
+                if(!string.IsNullOrEmpty(part.Part))return FindInstanceByPart(assembly,part);
+            }
+            return FindInstance(assembly,revised?null:item.Old,target);
+        }
+        private static void RemoveRevisedGroupInstances(ModelDoc2 assembly,ComponentDefinition component,Group group)
+        {
+            if(group==null||string.IsNullOrWhiteSpace(group.Part)||group.Members?.Count>0)
+            {
+                RemoveInstances(assembly,component);
+                return;
+            }
+            // Old assembly-context references can resolve to the original still-open assembly.
+            // A source-owned copied part may also be absent from the companion assignment.
+            var copied=FindInstanceByPart(assembly,group);
+            if(copied!=null)RemoveInstance(assembly,copied,group.Name);
         }
         private static readonly HashSet<string> mappedFields=new HashSet<string> {
             "Id","Selections","BodyIds","Configuration","CadSourceDocument","AppearanceSelections","AppearanceConfiguration","AppearanceSourceDocument","AppearanceCoilover"};
@@ -59,6 +84,19 @@ namespace BeamNG.Cad.Preparation
             if(target.AppearanceCoilover!=null&&next.AppearanceCoilover!=null&&
                 (before==null||before.AppearanceCoilover?.HousingMount!=next.AppearanceCoilover.HousingMount))
                 target.AppearanceCoilover.HousingMount=next.AppearanceCoilover.HousingMount;
+            var settings=next.AppearanceCoilover?.Procedure;
+            if(CoiloverProcedure.SettingsKey(before?.AppearanceCoilover?.Procedure)!=CoiloverProcedure.SettingsKey(settings))
+            {
+                var local=target.AppearanceCoilover?.Procedure;
+                var merged=settings?.SettingsOnly()??(local==null?null:new CoiloverProcedure());
+                if(merged!=null)
+                {
+                    if(local!=null){merged.Picks=local.Picks;merged.NativeState=local.NativeState;}
+                    if(target.AppearanceCoilover==null)target.AppearanceCoilover=new CoiloverAppearance();
+                    target.AppearanceCoilover.Procedure=merged;
+                    CoiloverAppearance.Pending(target);
+                }
+            }
         }
         private static void Retarget(ComponentDefinition c,string oldPath,string newPath)
         {
@@ -74,9 +112,15 @@ namespace BeamNG.Cad.Preparation
             var document=assembly.GetPathName();var configuration=assembly.ConfigurationManager.ActiveConfiguration.Name;
             c.Selections=new List<SelectionReference>();c.BodyIds=new List<string>();c.CadSourceDocument=null;c.Configuration=null;
             c.AppearanceSelections=new List<SelectionReference>();c.AppearanceSourceDocument=null;c.AppearanceConfiguration=null;
-            var housingMount=c.AppearanceCoilover?.HousingMount;
-            c.AppearanceCoilover=update.Source.AppearanceCoilover;
-            if(c.AppearanceCoilover!=null&&housingMount!=null)c.AppearanceCoilover.HousingMount=housingMount;
+            var previous=c.AppearanceCoilover;
+            c.AppearanceCoilover=CopyDefinition(update.Source).AppearanceCoilover;
+            if(c.AppearanceCoilover!=null&&previous!=null)c.AppearanceCoilover.HousingMount=previous.HousingMount;
+            var procedure=previous?.Procedure??c.AppearanceCoilover?.Procedure?.SettingsOnly();
+            if(procedure!=null)
+            {
+                if(c.AppearanceCoilover==null)c.AppearanceCoilover=new CoiloverAppearance();
+                c.AppearanceCoilover.Procedure=update.Replace||instance==null?procedure.SettingsOnly():procedure;
+            }
             if(instance==null)return;
             object info;var bodies=((object[])instance.GetBodies3((int)swBodyType_e.swAllBodies,out info)).Cast<Body2>().ToDictionary(b=>b.Name);
             var selector=new FrameSelection(app,assembly,true);
@@ -89,12 +133,40 @@ namespace BeamNG.Cad.Preparation
                     return new SelectionReference {Kind="body",Name=c.Name+" / "+body.Name,Reference=Reference(assembly,body),ComponentReference=group.ComponentReference};
                 }).ToList();
                 var ids=selector.BodyIds(new FrameAssignment {Configuration=configuration,Selections=refs});
-                if(scope.Key=="cad"){c.Selections=refs;c.BodyIds=ids;c.Configuration=configuration;c.CadSourceDocument=document;}
+                if(scope.Key=="cad")
+                {
+                    CoiloverMassMaterial.RemapCopiedBodies(c,scope.Value,ids);
+                    WheelBodyRole.RemapCopiedBodies(c,scope.Value,ids);
+                    c.Selections=refs;c.BodyIds=ids;c.Configuration=configuration;c.CadSourceDocument=document;
+                }
                 else if(scope.Key=="appearance"){c.AppearanceSelections=refs;c.AppearanceConfiguration=configuration;c.AppearanceSourceDocument=document;c.AppearancePackageState="pending";}
                 else {var piece=c.AppearanceCoilover.Pieces.Single(p=>"coilover:"+p.Kind==scope.Key);piece.Selections=refs;piece.BodyIds=ids;piece.Configuration=configuration;piece.SourceDocument=document;piece.GeometryDirectory=null;c.AppearancePackageState="pending";}
             }
         }
-        private static bool EqualScopes(Dictionary<string,string[]> a,Dictionary<string,string[]> b)=>a!=null&&a.Count==b.Count&&b.All(p=>a.TryGetValue(p.Key,out var old)&&old.OrderBy(x=>x).SequenceEqual(p.Value.OrderBy(x=>x)));
+        private static bool EqualScopes(Dictionary<string,string[]> a,Dictionary<string,string[]> b)=>
+            a!=null&&a.Count(p=>p.Value?.Length>0)==b.Count(p=>p.Value?.Length>0)&&
+            b.Where(p=>p.Value?.Length>0).All(p=>a.TryGetValue(p.Key,out var old)&&old!=null&&old.OrderBy(x=>x).SequenceEqual(p.Value.OrderBy(x=>x)));
+
+        private static string[] HiddenKeysForRetainedCopy(Group group,string[] requested)
+        {
+            if(group?.HiddenSourceBodies==null||group.Members?.Count>0)return null;
+            if(group.SourceBodies==null||group.CopiedBodies==null||group.SourceBodies.Count!=group.CopiedBodies.Count||
+                group.SourceBodies.Distinct().Count()!=group.SourceBodies.Count||group.CopiedBodies.Distinct().Count()!=group.CopiedBodies.Count)
+                throw new InvalidDataException(group.Name+": retained companion body mappings are incomplete. Repair the working copy before updating.");
+            var nativeKeys=new HashSet<string>(group.SourceBodies);
+            if(!nativeKeys.IsSupersetOf(group.HiddenSourceBodies))
+                throw new InvalidDataException(group.Name+": hidden companion bodies do not match its retained copy.");
+            return nativeKeys.IsSupersetOf(requested)?group.SourceBodies.Except(requested).ToArray():null;
+        }
+
+        private static string[] CopiedNames(Group group,IEnumerable<string> keys)
+        {
+            return keys.Select(key=>{
+                var index=group.SourceBodies.IndexOf(key);
+                if(index<0)throw new InvalidDataException(group.Name+": retained companion body mapping is missing.");
+                return group.CopiedBodies[index];
+            }).ToArray();
+        }
         private void Rename(Component2 component,string name)
         {
             // Keep native instance names stable: changing Name2 alters serialized
@@ -102,6 +174,13 @@ namespace BeamNG.Cad.Preparation
             // The reference label is assembly metadata and leaves those IDs intact.
             component.ComponentReference=name;
             if(component.ComponentReference!=name)throw new InvalidOperationException("SolidWorks did not retain the companion group label: "+name);
+        }
+        internal static void RequireSavedCompanion(ModelDoc2 assembly)
+        {
+            // The revision starts from disk and includes the user's saved reference work.
+            if(assembly.GetSaveFlag()||(((AssemblyDoc)assembly).GetComponents(false) as object[]??Array.Empty<object>())
+                .Cast<Component2>().Any(c=>(c.GetModelDoc2() as ModelDoc2)?.GetSaveFlag()==true))
+                throw new InvalidOperationException("Save the companion assembly and its edited parts in SolidWorks before updating, so the revision includes your reference work.");
         }
         public async Task<Result> Update(VehicleProject sourceProject,string receiptPath,bool refreshGeometry,Action<int,string> progress,CancellationToken token)
         {
@@ -114,9 +193,20 @@ namespace BeamNG.Cad.Preparation
             var before=(old.SourceComponents??new List<ComponentDefinition>()).ToDictionary(c=>c.Id);
             var plan=new List<UpdateGroup>();
             var retained=ReplacementIds(old);
+            var previous=new Lazy<Receipt>(()=>CompanionAssemblyLink.PreviousRevision(old));
             foreach(var c in input.Components)
             {
                 token.ThrowIfCancellationRequested();var item=new UpdateGroup {Source=c,Before=before.TryGetValue(c.Id,out var b)?b:null,Old=old.Groups.SingleOrDefault(g=>g.Id==c.Id)};
+                var target=current.Components.SingleOrDefault(t=>t.Id==c.Id);
+                item.RepairAssignment=CompanionAssemblyLink.MissingCadAssignment(c,item.Before,target,item.Old);
+                if(item.RepairAssignment&&item.Old==null)
+                {
+                    var saved=previous.Value?.Groups.SingleOrDefault(g=>g.Id==c.Id);
+                    if(saved==null||string.IsNullOrEmpty(saved.Part)||KeepsReplacement(saved)||saved.Members?.Count>0||
+                        old.Groups.Any(g=>ComponentAssignments.SameDocument(g.Part,saved.Part)))
+                        throw new InvalidDataException(c.Name+": the previous source-owned copied part could not be identified. Restore its companion receipt before updating.");
+                    item.Old=saved;
+                }
                 if(KeepsReplacement(item.Old))
                 {
                     RetainReplacement(item,current);plan.Add(item);
@@ -128,7 +218,11 @@ namespace BeamNG.Cad.Preparation
                     item.Scopes.Add(scope.Item1,selector.SnapshotBodies(scope.Item2).Select(pair=>Key(source,pair)).ToArray());
                 }
                 var keys=item.Scopes.Values.SelectMany(v=>v).Distinct().OrderBy(x=>x).ToArray();
-                item.Replace=refreshGeometry||item.Old==null?keys.Length>0:!keys.SequenceEqual(item.Old.SourceBodies.OrderBy(x=>x));
+                if(!refreshGeometry&&old.Configuration==selector.Configuration)item.HiddenKeys=HiddenKeysForRetainedCopy(item.Old,keys);
+                IEnumerable<string> priorKeys=item.Old?.SourceBodies??(IEnumerable<string>)Array.Empty<string>();
+                if(item.Old?.HiddenSourceBodies!=null)priorKeys=priorKeys.Except(item.Old.HiddenSourceBodies);
+                item.Replace=refreshGeometry||item.Old==null?keys.Length>0:
+                    item.HiddenKeys==null&&!keys.SequenceEqual(priorKeys.OrderBy(x=>x));
                 if(item.Old?.Members?.Count>0)
                 {
                     var authored=input.JointWorkspace.Members.Where(m=>m.ComponentId==c.Id).ToArray();
@@ -150,18 +244,22 @@ namespace BeamNG.Cad.Preparation
                     var configurations=Scopes(item.Before).ToDictionary(s=>s.Item1,s=>s.Item2.Configuration);
                     if(Scopes(c).Any(s=>configurations.TryGetValue(s.Item1,out var config)&&config!=s.Item2.Configuration))item.Replace=keys.Length>0;
                 }
-                item.Rebind=item.Replace||!(item.Old==null&&item.Scopes.Count==0)&&!EqualScopes(item.Old?.Scopes,item.Scopes);
+                if(item.Replace)item.HiddenKeys=null;
+                item.Rebind=item.RepairAssignment||item.Replace||!(item.Old==null&&item.Scopes.Count==0)&&!EqualScopes(item.Old?.Scopes,item.Scopes)||
+                    item.HiddenKeys!=null&&!new HashSet<string>(item.Old.HiddenSourceBodies).SetEquals(item.HiddenKeys);
                 plan.Add(item);
                 progress?.Invoke(plan.Count*15/Math.Max(1,input.Components.Count),"Checking "+c.Name);await Task.Yield();
             }
             token.ThrowIfCancellationRequested();
             var assembly=OpenAssembly(old.Assembly,out var opened);
-            // The on-disk revision must include the user's reference work. Never
-            // save unrelated pending CAD changes or substitute an older disk state.
-            if(assembly.GetSaveFlag()||(((AssemblyDoc)assembly).GetComponents(false) as object[]??Array.Empty<object>()).Cast<Component2>().Any(c=>(c.GetModelDoc2() as ModelDoc2)?.GetSaveFlag()==true))
-                throw new InvalidOperationException("Save the companion assembly and its edited parts in SolidWorks before updating, so the revision includes your reference work.");
+            RequireSavedCompanion(assembly);
             foreach(var item in plan)
-                if(!KeepsReplacement(item.Old)&&item.Scopes.Count>0&&FindInstance(assembly,item.Old,current.Components.SingleOrDefault(c=>c.Id==item.Source.Id))==null)item.Replace=item.Rebind=true;
+                if(!KeepsReplacement(item.Old)&&(item.Scopes.Count>0||item.HiddenKeys!=null)&&
+                    FindUpdateInstance(assembly,item,current.Components.SingleOrDefault(c=>c.Id==item.Source.Id),false)==null)
+                {
+                    if(item.HiddenKeys!=null)throw new InvalidOperationException(item.Source.Name+": the part with retained bodies is missing. Repair the working copy before updating.");
+                    item.Replace=item.Rebind=true;
+                }
             foreach(var group in old.Groups.Where(KeepsReplacement))
             {
                 if(!current.Components.Any(c=>c.Id==group.Id))throw new InvalidDataException(group.Name+": reviewed replacement assignment is missing. Restore it before updating.");
@@ -183,7 +281,7 @@ namespace BeamNG.Cad.Preparation
             Directory.CreateDirectory(revision);
             var assemblyPath=Path.Combine(revision,"Companion_"+Guid.NewGuid().ToString("N").Substring(0,8)+".SLDASM");
             var receipt=new Receipt {SourceProject=input.FilePath,SourceDocument=input.SourceDocument,Configuration=selector.Configuration,Assembly=assemblyPath,Project=VehicleProject.PathFor(assemblyPath),PreviousAssembly=old.Assembly,
-                SourceComponents=VehicleProject.Load(input.FilePath).Components,SourceTemplates=input.MvpTemplates,SourceDriveline=input.Driveline?.Copy()};
+                SourceComponents=input.Components.Select(CopyDefinition).ToList(),SourceTemplates=input.MvpTemplates,SourceDriveline=input.Driveline?.Copy()};
             receipt.Notes.Add("Assignment update revision. Unchanged part files and their reference work are retained. Previous assembly: "+old.Assembly);
             if(retained.Count>0)receipt.Notes.Add(retained.Count+" reviewed replacement groups retained, including during full geometry refresh. Edit these groups in the companion; the original source no longer owns them.");
             if(!refreshGeometry)receipt.Notes.Add("Changes inside the same assigned bodies are copied only with Refresh assigned geometry too.");
@@ -191,8 +289,12 @@ namespace BeamNG.Cad.Preparation
             var revisionReceipt=Path.Combine(revision,"working-assembly.json");JsonFile.Write(revisionReceipt,receipt);
             JsonFile.Write(Path.Combine(revision,"previous-working-assembly.json"),old);
             ModelDoc2 revised=null;var success=false;
+            var visibilityEdits=new List<BodyVisibilityEdit>();
+            var savedVisibilityParts=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try
             {
+                Activate(assembly);
+                var baselineHealth=CaptureNativeReferenceHealth(assembly);
                 var replacements=plan.Where(p=>p.Replace&&p.Scopes.Count>0).ToArray();Receipt generated=null;
                 if(replacements.Length>0)
                 {
@@ -215,8 +317,8 @@ namespace BeamNG.Cad.Preparation
                     RebaseReferences(assembly,revised,output);
                     foreach(var id in removed)
                     {
-                        var component=output.Components.SingleOrDefault(c=>c.Id==id);var group=old.Groups.SingleOrDefault(g=>g.Id==id);var instance=FindInstance(revised,null,component);
-                        RemoveInstances(revised,component);
+                        var component=output.Components.SingleOrDefault(c=>c.Id==id);var group=old.Groups.SingleOrDefault(g=>g.Id==id);
+                        RemoveRevisedGroupInstances(revised,component,group);
                         output.Components.RemoveAll(c=>c.Id==id);receipt.Notes.Add("Removed group: "+(component?.Name??id)+". Its previous part file is retained with the prior revision.");
                     }
                     var changed=new HashSet<string>();
@@ -224,19 +326,25 @@ namespace BeamNG.Cad.Preparation
                     {
                         token.ThrowIfCancellationRequested();Activate(revised);
                         var target=output.Components.SingleOrDefault(c=>c.Id==item.Source.Id);
-                        var instance=FindInstance(revised,null,target);
+                        var instance=FindUpdateInstance(revised,item,target,true);
                         var group=item.Old;
-                        if(target==null){target=new ComponentDefinition {Id=item.Source.Id};output.Components.Add(target);}
-                        MergeSettings(target,item.Before,item.Source);
-                        if(item.Old?.Scopes!=null)
+                        if(item.HiddenKeys!=null&&(instance==null||!ComponentAssignments.SameDocument(instance.GetPathName(),group.Part)))
+                            instance=FindInstanceByPart(revised,group)??throw new InvalidOperationException(group.Name+": the retained copy is missing in the candidate assembly.");
+                        var newTarget=target==null;
+                        if(newTarget){target=new ComponentDefinition {Id=item.Source.Id};output.Components.Add(target);}
+                        var placeholder=item.RepairAssignment&&target.Name=="Component"&&!Scopes(target).Any();
+                        MergeSettings(target,newTarget||placeholder?null:item.Before,item.Source);
+                        if(item.HiddenKeys==null&&item.Old?.Scopes!=null)
                         {
                             item.Old.Scopes.TryGetValue("cad",out var oldCad);item.Scopes.TryGetValue("cad",out var newCad);
                             if(!(oldCad??Array.Empty<string>()).OrderBy(x=>x).SequenceEqual((newCad??Array.Empty<string>()).OrderBy(x=>x)))changed.Add(target.Id);
                         }
-                        if(item.Replace||item.Scopes.Count==0&&instance!=null&&item.Rebind)
+                        if(item.Replace||item.Scopes.Count==0&&item.Rebind&&item.HiddenKeys==null)
                         {
+                            if(target.AppearanceCoilover?.Procedure is CoiloverProcedure fitted)
+                                target.AppearanceCoilover.Procedure=fitted.SettingsOnly();
                             changed.Add(target.Id);
-                            if(instance!=null){RemoveInstances(revised,target);instance=null;}
+                            RemoveRevisedGroupInstances(revised,target,group);instance=null;
                             if(item.Scopes.Count>0)
                             {
                                 var memberIds=item.Old?.Members?.Select(m=>m.Id).ToArray()??Array.Empty<string>();
@@ -256,18 +364,35 @@ namespace BeamNG.Cad.Preparation
                                 }
                             }
                         }
+                        if(item.HiddenKeys!=null&&item.Rebind)
+                        {
+                            var oldHidden=group.HiddenSourceBodies;
+                            var hide=CopiedNames(group,item.HiddenKeys.Except(oldHidden));
+                            var show=CopiedNames(group,oldHidden.Except(item.HiddenKeys));
+                            if(hide.Length>0||show.Length>0)
+                                visibilityEdits.Add(SetCompanionBodyVisibility(revised,instance,hide,show));
+                            group.HiddenSourceBodies=item.HiddenKeys.ToList();
+                        }
                         if(item.Rebind)BindGroup(revised,instance,target,group,item);
                         if(group?.Members?.Count>0)SynchronizeMembers(revised,output,target,group);
                         if(instance!=null)
                         {
-                            if(item.Before?.Name!=item.Source.Name)Rename(instance,target.Name);
+                            if(item.Before?.Name!=item.Source.Name||item.RepairAssignment&&instance.ComponentReference!=target.Name)Rename(instance,target.Name);
                             if(group!=null){group.Name=target.Name;group.ComponentReference=Reference(revised,instance);group.Part=instance.GetPathName();receipt.Groups.Add(group);}
+                        }
+                        if(item.RepairAssignment)
+                        {
+                            if(CompanionAssemblyLink.MissingCadAssignment(item.Source,item.Before,target,
+                                receipt.Groups.SingleOrDefault(g=>g.Id==target.Id)))
+                                throw new InvalidOperationException(target.Name+": could not restore the companion CAD assignment.");
+                            receipt.Notes.Add("Restored companion CAD assignment: "+target.Name);
                         }
                         progress?.Invoke(70+(plan.IndexOf(item)+1)*20/Math.Max(1,plan.Count),"Updating "+target.Name);await Task.Yield();
                     }
                     // Keep provenance for companion-only groups and replacements
                     // deleted from the old source list as well as their geometry.
-                    foreach(var group in old.Groups.Where(g=>!receipt.Groups.Any(n=>n.Id==g.Id)&&output.Components.Any(c=>c.Id==g.Id)))
+                    foreach(var group in old.Groups.Where(g=>(!sourceIds.Contains(g.Id)||KeepsReplacement(g))&&
+                        !receipt.Groups.Any(n=>n.Id==g.Id)&&output.Components.Any(c=>c.Id==g.Id)))
                         receipt.Groups.Add(group);
                     // The source owns its list order. Locally added companion-only
                     // groups remain appended and are never mistaken for deletions.
@@ -279,6 +404,8 @@ namespace BeamNG.Cad.Preparation
                     {
                         var component=output.Components.Single(c=>c.Id==group.Id);
                         var instance=FindInstance(revised,null,component);
+                        if(group.HiddenSourceBodies!=null&&(instance==null||!ComponentAssignments.SameDocument(instance.GetPathName(),group.Part)))
+                            instance=FindInstanceByPart(revised,group);
                         if(instance!=null){group.ComponentReference=Reference(revised,instance);group.Part=instance.GetPathName();}
                         foreach(var member in group.Members??new List<Group>())
                             member.ComponentReference=Reference(revised,MemberInstance(revised,member));
@@ -305,15 +432,45 @@ namespace BeamNG.Cad.Preparation
                     if(File.Exists(output.TemplateDefinitionPath)){var copied=Path.Combine(revision,"template-definition.json");File.Copy(output.TemplateDefinitionPath,copied);output.TemplateDefinitionPath=copied;}
                     var profile=FramePipeline.ModProfile.Load(current.ProfilePath);if(!File.Exists(profile.PreviewImage))profile.PreviewImage="";profile.Save(output.ProfilePath);
                     foreach(var c in output.Components.Where(c=>c.Template=="calibrated_frame"&&c.Selections.Count>0))PreparationFile.Load(assemblyPath).Save(new FrameAssignment {Id=c.Id,Configuration=c.Configuration,Selections=c.Selections,Hull=c.Hull});
+                    revised.EditRebuild3();
+                    VerifyNativeReferenceHealth(revised,baselineHealth);
+                    token.ThrowIfCancellationRequested();
+                    foreach(var edit in visibilityEdits)
+                    {
+                        var partPath=edit.Part.GetPathName();
+                        if(savedVisibilityParts.Add(partPath))SaveBodyEditDocument(edit.Part);
+                    }
+                    Activate(revised);
                     revised.ClearSelection2(true);Save(revised,assemblyPath);output.Save();
-                    // Check every saved scope before promoting the revision link.
+                    // Check the saved scopes and native dependencies before promoting the revision link.
                     var verify=new FrameSelection(app,revised,true);
                     foreach(var c in output.Components)foreach(var scope in Scopes(c))verify.SnapshotBodies(scope.Item2);
-                    token.ThrowIfCancellationRequested();receipt.Status="completed";JsonFile.Write(revisionReceipt,receipt);
+                    VerifyNativeReferenceHealth(revised,baselineHealth);
+                    token.ThrowIfCancellationRequested();
+                    if(receipt.Groups.Any(group=>group.HiddenSourceBodies!=null))receipt.Version=5;
+                    receipt.Status="completed";JsonFile.Write(revisionReceipt,receipt);
                     CompanionAssemblyLink.Promote(receiptPath,receipt);
                     success=true;progress?.Invoke(100,"Companion updated. Previous revision retained.");
                     return new Result {Document=revised,Project=output,ReceiptPath=receiptPath};
                 }
+            }
+            catch(Exception failure)
+            {
+                if(success)throw;
+                var cleanupErrors=new List<Exception>();
+                foreach(var edit in visibilityEdits.AsEnumerable().Reverse())
+                    try {edit.Restore();}
+                    catch(Exception error){cleanupErrors.Add(error);}
+                foreach(var edit in visibilityEdits)
+                    try
+                    {
+                        var partPath=edit.Part.GetPathName();
+                        if(savedVisibilityParts.Remove(partPath))SaveBodyEditDocument(edit.Part);
+                    }
+                    catch(Exception error){cleanupErrors.Add(error);}
+                if(cleanupErrors.Count>0)
+                    throw new AggregateException("The update failed and the staged display states could not be fully restored.",new[]{failure}.Concat(cleanupErrors));
+                throw;
             }
             finally
             {

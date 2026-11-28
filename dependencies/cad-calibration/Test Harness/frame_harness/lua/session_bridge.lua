@@ -19,6 +19,11 @@ function M.new(kind)
     if phase~='spawning' then return end
     local vehicle=be:getObjectByID(id)
     if not vehicle or vehicle.JBeam~=job.model then return end
+    if job.spawn_only then
+      vehicleId=id;status('recording')
+      vehicle:queueLuaCommand("extensions.load('vehicleharness/recorder');vehicleharness_recorder.checkSpawn("..serialize(job)..")")
+      return
+    end
     vehicleId=id;visuals=require('/mods/unpacked/'..kind..'_harness/lua/ge/extensions/visuals').new(job,vehicle,kind)
     visuals.camera(1);status('recording')
     vehicle:queueLuaCommand("extensions.load('"..kind.."harness/recorder');"..kind.."harness_recorder.start("..serialize(job)..")")
@@ -63,7 +68,7 @@ function M.new(kind)
       stageAt=elapsed;status('staging')
     end
     if phase=='staging' and elapsed-stageAt>1 then
-      core_environment.setGravity(kind=='frame' and job.scenario.gravity or job.gravity)
+      if not job.spawn_only then core_environment.setGravity(kind=='frame' and job.scenario.gravity or job.gravity) end
       be:setEnabled(true);be:setSimulationTimeScale(1);status('spawning');spawnAt=elapsed
       core_vehicles.spawnNewVehicle(job.model,{config='/vehicles/'..job.model..'/'..job.config,
         pos=vec3(0,0,job.spawn_z),rot=quat(0,0,0,1),autoEnterVehicle=false,cling=false,safeSpawn=false,canSpawnAnotherVehicleCheck=false})

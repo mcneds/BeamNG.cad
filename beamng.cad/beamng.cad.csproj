@@ -57,9 +57,4 @@
     </ItemGroup>
     <Delete Files="@(RetiredFrameStage)" />
   </Target>
-  <Target Name="PublishLocalBuild" AfterTargets="Build" DependsOnTargets="RemoveRetiredFrameStages"
-          Condition="'$(OS)' == 'Windows_NT' And '$(DesignTimeBuild)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(GITHUB_ACTIONS)' != 'true' And '$(BeamNGPushOnBuild)' != 'false'">
-    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\Push-AfterBuild.ps1&quot;"
-          ContinueOnError="WarnAndContinue" />
-  </Target>
 </Project>

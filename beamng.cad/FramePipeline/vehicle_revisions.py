@@ -14,8 +14,10 @@ import zipfile
 import numpy as np
 import components as c
 import coilover_visuals
+from steering_visuals import uses_cad_axis
 from build_static_frame import completed_build, digest
-from prepare_frame import read_stl, write_dae, dae_materials
+from binary_stl import read_stl_array
+from prepare_frame import write_dae, dae_materials
 from appearance_textures import mesh_uvs, dae_texture_assets
 from frame_harness.build import node_table
 
@@ -62,38 +64,47 @@ def load_baseline(receipt):
     return record, manifest, contents, snapshot
 
 
-def appearance_meshes(component):
-    """Only coordinates are read. Open sheets require neither density nor thickness."""
-    root = Path(component.get('AppearanceDirectory') or component['GeometryDirectory']).resolve()
-    geometry = json.loads((root / 'geometry.json').read_text(encoding='utf-8-sig'))
+def appearance_alignment(component):
     transform = np.asarray(component.get('AppearanceTransform') or np.eye(4), dtype=float).reshape(4, 4)
     if not np.isfinite(transform).all() or not np.allclose(transform[3], [0, 0, 0, 1]):
         raise ValueError('Invalid render alignment')
     if abs(np.linalg.det(transform[:3, :3])) < 1e-9:
         raise ValueError('Render alignment must be invertible')
+    return transform
+
+
+def appearance_meshes(component, *, preview=False):
+    """Read aligned meshes without physical properties. Preview only needs appearance colors."""
+    root = Path(component.get('AppearanceDirectory') or component['GeometryDirectory']).resolve()
+    geometry = json.loads((root / 'geometry.json').read_text(encoding='utf-8-sig'))
+    transform = appearance_alignment(component)
     meshes = []
-    hashes = {'geometry.json': digest(root / 'geometry.json')}
+    hashes = None if preview else {'geometry.json': digest(root / 'geometry.json')}
+    reverse = np.linalg.det(transform[:3, :3]) < 0
     for item in geometry['Meshes']:
         path = (root / item['File']).resolve()
         if path.parent != root:
             raise ValueError('Appearance file escapes its geometry directory')
-        hashes[item['File']] = digest(path)
-        triangles = np.asarray(read_stl(path, 'X-ZY'), dtype=float)
-        uvs=mesh_uvs(item,triangles)
-        if uvs is not None:item=item | {'TextureCoordinates':uvs}
-        for group in item.get('AppearanceGroups',[]):
-            texture=group['Appearance'].get('TextureFile')
-            if texture:hashes['texture:'+texture]=digest(Path(texture))
-        if not triangles.size or not np.isfinite(triangles).all():
-            raise ValueError('Appearance mesh is empty or nonfinite')
+        uvs = None
+        if not preview:
+            hashes[item['File']] = digest(path)
+        triangles = read_stl_array(path, 'X-ZY')
+        if not preview:
+            uvs = mesh_uvs(item, triangles)
+            if uvs is not None:
+                item = item | {'TextureCoordinates': uvs}
+            for group in item.get('AppearanceGroups', []):
+                texture = group['Appearance'].get('TextureFile')
+                if texture:
+                    hashes['texture:'+texture] = digest(Path(texture))
         triangles = triangles @ transform[:3, :3].T + transform[:3, 3]
-        if np.linalg.det(transform[:3, :3]) < 0:
+        if reverse:
             triangles = triangles[:, ::-1]
             if uvs is not None:item=item | {'TextureCoordinates':np.asarray(uvs).reshape(-1,3,2)[:,::-1].reshape(-1,2).tolist()}
         meshes.append((item, triangles))
     if not meshes:
         raise ValueError('Select at least one appearance body')
-    return meshes, dict(files=hashes, alignment=transform.tolist())
+    return meshes, None if preview else dict(files=hashes, alignment=transform.tolist())
 
 
 def binding_groups(part, declared=None):
@@ -119,6 +130,20 @@ def package_revision(output, project, manifest, contents, provenance, parent_rec
     output = Path(output).resolve()
     if output.exists():
         raise FileExistsError('Use a fresh revision directory')
+    trusses={owner:record['representation']['bending']
+             for owner,record in manifest.get('component_reports',{}).items()
+             if isinstance(record.get('representation'),dict) and
+             record['representation'].get('bending',{}).get('model')=='self-equilibrated axial truss'}
+    travel_limited=any(m.get('release_extension_m') is not None for m in manifest.get('mounts',[]))
+    if trusses or travel_limited:
+        native=json.loads(contents[manifest['vehicle_directory']+'/'+manifest['main_jbeam']])[manifest['main_part']]
+    if trusses:
+        from stiff_panel_braces import packaged_equilibrium
+        manifest['stiff_panel_equilibrium']=packaged_equilibrium(native,manifest,trusses)
+    if travel_limited:
+        from attachment_contract import audit_release
+        owners={name:n['component'] for name,n in manifest['nodes'].items()}
+        manifest['release_audit']=audit_release(native,manifest['mounts'],owners)
     from vehicle_thumbnail import ensure
     ensure(contents,project)
     # Reserve the unpacked assets plus a worst-case archive, provenance and
@@ -166,6 +191,8 @@ def package_revision(output, project, manifest, contents, provenance, parent_rec
                   component_provenance_sha256=manifest['provenance_files'], physics_sha256=snapshot['sha256'],
                   generation_status='succeeded', recording_status='not_run', qualification_status='diagnostic',
                   parent_receipt=str(parent_receipt), limitations=manifest.get('limitations', []))
+    if 'vehicle_calibration' in manifest:
+        result['vehicle_calibration'] = {key: manifest['vehicle_calibration'][key] for key in ('name','sha256','settings')}
     c.write(output / 'static_frame_build.json', result)
     completed_build(output / 'static_frame_build.json')
     return result
@@ -179,6 +206,15 @@ def replace_appearance(project, component_ids, output):
     components = {item['Id']: item for item in project['Components']}
     if not component_ids or len(set(component_ids)) != len(component_ids):
         raise ValueError('Choose distinct components to replace')
+    from frame_attachments import mode
+    policies=manifest.get('frame_attachments',{})
+    fallbacks={item['component_id']:item['treatment'] for item in manifest.get('attachment_fallbacks',[])}
+    rigid_housings=set((manifest.get('template_definition') or {}).get('rigid_housings',[]))
+    current={v['Id']:mode(v) for v in components.values() if mode(v)}
+    if current!=policies:
+        raise ValueError('Frame attachments changed. Generate a new physical package before replacing appearance')
+    if 'welded' in policies.values() and any(policies.get(o)=='welded' or components.get(o,{}).get('Template')=='calibrated_frame' for o in component_ids):
+        raise ValueError('Welded panels are part of the calibrated frame skin. Rebuild the frame to update that appearance')
     prefix = 'vehicles/' + manifest['model'] + '/'
     replacements = {};cad_materials={}
     appearance = copy.deepcopy(manifest.get('appearance_inputs', {}))
@@ -199,26 +235,42 @@ def replace_appearance(project, component_ids, output):
                 raise ValueError('Physical part binding is ambiguous')
             name, parts = matches[0]
             part = parts[part_id]
-            rigid_appearance=(components[owner].get('RigidAppearance') or manifest.get('component_reports',{}).get(owner,{}).get('render_as_rigid_prop')
+            fixed_housing=owner in rigid_housings
+            rack=manifest.get('steering_contract') or {}
+            fixed_rack=rack.get('fixed_housing_member') is not None and rack['component']==owner
+            fixed_frame_prop=not fixed_housing and (policies.get(owner)=='fixed' or fallbacks.get(owner)=='fixed') and 'vehicle' in manifest.get('capabilities',[])
+            rigid_appearance=(fixed_housing or fixed_frame_prop or components[owner].get('RigidAppearance') or manifest.get('component_reports',{}).get(owner,{}).get('render_as_rigid_prop')
                               or manifest.get('component_reports',{}).get(owner,{}).get('allocation_method')=='hardpoint_lumped')
+            steering=components[owner].get('SteeringAppearance') or {}
+            split=coilover_visuals.active(components[owner])
+            if steering.get('Enabled') and (not rigid_appearance or split or fixed_rack or (manifest.get('component_roles',{}).get(owner) or '').endswith('_wheel')):
+                raise ValueError('Steering animation requires a packaged rigid accessory. Generate a full vehicle with the steering wheel configured first.')
             # Props validate a noncollinear three-node basis in render(); they
             # do not require the volumetric group used by flexbody locators.
             declared=manifest.get('render_bindings', {}).get(owner)
-            groups = (declared or []) if rigid_appearance else binding_groups(part, declared)
-            split=coilover_visuals.active(components[owner])
-            if (components[owner].get('SteeringAppearance') or {}).get('Enabled') and (not rigid_appearance or split or (manifest.get('component_roles',{}).get(owner) or '').endswith('_wheel')):
-                raise ValueError('Steering animation requires a rigid accessory appearance, not a tire, coilover or flexbody')
+            groups = [rack['slider_group']] if fixed_rack else (declared or []) if rigid_appearance else binding_groups(part, declared)
             if split:
                 meshes,mesh_names,props,flex,source,contract=coilover_visuals.render(components[owner],part,manifest,groups,manifest['model']+'__appearance_'+owner)
                 manifest.setdefault('coilover_render',{})[owner]=contract
+                manifest.setdefault('coilover_inputs',{})[owner]=source
             else:
                 meshes, source = appearance_meshes(components[owner])
                 mesh_names = [manifest['model'] + '__appearance_' + owner + '_' + str(i) for i in range(len(meshes))]
                 props=[];flex=[[mesh,groups,[]] for mesh in mesh_names]
                 role=manifest.get('component_roles',{}).get(owner,'') or ''
-                if role.endswith('_wheel'):
-                    from wheel_visuals import render as render_wheel
-                    flex,contract=render_wheel(part,role.removesuffix('_wheel').upper(),meshes,mesh_names,components[owner].get('WheelVisualRoles'))
+                if fixed_rack:
+                    from translating_rack import fixed_appearance
+                    meshes,props,flex,contract=fixed_appearance(part,rack,meshes,mesh_names)
+                    manifest.setdefault('rigid_render',{})[owner]=contract
+                elif role.endswith('_wheel'):
+                    from wheel_visuals import render_component as render_wheel
+                    corner=role.removesuffix('_wheel').upper()
+                    bodies=manifest.get('wheels',{}).get(corner,{}).get('mass_allocation',{}).get('bodies',{})
+                    assigned={body:entry['role'] for body,entry in bodies.items()}
+                    overrides=components[owner].get('WheelVisualRoles')
+                    if assigned and overrides:
+                        overrides={body:value for body,value in overrides.items() if body not in assigned}
+                    meshes,flex,contract=render_wheel(part,corner,meshes,mesh_names,components[owner],overrides,assigned)
                     manifest.setdefault('wheel_render',{})[owner]=contract
                 elif rigid_appearance:
                     # Sparse rigid arms lack the surrounding node cloud needed
@@ -226,12 +278,17 @@ def replace_appearance(project, component_ids, output):
                     # noncollinear sites without changing physics or mass.
                     from rigid_visuals import render as render_rigid
                     render_part=copy.deepcopy(part)
-                    render_owner=components[owner].get('VisualParentId') or owner
-                    meshes,contract=render_rigid(render_owner,render_part,manifest['mass_allocations'],meshes,mesh_names,components[owner].get('SteeringAppearance'))
+                    render_owner=owner if fixed_housing else components[owner].get('VisualParentId') or owner
+                    if fixed_frame_prop or fallbacks.get(owner)=='appearance_only':
+                        render_owner=next(c['Id'] for c in components.values() if c['Template']=='calibrated_frame')
+                    if uses_cad_axis(steering) and render_owner not in manifest.get('mass_allocations',{}):
+                        raise ValueError('Generate a full vehicle to update this steering wheel appearance. The current package has no rigid render allocation for it.')
+                    meshes,contract=render_rigid(render_owner,render_part,manifest['mass_allocations'],meshes,mesh_names,steering)
                     props=[row for row in render_part['props'][1:] if row[1] in mesh_names]
                     flex=[]
                     manifest.setdefault('rigid_render',{})[owner]=contract
                 manifest.get('coilover_render',{}).pop(owner,None)
+                manifest.get('coilover_inputs',{}).pop(owner,None)
             # Mesh identifiers are package-owned, independent of CAD names/counts.
             path = scratch / (owner + '.dae')
             write_dae(path, [(item | {'Id': mesh_names[i]}, tris) for i, (item, tris) in enumerate(meshes)])

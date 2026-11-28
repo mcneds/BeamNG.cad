@@ -37,11 +37,21 @@ class CompactTests(unittest.TestCase):
         with self.assertRaises(ValueError):generate(dict(Id='p',Name='P',Template='bulk'),[dict(Id='a',Status='missing')],moments)
 
     def test_thumbnail_is_portable_and_custom_image_is_preserved(self):
+        from unittest.mock import patch
         from vehicle_thumbnail import ensure
+        from vehicle_revisions import appearance_meshes
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);box_geometry(root/'cad',(1.,2.,1.))
             project=dict(Identity=dict(namespace='test'),Components=[dict(Id='part',GeometryDirectory=str(root/'cad'))])
-            contents={};ensure(contents,project)
+            contents={}
+            with patch('vehicle_revisions.appearance_meshes',
+                       side_effect=lambda component, **options: appearance_meshes(component)):
+                ensure(contents,project)
+            preview={}
+            with patch('vehicle_revisions.mesh_uvs', side_effect=AssertionError('Preview read UVs')), \
+                 patch('vehicle_revisions.digest', side_effect=AssertionError('Preview read a seal')):
+                ensure(preview,project)
+            self.assertEqual(preview,contents)
             self.assertEqual(contents['vehicles/test/default.jpg'],contents['vehicles/test/base.jpg'])
             self.assertTrue(contents['vehicles/test/base.jpg'].startswith(b'\xff\xd8'))
             contents={'vehicles/test/default.jpg':b'custom'};ensure(contents,project)
