@@ -1,41 +1,37 @@
 ---
 title: "Project files and build receipts"
-description: "Project files and build receipts — beamng.cad documentation."
+description: "Find the editable CAD inputs, the calibrated frame and the receipts for a specific package revision."
 sidebar:
   order: 2
 ---
 
-Save CAD, editable project companions and referenced exported/build assets together when archiving work. The JSON companion alone is not a complete project backup.
+## Back up the editable project
 
-| Artifact | Purpose |
+Keep the SolidWorks assembly, its referenced parts and the configuration used for the export. Save the preparation and vehicle project files with the export directories and other files they reference. A project JSON file stores references that need their targets when you reopen the project.
+
+| File | What it preserves |
 | --- | --- |
-| `<assembly>.truemesh-prep.json` | Configuration-specific frame selections and hull settings |
-| `<assembly>.beamng-project.json` | Vehicle ownership, references, templates, mounts and parameters |
-| `<project>.inventory.json` | Last refreshed role/ownership/material inventory |
-| `geometry.json` | Exported body identity, transforms, geometry, mass/appearance observations |
-| `material-snapshot.json` | Captured mechanical properties and material provenance |
-| `snapshot.json`, `review.json` | Generation source identity and approved fixtures |
-| `manifest.json` | Generated exported-vehicle contract used by verification |
-| `static_frame_build.json` | Standalone frame build receipt |
-| `pilot-verification.json` | First vehicle pilot result |
-| `study/quick-verification.json` | Separate quick frame screening history |
-| `main.materials.json` | BeamNG render material definitions |
-| Project ZIP and installation receipt | Packaged content and installed-copy evidence |
+| `<assembly>.truemesh-prep.json` | Frame selections and preparation settings for the assembly configuration. |
+| `*.beamng-project.json` | Vehicle ownership, CAD references, joint definitions, mounts and physical parameters. Keep a separately imported template if you intend to edit or import it again. |
+| `<project filename>.inventory.json` | Role, ownership and material inventory from the last refresh. The suffix follows the complete project filename. |
+| `geometry.json` and `material-snapshot.json` | Exported body identities and transforms, and the captured mechanical properties and their source. Keep them with the geometry files they describe. |
 
-The exact location of a receipt depends on its workflow. Use the **Log**, **Open Build Folder**, and build manager rather than guessing the latest folder by name.
+## Keep the calibration inputs
 
-## Identity and hashes
+The frame generation directory contains `snapshot.json`, which fingerprints the prepared inputs, and `review.json`, which records the graph and fixture approval. Keep the generation directory if you need to inspect or reproduce the calibration. The frame's body ownership, geometry, material assignments and mounting plan all affect reuse. If one changes, prepare the current frame, review its fixtures and calibrate again. See [frame calibration](/guides/calibration/).
 
-Package identity is stable within a project. Display-name/image revisions retain the physical content and parent receipt. Importing/forking physics creates a new namespace.
+## Identify the package you tested
 
-Geometry, material, frame, generator and runtime hashes govern reuse. A filename remaining on disk does not prove it matches the current CAD. Modified sealed inputs block reuse or require a fresh generation.
+Keep the completed build directory together. Start with its receipt, then follow the evidence for that revision.
 
-## Distinguish formats
+| File | What to look for |
+| --- | --- |
+| `static_frame_build.json` | Build receipt used for both calibrated frames and vehicle packages. `zip_file` locates the ZIP relative to the build directory. `zip_sha256` identifies its bytes. |
+| `manifest.json` | Vehicle contract consumed by scenario verification. Its SHA-256 must match `component_manifest_sha256` in the vehicle build receipt. |
+| `main.materials.json` | BeamNG render materials in the package. For mechanical properties, use the CAD material snapshot. |
+| `study/quick-verification.json` | Quick frame screening results in the frame generation directory. |
+| `archive-spawn.json` | Exact ZIP spawn result. Follow `latest_archive_spawn.path` in the build receipt to find the run. |
+| `pilot-verification.json` and `tests/acceptance.json` | Scenario pilot and full vehicle acceptance evidence. Match `manifest_sha256` in the result to the build you are reviewing. |
+| `installation.json` | Receipt for an installation of the packaged ZIP. |
 
-Workers validate the exported vehicle manifest and its version before consuming geometry or measurements.
-
-## Retention
-
-Passing tests can compact raw telemetry while retaining measurements, provenance and necessary images. Failed/cancelled runs retain diagnostics. A compact receipt does not imply raw samples are still available.
-
-Detailed development evidence stays in the checkout's local archive. Only selected illustrations and summaries are published on this site.
+A display-name or image revision can preserve the physics while producing a new archive and manifest. Use the parent receipt to trace earlier evidence. When diagnosing a run, keep its build, reports and captures together. Request a full report before recording if you need the raw samples from successful runs. See [verification and retention](/guides/verification/#read-evidence-and-recover).

@@ -1,56 +1,50 @@
 ---
 title: "Verify a generated package"
-description: "Verify a generated package — beamng.cad documentation."
+description: "Test a particular vehicle revision and distinguish a successful build, a complete recording, a passing scenario and physical qualification."
 sidebar:
   order: 12
 ---
 
-Keep generation, measurement and qualification separate. Run tests against the exact new manifest and use a dedicated harness profile, not your normal play profile.
+Start with the completed build directory for the revision you want to test. Use its `manifest.json` and a dedicated BeamNG harness profile. The [build receipt](/reference/files/#identify-the-package-you-tested) identifies the archive and manifest by hash.
 
 ## Choose the right check
 
-| Operation | Scope | What it does not establish |
-| --- | --- | --- |
-| Frame Quick | Four recordings: spring instrument, idle, flex and torsion | Damage or fracture qualification |
-| Frame Full | Standard one-material schedule of 22 recordings, including repeats, damage/rate checks and captures | Acceptance without required rendered review |
-| Vehicle pilot | Settle, supported drivetrain and articulation | Complete driving acceptance |
-| Vehicle Verify package | Eight scenarios repeated three times; stops on failure | Real material/rupture qualification beyond the model |
-| Attachment verification | Mount loading, commanded release and force-driven release | Full vehicle driving acceptance |
-
-Quick is the frame UI default. The calibration CLI defaults to Full unless `--verification quick` is supplied.
+| Check | Question it answers |
+| --- | --- |
+| Check archive spawn | Does the completed ZIP load in an isolated profile with the nodes and powertrain devices required by its manifest? |
+| Vehicle pilot | Does the vehicle settle, run its drivetrain while supported, and articulate through the pilot scenarios? |
+| Verify scenarios | Does this vehicle pass the complete repeated driving schedule? |
+| Frame Quick | Do the spring instrument, idle, flex and torsion recordings pass the nondestructive screen? |
+| Frame Full | How does the frame perform across the calibration case's full schedule, including damage and repeatability checks where supported? Welded-panel frames receive an elastic screen. |
+| Attachment verification | How does the specified mount respond to loading, commanded release and force-driven release? |
 
 ## First vehicle pilot
 
-From the checkout root, set the four paths for your machine:
+From the repository root, substitute paths for your calibration Python interpreter, completed vehicle build, game installation and dedicated harness profile. Keep `static_frame_build.json` and its packaged ZIP with the manifest.
 
 ```powershell
 $calibrationPython = 'C:\BeamNGCad\venv\Scripts\python.exe'
 $manifest = 'C:\BeamNGCad\builds\vehicle\manifest.json'
 $game = 'D:\SteamLibrary\steamapps\common\BeamNG.drive'
 $profile = 'C:\BeamNGCad\harness'
-
 & $calibrationPython tools/test-synthetic-vehicle.py $manifest --scenario settle supported articulation --game $game --profile $profile
 ```
 
-Despite its historical filename, this tool consumes the supplied exported-vehicle manifest. It records `pilot-verification.json` beside that manifest and stops on failure. Its built-in workstation paths are not portable, so pass your game and profile explicitly.
-
-Inspect resting wheel orientation, articulation, mesh loading, joint motion and the recorded outcome. Diagnose failures and generate a new revision before acceptance.
+The script accepts your exported vehicle manifest. By default the pilot stops at the first failed scenario and writes `pilot-verification.json` beside the manifest. Inspect wheel orientation at rest, suspension motion and the captures. If the pilot fails, read the failing run's checks and keep its diagnostics before making another revision.
 
 ## Full driving acceptance
 
-Use **Build / test → Verify package**. It runs settle, supported drivetrain, articulation, acceleration, braking, reverse, left turn and right turn three times.
-
-The recorder checks complete finite telemetry, compiled mass and devices, motion errors and damage. Straight tests also measure uncommanded drift/yaw. Failed repeats withdraw driving qualification; a passed pilot cannot restore it.
+**Verify scenarios** runs settle, supported drivetrain, articulation, acceleration, braking, reverse, left turn and right turn. Each scenario needs three passing recordings. The batch stops on the first failure. Read `tests/acceptance.json` for the required and completed run counts, individual results and manual review items.
 
 ## Read evidence and recover
 
-- Use the receipt's generation, recording and qualification fields rather than interpreting a finished progress bar as a pass.
-- Missing or corrupt captures fail evidence checks. A useful image still needs visual review.
-- Keep failed diagnostics and the exact manifest when investigating.
-- Resume only unchanged inputs and compatible implementation/game identity.
-- **Stop task** cancels the owned worker; the harness closes its owned game session.
+| Question | Evidence to read |
+| --- | --- |
+| Did generation finish? | In the build receipt, `generation_status` records whether the package was generated. A new vehicle build can show `succeeded` while `recording_status` is still `not_run`. |
+| Did the recorder finish? | Read each run's `recording_status`. A `completed` recording can contain measurements that fail a check. |
+| Did the model pass its numerical checks? | For frame calibration, review the fit to the CAD reference and the geometry checks. For vehicle scenarios, read the run's `status`, `checks` and `metrics` to see which limits it met or missed. |
+| What is qualified? | A passing full vehicle batch sets the build receipt's `qualification_status` to `template_acceptance_passed`. This covers the tested driving scenarios. CAD hardpoint accuracy and clearance through full travel need separate review. Claims about real material rupture or separation need physical evidence. |
 
-Passing runs may compact raw CSV and optional reports. Enable **Save full build report** before recording if later raw analysis is needed. Compaction preserves measured results and provenance, but cannot recreate discarded samples.
+A failed ordinary vehicle check marks the build's qualification as failed. A later passing pilot cannot restore full driving acceptance. Keep the manifest and the failed run together so a later build can be compared against the same scenario.
 
-Continue with [Package and install](/guides/install-package/) once the relevant status and limitations have been reviewed.
-
+Successful runs may compact raw telemetry. For the command above, add `--save-report` before running if you need the raw samples later. Failures retain diagnostics. Once you have reviewed the result and its limits, follow [Package and install](/guides/install-package/).
