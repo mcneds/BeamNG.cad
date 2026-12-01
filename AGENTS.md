@@ -1,11 +1,41 @@
 # Working in BeamNG.cad
 
+## File references in Rider chat
+
+- For a file in the open project, use its exact filename as the Markdown link label and its verified absolute path as the destination. Use forward slashes and enclose paths containing spaces in angle brackets, for example `[report.md](<H:/Example Project/docs/report.md>)`. Put line numbers in the surrounding text. Keep the actual link outside backticks.
+- Before linking a generated file, check whether Rider can find that specific path. For a missing repository file, add the exact solution-relative path to `UserContentModel/explicitIncludes` in Rider's local `.idea/.idea.beamng.cad/.idea/indexLayout.xml` and recheck. For external evidence, attach the smallest relevant output folder when practical. Preserve existing index settings and avoid indexing entire development, cache or profile trees for one link. Use shared Solution Items only for maintained files that belong in the solution.
+- Open local HTML deliverables (`.html` and `.htm`) in the default browser. Open HTML source in Rider when requested. For other requested local files and images, open a Rider editor tab. If a Rider link fails, use `open_file_in_editor` and verify the selected tab.
+- If a link fails or the artifact is outside the open project, give its verified full Windows path and reveal the file in Explorer when useful. Keep generated evidence in its designated run directory. Report a chat link as working only after observing navigation or receiving confirmation from the reader.
+
+## Carry work through verification
+
+- When asked to implement, fix, or finish work, carry it through the applicable verification. Make routine reversible decisions, run the next authorized step, and recover from failed attempts while useful work remains. Use progress updates for intermediate findings.
+- Before ending a turn, check the requested outcome against the available evidence. If another authorized step can advance it, take that step. Ask only when a required decision, permission, or missing input prevents progress, and finish independent work first. Report the specific blocker and what would resolve it.
+- For the Mochi verification campaign, resume from the latest recorded evidence and use the acceptance criteria in [the campaign protocol](tools/mochi_campaign/protocol.json) and the applicable [verification procedure](tools/mochi_campaign/README.md). Carry a result through recording, reduction, and scoring before closing that check. Keep the campaign baseline and existing evidence intact, and record any unresolved check with the evidence needed to close it.
+- At the start of each Mochi campaign turn, including automatic goal continuations, apply [mochi-campaign-realignment](.agents/skills/mochi-campaign-realignment/SKILL.md). Maintain the campaign’s [one-line key insights](tools/mochi_campaign/key-insights.md) as evidence changes.
+
+## Routing campaign work
+
+- Run the Mochi campaign in the current thread using GPT-6.2 Astra (`gpt-6.2-astra`), including automatic continuations. The current agent diagnoses the gate, implements changes, runs tests, reviews evidence and decides the result itself. Do not spawn subagents or start another agent session, even with the same model. If the current model differs, continue solo and record the actual model.
+- Keep test output compact. Save the full log in the development run directory and return the check, exit code, first actionable failure and evidence path. For numerical gates include the fixture, runtime, observed value and limit. Give shared native sessions and `Test-All.ps1` a single owner.
+- At the campaign checkpoint record the actual model, gate outcome, elapsed time to decision and available usage for the turn. Count cached input separately and mark unavailable measurements explicitly.
+
+## Inspecting files efficiently
+
+- Prefer a focused Python report for questions about JBeam, generated packages, CAD exports and test logs. Read the file locally and return only the fields, counts, differences or failing rows needed to answer the question. Reuse an existing report when it covers the same inputs.
+- Reserve direct inspection of file contents for deep analysis that requires the original text or structure. Start with the relevant lines or records and expand only as the evidence requires. Avoid repeatedly sending an entire file to the model.
+- For source code, locate the symbol and its relevant callers before reading surrounding files. For campaign startup, extract the active gate and next action from the checkpoint, then open the relevant insight and its supporting score or process evidence.
+
+## Background command cleanup
+
+- Keep long-running commands attached to their tool session when possible. Track the tool session ID or the root PID and start time for background builds, tests, preview servers, and native validation jobs you launch.
+- Before retrying a failed command or ending the turn, check the background jobs you started. Stop jobs and child processes the task no longer needs, then verify they exited. Use the command's normal shutdown when available. Verify process identity and ownership before terminating by PID.
+- When a job needs to continue across turns, record its purpose, tool session ID or PID and start time, output path, and next check in the task handoff. Limit cleanup to processes launched for the current task. Rider and Codex manage their own app servers and MCP helpers.
+
 ## Project map
 
-- `beamng.cad/`: SolidWorks COM add-in, targeting .NET Framework 4.7.2 and C# 8. `Preparation/` owns CAD intake and saved project contracts; `UI/` owns the native workflow.
-- `beamng.cad/FramePipeline/`: Python preparation, calibrated generation, joints, packaging and verification integration. Active geometry scripts live in `generation/`.
-- `dependencies/cad-calibration/`: required vendored calibration and vehicle-wizard source. The add-in copies these packages into its output; do not remove or ignore this directory wholesale.
-- `tests/` and `tools/`: regression fixtures, native checks and documentation exporters.
+- Use the relevant row of the [architecture map](ARCHITECTURE.md) when locating an unfamiliar owner or placing new code. Update the row when its entry point or boundary changes.
+- `beamng.cad/` owns the SolidWorks add-in (.NET Framework 4.7.2, C# 8) and its workers. Selected packages in `dependencies/cad-calibration/` ship with it. Preserve this vendored source. Keep reusable development checks in `tools/` and `tests/`, and single-use work in the development run directory.
 - `website/`: maintained Astro Starlight handbook. Read [website/README.md](website/README.md) and the [maintenance guide](website/src/content/docs/contributors/documentation.md) before changing its tooling or evidence.
 - `docs/`, `artifacts/` and application `bin/` directories contain local archives, working data and experiment evidence. They are not authoritative maintained instructions or normal publishable inputs.
 
@@ -16,6 +46,11 @@
 - `FramePipeline/build_static_frame.py` remains for completed-package validation, customization and installation; its filename does not imply an available generation route.
 - Reviewed template JSON import remains supported alongside native mate authoring. Persisted values such as joint-workspace mode `legacy`, settings migration and old receipt compatibility are separate from the retired generator. Do not delete them merely because of their names.
 - Preserve source CAD, saved projects, installed vehicles and existing evidence during verification. Use isolated output directories and fixture profiles. Keep live native checks distinct from offline tests.
+
+## Generator improvement handoff
+
+- Read and apply [generator-addin-parity](.agents/skills/generator-addin-parity/SKILL.md) as soon as evidence verifies a generator improvement, including when a verified improvement comes from a script, a previous session, or user-supplied evidence. This applies even when the skill is absent from the session's skill catalog.
+- Before starting another generator improvement, close any open handoff by integrating the verified behavior into the supported SolidWorks add-in workflow and verifying parity. Carry unresolved parity work across turns. Waiting on a parity check blocks further generator improvements.
 
 ## Documentation and visual explanations
 
@@ -38,6 +73,11 @@
 - Do not publish native project files, persistent CAD references, machine paths, credentials or full experiment logs. Preserve the separate software and asset licensing boundaries documented in the root README and notices.
 
 ## Build and verification
+
+- BeamNG.tech and BeamNGpy are optional, development-only verification tools. Keep their licenses, paths, imports, dependencies, and launch options in isolated development tooling and profiles. The SolidWorks add-in, generators, generated JBeam and mods, and supported BeamNG.drive runtime must work without either tool. A headless or no-GPU Tech recording can satisfy a Drive physics check at Drive's standard rate using Drive-supported behavior once the tested mode and scored channels have demonstrated parity. Record the actual runtime and cite the matching comparison. See [native test execution](tools/mochi_campaign/native-testing.md) for reuse, parallel jobs and qualification.
+
+- On Windows machines with `BEAMNG_CAD_DEV_ROOT` configured, start each build, dependency install, or native experiment in the same PowerShell invocation as `. .\tools\Enter-DevelopmentStorage.ps1 -RunName <task>`. Use `$env:BEAMNG_CAD_RUN_ROOT` for generated packages, test output and an explicit BeamNG profile (`profile` under the run). The launcher sets tool caches and temporary paths and checks free space. Pass `-ScratchRoot $env:TEMP` to `tools/Test-All.ps1` when running the combined suite.
+- Keep one run directory per experiment, and keep source CAD, saved projects, installed vehicles, and historical evidence in their existing locations. Put new disposable work inside the configured development root. If the drive is unavailable or full, stop the write-heavy job and report the path. Reuse the repository toolchain and fixture inputs before provisioning another environment or staging another copy.
 
 For routine add-in compilation, disable COM registration:
 

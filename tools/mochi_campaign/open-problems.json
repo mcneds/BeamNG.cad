@@ -1,0 +1,131 @@
+[
+  {
+    "id": "steering-path-loads",
+    "system": "Steering",
+    "status": "active",
+    "updated": "2026-12-01",
+    "question": "Can the steering path improve on both turns within the wheel-load limits?",
+    "finding": "The 2.08% tie change passed five isolated maneuvers and every full-batch gate except primary path. Ordinary left-control spread was 273 mm CAD and 259 mm matched. Conservative left gains were -74 and -72 mm. The larger tie edit previously failed wheel-load limits. The combined front corner gained 52 mm left and 39 mm right but exceeded the 10 mm front travel and 200 N wheel-load limits in straight braking. The fixed-mass rear-left upright trial increased left path error by 42.7 mm and reduced right path error by 22.8 mm. Its 343 N front-left braking load difference exceeded the 200 N limit.",
+    "next": "Keep the accepted upper-pickup control. Carry the steering observer into paired diagnostics. Source braking improves the 50 ms delay response in both turns, but fresh coast pitch reaches 2.39 to 2.45 degrees of error. The accepted-derived front-drive intervention restored 43 mm of rebound clearance at matched speed and 1.80 kN front load. Use freewheeling fronts for July steering comparisons. Matching that state on both native builds cut the front brake travel differences below 4 mm. Matching the free front drive state in both mass references preserved the 115/93 mm left/right gains and left more than 3.3 m absolute error. Check force validity at the observed turn conditions before further stiffness tuning.",
+    "closure": "A frozen candidate retains both path gains, passes the full 14-case Drive checks and demonstrates add-in parity.",
+    "evidence": [
+      ["Fixed-mass rear upright, lateral toe, driving limits and overload", "rear-upright-drive-ab-20261201/rear-upright-drive-ab.md"],
+      ["Stock front mass controls and comparative rack displacement under 1 kN", "stock-utv-front-20261201/report.md"],
+      ["Height holdout decision", "tie-rod-height-holdout-20261201/isolated-driving-decision.json"],
+      ["Elastic tie-rod comparison", "tie-rod-elastic-20261201/report.md"],
+      ["Contact force through steer release", "beam-order-null-20261201/report.md"],
+      ["Constrained tie-rod native decision and error table", "tie-rod-constrained-20261201/report.md"],
+      ["Front drive and suspension reaction", "upper-pickup-driving-followup-20261201/accepted-front-drive-reaction.md"],
+      ["Coupled front corner under held wheel loads", "front-corner-coupled-20261201/held-wheel-load-replay.json"],
+      ["Rack upper rail geometry measured against the team views", "upper-pickup-driving-followup-20261201/rack-image-tube-screen.json"],
+      ["Rack reaction on the two documented diagonals", "rack-two-rail-load-path-20261201/matched-road-replay.json"],
+      ["Coupled front corner paired driving", "front-corner-coupled-20261201/isolated-driving-decision.json"],
+      ["July free-front A/B and brake impulse", "front-corner-coupled-20261201/free-front-brake-witness.json"]
+    ]
+  },
+  {
+    "id": "upper-arm-mass-representation",
+    "system": "Suspension",
+    "status": "active",
+    "updated": "2026-12-01",
+    "question": "Can the front upper arms reproduce registered solid-body mass, mass distribution and compliance within the native timestep and driving gates?",
+    "finding": "The eight exported sheet bodies per side matched eight solids. The provisional assembled mass is 1.3875 kg per side with comparator tube density. Even removing all four arm springs and dampers at the centered masses exceeds the timestep ceiling. Predicted outer-joint change under accepted steering loads was 0.018 to 0.119 mm RMS. The 20-recording elastic-only trial failed protected left heading by 0.00275 degrees despite 5.03 mm of left path gain.",
+    "next": "Revisit with independent mass support or different joint topology and measured hardware mass. The screened three-port layout cannot qualify by changing arm rates alone.",
+    "closure": "Verify source mass and moment errors, loaded response, full-assembly timestep, native steering and braking, all 14 maneuvers and add-in parity.",
+    "evidence": [["Registered upper arms and feasibility bounds", "upper-arm-source-20261201/report.md"], ["Measured walls and wrapped mass", "upper-arm-wrap-20261201/report.md"]]
+  },
+  {
+    "id": "frame-first-set",
+    "system": "Frame",
+    "status": "resolved",
+    "updated": "2026-12-01",
+    "question": "Does the native frame take its first permanent set at the CAD-predicted load and location?",
+    "finding": "Twelve matched Drive ramps reproduced same-rate onset and residual. In left steer the pickup bar set at 13.215 to 13.240 times road load versus 4.359 or 6.319 in CAD. In right steer the slow ramp selected a beam at 11.899; the two faster rates selected a pickup bar at 5.428 and 7.295. First rows lay 0.900 to 1.131 m from the predicted stations. Comparison closed with a mismatch.",
+    "closure": "Compare native load ramps and unloading against the CAD first-yield load and member under the same steering forces, including repeatability across ramp rates.",
+    "evidence": [["Pinned frame, both steering fields and three repeated ramp rates", "frame-first-set-comparison-20261201/frame-first-set.md"], ["Onset comparison", "angular-bay-20261201/onset-comparison.json"], ["Signed-stroke and unloading review", "rack-frame-tire-review-20261201/results.md"]]
+  },
+  {
+    "id": "tire-force-transfer",
+    "system": "Tires",
+    "status": "open",
+    "updated": "2026-12-01",
+    "question": "Does the reduced tire law reproduce the forces used to explain steering error?",
+    "finding": "The steering reference passed zero of 18 force-generating carriage groups on the accepted tire. A fit using pure-slip and free-roll data at 3 and 6 m/s passed all eight held-out 4 m/s groups, reducing front lateral error from 0.510 to 0.029 of wheel load. The fit missed front combined slip at 3 m/s (0.15086 lateral). Both laws missed at least one axis on every wheel in both 6 m/s-entry turns using the campaign radius.",
+    "next": "Freeze the diagnostic fit. Repeat the front 3 m/s combined group and compare forces and free-rolling radius at the observed loaded front wheel inclinations and at level under otherwise matched road conditions.",
+    "closure": "Show that the reduced law clears both 0.15 force screens at matched operating points, including the held-out speed, before using it for steering attribution.",
+    "evidence": [["Carriage holdouts and reconstructed road wheel forces", "tire-force-attribution-20261201/tire-force-attribution.md"], ["Native tire force comparison", "rack-frame-tire-review-20261201/results.md"]]
+  },
+  {
+    "id": "rear-upright-loaded-toe",
+    "system": "Suspension",
+    "status": "open",
+    "updated": "2026-12-01",
+    "question": "How much does the physical rear wheel steer under lateral hub load at matched travel, and how much of that motion follows its attachment points?",
+    "finding": "At nominal ride under a 250 N lateral hub load, the accepted rear-left wheel turned 0.184 degrees in Drive. The best-fit rotation of the two carrier nodes and outer tie node accounted for 0.168 degrees. Reducing isolated toe/camber coupling by 73% increased assembled toe at all three heights.",
+    "closure": "Compare signed wheel toe and the motion of the same three attachment points at matched preload, hub travel and lateral force against a physical measurement or independently validated elastic reference.",
+    "evidence": [
+      [
+        "Rear upright fixed-mass A/B",
+        "rear-upright-drive-ab-20261201/rear-upright-drive-ab.md"
+      ],
+      [
+        "Toe relative to the three attachment points",
+        "rear-upright-drive-ab-20261201/toe-decomposition.json"
+      ]
+    ]
+  },
+  {
+    "id": "rear-link-compliance",
+    "system": "Suspension",
+    "status": "open",
+    "updated": "2026-11-29",
+    "question": "How much rear toe-link compliance comes from the tube and how much from the rod ends?",
+    "finding": "The modeled outside link shortened about 0.4 mm near 0.9 kN. The measured channel spans the entire assembly.",
+    "closure": "Measure eye-to-eye axial deflection near that load on the installed assembly while measuring the tube and rod ends separately.",
+    "evidence": [["Rear toe-link compliance review", "rear-compliance-20261129-191300/report.md"]]
+  },
+  {
+    "id": "installed-gearing-rollout",
+    "system": "Drivetrain",
+    "status": "resolved",
+    "updated": "2026-12-01",
+    "question": "Which bevel gearing applies to Mochi, and how were the front wheels driven in July?",
+    "finding": "The owner confirmed rear-wheel drive with freewheeling fronts for the July tests. The V1 drawings specify the 20- and 25-tooth bevel gears. The driveshaft workbook specifies a 1.25 bevel speed increase and a 42/13 front differential reduction. The earlier workbook gearing kept simulated shaft-speed mismatch below 0.10% in four coasts.",
+    "closure": "The drawings and owner confirmation settle the gearing and July configuration. Mochi loaded rollout remains unmeasured. Future physical measurements of rollout and powered driveline behavior belong to Roxy.",
+    "evidence": [["Axle source reconciliation", "axle-source-reconciliation-20261129-131237/report.md"]]
+  },
+  {
+    "id": "coupon-twist",
+    "system": "Frame",
+    "status": "resolved",
+    "updated": "2026-12-01",
+    "question": "Can a native torsion bar reproduce small-load tube twist in the coupon?",
+    "finding": "At 2 kHz the coupon reproduced static twist within 0.005% and both fixture frequencies within 1.09% with the declared attached inertia.",
+    "closure": "Both lever-arm fixtures passed the small-load twist check with the same tube stiffness. The result applies to this coupon and its attached inertia.",
+    "evidence": [["Two native coupon scores", "stock-tube-comparison-20261201/native-twist-cell-step-score.json"]]
+  },
+  {
+    "id": "inboard-rear-service-brake",
+    "system": "Braking",
+    "status": "open",
+    "updated": "2026-12-01",
+    "question": "Can the final theoretical Mochi build reproduce the single rear disc on the shared gearbox output, alongside the two front discs, using verified Mochi brake geometry?",
+    "finding": "The owner's 1,918.99 mm² pad footprint on each face of the 177.8 mm test rotor produced +29.96 and −29.36 N·m housing reactions for ±30 N·m in the Drive fixture. Held relative speed reached 10.33–10.36 rad/s against 1 rad/s allowed. The accepted-derived rigid-shaft road trial stopped from 5.88 m/s in 5.50 m at 65% pedal in both repeats. Flat launch, both one-sided bumps and heave exceeded paired travel or wheel-load limits in the full driving suite. Matched physical Mochi stop distance and installed drag remain unmeasured in the reviewed records.",
+    "next": "Retain the accepted control. Diagnose pad-torque reversals against measured rotor, carrier and receiver motion in the native hold recordings before changing brake capacity or repeating road tuning.",
+    "closure": "The final theoretical build requires one rear rotor at the shared gearbox output, two opposing pad faces at the verified footprint and a caliper reaction through the gearbox mounts. Pass the signed rear-only stop, hold and release checks in both directions. With both front brakes active, verify stopping response, pitch and wheel loads, and pass the full driving gates on an accepted-derived build. Score rear-brake behavior independently of the control's rear wheel-brake implementation.",
+    "evidence": [
+      [
+        "Owner selection, inertia replay and past native A/B",
+        "gearbox-brake-body-20261201/report.md"
+      ],
+      [
+        "Two-direction native hold, signed housing load and release",
+        "gearbox-brake-body-20261201/native-pad-hold-score.json"
+      ],
+      [
+        "Accepted-derived pad response and fresh full-vehicle driving gates",
+        "gearbox-brake-body-20261201/accepted-control-pad-road-score.json"
+      ]
+    ]
+  }
+]

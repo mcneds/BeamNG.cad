@@ -9,11 +9,13 @@ import uuid
 from .build import write_json
 from .progress import emit
 from .capture import usable_capture
+from .storage import check_development_paths
 
 
 class DriveSession:
-    def __init__(self, project, kind='frame', cancel=None):
+    def __init__(self, project, kind='frame', cancel=None, *, no_ui=False):
         self.project=project; self.kind=kind; self.cancel=cancel
+        self.no_ui=no_ui
         self.id=uuid.uuid4().hex; self.process=None; self.log=None; self.lock=None; self.log_offsets={}
         self.namespace=kind+'_harness'
         from .assets import BatchAssets
@@ -23,6 +25,7 @@ class DriveSession:
 
     def __enter__(self):
         from .runner import exclusive_userpath, prepare_userpath
+        check_development_paths(self.project.userpath, self.project.runs)
         root=self.project.userpath.resolve(); marker=root/'.frame-harness-owned'
         if root.exists() and any(root.iterdir()) and not marker.exists():
             raise ValueError('Refusing a non-harness test profile: '+str(root))
@@ -41,8 +44,8 @@ class DriveSession:
             for name in ('session_bridge.lua','visuals.lua'):
                 dst=mod/'lua/ge/extensions'/name; shutil.copy2(package/name,dst)
             if self.kind=='vehicle':
-                shutil.copy2(package/'component_recorder.lua',mod/'lua/vehicle/extensions/vehicleharness/component_recorder.lua')
-                shutil.copy2(package/'frequency_recorder.lua',mod/'lua/vehicle/extensions/vehicleharness/frequency_recorder.lua')
+                for name in ('component_recorder.lua','frequency_recorder.lua','mountCouplers.lua'):
+                    shutil.copy2(package/name,mod/'lua/vehicle/extensions/vehicleharness'/name)
             return self
         except BaseException:
             self.lock.__exit__(None,None,None); self.lock=None; raise
@@ -88,15 +91,18 @@ class DriveSession:
         self.close_process()
         raise RuntimeError('Previous vehicle did not retire; owned session closed')
 
+    def launch_options(self):
+        return ['-noui'] if self.no_ui else []
+
     def start(self, run):
         if self.process is not None: return
         for name in ('status.json','heartbeat.json','control.json'):
             (self.control/name).unlink(missing_ok=True)
         write_json(self.control/'session.json',{'session_id':self.id})
-        argv=[str(self.project.executable),'-userpath',str(self.project.userpath.resolve()),'-lua',
+        argv=[str(self.project.executable),*self.launch_options(),'-userpath',str(self.project.userpath.resolve()),'-lua',
               "extensions.addModulePath('/mods/unpacked/"+self.namespace+"/lua/ge/extensions/');extensions.load('"+self.kind+"harness/bridge')"]
         temporary=self.project.userpath.resolve()/'temp'; temporary.mkdir(exist_ok=True)
-        options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary)}}
+        options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary),'TMPDIR':str(temporary)}}
         if os.name=='nt':
             startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
             # Rendered evidence needs a visible, non-activating window.
@@ -108,12 +114,14 @@ class DriveSession:
 
     def execute(self, job, run, output, capture=True):
         from .runner import read_json
+        check_development_paths(run, output)
         self.start(run)
         job['session_id']=self.id
         write_json(run/'session.json',self.launch)
         self.command(action='run',job=job)
         started=time.monotonic(); recording=None; capture_deadline=None; previous=None
         phase_start=started; self.last_timings={}; last_progress=None; last_emit=0
+        latest_simulated=0.; last_simulation_progress=None
         while True:
             self.check_cancel()
             now=time.monotonic()
@@ -126,7 +134,8 @@ class DriveSession:
                         self.last_timings[previous]=self.last_timings.get(previous,0)+now-phase_start
                     phase_start=now
                     print('  Drive: '+str(phase),flush=True); previous=phase
-                if phase=='recording' and recording is None: recording=now
+                if phase=='recording' and recording is None:
+                    recording=last_simulation_progress=now
                 if phase=='failed':
                     failed_recording=read_json(output/'completion.json')
                     if failed_recording and failed_recording.get('job_id')==job['id'] and failed_recording.get('session_id')==self.id and failed_recording.get('status')!='completed':
@@ -137,7 +146,10 @@ class DriveSession:
             else: phase='starting'
             progress=read_json(output/'progress.json') or {}
             duration=job.get('duration') or job['scenario']['duration']
-            progress_key=('capture' if capture_deadline else phase,progress.get('simulated_seconds'))
+            seconds=progress.get('simulated_seconds') if (progress.get('job_id')==job['id'] and progress.get('session_id')==self.id) else None
+            if recording is not None and isinstance(seconds,(int,float)) and latest_simulated<seconds<=duration+1:
+                latest_simulated=seconds;last_simulation_progress=now
+            progress_key=('capture' if capture_deadline else phase,seconds)
             if progress_key!=last_progress or now-last_emit>=5:
                 emit(progress_key[0],completed=progress_key[1],total=duration,detail=job['id'],elapsed=now-started)
                 last_progress=progress_key;last_emit=now
@@ -165,8 +177,13 @@ class DriveSession:
                 if capture_deadline is None: capture_deadline=now+45
                 if now>capture_deadline: raise TimeoutError('Evidence capture timed out')
             if recording is None and now-started>self.project.startup_timeout: raise TimeoutError('Vehicle startup timed out')
-            if recording is not None and not capture_deadline and now-recording>max(self.project.test_timeout,duration*6):
-                raise TimeoutError('Physics recording timed out')
+            if recording is not None and not capture_deadline:
+                stall_limit=min(120,max(30,self.project.test_timeout/2))
+                if now-last_simulation_progress>stall_limit:
+                    raise TimeoutError(f'Physics recording stalled at {latest_simulated:.2f} simulated seconds for {stall_limit:g} wall seconds')
+                wall_limit=max(self.project.test_timeout,duration*20)
+                if now-recording>wall_limit:
+                    raise TimeoutError(f'Physics recording exceeded {wall_limit:g} wall seconds at {latest_simulated:.2f} of {duration:g} simulated seconds')
             time.sleep(.25)
 
     def archive_logs(self, target):
