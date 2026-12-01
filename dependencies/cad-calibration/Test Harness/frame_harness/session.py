@@ -9,11 +9,13 @@ import uuid
 from .build import write_json
 from .progress import emit
 from .capture import usable_capture
+from .storage import check_development_paths
 
 
 class DriveSession:
-    def __init__(self, project, kind='frame', cancel=None):
+    def __init__(self, project, kind='frame', cancel=None, *, no_ui=False):
         self.project=project; self.kind=kind; self.cancel=cancel
+        self.no_ui=no_ui
         self.id=uuid.uuid4().hex; self.process=None; self.log=None; self.lock=None; self.log_offsets={}
         self.namespace=kind+'_harness'
         from .assets import BatchAssets
@@ -23,6 +25,7 @@ class DriveSession:
 
     def __enter__(self):
         from .runner import exclusive_userpath, prepare_userpath
+        check_development_paths(self.project.userpath, self.project.runs)
         root=self.project.userpath.resolve(); marker=root/'.frame-harness-owned'
         if root.exists() and any(root.iterdir()) and not marker.exists():
             raise ValueError('Refusing a non-harness test profile: '+str(root))
@@ -88,15 +91,18 @@ class DriveSession:
         self.close_process()
         raise RuntimeError('Previous vehicle did not retire; owned session closed')
 
+    def launch_options(self):
+        return ['-noui'] if self.no_ui else []
+
     def start(self, run):
         if self.process is not None: return
         for name in ('status.json','heartbeat.json','control.json'):
             (self.control/name).unlink(missing_ok=True)
         write_json(self.control/'session.json',{'session_id':self.id})
-        argv=[str(self.project.executable),'-userpath',str(self.project.userpath.resolve()),'-lua',
+        argv=[str(self.project.executable),*self.launch_options(),'-userpath',str(self.project.userpath.resolve()),'-lua',
               "extensions.addModulePath('/mods/unpacked/"+self.namespace+"/lua/ge/extensions/');extensions.load('"+self.kind+"harness/bridge')"]
         temporary=self.project.userpath.resolve()/'temp'; temporary.mkdir(exist_ok=True)
-        options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary)}}
+        options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary),'TMPDIR':str(temporary)}}
         if os.name=='nt':
             startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
             # Rendered evidence needs a visible, non-activating window.
@@ -108,6 +114,7 @@ class DriveSession:
 
     def execute(self, job, run, output, capture=True):
         from .runner import read_json
+        check_development_paths(run, output)
         self.start(run)
         job['session_id']=self.id
         write_json(run/'session.json',self.launch)

@@ -1,0 +1,22 @@
+---
+name: mochi-campaign-realignment
+description: Reassess the active Mochi driving verification campaign at the start of each campaign turn and record decision-changing evidence as it arrives.
+---
+
+# Mochi campaign realignment
+
+For a scored control/trial reserve batch, run `python tools/mochi_campaign/campaign.py reserve-decision RUN SCORE` and record its native pairwise verdict before closing that gate. Use the separate event and vehicle criteria for broader acceptance.
+
+Write one-off scripts and raw logs under `BEAMNG_CAD_RUN_ROOT`. Put reusable checks under `tools/` with a scenario in the Python docstring or PowerShell `.SYNOPSIS`. Before closing a checkpoint, run `python tools/mochi_campaign/archive_placement.py` and resolve new archive paths created by your work.
+
+Apply the [campaign routing rule](../../../AGENTS.md#routing-campaign-work) on every campaign turn. Read the goal. Use `python tools/mochi_campaign/campaign.py resume-campaign <checkpoint>` for continuations and linked insights. Verify the decision against the score or live job. The same CLI provides `watch-run` and `summarize-check`. Treat a status question as a request for visibility unless the owner gives new direction.
+
+Execute the work yourself in the current thread, including independent implementation tasks and longer tests. Do not spawn a worker or hand off to another Astra session. Review the evidence and record the gate outcome, model, elapsed time and available turn usage in the existing checkpoint.
+
+Carry an underway check through scoring under the existing [verification procedure](../../../tools/mochi_campaign/README.md). After a scored result and before choosing another trial, including within the same turn, reconsider the vehicle decision. What did this result change in light of earlier evidence? Which uncertainty now matters most to the campaign goal? Treat the checkpoint's next action as a proposal that the evidence can supersede.
+
+Compare the most informative available actions, including reanalyzing a recording, checking a reference assumption, or pursuing a different open problem. For a proposed trial, identify plausible outcomes that would lead to different decisions and explain briefly why this trial is the best next use of campaign effort. If existing evidence settles the question, record the conclusion. If no available action can distinguish the remaining explanations or advance qualification, close this line of investigation and record what evidence would justify reopening it. Put that decision in the existing checkpoint so an automatic continuation can reuse it.
+
+When evidence changes a decision, add one short, evidence-linked line to the relevant insights section. Give the scope, physical quantity or failed gate when it matters. Label an inference or unresolved alternative explicitly. Refine an existing line when a result supersedes it and retain the prior evidence link if it explains the correction. Keep routine runs, job IDs and next actions in checkpoints. A turn yielding no new insight needs no new line.
+
+At that same checkpoint review, update the [campaign problem register](../../../tools/mochi_campaign/open-problems.json) when the active question changes or evidence opens, revises or resolves a campaign-wide problem. Keep its stable ID, update the evidence date, and record the measurement and closure criterion. Mark a problem resolved only when its deciding evidence satisfies that criterion.

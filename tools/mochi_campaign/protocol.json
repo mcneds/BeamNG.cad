@@ -1,0 +1,22 @@
+{
+  "baseline_sha256":"ef4e00b90e54932a4c6f24437ec12c235346800a89540c53339140cdb9b3a166",
+  "model":"mochi_pickup_test","config":"baja_10hp.pc","spawn_z":0.569172,
+  "stations":["sh0070","sh0019","sh0094","sh0043","sh0096","sh0045","sh0012","sh0027","sh0078"],
+  "cases":[
+    {"id":"circle_left","family":"steering","speed":3,"maintain":true,"duration":14,"inputs":[[0,-0.9,0,0]]},
+    {"id":"circle_right","family":"steering","speed":3,"maintain":true,"duration":14,"inputs":[[0,0.9,0,0]]},
+    {"id":"step_left_3","family":"steering","speed":3,"duration":7,"inputs":[[0,0,0.3,0],[1,-0.35,0.3,0],[4,0,0.3,0]]},
+    {"id":"step_right_3","family":"steering","speed":3,"duration":7,"inputs":[[0,0,0.3,0],[1,0.35,0.3,0],[4,0,0.3,0]]},
+    {"id":"step_left_6","family":"steering","speed":6,"duration":7,"inputs":[[0,0,0.3,0],[1,-0.35,0.3,0],[4,0,0.3,0]]},
+    {"id":"step_right_6","family":"steering","speed":6,"duration":7,"inputs":[[0,0,0.3,0],[1,0.35,0.3,0],[4,0,0.3,0]]},
+    {"id":"flat","family":"ride","speed":0,"duration":9,"inputs":[[0,0,1,0]]},
+    {"id":"bump_left","family":"ride","speed":0,"road":"left","duration":9,"inputs":[[0,0,1,0]]},
+    {"id":"bump_right","family":"ride","speed":0,"road":"right","duration":9,"inputs":[[0,0,1,0]]},
+    {"id":"heave","family":"ride","speed":0,"road":"both","duration":9,"inputs":[[0,0,1,0]]},
+    {"id":"launch","family":"propulsion","speed":0,"duration":12,"inputs":[[0,0,1,0]]},
+    {"id":"coast","family":"propulsion","speed":6,"duration":8,"inputs":[[0,0,0,0]]},
+    {"id":"brake","family":"braking","speed":6,"duration":6,"inputs":[[0,0,0,0.65]]},
+    {"id":"brake_turn","family":"holdout","speed":5,"duration":7,"inputs":[[0,0,0.3,0],[0.5,0.55,0.3,0],[2,0.55,0,0.5],[4,0,0,0.5]]}
+  ],
+  "tolerances":{"speed_m_s":1,"lateral_m":0.5,"yaw_rate_deg_s":5,"roll_deg":2,"wheel_travel_mm":10,"pitch_deg":2,"stopping_distance_m":1,"launch_time_s":0.5,"normal_load_N":200}
+}
