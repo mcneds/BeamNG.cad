@@ -1,0 +1,17 @@
+﻿{
+  "surface": "Small Grid rigid flat",
+  "pressure_psi": 12,
+  "training_speeds_m_s": [3, 6],
+  "training_loads_N": [650, 1000],
+  "validation_speed_m_s": 4,
+  "validation_loads_N": [650, 825, 1000],
+  "minimum_accepted_levels_per_pure_axis": 2,
+  "max_steady_spin_slip_std": 0.025,
+  "max_load_fraction_error": 0.05,
+  "max_abs_camber_deg": 1,
+  "max_abs_heading_error_deg": 0.5,
+  "max_cross_force_fraction_longitudinal": 0.15,
+  "max_cross_force_fraction_lateral": 0.2,
+  "heldout_force_rms_over_vertical_load_limit": 0.15,
+  "qualification": "Both wheel-force components must pass in each held-out group for each axle. Physical accuracy needs independent tire or vehicle tests."
+}

@@ -1,3 +1,7 @@
+<#
+.SYNOPSIS
+Check how the built add-in shares appearance assets for identical native mesh content.
+#>
 param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination)
 $ErrorActionPreference='Stop'
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
