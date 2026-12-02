@@ -34,7 +34,8 @@ def main():
     pickup_names={name for corner in cs for name in meta['corners'][corner].values()}
     a.out.mkdir(parents=True,exist_ok=False);summary=[]
     with DriveSession(HarnessProject(userpath=a.profile,runs=a.out,startup_timeout=420,test_timeout=120),'vehicle',no_ui=True) as session:
-        session.visible_for_evidence=False;shutil.copyfile(a.archive,session.root/'mods/hubcar.zip')
+        session.visible_for_evidence=False
+        session.artifacts.stage(a.archive, 'hubcar.zip', archive_hash)
         mod=session.root/'mods/unpacked/vehicle_harness/lua'
         shutil.copyfile(HERE/'hub_bench.lua',mod/'vehicle/extensions/vehicleharness/recorder.lua')
         bridge=mod/'ge/extensions/session_bridge.lua';src=bridge.read_text()

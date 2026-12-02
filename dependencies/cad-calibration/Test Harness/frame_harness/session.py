@@ -5,11 +5,13 @@ import shutil
 import subprocess
 import time
 import uuid
+import warnings
 
 from .build import write_json
 from .progress import emit
 from .capture import usable_capture
 from .storage import check_development_paths
+from .profile_artifacts import ProfileArtifacts
 
 
 class DriveSession:
@@ -20,6 +22,7 @@ class DriveSession:
         self.namespace=kind+'_harness'
         from .assets import BatchAssets
         self.assets=BatchAssets(project.runs.resolve().parent)
+        self.artifacts=None
         self.last_timings={}
         self.visible_for_evidence=kind=='vehicle'
 
@@ -32,6 +35,8 @@ class DriveSession:
         root.mkdir(parents=True,exist_ok=True); marker.touch()
         self.lock=exclusive_userpath(self.project); self.lock.__enter__()
         try:
+            self.artifacts = ProfileArtifacts(self.project.userpath, self.id)
+            self.artifacts.begin()
             self.root=prepare_userpath(self.project)
             self.control=self.root/'settings'/self.namespace
             self.control.mkdir(parents=True,exist_ok=True)
@@ -117,7 +122,10 @@ class DriveSession:
         check_development_paths(run, output)
         self.start(run)
         job['session_id']=self.id
-        write_json(run/'session.json',self.launch)
+        receipt = self.launch.copy()
+        if self.artifacts and self.artifacts.packages:
+            receipt['frozen_packages'] = self.artifacts.packages.copy()
+        write_json(run/'session.json',receipt)
         self.command(action='run',job=job)
         started=time.monotonic(); recording=None; capture_deadline=None; previous=None
         phase_start=started; self.last_timings={}; last_progress=None; last_emit=0
@@ -233,6 +241,13 @@ class DriveSession:
         if self.log: self.log.close(); self.log=None
 
     def __exit__(self,*exc):
-        try: self.close_process()
+        try:
+            self.close_process()
+            try:
+                self.artifacts.finish(self.id)
+            except Exception as error:
+                if exc[0] is None:
+                    raise
+                warnings.warn(f'Profile cleanup pending for {self.project.userpath}: {error}')
         finally:
             if self.lock: self.lock.__exit__(*exc); self.lock=None

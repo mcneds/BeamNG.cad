@@ -80,8 +80,7 @@ def main():
     shutil.copyfile(a.protocol,a.output/'protocol.json')
     with session_type(project,'vehicle',no_ui=a.no_ui) as session:
         session.visible_for_evidence=False
-        staged=session.root/'mods'/'campaign.zip';shutil.copyfile(a.archive,staged)
-        if checksum(staged)!=archive_hash:raise IOError('Staging changed archive')
+        session.artifacts.stage(a.archive, 'campaign.zip', archive_hash)
         lua=session.root/'mods/unpacked/vehicle_harness/lua'
         shutil.copyfile(HERE/'recorder.lua',lua/'vehicle/extensions/vehicleharness/recorder.lua')
         ge=lua/'ge/extensions/session_bridge.lua'

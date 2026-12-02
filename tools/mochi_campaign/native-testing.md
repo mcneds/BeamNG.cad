@@ -1,5 +1,9 @@
 # Running native physics tests efficiently
 
+Harness-owned profiles inside a development run keep compiled vehicle meshes warm for the whole batch. After the game exits, the session uses its profile lock to remove single-link `.cdae` files with a matching nonempty DAE in an installed mod. The profile's `artifact-cleanup.json` reports the file count, logical bytes, filesystem allocation released and skipped paths. On the next opening of an interrupted profile, the runner checks for a surviving native process before retrying cleanup. Persistent profiles keep their caches.
+
+The campaign, landing and hub runners publish frozen ZIPs under `packages/sha256` in the configured development root. Each native job's `session.json` records the package hash and stored path. The game reads an independent copy. Finalization removes a session-created copy only after checking both it and the stored object. Keep the stored ZIP with the recording when transferring evidence to another drive.
+
 Use one harness-owned Drive process for a batch of compatible tests. The campaign runner loads Small Grid once and retires the previous vehicle before issuing the next job. Select multiple maneuvers with `--cases` and use `--repeat` for repeated measurements. One owner holds the profile lock until the batch ends. [Campaign runner](run.py) · [Session lifecycle](../../dependencies/cad-calibration/Test%20Harness/frame_harness/session.py)
 
 ## What has been measured

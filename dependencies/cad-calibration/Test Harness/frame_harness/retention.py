@@ -61,11 +61,28 @@ def apply_retention(job, state, keep=False, *, quick=None):
         return result
     from .runner import saved_recording_failure
     plans=[]
+    # Full acceptance and quick reference comparisons both use original measurements.
+    preserve_recordings = bool(state.get('acceptance')) or quick is not None
     for record in state.get('runs',[]):
         run=Path(record['path']).resolve()
         if run.parent!=job/'tests':raise ValueError('Refusing cleanup outside this generation: '+str(run))
         if saved_recording_failure(run):raise ValueError('Invalid recording; retain all diagnostics: '+str(run))
-        if (run/'compact-evidence.json').exists():continue
+        marker = run/'compact-evidence.json'
+        if marker.exists():
+            # Resume the remaining verified deletions after an interrupted finalization.
+            previous = json.loads(marker.read_bytes())
+            if preserve_recordings and not previous.get('original_recordings_retained'):
+                continue
+            remaining = []
+            for name, digest in previous.get('discarded_sha256', {}).items():
+                path = run/name
+                if (Path(name).is_absolute() or '..' in Path(name).parts or
+                        path.resolve() != path.absolute() or not path.resolve().is_relative_to(run)):
+                    raise ValueError('Unsafe compact evidence path: '+str(path))
+                if path.is_file() and sha256(path) == digest and name not in previous['retained_sha256']:
+                    remaining.append(path)
+            plans.append((run, remaining, previous))
+            continue
         location=json.loads((run/'telemetry_location.json').read_text())['directory']
         directory=run/location
         if directory.resolve().parent!=run:raise ValueError('Unsafe telemetry location')
@@ -77,16 +94,24 @@ def apply_retention(job, state, keep=False, *, quick=None):
             if path.resolve()!=path.absolute():raise ValueError('Refusing linked diagnostic path: '+str(path))
             if not path.is_file():continue
             relative=path.relative_to(run)
+            if preserve_recordings and (relative.parts[0].startswith('attempt-') or path.is_relative_to(directory)):
+                continue
             if (relative.parts[0] in ('source','build','vehicle','harness_source') or
                 path.suffix in ('.csv','.html','.log') or (path.suffix=='.png' and not preserve_captures)):
                 remove.append(path)
-        plans.append((run,remove))
+        plans.append((run,remove,None))
     # Verify every path before any removal. Required inputs/artifacts live outside tests/.
-    for run,remove in plans:
-        removed=set(remove)
-        kept={p.relative_to(run).as_posix():sha256(p) for p in run.rglob('*') if p.is_file() and p not in removed and p.name!='compact-evidence.json'}
-        write_json(run/'compact-evidence.json',dict(version=1,recording_validated=True,retained_sha256=kept,
-            note='Raw telemetry and duplicate build assets discarded after validated measurements. Full replay requires rerunning.'))
+    for run,remove,receipt in plans:
+        if receipt is None:
+            removed=set(remove)
+            kept={p.relative_to(run).as_posix():sha256(p) for p in run.rglob('*') if p.is_file() and p not in removed and p.name!='compact-evidence.json'}
+            receipt=dict(version=1, recording_validated=True, retained_sha256=kept,
+                         discarded_sha256={p.relative_to(run).as_posix():sha256(p) for p in remove},
+                         original_recordings_retained=preserve_recordings)
+            write_json(run/'compact-evidence.json',receipt)
+        failure = compact_recording_failure(run)
+        if failure:
+            raise ValueError(failure)
         for path in remove:
             result['freed_bytes']+=path.stat().st_size;path.unlink()
         for path in sorted((p for p in run.rglob('*') if p.is_dir()),key=lambda p:len(p.parts),reverse=True):

@@ -49,6 +49,20 @@ class RetentionTests(unittest.TestCase):
                 self.assertTrue(result['full_report_saved']);self.assertTrue((run/'attempt-0/nodes.csv').exists())
                 self.assertTrue((run/'vehicle/mesh.dae').exists());self.assertTrue((root/'study/index.html').exists())
 
+    def test_scored_recordings_survive_optional_diagnostic_cleanup(self):
+        for mode in ('qualification', 'quick comparison'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);state,run=self.fixture(root)
+                state['acceptance']={'solidworks-assigned': {'accepted': True}}
+                quick={'status':'quick_passed','runs':state['runs']} if mode=='quick comparison' else None
+                original=(run/'attempt-0/nodes.csv').read_bytes()
+                apply_retention(root,state,quick=quick)
+                self.assertEqual((run/'attempt-0/nodes.csv').read_bytes(),original)
+                self.assertFalse((run/'report.html').exists())
+                self.assertIsNone(saved_recording_failure(run))
+                (run/'attempt-0/nodes.csv').write_text('changed')
+                self.assertIn('changed',saved_recording_failure(run))
+
     def test_review_images_remain_until_required_visual_review(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);state,run=self.fixture(root)
@@ -75,6 +89,17 @@ class RetentionTests(unittest.TestCase):
             self.assertIn('incomplete',saved_recording_failure(run))
             (run/'telemetry_location.json').unlink()
             self.assertIn('Missing',saved_recording_failure(run))
+
+    def test_retry_finishes_interrupted_cleanup_and_protects_changed_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);state,run=self.fixture(root)
+            raw=(run/'attempt-0/nodes.csv').read_bytes()
+            apply_retention(root,state)
+            (run/'attempt-0/nodes.csv').write_bytes(raw)
+            (run/'report.html').write_text('new analysis')
+            apply_retention(root,state)
+            self.assertFalse((run/'attempt-0/nodes.csv').exists())
+            self.assertEqual((run/'report.html').read_text(),'new analysis')
 
 
 if __name__=='__main__':unittest.main()
