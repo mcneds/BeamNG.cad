@@ -12,7 +12,7 @@
   "checks": [],
   "reviewers": [],
   "archived": false,
-  "autoMerge": false,
+  "autoMerge": true,
   "warnHours": 24,
   "warnPaths": 30,
   "maxOpen": 1,

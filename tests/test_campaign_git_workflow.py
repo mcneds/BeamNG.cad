@@ -120,6 +120,31 @@ class CampaignGitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integration target"):
             cmd("check", "--target", "unregistered")
 
+    def test_automatic_routes_use_the_committed_base_and_matching_bootstrap(self):
+        path = Path(policy.AREA) / "first/campaign.json"
+        data = json.loads(path.read_bytes())
+        self.assertTrue(data["autoMerge"])
+        data["autoMerge"] = False
+        path.write_text(json.dumps(data))
+        base = self.commit("manual landing on first area")
+        self.create("third", "third.txt")
+        self.commit("register third")
+        for branch, expected in (("fix/quick", True), ("third/setup", True), ("typo/setup", False),
+                                 ("third/unregistered", False), ("other/update", False)):
+            with self.subTest(branch=branch):
+                self.assertEqual(expected, policy.route(base, "HEAD", branch)["autoMerge"])
+        data["autoMerge"] = True
+        path.write_text(json.dumps(data))
+        Path("old.txt").write_text("first area change")
+        self.commit("proposed opt-in cannot overrule base hold")
+        for branch in ("third/setup", "fix/manual", "first/update", "second/shared"):
+            self.assertFalse(policy.route(base, "HEAD", branch)["autoMerge"])
+        cmd("create", "fourth", "--goal", "Audit manual fixture", "--acceptance", "Passed",
+            "--first", "Inspect fixture", "--path", "fourth.txt", "--procedure", "guide.md", "--manual-merge")
+        previous = policy.git("rev-parse", "HEAD")
+        self.commit("register opted-out campaign")
+        self.assertFalse(policy.route(previous, "HEAD", "fourth/setup")["autoMerge"])
+
     def test_workflow_requires_current_verified_head(self):
         os.chdir(self.start("fix", "instant")["worktree"])
         Path("fix").write_text("correct result")
@@ -175,6 +200,71 @@ class CampaignGitTests(unittest.TestCase):
                          "--outcome", "Reuse clean location", "--acceptance", "Worktree exists")
             self.assertEqual("fix/reuse", reused["branch"])
 
+    def test_owner_lands_verified_fix_after_trusted_policy_and_branch_protection(self):
+        os.chdir(self.start("fix", "instant")["worktree"])
+        Path("unowned.txt").write_text("verified one-off")
+        head = self.commit("one-off fix")
+        cmd("mark", "ready", "tested")
+        api = LocalPR(self.base)
+        checks = [{"context": n, "app_id": 15368} for n in sorted(policy.MINIMUM | {"campaign-policy"})]
+        protected = {"required_status_checks": {"strict": True, "checks": checks},
+                     "required_pull_request_reviews": {}, "enforce_admins": {"enabled": True}}
+        statuses = []
+        merges = []
+        call, pages = api.call, api.pages
+
+        def request(path, method="GET", data=None):
+            if path == "branches/main/protection":
+                return protected
+            if method == "PUT":
+                self.assertEqual(("pulls/1/merge", {"sha": head, "merge_method": "squash"}), (path, data))
+                merges.append(head)
+                policy.git("merge", "--squash", head, cwd=self.root)
+                policy.git("commit", "-m", "protected squash merge", cwd=self.root)
+                landed = policy.git("rev-parse", "HEAD", cwd=self.root)
+                policy.git("push", "origin", "main", cwd=self.root)
+                api.pr.update(merged_at="2026-01-03T00:00:00Z", merge_commit_sha=landed, state="closed")
+                return {"merged": True, "sha": landed}
+            return call(path, method, data)
+
+        def rows(path, key=None):
+            if path == f"commits/{head}/statuses":
+                return statuses
+            return pages(path, key)
+
+        with patch.object(campaign, "GitHub", return_value=api), patch.object(api, "call", side_effect=request), \
+                patch.object(api, "pages", side_effect=rows):
+            cmd("publish", "--body-file", "guide.md")
+            self.assertIn("independent agent review", cmd("land", "--merge")["pending"][0])
+            # The independent reviewer shares this worktree with the landing coordinator.
+            self.assertEqual("in-review", cmd("status")["state"])
+            for event in ({"hook_event_name": "Stop"},
+                          {"hook_event_name": "Stop", "session_id": "independent-reviewer"}):
+                self.assertEqual({}, agent_hook.handle(event))
+            api.approved = True
+            for key, replacement in (("enforce_admins", {"enabled": False}),
+                                     ("required_pull_request_reviews", None),
+                                     ("required_status_checks", {"strict": False, "checks": checks}),
+                                     ("required_status_checks", {"strict": True, "checks": checks[1:]}),
+                                     ("required_status_checks", {"strict": True, "checks": [
+                                         dict(c, app_id=-1) if c["context"] == "campaign-policy" else c
+                                         for c in checks]})):
+                with self.subTest(protection=key), patch.dict(protected, {key: replacement}):
+                    with self.assertRaisesRegex(ValueError, "protection"):
+                        cmd("land", "--merge")
+            for state in ("missing", "pending", "error"):
+                if state != "missing":
+                    statuses.insert(0, {"context": "campaign-policy", "state": state})
+                self.assertIn(f"campaign-policy is {state}", cmd("land", "--merge")["pending"][0])
+            self.assertEqual([], merges)
+            statuses.insert(0, {"context": "campaign-policy", "state": "success"})
+            for _ in range(2):
+                result = cmd("land", "--merge")
+                self.assertEqual(("merged", policy.git("rev-parse", "origin/main")),
+                                 (result["state"], result["landed"]))
+                self.assertNotEqual(head, result["landed"])
+            self.assertEqual([head], merges)
+
     def test_current_local_hold_survives_remote_readiness_and_merge(self):
         os.chdir(self.start("first", "held")["worktree"])
         Path("old.txt").write_text("revision under review")
@@ -194,8 +284,8 @@ class CampaignGitTests(unittest.TestCase):
                 return result
 
             with patch.object(campaign, "inspect", side_effect=put_on_hold):
-                with self.assertRaisesRegex(ValueError, "pending"):
-                    cmd("land", "--merge")
+                result = cmd("land", "--merge")
+                self.assertIn("local slice blocked: Wait for fixture sign-off", result["pending"])
             for state in ("blocked", "awaiting-evidence", "exploring"):
                 with self.subTest(state=state):
                     cmd("mark", state, "Wait for fixture sign-off")

@@ -14,7 +14,7 @@ python $cli check
 python $cli mark ready "Static fixture passed in the referenced recording"
 python $cli publish --body-file $reviewSummary
 python $cli record-review --file $agentReview
-python $cli land
+python $cli land --merge
 ```
 
 Set up the manifest on a topic branch, review and merge it before starting the first implementation slice. To bootstrap a setup branch use `start AREA setup --setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"`. On resume the CLI returns the original worktree. Switch to that directory for editing, checking and publishing. `check` evaluates committed revisions. `status` includes local dirt and the registered next action. Use `mark awaiting-evidence` or `mark blocked` with the exact next action for a handoff. The local SQLite registry lives in the Git common directory and is shared by this clone's worktrees. A checkpoint in Git carries durable engineering decisions across clones. Add the merged PR and landed SHA when next updating the area checkpoint.
@@ -29,7 +29,9 @@ Manifest version 1 has executable validation in `policy.py`. Each owned or share
 
 The default target is main. A temporary integration exception needs a branch under `integration/`, owner, gate and ISO expiry. A reviewed merge there still needs promotion to main. For dependent work, prefer landing A before B. A draft stack may target A while developing B. Rebase B's own changes onto current main, retarget, verify and review before publishing it through the main workflow. Keep one owner per worktree. After a confirmed merge remove a clean, owned worktree with Git's normal worktree removal command.
 
-`publish` pushes the current registered branch and creates or updates its PR. Pass a UTF-8 body file describing the change, diff review scope and verification. `land` reads the live PR and checks its approvals, required jobs, current base and merge result. `land --merge` requests a squash merge only when all affected campaigns permit automation and the configured main protections support it. On interruption rerun `status --remote`. A merged slice records the actual target commit, including a squash result.
+`publish` pushes the current registered branch and creates or updates its PR. Pass a UTF-8 body file describing the change, diff review scope and verification. `land` reads the live PR and checks its approvals, required jobs, current base and merge result. `land --merge` requests a squash merge only when all affected campaigns permit automation and the configured main protections support it. The owner-side agent runs it after independent approval from the clean registered worktree. Read the pending reasons and retry after 30 to 60 seconds while CI or the trusted reporter finishes. Inspect and repair failed jobs. Reconcile a moved base, verify the revision and obtain fresh review. On interruption or an uncertain merge response, rerun `status --remote`. Finish when the slice reports `merged` and the actual squash SHA reachable on shared main. A merge to an integration branch reports `awaiting-promotion` until the reviewed promotion reaches main.
+
+Existing campaigns, new campaigns and one-off `fix/SLICE` branches enable reviewed landing by default. A new `AREA/setup` branch must introduce its matching valid manifest. Use `create --manual-merge` or set the campaign's `autoMerge` to false for an explicit opt-out. Every affected base campaign must permit the merge. Leave an explicit user hold in place with `mark blocked` or `mark awaiting-evidence` and its next action.
 
 ## Agent review follow-up
 
@@ -37,12 +39,12 @@ A `changes-requested` receipt returns a `review_task` with the PR, reviewed revi
 
 Closing an unmerged PR releases the slice's campaign slot on remote refresh. To set unfinished work aside locally, use `mark abandoned` with the reason. Its worktree and history stay available. Explicitly resume the slice to reacquire a slot. Cleanup still preserves all pre-existing ignored files, including caches created by older CLI versions.
 
-`land` returns exit code 2 while a PR or its promotion is pending, 1 for an operation error, and 0 for an eligible or confirmed merge. The JSON distinguishes eligibility from a merge confirmed on shared main.
+`land` returns exit code 2 while a PR or its promotion is pending, 1 for an operation error, and 0 for an eligible or confirmed merge. `land --merge` returns 0 only for a confirmed merge on shared main. Pending output identifies missing reviews, current jobs, local holds or a pending policy status.
 
 ## Server rollout
 
 After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. A PR comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and runs the reporter from shared main. Use the review-campaign-merge skill to obtain an independent agent verdict on the exact base and head. The publishing agent records the result as an owner-authored PR comment using `record-review`. GitHub authenticates the owner, and the owner attests to the separate review. The receipt includes actual checks and unresolved findings. A newer verdict from the same role supersedes the older one. A new base or head requires a fresh review. Campaigns can require specific agent roles such as `agent:parity-review`. Additional GitHub reviewer logins are optional. Enable the status requirement after a live pilot.
 
-For a single-account setup, require a PR with zero required GitHub-user approvals, current branches, administrator enforcement, and required contexts `campaign-policy`, `add-in`, `python` and `handbook` on main. The policy status enforces the recorded agent review. Select GitHub Actions as the trusted source for required statuses. Until enabled, the server status reports readiness and local automated merges stay disabled by default. A fresh clone sees GitHub PRs but has its own local slice registry.
+For a single-account setup, require a PR with zero required GitHub-user approvals, current branches, administrator enforcement, and required contexts `campaign-policy`, `add-in`, `python` and `handbook` on main. The policy status enforces the recorded agent review. Select GitHub Actions as the trusted source for required statuses. The local merge command checks these protections before submitting the squash request. The reporter only posts status. A fresh clone sees GitHub PRs but has its own local slice registry.
 
 Use the create-campaign skill to register additional areas. Use audit-campaign at a milestone or when routing, direction or agent read cost needs review.
