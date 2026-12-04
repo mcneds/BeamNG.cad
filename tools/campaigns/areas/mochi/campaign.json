@@ -18,5 +18,5 @@
   "maxOpen": 1,
   "integration": null,
   "procedure": "tools/mochi_campaign/README.md",
-  "checkpoint": "tools/mochi_campaign/open-problems.json"
+  "checkpoint": "tools/mochi_campaign/checkpoint.json"
 }
