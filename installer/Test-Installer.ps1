@@ -34,6 +34,10 @@ function Test-Handbook([string]$executable) {
         if (!$index.languages.en.page_count) { throw 'Packaged search index missing.' }
         $search = Invoke-WebRequest ($address + 'pagefind/pagefind.js') -UseBasicParsing
         if ($search.StatusCode -ne 200) { throw 'Packaged search client missing.' }
+        foreach ($notice in 'LICENSE','LICENSE-vscode-ripgrep') {
+            $response = Invoke-WebRequest ($address + 'licenses/pagefind/' + $notice) -UseBasicParsing
+            if ($response.RawContentLength -le 0) { throw "Empty packaged Pagefind notice: $notice" }
+        }
         Write-Output "PASS local handbook and search index ($($index.languages.en.page_count) pages)"
     } finally {
         if (!$process.HasExited) { $process.Kill(); $process.WaitForExit() }

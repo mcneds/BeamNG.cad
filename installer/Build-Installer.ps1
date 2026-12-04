@@ -21,7 +21,7 @@ $payload = Join-Path $stage 'addin'
 $handbook = Join-Path $stage 'handbook'
 $site = Join-Path $handbook 'site'
 New-Item $payload,$handbook -ItemType Directory | Out-Null
-$goExe = (Get-Command $Go -CommandType Application).Source
+$goExe = (Get-Command $Go -CommandType Application | Select-Object -First 1).Source
 if ($env:BEAMNG_CAD_DEV_ROOT) {
     $env:GOCACHE = Join-Path $env:BEAMNG_CAD_DEV_ROOT 'cache\go-build'
     $env:GOPATH = Join-Path $env:BEAMNG_CAD_DEV_ROOT 'cache\gopath'
@@ -43,10 +43,10 @@ try {
 Copy-Item -LiteralPath "$PSScriptRoot\handbook\main.go" -Destination $handbook
 $licenses = New-Item (Join-Path $site 'licenses') -ItemType Directory
 Copy-Item -LiteralPath "$goRoot\LICENSE" -Destination "$licenses\Go.txt"
-foreach ($module in 'astro','@astrojs/starlight','three','pagefind') {
-    $notice = Get-ChildItem -LiteralPath "$repo\website\node_modules\$module" -Filter 'LICENSE*' -File | Select-Object -First 1
-    if ($notice) { Copy-Item $notice.FullName (Join-Path $licenses (($module -replace '[/@]','_') + '.txt')) }
+foreach ($module in 'astro','@astrojs/starlight','three') {
+    Copy-Item -LiteralPath "$repo\website\node_modules\$module\LICENSE" -Destination (Join-Path $licenses (($module -replace '[/@]','_') + '.txt'))
 }
+Copy-Item -LiteralPath "$repo\website\node_modules\pagefind\LICENSE" -Destination (Join-Path $licenses 'pagefind') -Recurse
 $server = Join-Path $handbook 'BeamNG.cad.Handbook.exe'
 Push-Location $handbook
 try {
