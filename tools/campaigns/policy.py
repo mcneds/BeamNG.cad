@@ -71,6 +71,22 @@ def manifest(data, name):
     return data
 
 
+def validate_page(page, path):
+    def has_text(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    if not isinstance(page, dict) or set(page) - {"title", "summary", "sections"} or not all(
+        has_text(page.get(key)) for key in ("title", "summary")
+    ):
+        raise ValueError(f"{path}: provide a title and summary and optional sections")
+    sections = page.get("sections", [])
+    if not isinstance(sections, list) or not all(
+        isinstance(section, dict) and set(section) == {"heading", "text"} and all(map(has_text, section.values()))
+        for section in sections
+    ):
+        raise ValueError(f"{path}: each section needs a heading and text")
+
+
 def at_revision(ref):
     files = git("ls-tree", "-r", "--name-only", ref, "--", AREA).splitlines()
     result = {}
@@ -80,6 +96,9 @@ def at_revision(ref):
             if path != f"{AREA}/{name}/campaign.json":
                 raise ValueError(f"Unexpected manifest location: {path}")
             result[name] = manifest(json.loads(git("show", f"{ref}:{path}")), name)
+            page = f"{AREA}/{name}/page.json"
+            if page in files:
+                validate_page(json.loads(git("show", f"{ref}:{page}")), page)
             for key in ("procedure", "checkpoint"):
                 git("cat-file", "-e", f"{ref}:{result[name][key]}")
     custom = {check.split("/", 1)[0] for area in result.values() for check in area["checks"]
