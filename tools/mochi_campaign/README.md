@@ -44,6 +44,20 @@ Use the maintained commands below for new runs. Paths for inputs and outputs are
 | Front mixed-slip `score-bench.py` | `python tools/mochi_campaign/score_front_tire_bench.py NATIVE FROZEN_PLAN SEALED_REFERENCE OUTPUT` |
 | `bind-original-front-sheet-library.py` or `bind-original-skid-plate-library.py` | `python tools/mochi_campaign/sheet_routes.py PANEL ORIGINAL AUDIT CALIBRATION RECIPE SEED LIBRARY OUTPUT RECEIPT`, with `front-sheet` or `skid-plate` for `PANEL` |
 
+### Replay archived recordings
+
+Use this command for the standard maneuver channels. Keep the fixture-specific reader for additional channels such as absolute joint coordinates and per-beam shock reactions. When adopting a revised reducer, score the same repeats and predictions through both routes, compare the complete scores and quality records, and retain the index hash, both timings and any extra steps in the campaign checkpoint.
+
+Point `--native` at the recorded arm containing `protocol.json`, `reference.json` and the repeat directories. Use its matching plant NPZ and a fresh output directory. With Python 3.11+ and NumPy, one invocation plans and reduces the entire selection in one interpreter.
+
+```powershell
+python -B tools/mochi_campaign/recording_batch.py recording.reduceBatch --native $native --plant $plant --protocol-repeats 2 --output $batch
+```
+
+`--protocol-repeats 2` requires repeats 1 and 2 of every case in the archived protocol. For selected recordings, replace it with `--recordings step_left_6-1 step_right_6-1`. The command freezes the traces, shared datum, protocol, reducer and NumPy version in `batch-plan.json`. Each completed repeat retains its `reduction.json` and `channels.npz`. Repeat the same command after interruption. It checks the input pins, receipt and channel hashes before reusing completed work. Use a fresh output directory for changed inputs. The command returns the path and SHA-256 of `batch-index.json` once all requested repeats have receipts.
+
+To score the batch, run `python -B tools/mochi_campaign/compare.py "$native/protocol.json" "$batch/batch-index.json" $predicted $score`. The scorer also accepts the batch directory or its historical flat directory of NPZs and `quality.json`. It validates the indexed receipts and excludes flagged recordings as before.
+
 Use Python with NumPy, SciPy, Numba and Matplotlib plus the repository's CAD intake dependencies. Use a new output directory at each step. The shell variables below denote a sealed vehicle ZIP, its matching generation manifest, the CAD section audit, the calibrated frame inputs and a local evidence directory. The archived project snapshot and its original geometry are required by the preparation step. Run the native commands in sequence on a machine with one available BeamNG session. The runner stages a copy of the ZIP into an isolated harness profile.
 
 ```powershell
@@ -51,14 +65,16 @@ python tools/mochi_campaign/prepare.py $manifestPath $archive "$out/ideal"
 python tools/mochi_campaign/frame_modes.py $audit $calibration $manifestPath "$out/ideal/frame.json"
 python tools/mochi_campaign/check_reference.py $manifestPath "$out/ideal/plant.npz" "$out/ideal/frame.json" "$out/ideal/checks.json"
 python tools/mochi_campaign/run.py $archive $manifestPath $drivingProfile "$out/drives"
-python tools/mochi_campaign/reduce.py "$out/drives" "$out/ideal/plant.npz" "$out/native"
+python -B tools/mochi_campaign/recording_batch.py recording.reduceBatch --native "$out/drives" --plant "$out/ideal/plant.npz" --protocol-repeats 2 --output "$out/native-batch"
 python tools/mochi_campaign/localize.py $manifestPath "$out/drives" "$out/geometry.json"
 python tools/mochi_campaign/tire_bench.py $archive $benchProfile "$out/tire-sweep"
 python tools/mochi_campaign/tire_bench.py $archive $benchProfile "$out/tire-torque" --axial
 python tools/mochi_campaign/tire_bench.py $archive $benchProfile "$out/tire-check" --speeds 4 --validation
 python tools/mochi_campaign/characterize.py "$out/tire-sweep" "$out/tire-check" "$out/tire-reference" --axial "$out/tire-torque"
 python tools/mochi_campaign/predict.py "$out/ideal/plant.npz" "$out/predicted" --bench-fit "$out/tire-reference/fit.json" --flex "$out/ideal/frame.json"
-python tools/mochi_campaign/compare.py tools/mochi_campaign/protocol.json "$out/native" "$out/predicted" "$out/scores.json"
+python tools/mochi_campaign/compare.py "$out/drives/protocol.json" "$out/native-batch/batch-index.json" "$out/predicted" "$out/scores.json"
+# The optional plot reads the original flat channels directory.
+python tools/mochi_campaign/reduce.py "$out/drives" "$out/ideal/plant.npz" "$out/native"
 python tools/mochi_campaign/plot_campaign.py "$out/native" "$out/predicted" "$out/driving-response.png"
 python tools/mochi_campaign/onset.py $archive $manifestPath $landingProfile "$out/landings"
 python tools/mochi_campaign/hub_bench.py $archive $manifestPath "$out/ideal/plant.npz" "$out/drives/reference.json" $hubProfile "$out/hub-loads"

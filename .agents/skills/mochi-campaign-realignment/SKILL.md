@@ -5,6 +5,8 @@ description: Reassess the active Mochi driving verification campaign at the star
 
 # Mochi campaign realignment
 
+Check the agent-message board at campaign startup and before closing a checkpoint for shared replay handoffs. Verify the reported revision in this checkout. For ordinary saved maneuver recordings use the [documented recording.reduceBatch command and existing scorer](../../../tools/mochi_campaign/README.md#replay-archived-recordings). Record the batch-index receipt, elapsed time and any extra steps. Use the fixture reader for auxiliary node or shock channels and report a coverage gap with the repeat ID, expected and observed channels, and evidence path.
+
 For a scored control/trial reserve batch, run `python tools/mochi_campaign/campaign.py reserve-decision RUN SCORE` and record its native pairwise verdict before closing that gate. Use the separate event and vehicle criteria for broader acceptance.
 
 Write one-off scripts and raw logs under `BEAMNG_CAD_RUN_ROOT`. Put reusable checks under `tools/` with a scenario in the Python docstring or PowerShell `.SYNOPSIS`. Before closing a checkpoint, run `python tools/mochi_campaign/archive_placement.py` and resolve new archive paths created by your work.
