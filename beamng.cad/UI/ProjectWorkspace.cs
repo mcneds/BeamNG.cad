@@ -59,7 +59,8 @@ namespace BeamNG.Cad.UI
             stop.Click+=(s,e)=>StopTask();
             foreach(var name in new[]{"Overview","Project","Components","Materials","Joints","Driveline","Frame","Build","Verify","Delivery","Settings"})
             {var title=name;var button=new Button {Text=title,AutoSize=true,AccessibleName=title};button.Click+=(s,e)=>Navigate(title);navigation.Controls.Add(button);}
-            Controls.Add(content);Controls.Add(details);Controls.Add(footer);Controls.Add(nextStep);Controls.Add(navigation);Controls.Add(header);
+            Controls.Add(content);Controls.Add(details);Controls.Add(footer);Controls.Add(nextStep);Controls.Add(navigation);Controls.Add(openCurrent);Controls.Add(header);
+            openCurrent.Click += (s,e) => { try { OpenLinkedPair(false); } catch (Exception error) { task.Text = error.Message; } };
             nextStep.FollowRequested+=FollowNextStep;
             session.Changed+=()=>{UpdateHeader();RefreshReadiness();};
             timer.Tick+=(s,e)=>{try{if(!disposingWorkspace)UpdateTask();}catch(System.Runtime.InteropServices.COMException){task.Text="SolidWorks context unavailable. Activate the project assembly to continue.";}};timer.Start();
@@ -184,9 +185,9 @@ namespace BeamNG.Cad.UI
         }
         private static void Explanation(Control parent,string text)
         {parent.Controls.Add(new Label {Text=text,AutoSize=true,MaximumSize=new Size(420,0),Margin=new Padding(3,5,3,8)});}
-        private static void Action(Control parent,string text,System.Action action)
+        private static void Action(Control parent,string text,System.Action action,string name=null)
         {
-            var button=new Button {Text=text,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,AccessibleName=text,Padding=new Padding(8,4,8,4)};
+            var button=new Button {Name=name??"",Text=text,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,AccessibleName=text,Padding=new Padding(8,4,8,4)};
             button.Click+=(s,e)=>{try{action();}catch(Exception error){MessageBox.Show(parent,error.Message,"beamng.cad",MessageBoxButtons.OK,MessageBoxIcon.Information);}};
             parent.Controls.Add(button);
         }
@@ -207,7 +208,9 @@ namespace BeamNG.Cad.UI
         }
         private void ShowProject()
         {
-            var panel=Stack();Explanation(panel,"Project setup. Starting fresh preserves all earlier projects and packages.");
+            var panel=Stack();
+            if (session.Project != null) ShowProjectLinks(panel);
+            Explanation(panel,"Project setup. Starting fresh preserves all earlier projects and packages.");
             Action(panel,"New from CAD…",NewProject);Action(panel,"Open saved project…",OpenProject);Action(panel,"Resume current assembly",()=>{ResumeActive();Navigate("Project");});
             if(session.Project!=null)
             {
@@ -258,8 +261,8 @@ namespace BeamNG.Cad.UI
             {
                 return (new VehicleReadiness {
                     Title="Check the companion link",
-                        Detail="On the Companion tab, choose Update companion assembly and select the existing copy's working-assembly.json.",
-                    Stage="Project",ActionText="Open project tools"},null);
+                        Detail="Choose Locate existing companion and review the source and companion files before linking.",
+                    Stage="Project",ActionText="Review project links"},()=>Navigate("Project"));
             }
             return default;
         }
@@ -381,6 +384,10 @@ namespace BeamNG.Cad.UI
             header.Text=compact?session.Edition+"\r\nJoints | "+configuration+(problem==null?"":"\r\n"+problem):context;
             var tooltip=compact?context:"";
             if(headerInfo.GetToolTip(header)!=tooltip)headerInfo.SetToolTip(header,tooltip);
+            openCurrent.Visible = session.SourceChoice != null && session.LinkedCopy != null &&
+                !ComponentAssignments.SameDocument(project.FilePath,session.LinkedCopy.SourceProject) &&
+                !ComponentAssignments.SameDocument(project.FilePath,session.SourceChoice.Project);
+            openCurrent.Enabled = !IsBusy;
             FitHeader();
             if(session.Configuration!=previousConfiguration)RefreshReadiness();
         }

@@ -7,6 +7,8 @@ sidebar:
 
 Start with the assembly and configuration you intend to simulate. Save a separate vehicle project if you already have an appearance trial. A mesh swap keeps the donor vehicle's physics. To test your assembly's physics, start with its CAD bodies, materials and joint references. See [installation](/start/install/) and [settings](/start/settings/) for the prerequisites.
 
+Use **Project** to see which CAD assembly and vehicle project are open. After creating a companion, use the [project links](/guides/companion/#find-the-files-you-are-editing) to switch between the source and working copy.
+
 ## Review the CAD inventory
 
 Save the frame selection and assign each physical body to one owner. An arm that moves relative to an upright needs its own group. Include the wheel, steering, driveline and suspension groups required by your vehicle layout. For a sheet that contributes mass, review its thickness and material. For a massless appearance skin, identify the physical parent it follows. See [component assignments and materials](/guides/components/).
