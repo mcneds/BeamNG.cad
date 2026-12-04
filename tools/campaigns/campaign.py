@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+from urllib.parse import quote
 
 if __name__ == "__main__":
     # A CLI or hook invocation must leave the slice's ignored files untouched.
@@ -13,7 +14,7 @@ if __name__ == "__main__":
 
 from github_pr import GitHub, inspect
 import agent_review
-from policy import AREA, at_revision, git, manifest, route, slug
+from policy import AREA, MANUAL_MERGE, MINIMUM, at_revision, git, manifest, route, slug
 from slices import audit, checkpoint, database, get, start
 
 
@@ -25,7 +26,7 @@ def create(args):
     target = parent / name
     data = manifest({"id": name, "version": 1, "goal": args.goal, "acceptance": args.acceptance,
                      "paths": args.path, "sharedPaths": args.shared, "checks": args.check,
-                     "reviewers": args.reviewer, "archived": False, "autoMerge": False,
+                     "reviewers": args.reviewer, "archived": False, "autoMerge": not args.manual_merge,
                      "warnHours": 24, "warnPaths": 30, "maxOpen": args.max_open,
                      "integration": None, "procedure": args.procedure,
                      "checkpoint": args.checkpoint or f"{AREA}/{name}/checkpoint.md"}, name)
@@ -167,7 +168,8 @@ def synchronize(api, db, row, publish=None):
         result["pending"].append("verify the clean current head and mark ready again")
     else:
         state = "in-review"
-        action = "; ".join(result["pending"]) or "eligible for reviewed merge"
+        action = "; ".join(result["pending"]) or (
+            "land the reviewed revision with land --merge" if result["policy"]["autoMerge"] else MANUAL_MERGE)
     db.execute("UPDATE slices SET state=?,next=?,pr=?,opened=? WHERE branch=?",
                (state, action, pr["html_url"], opened, branch))
     if result.get("review_task"):
@@ -186,6 +188,7 @@ def parser():
     c.add_argument("--path", action="append", required=True)
     for key in ("shared", "check", "reviewer"):
         c.add_argument("--"+key, action="append", default=[])
+    c.add_argument("--manual-merge", action="store_true", help="opt this campaign out of reviewed automatic landing")
     c.add_argument("--max-open", type=int, default=3)
     s = subs.add_parser("start", aliases=["resume"])
     s.add_argument("area")
@@ -336,17 +339,32 @@ def run(args):
                 result["review_task"] = task
             return result
         result = synchronize(api, db, row, getattr(args, "body_file", None))
-        if args.command == "land" and args.merge and result.get("state") not in {"merged", "awaiting-promotion", "abandoned"}:
-            if "pending" not in result or result["pending"] or not result["policy"]["autoMerge"]:
-                raise ValueError("Merge is pending or affected campaigns require manual merge")
-            protected = api.call("branches/" + row["target"] + "/protection")
+        if args.command == "land" and args.merge and "pending" in result:
+            if not result["policy"]["autoMerge"]:
+                result["pending"].append(MANUAL_MERGE)
+            if result["pending"]:
+                return result
+            target = quote(row["target"], safe="")
+            protected = api.call(f"branches/{target}/protection")
             strict = protected.get("required_status_checks") or {}
+            # GitHub.com identifies its first-party Actions app with ID 15368.
+            pinned = {check["context"] for check in strict.get("checks", [])
+                      if check.get("app_id") == 15368}
             if not (strict.get("strict") and protected.get("required_pull_request_reviews") is not None
-                    and "campaign-policy" in strict.get("contexts", [])
+                    and (MINIMUM | {"campaign-policy"}) <= pinned
                     and (protected.get("enforce_admins") or {}).get("enabled")):
-                raise ValueError("Enable strict reviewed-merge protection before autonomous merge")
+                raise ValueError("Require strict, admin-enforced PR protection with campaign-policy, "
+                                 "add-in, python and handbook pinned to GitHub Actions")
+            # The reporter can finish after the job and review reads in inspect().
+            # GitHub enforces the pinned provider and current status again on PUT.
+            statuses = api.pages(f"commits/{result['head']}/statuses")
+            policy_state = next((s["state"] for s in statuses if s["context"] == "campaign-policy"), "missing")
+            if policy_state != "success":
+                result["pending"].append(f"campaign-policy is {policy_state} on the reviewed head")
+                return result
             number = result["pr"].rsplit("/", 1)[1]
-            if git("rev-parse", "HEAD") != result["head"] or git("status", "--porcelain"):
+            if (git("branch", "--show-current") != branch or git("rev-parse", "HEAD") != result["head"]
+                    or git("status", "--porcelain")):
                 raise ValueError("Local files changed during verification; verify the current head before merging")
             response = api.call(f"pulls/{number}/merge", "PUT",
                                 {"sha": result["head"], "merge_method": "squash"})
@@ -363,8 +381,8 @@ if __name__ == "__main__":
         print(json.dumps(result, indent=2))
         if arguments.command == "publish" and result.get("state") == "abandoned":
             sys.exit(2)
-        if arguments.command == "land" and (result.get("pending") or not (
-                "pending" in result or result.get("state") == "merged")):
-            sys.exit(2)
+        if arguments.command == "land" and result.get("state") != "merged":
+            if arguments.merge or "pending" not in result or result["pending"]:
+                sys.exit(2)
     except (ValueError, KeyError, OSError, sqlite3.Error) as error:
         sys.exit(str(error))

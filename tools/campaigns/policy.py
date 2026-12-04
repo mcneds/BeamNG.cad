@@ -8,6 +8,7 @@ from datetime import date
 
 AREA = "tools/campaigns/areas"
 MINIMUM = {"add-in", "python", "handbook"}
+MANUAL_MERGE = "affected campaign or branch requires manual merge"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -102,11 +103,22 @@ def route(base, head, branch, target="main"):
     paths = sorted(filter(None, git("diff", "--no-renames", "--name-only", "-z",
                                     f"{base}...{head}", "--").split("\0")))
     areas = at_revision(base if target == "main" else "origin/main")
-    at_revision(head)  # Validate proposed manifests without granting them authority.
-    owner = branch.partition("/")[0]
+    proposed = at_revision(head)
+    owner, _, name = branch.partition("/")
+    # Only a registered topic, one-off fix or matching setup may request local landing.
+    # Proposed rules cannot relax any policy already in force on the shared base.
+    bootstrap = owner not in areas and name == "setup" and owner in proposed
+    local_landing = bool(SLUG.fullmatch(name) and (owner in areas or owner == "fix"))
+    if bootstrap:
+        local_landing = proposed[owner]["autoMerge"] and not proposed[owner]["archived"]
     affected = [area for name, area in areas.items() if name == owner or any(
         fnmatch.fnmatchcase(p, pattern) for p in paths
         for pattern in [*area["paths"], *area["sharedPaths"]])]
+    if target == "main" and branch.startswith("integration/"):
+        # A registered integration branch can still promote its reviewed changes.
+        local_landing = any(a["integration"] and a["integration"]["branch"] == branch
+                            and date.fromisoformat(a["integration"]["expires"]) >= date.today()
+                            for a in affected)
     if target != "main" and not any(
         a["integration"] and a["integration"]["branch"] == target
         and date.fromisoformat(a["integration"]["expires"]) >= date.today() for a in affected
@@ -115,6 +127,6 @@ def route(base, head, branch, target="main"):
     return {"areas": [a["id"] for a in affected], "paths": paths,
             "checks": sorted(MINIMUM.union(*(a["checks"] for a in affected))),
             "reviewers": sorted({r.lower() for a in affected for r in a["reviewers"]}),
-            "autoMerge": bool(affected) and all(a["autoMerge"] for a in affected),
+            "autoMerge": local_landing and all(a["autoMerge"] for a in affected),
             "warnings": [f"{a['id']}: consider splitting {len(paths)} changed paths"
                          for a in affected if len(paths) > a["warnPaths"]]}

@@ -9,7 +9,7 @@ if __name__ == "__main__":
     # A CLI or hook invocation must leave the slice's ignored files untouched.
     sys.dont_write_bytecode = True
 
-from policy import git
+from policy import MANUAL_MERGE, git
 
 
 def handle(event):
@@ -33,6 +33,10 @@ def handle(event):
     if state == "changes-requested":
         return {"decision": "block", "reason": f"{branch} has outstanding review findings. {action} "
                 "Use the existing implementation owner where assigned. Record a concrete blocker if needed."}
+    if state == "in-review" and action != MANUAL_MERGE:
+        return {"decision": "block", "reason": f"Continue {branch} from its registered worktree. {action}. "
+                "Obtain or refresh the independent review, then run campaign.py land --merge. "
+                "Wait for pending CI and confirm the landed SHA on main, or record the specific hold."}
     if state == "ready":
         return {"decision": "block", "reason": f"{branch} is verified. Publish within the task's authority "
                 "or record the specific blocker and next action with campaign.py mark blocked."}
