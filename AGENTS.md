@@ -26,6 +26,7 @@ For code and documentation changes, start one independently reviewable outcome f
 
 ## Inspecting files efficiently
 
+- For authorized subagent work, give each new agent its own assignment with the goal, scope, worktree or revision, acceptance condition and paths to the relevant evidence. Start without inherited chat history (`fork_turns="none"` when available). Include any necessary decision or permission that exists only in chat. Reuse the same agent for follow-ups and send the changes since its last assignment.
 - Prefer a focused Python report for questions about JBeam, generated packages, CAD exports and test logs. Read the file locally and return only the fields, counts, differences or failing rows needed to answer the question. Reuse an existing report when it covers the same inputs.
 - Reserve direct inspection of file contents for deep analysis that requires the original text or structure. Start with the relevant lines or records and expand only as the evidence requires. Avoid repeatedly sending an entire file to the model.
 - For source code, locate the symbol and its relevant callers before reading surrounding files. For campaign startup, extract the active gate and next action from the checkpoint, then open the relevant insight and its supporting score or process evidence.
