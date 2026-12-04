@@ -15,7 +15,7 @@ if __name__ == "__main__":
 from github_pr import GitHub, inspect
 import agent_review
 from policy import AREA, MANUAL_MERGE, MINIMUM, at_revision, git, manifest, route, slug
-from slices import audit, checkpoint, database, get, start
+from slices import audit, checkpoint, database, get, resume_context, start
 
 
 def create(args):
@@ -192,7 +192,8 @@ def parser():
     c.add_argument("--max-open", type=int, default=3)
     s = subs.add_parser("start", aliases=["resume"])
     s.add_argument("area")
-    s.add_argument("slice")
+    s.add_argument("slice", nargs="?")
+    s.add_argument("--evidence-root", type=Path, help="private archive directory for a resume receipt")
     s.add_argument("--outcome")
     s.add_argument("--acceptance")
     s.add_argument("--worktree")
@@ -229,6 +230,13 @@ def run(args):
     if args.command == "create":
         return create(args)
     if args.command in {"start", "resume"}:
+        if args.command == "resume" and not args.slice:
+            if args.outcome or args.acceptance or args.worktree or args.adopt or args.setup or args.target != "main":
+                raise ValueError("Provide a slice ID to use slice setup options")
+            root = Path(git("rev-parse", "--show-toplevel"))
+            return resume_context(root, slug(args.area), args.evidence_root, area_only=True)
+        if not args.slice or (args.command == "start" and args.evidence_root is not None):
+            raise ValueError("start needs a slice ID; use resume to read campaign evidence")
         return start(args)
     if args.command == "audit":
         areas = at_revision(args.ref)

@@ -1,11 +1,13 @@
 """Local slice registry shared between this clone's worktrees."""
 import os
+import json
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 import time
 
-from policy import at_revision, git, slug
+from policy import AREA, at_revision, git, manifest, slug
+from resume_evidence import beneath, verified_receipt
 
 
 @contextmanager
@@ -41,6 +43,22 @@ def check_capacity(db, area, policy):
             raise ValueError(f"{area}: active slice limit reached")
 
 
+def resume_context(root, area, evidence_root, area_only=False):
+    config = root / AREA / area / "campaign.json"
+    if not area_only and not config.exists():
+        return {}  # One-off fixes and setup branches can precede a manifest.
+    info = manifest(json.loads(config.read_bytes()), area)
+    path = beneath(root, info["checkpoint"])
+    result = {"area": area, "checkpoint": info["checkpoint"], "procedure": info["procedure"]} if area_only else {}
+    if path.suffix.lower() == ".json":
+        record = json.loads(path.read_bytes())
+        receipt = verified_receipt(record, root, evidence_root)
+        if receipt:
+            result.update(checkpoint=info["checkpoint"], verified_receipt=receipt)
+            result.update({k: record[k] for k in ("active_gate", "next_check") if k in record})
+    return result
+
+
 def start(args):
     area, name = slug(args.area), slug(args.slice)
     branch = f"{area}/{name}"
@@ -55,14 +73,17 @@ def start(args):
                 raise ValueError("This slice already landed; choose a fresh slice ID")
             if git("branch", "--show-current", cwd=row["worktree"]) != branch:
                 raise ValueError("Registered worktree moved or changed branch; inspect before resuming")
+            context = {}
+            if args.command == "resume":
+                context = resume_context(Path(row["worktree"]), area, args.evidence_root)
             if row["state"] == "abandoned":
                 if args.command != "resume":
                     raise ValueError("This slice was abandoned; use resume to reactivate it or choose a fresh ID")
                 check_capacity(db, area, policy)
                 db.execute("UPDATE slices SET state='exploring',next=? WHERE branch=?",
                            (row["acceptance"], branch))
-                return get(db, branch)
-            return dict(row)
+                return dict(get(db, branch), **context)
+            return {**row, **context}
         if not (args.outcome or "").strip() or not (args.acceptance or "").strip():
             raise ValueError("A new slice needs --outcome and --acceptance")
         if not policy and area != "fix" and not args.setup:

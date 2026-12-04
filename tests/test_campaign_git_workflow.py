@@ -1,5 +1,6 @@
 """Exercise campaign routing and slice recovery against real throwaway Git repositories."""
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -81,6 +82,37 @@ class CampaignGitTests(unittest.TestCase):
         self.assertEqual("preserve", Path("unrelated").read_text())
         self.assertFalse((Path(row["worktree"]) / "unrelated").exists())
         self.assertEqual("fix/quick", self.start("fix", "quick")["branch"])
+
+    def test_receipt_on_area_and_slice_resume(self):
+        area = Path(policy.AREA) / "first"
+        config = json.loads((area / "campaign.json").read_bytes())
+        config["checkpoint"] = (area / "checkpoint.json").as_posix()
+        (area / "campaign.json").write_text(json.dumps(config))
+        archive = self.root / "private"
+        archive.mkdir()
+        score = archive / "score.json"
+        raw = b'{"turn":{"pitch":2.4}}'
+        digest = hashlib.sha256(raw).hexdigest()
+        record = {"evidence": {"score.json": digest}, "resume_receipt": {
+            "archive": "private", "path": "score.json", "measurements": {"pitch_deg": ["turn", "pitch"]}}}
+        (area / "checkpoint.json").write_text(json.dumps(record))
+        Path(".gitignore").write_text("/private/\n")
+        self.commit("pin a private score")
+        policy.git("push", "origin", "main")
+        self.start("first", "one")
+        score.write_bytes(raw)
+        expected = {"sha256": digest, "path": "score.json", "measurements": {"pitch_deg": 2.4}}
+        self.assertEqual(cmd("resume", "first")["verified_receipt"], expected)
+        self.assertEqual(cmd("resume", "first", "one")["verified_receipt"], expected)
+        self.assertNotIn("verified_receipt", cmd("resume", "second"))
+        with self.assertRaisesRegex(ValueError, "Cannot read resume receipt.*score.json"):
+            cmd("resume", "first", "--evidence-root", str(self.directory / "empty"))
+        score.write_bytes(raw + b"\n")
+        os.chdir(self.directory / "one")
+        cmd("mark", "abandoned", "preserve the hold")
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch.*score.json"):
+            cmd("resume", "first", "one")
+        self.assertEqual(cmd("status")["state"], "abandoned")
 
     def test_documented_cli_and_hooks_leave_no_bytecode_in_worktree(self):
         project = SRC.parents[1]
