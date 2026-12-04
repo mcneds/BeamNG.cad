@@ -293,7 +293,7 @@
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "6b88c1e0e3fea975b9559febbe002a47485be0259dc8e5cca38dea481975680f",
+        "website/scripts/doc-evidence.mjs": "95443b0416041f3cf907424d173acc13d4966063b38943ba6ffe2480f813f854",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
         "website/src/components/ReviewedPageTitle.astro": "a961a7946ae2290971c9b7b1bc7d77540ebc7a43b5c4439b8c46887f81a3b555",
@@ -456,6 +456,33 @@
       "hashes": {
         "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "beamng.cad/UI/ModManager.cs": "97daa3442dd551d48817dedb1d64073d2f702e72935fff4816444a31d5e300aa"
+      }
+    },
+    "coilover-measurement": {
+      "label": "Main spring selection and measured dimensions in the compiled add-in",
+      "sources": [
+        "beamng.cad/Preparation/CoiloverAppearance.cs",
+        "beamng.cad/UI/CoiloverAppearancePanel.cs",
+        "beamng.cad/UI/CoiloverPanel.cs",
+        "beamng.cad/UI/CoiloverProcedurePanel.cs",
+        "beamng.cad/UI/CoiloverReferenceGuide.cs",
+        "tools/documentation_campaign/Export-CoiloverMeasurement.ps1",
+        "website/public/assets/coilover-measurement",
+        "website/src/components/CoiloverMeasurement.astro"
+      ],
+      "refresh": "Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "beamng.cad/Preparation/CoiloverAppearance.cs": "ccae3c1862cf609416440ebf75085096ce5682dcb9c6708e5a758bbad705c3e8",
+        "beamng.cad/UI/CoiloverAppearancePanel.cs": "87c9923e9dcd130fad7c285e517ab09458c742c65fb1bf6057706f9312840596",
+        "beamng.cad/UI/CoiloverPanel.cs": "8df6303de64413c4dabe5d0f8c677d26cc2e76bdf6e64557cf7a31a335654ec7",
+        "beamng.cad/UI/CoiloverProcedurePanel.cs": "a0bea5da59bf1947e3177d6cc70909f619bf66c4016c9dcda4d731765b2e649c",
+        "beamng.cad/UI/CoiloverReferenceGuide.cs": "c4a58043e2eece77ecdd465e95526ba634f2766e7d6f1159185c1512dc84fe60",
+        "tools/documentation_campaign/Export-CoiloverMeasurement.ps1": "4f47a55b00e2a344f8b6b21cef51a2d029f3286c390c8af3c024b43a23512b4c",
+        "website/public/assets/coilover-measurement/callout.png": "97ce05b05c9fddd5d50a1886eb8cd8f9326b1b8953eec41b7b29bca738050f03",
+        "website/public/assets/coilover-measurement/comparison.png": "df6b9a782907898e0069731515ef6461de8a31e6ebe8c59c58c749ae89e8198a",
+        "website/public/assets/coilover-measurement/manifest.json": "a90703b8168250914bba6227fbaff19eccf68ab19db15b1b79bba8473207cf03",
+        "website/src/components/CoiloverMeasurement.astro": "ca35c72277221d1d5386a90d2bd5dab1fbae05b0213a60d87d84e37fa7ae9f85"
       }
     }
   }
