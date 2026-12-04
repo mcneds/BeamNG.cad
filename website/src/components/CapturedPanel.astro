@@ -1,0 +1,19 @@
+---
+import WinFormsControl from './WinFormsControl.astro';
+import { lookup } from '../handbook/panels';
+import { panelEvidenceGroup } from '../../scripts/application-evidence.mjs';
+import registry from '../data/doc-evidence.json';
+interface Props { id: string; guide?: boolean }
+const { id, guide = false } = Astro.props;
+const { menu } = lookup(id);
+const group = panelEvidenceGroup(menu.stage) as keyof typeof registry.groups;
+---
+<figure data-doc-evidence={group} data-reviewed={registry.groups[group].reviewed}>
+  <figcaption>{menu.stage}</figcaption>
+  <div class="pane"><WinFormsControl node={menu.panel} sample={!guide} highlight={[id]} /></div>
+</figure>
+<style>
+  figure { margin: .5rem 0 1rem; }
+  figcaption { margin-bottom: .35rem; }
+  .pane { background: #f0f0f0; color: #171717; width: fit-content; max-width: 100%; }
+</style>

@@ -45,7 +45,7 @@ try {
     const width = png.readUInt32BE(16);
     await page.goto(new URL('/reference/workspace-panels/#' + id, baseURL).href);
     const entry = page.locator('#' + id + ' > details.menu-context');
-    await entry.locator('summary').click();
+    if (!await entry.evaluate(el => el.open)) await entry.locator('summary').click();
     const figure = entry.locator('figure').filter({has:page.locator('[data-wf-id="' + id + '"]')});
     if (await figure.getAttribute('data-doc-evidence') !== panelEvidenceGroup(menus[id].stage) ||
         !await figure.getAttribute('data-reviewed')) throw Error('Missing workflow evidence on panel ' + id);
@@ -75,7 +75,7 @@ try {
   for (const id of ids) {
     await mobile.goto(new URL('/reference/workspace-panels/#' + id, baseURL).href);
     const entry = mobile.locator('#' + id + ' > details.menu-context');
-    await entry.locator('summary').click();
+    if (!await entry.evaluate(el => el.open)) await entry.locator('summary').click();
     const clipped = await entry.locator('.pane').evaluate(el => {
       const bounds = el.getBoundingClientRect();
       return [...el.querySelectorAll('.wf-button,.wf-label,.wf-field')].filter(child => {

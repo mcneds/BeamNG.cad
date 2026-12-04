@@ -1,26 +1,29 @@
 ---
-import menus from '../handbook/workspace-menus.json';
-import type { ViewNode } from '../handbook/views';
-import WinFormsControl from './WinFormsControl.astro';
-import { panelEvidenceGroup } from '../../scripts/application-evidence.mjs';
-import registry from '../data/doc-evidence.json';
-const panels = Object.entries(menus) as [string, {stage:string; panel:ViewNode}][];
-function caption(node: ViewNode, id: string): string | undefined {
-  if (node.kind === 'button' && node.id === id) return node.text;
-  if (node.kind === 'group') {
-    for (const child of node.children) { const found = caption(child,id); if (found) return found; }
-  }
-}
+import CapturedPanel from './CapturedPanel.astro';
+import { sections } from '../handbook/panels';
 ---
-{panels.map(([id, menu]) => <section id={id}><details class="menu-context">
-  <summary>{caption(menu.panel,id)}</summary>
-  <figure data-doc-evidence={panelEvidenceGroup(menu.stage)} data-reviewed={registry.groups[panelEvidenceGroup(menu.stage) as keyof typeof registry.groups].reviewed}><figcaption>{menu.stage}</figcaption>
-    <div class="pane"><WinFormsControl node={menu.panel} sample highlight={[id]} /></div>
-  </figure>
-</details></section>)}
+{Array.from(sections, ([stage, entries]) => <section>
+  <h2 id={'section-' + stage.toLowerCase()}>{stage}</h2>
+  <details class="stage"><summary>Show controls ({entries.length})</summary>
+    {entries.map(({button}) => <section id={button.id}><details class="menu-context">
+      <summary>{button.text}</summary><CapturedPanel id={button.id} />
+    </details></section>)}
+  </details>
+</section>)}
+<script>
+  function reveal() {
+    const target = document.getElementById(location.hash.slice(1));
+    const entry = target?.querySelector(':scope > details.menu-context');
+    if (!(entry instanceof HTMLDetailsElement)) return;
+    const stage = entry.closest('details.stage');
+    if (stage instanceof HTMLDetailsElement) stage.open = true;
+    entry.open = true;
+    target?.scrollIntoView();
+  }
+  window.addEventListener('hashchange', reveal);
+  reveal();
+</script>
 <style>
-  section { margin-block: .6rem; }
   summary { cursor: pointer; }
-  figure { margin: .5rem 0; }
-  .pane { background: #f0f0f0; color: #171717; width: fit-content; max-width: 100%; }
+  .stage > section { margin: .5rem 0 .5rem 1rem; }
 </style>
