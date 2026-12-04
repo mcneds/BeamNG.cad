@@ -33,7 +33,12 @@ sidebar:
 
 The directory selects a navigation group. Give guides prerequisites, steps, expected outputs and recovery guidance. Use root-relative site links with a trailing slash. Put essential context in text as well as screenshots, and add meaningful alt text.
 
-Use source/UI terminology. Distinguish supported behaviour, experimental settings and dated results. Replace developer-machine paths with clearly labelled examples. Never present synthetic hardpoints or provisional material values as a user's hardware specification.
+Use the label visible in the add-in for controls. In prose, name the user's task
+and what the software supports. Preserve exact filenames and saved field names
+when readers need to find them. Distinguish supported behaviour, experimental
+settings and dated results. Replace developer-machine paths with clearly labelled
+examples. Never present synthetic hardpoints or provisional material values as a
+user's hardware specification.
 
 ## Assets and history
 
@@ -45,7 +50,9 @@ Keep diagrams readable without JavaScript. Use labelled buttons and sliders, key
 
 The dated verification graph uses `src/data/checkpoint.json`, a selected extract with source hashes. Run `node scripts/extract-explainer-evidence.mjs` from `website/` in the full project checkout to regenerate it. Review the chart's dates, limits and captions alongside any data change. Builds use the checked-in extract and do not publish raw evidence.
 
-Add new UI screenshots after the generator MVP and interface stabilize. Existing screenshots remain dated references; animations and output graphs can explain the stable concepts in the meantime.
+Add new UI screenshots once the generation workflow and its controls are stable.
+Keep existing screenshots dated. Use animations and output graphs to explain
+the underlying methods while the interface changes.
 
 Only selected public assets belong in `public/assets/`. Keep raw logs, full evidence collections, source CAD and working project files outside the site. A milestone should explain a major result and its limits; do not replicate the experiment journal.
 

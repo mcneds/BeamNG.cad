@@ -1,6 +1,6 @@
 ---
-title: "9 October: MVP checkpoint"
-description: "9 October: MVP checkpoint — beamng.cad documentation."
+title: "9 October: straight-line drift in two test vehicles"
+description: "Two synthetic vehicles passed settling and articulation checks, then exceeded the lateral drift limit under acceleration."
 sidebar:
   order: 2
 ---
