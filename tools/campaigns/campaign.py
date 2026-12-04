@@ -7,6 +7,10 @@ import sqlite3
 import sys
 import tempfile
 
+if __name__ == "__main__":
+    # A CLI or hook invocation must leave the slice's ignored files untouched.
+    sys.dont_write_bytecode = True
+
 from github_pr import GitHub, inspect
 import agent_review
 from policy import AREA, at_revision, git, manifest, route, slug
@@ -44,10 +48,29 @@ def create(args):
     return data
 
 
+def remember_review(db, branch, pr, task):
+    """Keep local holds intact while making pending review work resumable across turns."""
+    if task:
+        action = f"Read all findings for {task['head'][:12]} via status --remote. {task['next']}"
+        db.execute("""UPDATE slices SET state='changes-requested', next=?, pr=?
+                      WHERE branch=? AND state IN ('ready','in-review','changes-requested')""",
+                   (action, pr["html_url"], branch))
+        saved = get(db, branch)
+        return dict(task, worktree=saved["worktree"], state=saved["state"], next=saved["next"])
+    else:
+        db.execute("""UPDATE slices SET state='in-review', next='Check merge readiness'
+                      WHERE branch=? AND state='changes-requested'""", (branch,))
+
+
 def synchronize(api, db, row, publish=None):
     branch, target = row["branch"], row["target"]
     local_head = git("rev-parse", "HEAD")
     pr = api.find(branch, target)
+    if pr and pr["state"] == "closed" and not pr["merged_at"]:
+        db.execute("""UPDATE slices SET state='abandoned', next='PR closed without merge',
+                      pr=?,verified_head=NULL WHERE branch=? AND state NOT IN ('merged','abandoned')""",
+                   (pr["html_url"], branch))
+        return get(db, branch)
     target_exists = target == "main" or bool(git("ls-remote", "--heads", "origin", f"refs/heads/{target}"))
     if target_exists:
         git("fetch", "origin", f"+refs/heads/{target}:refs/remotes/origin/{target}")
@@ -83,8 +106,6 @@ def synchronize(api, db, row, publish=None):
         if local_head == base:
             raise ValueError("No change to publish")
         route(base, local_head, branch, target)
-        if pr and pr["state"] != "open":
-            raise ValueError("Previous PR was closed; explicitly reopen it or start a fresh slice")
         body = Path(publish).read_text(encoding="utf-8-sig")
         git("push", "origin", f"HEAD:refs/heads/{branch}")
         if not pr:
@@ -94,16 +115,28 @@ def synchronize(api, db, row, publish=None):
             api.call(f"pulls/{pr['number']}", "PATCH", {"body": body})
     if not pr:
         return {"slice": row, "next": "verify, mark ready, and publish"}
-    if pr["state"] != "open":
-        return {"slice": row, "next": "PR closed without merge", "pr": pr["html_url"]}
     pr = api.call(f"pulls/{pr['number']}")
     if pr["head"]["sha"] != local_head:
         raise ValueError("Local and PR heads differ; inspect unpublished or remote changes")
     result = inspect(api, pr, base, local_head)
-    action = "; ".join(result["pending"]) or "eligible for reviewed merge"
     opened = datetime.fromisoformat(pr["created_at"].replace("Z", "+00:00")).timestamp()
-    db.execute("UPDATE slices SET state='in-review',next=?,pr=?,opened=? WHERE branch=?",
-               (action, pr["html_url"], opened, branch))
+    # Take the write lock after the network reads. A hold recorded during inspection
+    # must survive the refresh, including the subsequent automatic merge decision.
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    current = get(db, branch)
+    state, action = current["state"], current["next"]
+    if state not in {"ready", "in-review", "changes-requested"}:
+        result["pending"].append(f"local slice {state}: {action}")
+    elif current["verified_head"] != local_head or git("rev-parse", "HEAD") != local_head or git("status", "--porcelain"):
+        result["pending"].append("verify the clean current head and mark ready again")
+    else:
+        state = "in-review"
+        action = "; ".join(result["pending"]) or "eligible for reviewed merge"
+    db.execute("UPDATE slices SET state=?,next=?,pr=?,opened=? WHERE branch=?",
+               (state, action, pr["html_url"], opened, branch))
+    if result.get("review_task"):
+        result["review_task"] = remember_review(db, branch, pr, result["review_task"])
     return result
 
 
@@ -141,7 +174,7 @@ def parser():
     a.add_argument("--inventory", action="store_true", help="compare local branches and worktrees with shared main")
     a.add_argument("--remote", action="store_true", help="include live open PRs targeting main")
     m = subs.add_parser("mark")
-    m.add_argument("state", choices=["exploring", "awaiting-evidence", "ready", "blocked"])
+    m.add_argument("state", choices=["exploring", "awaiting-evidence", "ready", "blocked", "abandoned"])
     m.add_argument("next_action")
     subs.add_parser("status").add_argument("--remote", action="store_true")
     cleanup = subs.add_parser("cleanup", help="retire a clean, confirmed-merged worktree from another checkout")
@@ -171,7 +204,8 @@ def run(args):
         if not 1 <= args.limit <= 100:
             raise ValueError("--limit must be between 1 and 100")
         closed = sum(r["state"] == "merged" for r in rows)
-        active = [r for r in rows if r["state"] != "merged"]
+        abandoned = sum(r["state"] == "abandoned" for r in rows)
+        active = [r for r in rows if r["state"] not in {"merged", "abandoned"}]
         # Show verified work waiting longest first, including across handoffs.
         active.sort(key=lambda r: (r["state"] != "ready", r["verified"] or r["started"]))
         selected = rows if args.history else active
@@ -180,7 +214,8 @@ def run(args):
         except ValueError:
             divergence = None
         result = {"campaigns": list(areas.values()), "coverage": "registered slices in this clone",
-                "active": len(active), "merged": closed, "omitted": max(0, len(selected)-args.limit),
+                "active": len(active), "merged": closed, "abandoned": abandoned,
+                "omitted": max(0, len(selected)-args.limit),
                 "slices": audit(areas, selected[:args.limit]), "localMainDivergence": divergence}
         if args.inventory:
             inventory = []
@@ -250,14 +285,21 @@ def run(args):
                 raise ValueError("Review does not match the live registered PR revision")
             endpoint = f"issues/{pr['number']}/comments"
             comments = list(api.pages(endpoint))
-            if agent_review.current(pr, comments).get(record["reviewer"]) == record:
-                return {"recorded": record["verdict"], "pr": pr["html_url"]}
-            posted = api.call(endpoint, "POST", {"body": agent_review.body(record)})
-            if posted.get("author_association") != "OWNER":
-                raise ValueError("Only a receipt posted with the owner's GitHub identity counts")
-            return {"recorded": record["verdict"], "review": posted["html_url"]}
+            records = agent_review.current(pr, comments)
+            result = {"recorded": record["verdict"], "pr": pr["html_url"]}
+            if records.get(record["reviewer"]) != record:
+                posted = api.call(endpoint, "POST", {"body": agent_review.body(record)})
+                if posted.get("author_association") != "OWNER":
+                    raise ValueError("Only a receipt posted with the owner's GitHub identity counts")
+                result["review"] = posted["html_url"]
+                records[record["reviewer"]] = record
+            task = agent_review.follow_up(pr, records)
+            task = remember_review(db, branch, pr, task)
+            if task:
+                result["review_task"] = task
+            return result
         result = synchronize(api, db, row, getattr(args, "body_file", None))
-        if args.command == "land" and args.merge and result.get("state") not in {"merged", "awaiting-promotion"}:
+        if args.command == "land" and args.merge and result.get("state") not in {"merged", "awaiting-promotion", "abandoned"}:
             if "pending" not in result or result["pending"] or not result["policy"]["autoMerge"]:
                 raise ValueError("Merge is pending or affected campaigns require manual merge")
             protected = api.call("branches/" + row["target"] + "/protection")
@@ -267,6 +309,8 @@ def run(args):
                     and (protected.get("enforce_admins") or {}).get("enabled")):
                 raise ValueError("Enable strict reviewed-merge protection before autonomous merge")
             number = result["pr"].rsplit("/", 1)[1]
+            if git("rev-parse", "HEAD") != result["head"] or git("status", "--porcelain"):
+                raise ValueError("Local files changed during verification; verify the current head before merging")
             response = api.call(f"pulls/{number}/merge", "PUT",
                                 {"sha": result["head"], "merge_method": "squash"})
             if not response.get("merged"):
@@ -280,6 +324,8 @@ if __name__ == "__main__":
         arguments = parser().parse_args()
         result = run(arguments)
         print(json.dumps(result, indent=2))
+        if arguments.command == "publish" and result.get("state") == "abandoned":
+            sys.exit(2)
         if arguments.command == "land" and (result.get("pending") or not (
                 "pending" in result or result.get("state") == "merged")):
             sys.exit(2)

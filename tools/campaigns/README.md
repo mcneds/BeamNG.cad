@@ -31,9 +31,15 @@ The default target is main. A temporary integration exception needs a branch und
 
 `publish` pushes the current registered branch and creates or updates its PR. Pass a UTF-8 body file describing the change, diff review scope and verification. `land` reads the live PR and checks its approvals, required jobs, current base and merge result. `land --merge` requests a squash merge only when all affected campaigns permit automation and the configured main protections support it. On interruption rerun `status --remote`. A merged slice records the actual target commit, including a squash result.
 
-## Server rollout
+## Agent review follow-up
+
+A `changes-requested` receipt returns a `review_task` with the PR, reviewed revisions and every open finding grouped by reviewer. The active PR coordinator assigns it to the implementing agent, verifies the repair and republishes to the same PR, then requests a fresh independent review. `status --remote` recovers the task from GitHub after interruption. The slice records `changes-requested` and the Codex hook prompts an active agent to finish the handoff. An idle workstation picks up the task when the campaign resumes. An explicit local hold stays in force until its owner clears it.
+
+Closing an unmerged PR releases the slice's campaign slot on remote refresh. To set unfinished work aside locally, use `mark abandoned` with the reason. Its worktree and history stay available. Explicitly resume the slice to reacquire a slot. Cleanup still preserves all pre-existing ignored files, including caches created by older CLI versions.
 
 `land` returns exit code 2 while a PR or its promotion is pending, 1 for an operation error, and 0 for an eligible or confirmed merge. The JSON distinguishes eligibility from a merge confirmed on shared main.
+
+## Server rollout
 
 After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. A PR comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and runs the reporter from shared main. Use the review-campaign-merge skill to obtain an independent agent verdict on the exact base and head. The publishing agent records the result as an owner-authored PR comment using `record-review`. GitHub authenticates the owner, and the owner attests to the separate review. The receipt includes actual checks and unresolved findings. A newer verdict from the same role supersedes the older one. A new base or head requires a fresh review. Campaigns can require specific agent roles such as `agent:parity-review`. Additional GitHub reviewer logins are optional. Enable the status requirement after a live pilot.
 

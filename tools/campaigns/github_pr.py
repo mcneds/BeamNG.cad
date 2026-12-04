@@ -129,10 +129,14 @@ def inspect(api, pr, base, head):
     policy = route(base, head, pr["head"]["ref"], pr["base"]["ref"])
     reviews = api.pages(f"pulls/{pr['number']}/reviews")
     checks = workflow_jobs(api, pr, policy["checks"])
-    comments = api.pages(f"issues/{pr['number']}/comments")
+    comments = list(api.pages(f"issues/{pr['number']}/comments"))
     reasons = verdict(pr, policy, reviews, checks, comments)
     if any(p["number"] != pr["number"] and p["head"]["sha"] == head for p in api.pages("pulls?state=open")):
         reasons.append("multiple open PRs share this head; close the duplicate or give each slice its own commit")
     if git("merge-base", base, head) != base:
         reasons.append("refresh the branch against its current target and recheck")
-    return {"pr": pr["html_url"], "head": head, "base": base, "policy": policy, "pending": reasons}
+    result = {"pr": pr["html_url"], "head": head, "base": base, "policy": policy, "pending": reasons}
+    task = agent_review.follow_up(pr, agent_review.current(pr, comments))
+    if task:
+        result["review_task"] = task
+    return result

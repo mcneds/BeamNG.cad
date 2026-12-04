@@ -16,6 +16,8 @@
 
 ## Routing campaign work
 
+When an independent agent requests PR changes, the active PR coordinator routes the findings to the implementing agent automatically, verifies the corrected revision and gets a fresh independent review. Follow the [merge-review procedure](.agents/skills/review-campaign-merge/SKILL.md) for handoff, holds and resumption. Keep the existing single-thread implementation rule for Mochi.
+
 For code and documentation changes, start one independently reviewable outcome from shared `origin/main`. Use the [campaign Git workflow](tools/campaigns/README.md) to start or resume its worktree, mark verified changes ready, publish within the task's authority, and confirm the shared merge. Obtain a [separate agent's merge review](.agents/skills/review-campaign-merge/SKILL.md) and record it through the owner's existing GitHub identity. For campaigns with a single-agent execution rule, route the PR to an independent review outside the campaign execution thread. One-off fixes use the `fix` area. Existing dirty work stays with its owner. At handoff record the PR or the blocker and next action. Use [create-campaign](.agents/skills/create-campaign/SKILL.md) for a sustained new area and [audit-campaign](.agents/skills/audit-campaign/SKILL.md) to reassess direction, architecture and agent read cost.
 
 - Run the Mochi campaign in the current thread using GPT-6.2 Astra (`gpt-6.2-astra`), including automatic continuations. The current agent diagnoses the gate, implements changes, runs tests, reviews evidence and decides the result itself. Do not spawn subagents or start another agent session, even with the same model. If the current model differs, continue solo and record the actual model.

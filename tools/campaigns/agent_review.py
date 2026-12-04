@@ -54,3 +54,15 @@ def current(pr, comments):
                 pr["number"], pr["base"]["sha"], pr["head"]["sha"]):
             records[record["reviewer"]] = record
     return records
+
+
+def follow_up(pr, records):
+    """Return all outstanding fixes for this revision, grouped by the reviewing agent."""
+    findings = {role: record["findings"] for role, record in records.items()
+                if record["verdict"] == "changes-requested"}
+    if findings:
+        return {"pr": pr["html_url"], "base": pr["base"]["sha"], "head": pr["head"]["sha"],
+                "findings": findings,
+                "next": "Assign the findings to the implementing agent in the registered worktree. "
+                        "Verify and publish the fixes, then obtain a fresh independent review."}
+    return None

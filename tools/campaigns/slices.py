@@ -31,11 +31,22 @@ def get(db, branch):
     return dict(row)
 
 
+def check_capacity(db, area, policy):
+    if policy:
+        if policy["archived"]:
+            raise ValueError(f"{area} is archived")
+        count = db.execute("SELECT count(*) FROM slices WHERE area=? AND state NOT IN ('merged','abandoned')",
+                           (area,)).fetchone()[0]
+        if count >= policy["maxOpen"]:
+            raise ValueError(f"{area}: active slice limit reached")
+
+
 def start(args):
     area, name = slug(args.area), slug(args.slice)
     branch = f"{area}/{name}"
     git("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main")
     areas = at_revision("origin/main")
+    policy = areas.get(area)
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM slices WHERE branch=?", (branch,)).fetchone()
@@ -44,19 +55,19 @@ def start(args):
                 raise ValueError("This slice already landed; choose a fresh slice ID")
             if git("branch", "--show-current", cwd=row["worktree"]) != branch:
                 raise ValueError("Registered worktree moved or changed branch; inspect before resuming")
+            if row["state"] == "abandoned":
+                if args.command != "resume":
+                    raise ValueError("This slice was abandoned; use resume to reactivate it or choose a fresh ID")
+                check_capacity(db, area, policy)
+                db.execute("UPDATE slices SET state='exploring',next=? WHERE branch=?",
+                           (row["acceptance"], branch))
+                return get(db, branch)
             return dict(row)
         if not (args.outcome or "").strip() or not (args.acceptance or "").strip():
             raise ValueError("A new slice needs --outcome and --acceptance")
-        policy = areas.get(area)
         if not policy and area != "fix" and not args.setup:
             raise ValueError(f"Unknown campaign {area}; register it first or use fix")
-        if policy:
-            if policy["archived"]:
-                raise ValueError(f"{area} is archived")
-            active = db.execute("SELECT count(*) FROM slices WHERE area=? AND state!='merged'",
-                                (area,)).fetchone()[0]
-            if active >= policy["maxOpen"]:
-                raise ValueError(f"{area}: active slice limit reached")
+        check_capacity(db, area, policy)
         target = args.target
         if target != "main":
             integration = (policy or {}).get("integration")
@@ -101,9 +112,12 @@ def start(args):
 
 
 def checkpoint(db, branch, state, action):
+    db.execute("BEGIN IMMEDIATE")
     row = get(db, branch)
     if row["state"] == "merged":
         raise ValueError("Merged slices are closed")
+    if row["state"] == "abandoned" and state != "abandoned":
+        raise ValueError("Resume the abandoned slice before marking it active")
     if state == "ready" and git("status", "--porcelain"):
         raise ValueError("Commit the verified change before marking it ready")
     head = git("rev-parse", "HEAD") if state == "ready" else None
@@ -120,7 +134,7 @@ def audit(areas, rows):
         cfg = areas.get(row["area"], {})
         age = round((now - row["started"]) / 3600, 1)
         warnings = []
-        if not row["pr"] and age >= cfg.get("warnHours", 24) and row["state"] not in {"blocked", "merged"}:
+        if not row["pr"] and age >= cfg.get("warnHours", 24) and row["state"] not in {"blocked", "merged", "abandoned"}:
             warnings.append("slice exceeds configured age without a PR or blocker")
         if row["state"] == "ready" and not row["pr"]:
             warnings.append("verified work awaiting publication")

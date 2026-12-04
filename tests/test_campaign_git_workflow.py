@@ -3,6 +3,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -80,6 +82,30 @@ class CampaignGitTests(unittest.TestCase):
         self.assertFalse((Path(row["worktree"]) / "unrelated").exists())
         self.assertEqual("fix/quick", self.start("fix", "quick")["branch"])
 
+    def test_documented_cli_and_hooks_leave_no_bytecode_in_worktree(self):
+        project = SRC.parents[1]
+        shutil.copytree(SRC, self.root / "tools/campaigns", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__", "areas"))
+        for relative in (".codex/mochi-stop.py", "tools/mochi_campaign/archive_placement.py"):
+            target = self.root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(project / relative, target)
+
+        env = os.environ.copy()
+        env.pop("PYTHONDONTWRITEBYTECODE", None)
+        env.pop("PYTHONPYCACHEPREFIX", None)
+        commands = [
+            ["tools/campaigns/campaign.py", "audit", "--area", "first"],
+            ["tools/campaigns/agent_hook.py"],
+            [".codex/mochi-stop.py"],
+        ]
+        for command in commands:
+            with self.subTest(script=command[0]):
+                completed = subprocess.run([sys.executable, *command], env=env, text=True,
+                                           input='{"hook_event_name":"Stop"}', capture_output=True)
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual([], list(self.root.rglob("__pycache__")))
+
     def test_both_rename_paths_and_base_policy(self):
         policy.git("mv", "old.txt", "new.txt")
         path = Path(policy.AREA) / "first/campaign.json"
@@ -149,6 +175,79 @@ class CampaignGitTests(unittest.TestCase):
                          "--outcome", "Reuse clean location", "--acceptance", "Worktree exists")
             self.assertEqual("fix/reuse", reused["branch"])
 
+    def test_current_local_hold_survives_remote_readiness_and_merge(self):
+        os.chdir(self.start("first", "held")["worktree"])
+        Path("old.txt").write_text("revision under review")
+        self.commit("ready for review")
+        cmd("mark", "ready", "fixture passed")
+        api = LocalPR(self.base)
+        with patch.object(campaign, "GitHub", return_value=api):
+            cmd("publish", "--body-file", "guide.md")
+            api.approved = True
+            inspect = campaign.inspect
+
+            def put_on_hold(*args):
+                result = inspect(*args)
+                self.assertEqual([], result["pending"])
+                result["policy"]["autoMerge"] = True
+                cmd("mark", "blocked", "Wait for fixture sign-off")
+                return result
+
+            with patch.object(campaign, "inspect", side_effect=put_on_hold):
+                with self.assertRaisesRegex(ValueError, "pending"):
+                    cmd("land", "--merge")
+            for state in ("blocked", "awaiting-evidence", "exploring"):
+                with self.subTest(state=state):
+                    cmd("mark", state, "Wait for fixture sign-off")
+                    for args in (("status", "--remote"), ("land",)):
+                        self.assertTrue(any("Wait for fixture sign-off" in reason
+                                            for reason in cmd(*args)["pending"]))
+                    row = cmd("status")
+                    self.assertEqual((state, "Wait for fixture sign-off", None),
+                                     (row["state"], row["next"], row["verified_head"]))
+            cmd("mark", "ready", "Fixture sign-off received")
+            self.assertEqual([], cmd("land")["pending"])
+            Path("old.txt").write_text("unverified local change")
+            self.assertTrue(any("clean current head" in reason for reason in cmd("land")["pending"]))
+
+    def test_closed_and_abandoned_slices_release_quota_and_preserve_work(self):
+        os.chdir(self.start("first", "closed")["worktree"])
+        Path("old.txt").write_text("preserved change")
+        head = self.commit("proposed change")
+        cmd("mark", "ready", "tested")
+        api = LocalPR(self.base)
+        with patch.object(campaign, "GitHub", return_value=api):
+            cmd("publish", "--body-file", "guide.md")
+            Path("local-notes").write_text("retain these notes")
+            api.pr["state"] = "closed"
+            for _ in range(2):
+                result = cmd("status", "--remote")
+                self.assertEqual(("abandoned", None), (result["state"], result["verified_head"]))
+            history = cmd("audit", "--area", "first", "--history")
+            self.assertEqual((0, 0, 1), (history["active"], history["merged"], history["abandoned"]))
+            self.assertEqual("first/closed", history["slices"][0]["branch"])
+            self.assertEqual([], cmd("audit")["slices"])
+            os.chdir(self.root)
+            self.start("first", "replacement")
+            api.pr["state"] = "open"
+            os.chdir(self.directory / "closed")
+            self.assertTrue(cmd("status", "--remote")["pending"])
+            self.assertEqual("abandoned", cmd("status")["state"])
+            with self.assertRaisesRegex(ValueError, "Resume"):
+                cmd("mark", "exploring", "resume without admission")
+            with self.assertRaisesRegex(ValueError, "limit reached"):
+                cmd("resume", "first", "closed")
+            os.chdir(self.directory / "replacement")
+            cmd("mark", "abandoned", "Superseded by reopened PR")
+            with self.assertRaisesRegex(ValueError, "use resume"):
+                self.start("first", "closed")
+            reopened = cmd("resume", "first", "closed")
+            self.assertEqual(("exploring", None), (reopened["state"], reopened["verified_head"]))
+            self.assertEqual(1, cmd("audit", "--area", "first")["active"])
+            os.chdir(reopened["worktree"])
+            self.assertEqual(head, policy.git("rev-parse", "HEAD"))
+            self.assertEqual("retain these notes", Path("local-notes").read_text())
+
     def test_fresh_clone_without_local_main_and_moved_target(self):
         os.chdir(self.start("fix", "quick")["worktree"])
         Path("one").write_text("one")
@@ -174,6 +273,52 @@ class CampaignGitTests(unittest.TestCase):
         summary = cmd("audit", "--area", "first")
         self.assertEqual((120, []), (summary["merged"], summary["slices"]))
         self.assertEqual(8, len(cmd("audit", "--history")["slices"]))
+
+    def test_recorded_findings_go_to_the_implementer_until_a_new_review(self):
+        os.chdir(self.start("fix", "review-loop")["worktree"])
+        Path("change").write_text("candidate")
+        head = self.commit("ready for review")
+        cmd("mark", "ready", "verified")
+        api = LocalPR(self.base)
+        api.repo = "fixture/project"
+        with patch.object(campaign, "GitHub", return_value=api):
+            cmd("publish", "--body-file", "guide.md")
+            api.pr["head"]["repo"]["full_name"] = api.repo
+            comments = []
+            saved_call, saved_pages = api.call, api.pages
+            def post(path, method="GET", data=None):
+                if path == "issues/1/comments" and method == "POST":
+                    receipt = dict(data, author_association="OWNER", html_url=api.pr["html_url"])
+                    comments.append(receipt)
+                    return receipt
+                return saved_call(path, method, data)
+            api.call = post
+            api.pages = lambda path, key=None: comments if path == "issues/1/comments" else saved_pages(path, key)
+            record = {"version": 1, "pr": 1, "base": self.base, "head": head, "reviewer": "merge",
+                      "summary": "Inspected the diff", "checks": ["Ran the regression"],
+                      "verdict": "changes-requested", "findings": ["Fix lost state", "Retain the result"]}
+            file = self.directory / "receipt.json"
+            file.write_text(json.dumps(record))
+            for _ in range(2):
+                task = cmd("record-review", "--file", str(file))["review_task"]
+                self.assertEqual({"merge": record["findings"]}, task["findings"])
+                self.assertEqual("changes-requested", task["state"])
+            self.assertEqual(1, len(comments))
+            self.assertEqual("block", agent_hook.handle({"hook_event_name": "Stop"})["decision"])
+            self.assertEqual(head, cmd("status", "--remote")["review_task"]["head"])
+            cmd("mark", "blocked", "waiting for fixture")
+            self.assertEqual("blocked", cmd("record-review", "--file", str(file))["review_task"]["state"])
+            self.assertEqual({}, agent_hook.handle({"hook_event_name": "Stop"}))
+            Path("change").write_text("corrected")
+            updated = self.commit("address both findings")
+            cmd("mark", "ready", "verified updated head")
+            api.pr["head"]["sha"] = updated
+            self.assertNotIn("review_task", cmd("publish", "--body-file", "guide.md"))
+            self.assertTrue(cmd("land")["pending"])
+            record.update(head=updated, verdict="approved", findings=[])
+            file.write_text(json.dumps(record))
+            cmd("record-review", "--file", str(file))
+            self.assertEqual([], cmd("land")["pending"])
 
     def test_exact_review_and_required_jobs(self):
         pr = {"number": 3, "base": {"sha": "b"*40}, "head": {"sha": "a"*40},
