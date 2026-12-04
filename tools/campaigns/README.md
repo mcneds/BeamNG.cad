@@ -6,6 +6,10 @@ For example, a recorder change, its regression fixture and the scored comparison
 
 Run commands from the relevant worktree. On this workstation start the project development-storage launcher in the same shell before creating worktrees or running verification. The CLI uses Git, Python 3.10+ and the standard library. GitHub operations use the existing Git credential helper or GH_TOKEN.
 
+Use `python tools/campaigns/campaign.py resume mochi` to read the current checkout's registered checkpoint and verify its selected score. This form works offline without a local slice. Resuming an existing slice by name uses its registered worktree. If the shell denies the command, report that first error. If the score is missing, restore the pinned file or pass `--evidence-root PATH` for its archive directory. A digest mismatch requires checking which revision produced the file.
+
+A JSON checkpoint can select a score with `resume_receipt`. Its `archive` is a repository-relative directory, its `path` names a key in the checkpoint's `evidence` SHA-256 map, and its `measurements` map gives an ordered list of JSON field names for each numeric output. Include units in output names. The reader uses the checkout's archive, or the primary checkout's archive when the linked worktree has none. It hashes and parses the same bytes. Update the selection alongside the decision it supports. See the [Mochi checkpoint](../mochi_campaign/checkpoint.json) for a working example.
+
 ```powershell
 $cli = 'tools/campaigns/campaign.py'
 python $cli audit

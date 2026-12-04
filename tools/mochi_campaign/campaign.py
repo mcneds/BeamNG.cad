@@ -4,7 +4,10 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import sys
 import time
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from campaigns.resume_evidence import final_checkpoint, verified_receipt
 if __package__:
     from .reserve_gate import decision, reserve_paths
     from .archive_placement import ARCHIVE, message as placement_message, misplaced
@@ -30,18 +33,10 @@ def optional(path):
         return {}
 
 
-def resume(path, search):
-    visited = set()
-    while True:
-        canonical = path.resolve()
-        if canonical in visited:
-            raise ValueError(f"Continuation cycle at {path}")
-        visited.add(canonical)
-        checkpoint = read(path)
-        target = checkpoint.get("continuation")
-        if not target:
-            break
-        path = (path.parent / target).resolve()
+def resume(path, search, evidence_root=None):
+    path, checkpoint = final_checkpoint(path)
+    if not isinstance(checkpoint, dict):
+        raise ValueError(f"Expected a JSON object in {path}")
     fields = ("gate", "active_gate", "status", "decision", "disposition", "next", "next_decision",
               "next_measurement", "next_action", "next_check", "active", "active_campaign_jobs",
               "active_jobs", "live_jobs")
@@ -54,6 +49,9 @@ def resume(path, search):
         result["decision_evidence"] = str(path.parent / accepted["decision"])
     if checkpoint.get("evidence"):
         result["evidence"] = checkpoint["evidence"]
+    receipt = verified_receipt(checkpoint, Path(__file__).resolve().parents[2], evidence_root)
+    if receipt:
+        result["verified_receipt"] = receipt
     # Rank only lines that match an explicit query or link into this evidence directory.
     # Return the original finding, including its scope and evidence link.
     needle = (search or ("/" + path.parent.name + "/")).casefold()
@@ -195,6 +193,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     resume_cmd = commands.add_parser("resume-campaign")
     resume_cmd.add_argument("checkpoint", type=Path)
+    resume_cmd.add_argument("--evidence-root", type=Path, help="private archive directory for the linked receipt")
     resume_cmd.add_argument("--insight", help="literal text to find in the insights file")
     watch_cmd = commands.add_parser("watch-run")
     watch_cmd.add_argument("run", type=Path)
@@ -211,7 +210,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "resume-campaign":
-            result = resume(args.checkpoint, args.insight)
+            result = resume(args.checkpoint, args.insight, args.evidence_root)
             if args.checkpoint.resolve().is_relative_to(ARCHIVE):
                 paths = misplaced(ARCHIVE)
                 if paths:
