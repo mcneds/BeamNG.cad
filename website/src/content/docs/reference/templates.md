@@ -14,7 +14,7 @@ The source of truth for role inventory is `beamng.cad/FramePipeline/template_cat
 | Rear double wishbone | Both arms, upright, locating links, shock and wheel axes |
 | Trailing arm + radius rods + toe link | Two chassis ball centres, separate ball carrier and all three rods |
 | Ball-pivot trailing arm + radius rods + hinged upright + toe link | One chassis ball, arm/upright hinge and explicit rod topology |
-| MacPherson strut | Inventory schema for future work; not supported full-vehicle generation |
+| MacPherson strut | CAD group assignment and inventory export only |
 | CVT rear drive | Engine/clutch/CVT, rear reduction/differential and actual ratios |
 | CVT rear drive with geared front output | Additional front output gearing, propshaft and front differential |
 

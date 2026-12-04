@@ -1,5 +1,6 @@
 """Exercise campaign routing and slice recovery against real throwaway Git repositories."""
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -91,6 +92,70 @@ class CampaignGitTests(unittest.TestCase):
         self.assertEqual("preserve", Path("unrelated").read_text())
         self.assertFalse((Path(row["worktree"]) / "unrelated").exists())
         self.assertEqual("fix/quick", self.start("fix", "quick")["branch"])
+
+    def test_receipt_on_area_and_slice_resume(self):
+        area = Path(policy.AREA) / "first"
+        config = json.loads((area / "campaign.json").read_bytes())
+        config["checkpoint"] = (area / "checkpoint.json").as_posix()
+        (area / "campaign.json").write_text(json.dumps(config))
+        archive = self.root / "private"
+        archive.mkdir()
+        score = archive / "score.json"
+        raw = b'{"turn":{"pitch":2.4}}'
+        digest = hashlib.sha256(raw).hexdigest()
+        record = {"evidence": {"score.json": digest}, "resume_receipt": {
+            "archive": "private", "path": "score.json", "measurements": {"pitch_deg": ["turn", "pitch"]}}}
+        (area / "checkpoint.json").write_text(json.dumps({"continuation": "final.json",
+                                                         "resume_receipt": {"path": "superseded"}}))
+        (area / "final.json").write_text(json.dumps(record))
+        Path(".gitignore").write_text("/private/\n")
+        self.commit("pin a private score")
+        policy.git("push", "origin", "main")
+        self.start("first", "one")
+        score.write_bytes(raw)
+        expected = {"sha256": digest, "path": "score.json", "measurements": {"pitch_deg": 2.4}}
+        for args in [("resume", "first"), ("resume", "first", "one")]:
+            result = cmd(*args)
+            self.assertEqual(result["verified_receipt"], expected)
+            self.assertEqual(result["checkpoint"], (area / "final.json").as_posix())
+            with self.assertRaisesRegex(ValueError, "Cannot read resume receipt.*score.json"):
+                cmd(*args, "--evidence-root", str(self.directory / "empty"))
+        self.assertNotIn("verified_receipt", cmd("resume", "second"))
+        (area / "final.json").write_text(json.dumps({"continuation": "checkpoint.json"}))
+        with self.assertRaisesRegex(ValueError, "Continuation cycle"):
+            cmd("resume", "first")
+        score.write_bytes(raw + b"\n")
+        os.chdir(self.directory / "one")
+        cmd("mark", "abandoned", "preserve the hold")
+        with self.assertRaisesRegex(ValueError, "SHA-256 mismatch.*score.json"):
+            cmd("resume", "first", "one")
+        self.assertEqual(cmd("status")["state"], "abandoned")
+
+    def test_recover_remote_slice_checks_its_own_receipt_before_registration(self):
+        area = Path(policy.AREA) / "first"
+        config = json.loads((area / "campaign.json").read_bytes())
+        config["checkpoint"] = (area / "remote.json").as_posix()
+        (area / "campaign.json").write_text(json.dumps(config))
+        raw = b'{"value":7}'
+        digest = hashlib.sha256(raw).hexdigest()
+        (area / "remote.json").write_text(json.dumps({
+            "resume_receipt": {"path": "remote-score.json", "archive": "private",
+                               "measurements": {"value": ["value"]}}, "evidence": {"remote-score.json": digest}}))
+        remote = self.commit("receipt on the remote topic only")
+        policy.git("push", "origin", "HEAD:refs/heads/first/recover")
+        policy.git("switch", "--detach", self.base)
+        path = self.directory / "recovered"
+        args = ("resume", "first", "recover", "--outcome", "recover", "--acceptance", "verify",
+                "--worktree", str(path), "--evidence-root", str(self.directory))
+        with self.assertRaisesRegex(ValueError, "Cannot read resume receipt.*remote-score.json"):
+            cmd(*args)
+        self.assertFalse(path.exists())
+        self.assertEqual(policy.git("branch", "--list", "first/recover"), "")
+        self.assertEqual(cmd("audit")["active"], 0)
+        (self.directory / "remote-score.json").write_bytes(raw)
+        row = cmd(*args)
+        self.assertEqual(policy.git("rev-parse", "HEAD", cwd=path), remote)
+        self.assertEqual(row["verified_receipt"]["measurements"], {"value": 7})
 
     def test_documented_cli_and_hooks_leave_no_bytecode_in_worktree(self):
         project = SRC.parents[1]

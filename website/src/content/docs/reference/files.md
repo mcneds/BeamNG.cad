@@ -11,6 +11,8 @@ Keep the SolidWorks assembly, its referenced parts and the configuration used fo
 
 | File | What it preserves |
 | --- | --- |
+| `<project filename>.companion.json` | Points to the companion's current working-folder receipt. |
+| `working-assembly.json` | Records the source assembly and project and the current companion assembly and project. The Project page shows these paths. |
 | `<assembly>.truemesh-prep.json` | Frame selections and preparation settings for the assembly configuration. |
 | `*.beamng-project.json` | Vehicle ownership, CAD references, joint definitions, mounts and physical parameters. Keep a separately imported template if you intend to edit or import it again. |
 | `<project filename>.inventory.json` | Role, ownership and material inventory from the last refresh. The suffix follows the complete project filename. |

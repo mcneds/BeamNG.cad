@@ -1,8 +1,14 @@
 # Campaign Git workflow
 
-A campaign owns a sequence of reviewed outcomes. Each independent outcome starts on a topic branch from shared main. A small fix can use the same path under `fix`. Review the merge diff and keep applicable domain evidence before landing either kind of change.
+A campaign lands in milestones throughout its lifetime. Choose the acceptance question a reviewer can settle, then group the related commits, fixes, tests and decision evidence in one PR from shared main. Publish when the result is useful on its own and the applicable checks pass. If the next task needs a different acceptance decision, give it a new slice. A one-off fix can use the same workflow under `fix`.
+
+For example, a recorder change, its regression fixture and the scored comparison that validates its output belong in one review. Once that measurement is trustworthy and useful independently, land it. A later vehicle change evaluated with the recorder has its own acceptance question. If the recorder still needs a moving control to establish that it works, keep that evidence in the recorder slice. Commit count and elapsed time alone do not decide when to split.
 
 Run commands from the relevant worktree. On this workstation start the project development-storage launcher in the same shell before creating worktrees or running verification. The CLI uses Git, Python 3.10+ and the standard library. GitHub operations use the existing Git credential helper or GH_TOKEN.
+
+Use `python tools/campaigns/campaign.py resume mochi` to read the current checkout's registered checkpoint and verify its selected score. This form works offline without a local slice. Resuming an existing slice by name uses its registered worktree. If the shell denies the command, report that first error. If the score is missing, restore the pinned file or pass `--evidence-root PATH` for its archive directory. A digest mismatch requires checking which revision produced the file.
+
+A JSON checkpoint can select a score with `resume_receipt`. Its `archive` is a repository-relative directory, its `path` names a key in the checkpoint's `evidence` SHA-256 map, and its `measurements` map gives an ordered list of JSON field names for each numeric output. Include units in output names. The reader uses the checkout's archive, or the primary checkout's archive when the linked worktree has none. It hashes and parses the same bytes. Update the selection alongside the decision it supports. See the [Mochi checkpoint](../mochi_campaign/checkpoint.json) for a working example.
 
 ```powershell
 $cli = 'tools/campaigns/campaign.py'

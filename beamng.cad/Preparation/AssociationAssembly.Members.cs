@@ -22,6 +22,14 @@ namespace BeamNG.Cad.Preparation
                 BodyIds=p.BodyIds.ToList(),Selections=p.Selections.ToList()}).ToList();
         }
 
+        internal static void PublishMemberRevision(string rootReceipt, string revisionFolder, Receipt receipt)
+        {
+            // The new split reuses and updates group objects from the old in-memory receipt.
+            File.Copy(rootReceipt, Path.Combine(revisionFolder, "previous-working-assembly.json"));
+            JsonFile.Write(Path.Combine(revisionFolder, "working-assembly.json"), receipt);
+            CompanionAssemblyLink.Promote(rootReceipt, receipt);
+        }
+
         public async Task<Result> SplitMembers(VehicleProject project,string receiptPath,string componentId,Action<int,string> progress,CancellationToken token)
         {
             var old=CompanionAssemblyLink.Read(receiptPath);
@@ -127,7 +135,7 @@ namespace BeamNG.Cad.Preparation
                 revised.ClearSelection2(true);Save(revised,outputPath);output.Save();
                 foreach(var c in output.Components)foreach(var scope in Scopes(c))outputSelection.SnapshotBodies(scope.Item2);
                 receipt.Status="completed";receipt.Notes.Add("Moving-member revision; logical groups, total CAD ownership and unchanged native reference work retained. Changed references require repair.");
-                JsonFile.Write(Path.Combine(revision,"working-assembly.json"),receipt);CompanionAssemblyLink.Promote(receiptPath,receipt);
+                PublishMemberRevision(receiptPath, revision, receipt);
                 success=true;progress?.Invoke(100,"Moving members ready");return new Result {Document=revised,Project=output,ReceiptPath=receiptPath};
             }
             finally {if(!success&&revised!=null)try{app.CloseDoc(revised.GetTitle());}catch{}Activate(success?revised:source);}

@@ -1,4 +1,6 @@
-import { readFileSync,writeFileSync,readdirSync,existsSync } from 'node:fs';
+import { readFileSync,writeFileSync,readdirSync,existsSync,statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { applicationDefinitions, applicationGroupForSource, applicationGroupsForPage } from './application-evidence.mjs';
 import { createHash } from 'node:crypto';
 import { resolve,relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +19,7 @@ export const definitions={
   'mate-compilation':{label:'Native mate compilation and ownership',sources:['beamng.cad/FramePipeline/joint_authoring.py','beamng.cad/FramePipeline/joint_contract.py','beamng.cad/FramePipeline/translating_rack.py','beamng.cad/Preparation/NativeMateScanner.cs'],refresh:'Re-run the mate evidence exporter on captured native records; compare matrix ranks, joint kinds and supported realizations.'},
   'vehicle-generation':{label:'Vehicle generation and component representations',sources:['beamng.cad/FramePipeline'],refresh:'Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.'},
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
-  'application':{label:'CAD workflow, settings and UI',sources:['beamng.cad/Preparation','beamng.cad/UI','beamng.cad/MainSwAddIn.cs'],refresh:'Review instruction steps, UI labels and screenshots. Replace screenshots only after the UI stabilizes.'},
+  ...applicationDefinitions,
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
 };
 export function groupFor(slug){
@@ -27,7 +29,7 @@ export function groupFor(slug){
   if(/verification|milestones|testing/.test(slug))return 'verification';
   if(/contributors\/(documentation|deployment)/.test(slug))return 'website';
   if(/concepts|reference\/(templates|files|cli)/.test(slug))return 'vehicle-generation';
-  return 'application';
+  return applicationGroupsForPage(slug)[0] ?? 'application';
 }
 // Track published datasets and the programs that produce/render each plot too.
 definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/lib/cad-viewport.ts', 'website/src/components/explainers/WrapExplorer.astro');
@@ -36,14 +38,43 @@ definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.
 definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro');
 definitions.verification.sources.push('website/src/data', 'website/src/components/explainers/EvidenceChart.astro');
 for(const group of ['frame-generation','frame-calibration','mate-compilation'])definitions[group].sources.push('website/src/components/explainers/explorers.css');
-definitions.website.sources.push('website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro');
-definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro');
-function filesAt(path, explicit=false){
+definitions.website.sources.push('website/scripts/application-evidence.mjs','website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro');
+definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
+function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
-  try { return readdirSync(path,{withFileTypes:true}).filter(e=>!['__pycache__','bin','obj'].includes(e.name)).flatMap(e=>filesAt(resolve(path,e.name))); }
-  catch(e){if(e.code!=='ENOTDIR')throw e;if(explicit)return [path];return !path.endsWith('doc-evidence.json')&&/\.(py|cs|json|mjs|lua|ts|astro|svg)$/.test(path)?[path]:[];}
+  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp)$/.test(file);
+  function walk(dir) {
+    return readdirSync(dir,{withFileTypes:true}).flatMap(entry => {
+      const file = resolve(dir,entry.name);
+      if (entry.isDirectory()) return ['__pycache__','bin','obj'].includes(entry.name) ? [] : walk(file);
+      return include(file) ? [file] : [];
+    });
+  }
+  return statSync(path).isDirectory() ? walk(path) : [path];
 }
-export function sourceHashes(group){return Object.fromEntries([...new Set(definitions[group].sources.flatMap(s=>filesAt(resolve(root,s),true)))].sort().map(p=>[relative(root,p).replaceAll('\\','/'),createHash('sha256').update(readFileSync(p)).digest('hex')]));}
+export function sourceHashes(group){
+  const paths = definitions[group].sources.flatMap(source => {
+    const path = resolve(root,source);
+    return applicationDefinitions[group] && !existsSync(path) ? [] : filesAt(path);
+  });
+  return Object.fromEntries([...new Set(paths)].sort().flatMap(path => {
+    const key = relative(root,path).replaceAll('\\','/');
+    if (applicationDefinitions[group] && applicationGroupForSource(key) !== group) return [];
+    return [[key, createHash('sha256').update(readFileSync(path)).digest('hex')]];
+  }));
+}
+
+function applicationChangesSince(revision) {
+  const git = (...args) => execFileSync('git', args, {cwd:root, encoding:'utf8', input:''}).trimEnd();
+  // A branch creation has no before SHA. Compare its entire contribution to main.
+  if (/^0+$/.test(revision)) {
+    const refs = git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin/main');
+    const creatingMain = process.env.GITHUB_REF === 'refs/heads/main';
+    revision = refs && !creatingMain ? git('merge-base','HEAD',refs) : git('hash-object','-t','tree','--stdin');
+  }
+  const base = git('rev-parse','--verify','--end-of-options',revision+'^{tree}');
+  return new Set(git('diff','--name-only','--no-renames','-z',base,'--').split('\0'));
+}
 export function registry(){return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{version:1,groups:{}};}
 export function changes(group,record=registry()){const now=sourceHashes(group),old=record.groups[group]?.hashes??{};return [...new Set([...Object.keys(now),...Object.keys(old)])].filter(p=>now[p]!==old[p]);}
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -53,12 +84,20 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     process.exit(0);
   }
   const record=registry();const reviewing=process.argv.includes('--review'),which=process.argv.find(a=>a.startsWith('--group='))?.slice(8);
-  const selected=which?[which]:Object.keys(definitions);if(selected.some(g=>!definitions[g]))throw new Error('Unknown documentation evidence group');
+  const sinceOption = process.argv.find(arg => arg.startsWith('--changed-since='));
+  let touched;
+  if (sinceOption) {
+    const revision = sinceOption.slice('--changed-since='.length);
+    if (!revision || reviewing || which) throw new Error('--changed-since requires a base revision and checks application workflows only');
+    touched = applicationChangesSince(revision);
+  }
+  const selected=which?[which]:Object.keys(touched ? applicationDefinitions : definitions);if(selected.some(g=>!definitions[g]))throw new Error('Unknown documentation evidence group');
   if(reviewing){for(const group of selected)record.groups[group]={...definitions[group],reviewed:new Date().toISOString().slice(0,10),hashes:sourceHashes(group)};writeFileSync(file,JSON.stringify(record,null,2)+'\n');console.log('Recorded reviewed source hashes: '+selected.join(', '));}
   else {
-    const stale=selected.map(group=>({group,files:changes(group,record)})).filter(r=>r.files.length);
-    for(const {group,files} of stale)console.warn(`Documentation review needed: ${group}\n${files.map(p=>'  '+p).join('\n')}\n  ${definitions[group].refresh}`);
-    console.log(`${selected.length-stale.length}/${selected.length} documentation source groups match their reviewed snapshots.`);
+    const stale=selected.map(group=>({group,files:changes(group,record).filter(path=>!touched||touched.has(path))})).filter(r=>r.files.length);
+    for(const {group,files} of stale)console.warn(`Documentation review needed: ${group}\n${files.map(p=>'  '+p).join('\n')}\n  ${definitions[group].refresh}${definitions[group].pages ? '\n  Handbook pages: '+definitions[group].pages.join(', ') : ''}`);
+    if(touched) console.log(`${stale.length} application workflows need review for this change.`);
+    else console.log(`${selected.length-stale.length}/${selected.length} documentation source groups match their reviewed snapshots.`);
     if(stale.length&&process.argv.includes('--strict'))process.exitCode=1;
   }
 }
