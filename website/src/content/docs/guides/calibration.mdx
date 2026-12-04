@@ -4,6 +4,7 @@ description: "Calibrate a CAD frame — beamng.cad documentation."
 sidebar:
   order: 10
 ---
+import FixtureExample from '../../../components/FixtureExample.astro';
 
 Calibration fits a generated graph to **that generation's** independent CAD-derived frame reference. Start with a saved frame assignment, supported solid members, captured materials and reviewed mounting plan.
 
@@ -20,6 +21,8 @@ Cancellation reports confirmed and remaining bodies. An in-flight native SolidWo
 ## Review the generation
 
 Prepare the frame, inspect its orange hull, and choose **Accept hull / review fixtures**. Review the orientation arrows, fixed nodes, load nodes and load fractions, then **Approve orientation and fixtures**.
+
+<FixtureExample />
 
 The current workflow uses SolidWorks-to-BeamNG mapping `(x, y, z) → (x, -z, y)`. Prior fixture suggestions are spatial hints, not inherited approval. Include suspension pivots, carriers and release mounts before calibration.
 

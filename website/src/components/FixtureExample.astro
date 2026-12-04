@@ -1,0 +1,59 @@
+---
+import data from '../handbook/flex-fixture.json';
+import './explainers/explorers.css';
+---
+<details id="flex-load-example" data-doc-evidence="fixture-review">
+  <summary>Review fixtures · Flex loads</summary>
+  <fixture-example>
+    <p>In the fixture editor choose <strong>{data.case}</strong>. On this saved synthetic frame, blue nodes hold the frame and red arrows point down. Each arrow applies half the total test force.</p>
+    <div class="explorer-viewport" data-viewport>
+      <span data-fallback><img src="/assets/fixtures/flex.png" alt="Native fixture editor graph with four blue supports and two red downward load vectors." /></span>
+    </div>
+    <p><button hidden type="button" data-load>Inspect fixture in 3D</button> <span data-status role="status"></span></p>
+    <p><strong>Fixed nodes</strong> {data.fixed.join(', ')}.</p>
+    <table><thead><tr><th>Load node</th><th>X fraction</th><th>Y fraction</th><th>Z fraction</th></tr></thead>
+      <tbody>{Object.entries(data.loads).map(([id,vector]) => <tr><th scope="row">{id}</th>{vector.map(v => <td>{v}</td>)}</tr>)}</tbody>
+    </table>
+    <p>Check that +Z points up and −Y points forward on your frame. Choose <strong>Approve orientation and fixtures</strong> after reviewing the flex, torsion and cut cases.</p>
+  </fixture-example>
+</details>
+<script>
+  class FixtureExample extends HTMLElement {
+    private events?: AbortController;
+    private active?: AbortController;
+    connectedCallback() {
+      const events = this.events = new AbortController();
+      const button = this.querySelector<HTMLButtonElement>('[data-load]')!;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const close = () => {
+        this.active?.abort();
+        this.active = undefined;
+        button.hidden = false;
+        button.disabled = false;
+        status.textContent = '';
+      };
+      close();
+      for (let ancestor = this.closest('details'); ancestor; ancestor = ancestor.parentElement?.closest('details') ?? null) {
+        const panel = ancestor;
+        panel.addEventListener('toggle', () => { if (!panel.open) close(); }, {signal: events.signal});
+      }
+      button.addEventListener('click', async () => {
+        const run = this.active = new AbortController();
+        button.disabled = true;
+        try {
+          const {showFixture} = await import('../lib/fixture-review');
+          run.signal.throwIfAborted();
+          await showFixture(this, run.signal);
+          if (run.signal.aborted) return;
+          button.hidden = true;
+          status.textContent = 'Arrow keys orbit. Use + or − to zoom and Home to reset.';
+          this.querySelector('canvas')?.focus({preventScroll: true});
+        } catch {
+          if (!run.signal.aborted) { close(); status.textContent = '3D unavailable. The native fixture view is shown.'; }
+        }
+      }, {signal: events.signal});
+    }
+    disconnectedCallback() { this.active?.abort(); this.events?.abort(); }
+  }
+  if (!customElements.get('fixture-example')) customElements.define('fixture-example', FixtureExample);
+</script>
