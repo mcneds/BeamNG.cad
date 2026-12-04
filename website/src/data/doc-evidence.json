@@ -330,6 +330,33 @@
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
         "website/src/components/ReviewedPageTitle.astro": "3ebff2fcd1a7b254f23a432ab18ee5c9b3d25192710a30140656b202257350c9"
       }
+    },
+    "expo-figures": {
+      "label": "CAD ownership, reference motion and recorded wheel travel in the expo film",
+      "sources": [
+        "website/public/assets/expo",
+        "tools/generate-docs-expo.py",
+        "website/src/components/explainers/ExpoFigures.astro"
+      ],
+      "refresh": "Re-extract the reviewed shots, inspect the crops and playback, and compare the source and output digests with the shot manifest.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "tools/generate-docs-expo.py": "29d3ef837444c06481d044394ed1be2c6a9e4eb3324dd8b200eed0cfed36ebcc",
+        "website/public/assets/expo/arm-owner.webp": "dc0cbed7660e625e39d6961f4f589724a914566d1f6b6c3c9577ba768b09d84e",
+        "website/public/assets/expo/assembled.webp": "62eade533cf86e0b9f3612bbed125d8033a1cd9e48b8827d1fb486863f776656",
+        "website/public/assets/expo/fitted-torsion.webp": "92602b9e026af801380d11a63c062596f01739738dc4b10b0d0692a82d8aaea7",
+        "website/public/assets/expo/frame-graph.webp": "5ae836765d8673cf0fbcad268449aa9987361f1c45c121a87561944ec6988b73",
+        "website/public/assets/expo/frame-owner.webp": "92cefc880846fcdfa3bcf29445e42bcbcf8a101d050f1cb5c45548e831df6e0f",
+        "website/public/assets/expo/initial-torsion.webp": "3ec443069d939bab9b363075316cc3d683e98248961652181d06b03cba177358",
+        "website/public/assets/expo/linkage.webp": "74f37fc224e4cd05e3ce953a9d955567413a7fa1b8f47641838ea068a1854e44",
+        "website/public/assets/expo/manifest.json": "b074831ace3d1ee7b8d3ec50be77c4e190541cede083f7e527cd6a2cd4299643",
+        "website/public/assets/expo/wheel-owner.webp": "bd452b82a4062ab55c243e5761fca5102b4a572db13c89a5032a37f9e6b11aba",
+        "website/public/assets/expo/wheel-travel.mp4": "e60d7af063110b000be63d9f34c85abacbf925042bf9abef117ea53f1982ddff",
+        "website/public/assets/expo/whoops.webp": "e41b6be24e87f7db998cbc455d99e78912da8cd18dc4859987f812ac9c8822f9",
+        "website/public/assets/expo/wishbone-travel.mp4": "efc87fbf12c6956bbdde9cbe9362922bbf8a86f4bdd1fea920b1ffd7034ff47b",
+        "website/public/assets/expo/wrap-shell.webp": "1260bed319896ce8fd48872cada703713a6a1260e560522c2436169a25507d96",
+        "website/src/components/explainers/ExpoFigures.astro": "1376d2873e1c05e0e6ef5d52fbe1eebdb39e16c613ddbfdecbba4728fe5486e1"
+      }
     }
   }
 }

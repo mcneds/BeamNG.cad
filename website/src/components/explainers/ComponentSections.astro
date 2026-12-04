@@ -1,0 +1,23 @@
+<figure class="sections" data-doc-evidence="vehicle-generation">
+  <div>
+    <svg viewBox="0 0 220 145" role="img" aria-label="Bulk section with an outer collision boundary and interior mass sites">
+      <path d="M25 92 42 39 91 19 173 31 200 70 179 110 112 127 49 117Z" fill="#4187a6" fill-opacity=".15" stroke="#429fc3" stroke-width="4"/>
+      <g fill="#e69f47">{[[51,71],[79,47],[97,94],[125,68],[147,99],[164,52]].map(([x,y])=><circle cx={x} cy={y} r="5"/>)}</g>
+    </svg>
+    <strong>Bulk part</strong><p>The outside surface supplies collision. Interior mass sites let the fit reproduce CAD inertia.</p>
+  </div>
+  <div>
+    <svg viewBox="0 0 220 145" role="img" aria-label="Panel viewed face-on with a rectangular opening left clear of collision triangles">
+      <path fill-rule="evenodd" d="M20 24H200V121H20Z M75 52H143V93H75Z" fill="#4187a6" fill-opacity=".18" stroke="#429fc3" stroke-width="3"/>
+      <path d="M20 24H75V52H20ZM20 24L75 52 M20 52H75V93H20ZM20 52L75 93 M20 93H75V121H20ZM20 93L75 121 M75 24H143V52H75ZM75 24L143 52 M75 93H143V121H75ZM75 93L143 121 M143 24H200V52H143ZM143 24L200 52 M143 52H200V93H143ZM143 52L200 93 M143 93H200V121H143ZM143 93L200 121" fill="none" stroke="#429fc3" stroke-width="1.5"/>
+    </svg>
+    <strong>Sheet panel</strong><p>Triangles cover the projected CAD material. The opening remains clear for collision.</p>
+  </div>
+  <figcaption>Schematic cross-section and plan view. Spacing and node count vary by part.</figcaption>
+</figure>
+<style>
+  .sections {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;margin:1rem 0;}
+  .sections svg {display:block;width:100%;height:auto;}
+  .sections figcaption {grid-column:1/-1;color:var(--sl-color-gray-3);font-size:.875rem;}
+  .sections p {margin-top:.25rem;}
+</style>

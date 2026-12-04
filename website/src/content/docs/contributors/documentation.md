@@ -125,6 +125,10 @@ npm test
 
 The build checks internal links, anchors, assets and search output. Browser tests cover the built site, navigation, themes, code copying, search and mobile overflow. Browser installation is needed once per Playwright version.
 
+## Expo illustrations
+
+The How It Works pages use selected frames and silent clips from the CAD-to-BeamNG expo demonstration. The [shot manifest](/assets/expo/manifest.json) records each source clip hash, crop, time and published asset hash. From the repository root, run `python tools/generate-docs-expo.py <production-shot-manifest.json> <fresh-output-directory>` with FFmpeg available. Inspect the results at desktop and phone widths before promoting them to `website/public/assets/expo/`. Review the `expo-figures` evidence group when the shots or their production inputs change. The normal handbook build uses only the published extracts.
+
 ## Update dependencies
 
 Use the framework's documented upgrade process, inspect the diff, and rerun the checks above. Keep `package-lock.json` with `package.json`; use `npm ci` for reproducible installs. Review dependency overrides before carrying them into a new release.

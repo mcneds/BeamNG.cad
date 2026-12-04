@@ -7,19 +7,41 @@ sidebar:
 
 import MateExplorer from '../../../components/explainers/MateExplorer.astro';
 
-The compiler combines the constraints between each pair of owned moving members, determines which relative motions remain, and proposes a supported joint.
+Start with the shaft in its bore. Add a seating plane, then lock rotation. The arrows show which motions the captured mates still permit.
 
 <MateExplorer />
 
-**How the conversion works.** `NativeMateScanner.cs` captures persistent native
-geometry and assembly-space coordinates on the CAD thread. `joint_authoring.py`
-builds a relative six-DOF constraint matrix from point/axis/plane geometry and
-uses its nullspace plus geometric checks to propose supported motion. Mate
-signatures preserve approval only while the captured constraints stay unchanged.
-Role ownership and `joint_contract.py` reject wrong-group points, off-axis hinge
-pairs, incompatible motion and unused physical constraints. `authored_shafts.py`
-walks a connected, unbranched chain of supported joints. No mesh bound or source
-body order supplies a missing hardpoint.
+| Captured geometry | What generation checks |
+| --- | --- |
+| Concentric axes and seating planes | Combine the mates on each pair of physical owners. Check the remaining freedoms before proposing a hinge, slider or rigid attachment. |
+| A translating steering rack | Opposed actuators move the rack while both tie rods keep their lengths. The compiler tests small displacements in both directions to establish steering sign. |
+| Fasteners between members | Permanent mounts distribute forces into the frame. Breakable mounts use connectors belonging to the attached member; its nodes, triangles and appearance stay together after release. |
+
+A changed mate signature needs fresh review. An isolated rack sweep or release recording qualifies only its recorded fixture. [Author joints and mounts](/guides/joints/) · [Inspect release evidence](/milestones/release-test/)
+
+<details>
+<summary>Supported native mates and compiler limits</summary>
+
+**Supported scope.** Native point, concentric/locked-concentric and compound hinge
+fixtures were checked in SolidWorks, including reopen identity. Companion split,
+source refresh and body reclassification were checked on owned native geometry.
+The candidate also passed a fresh 36-group companion lifecycle with ten moving
+members, save/reopen reference checks and clean owned SolidWorks shutdown. Member
+splitting copies replacement parts directly into the final revision, avoiding
+temporary assembly windows. Body/reference lookup caches last only for one
+revision update, so a later source change cannot reuse stale CAD references.
+The current conversion does not run a native CAD finite-motion sweep and does
+not convert generic mate travel/angle limits or arbitrary linkages into physical
+stops. Those constraints are rejected rather than discarded; use the supported
+template's explicit travel/coilover stop settings and mark a CAD-only limit
+positioning-only after review. Rack checks used a fixed housing and analytic
+moments; two authored vehicle graphs passed offline mass/release checks. New
+vehicles remain diagnostic until their own live verification passes.
+
+</details>
+
+<details>
+<summary>Rack actuation and breakable fasteners</summary>
 
 `translating_rack.py` fits the two members' positive masses independently to
 their CAD mass/COM/inertia. Three parallel capped rails constrain rack rotation
@@ -70,18 +92,4 @@ both deliberate cuts and force-ramp failures; independent mounts retain the
 panel until their own connectors fail. Named linked sets release together.
 Numerical stability caps and CAD mass fitting do not calibrate hardware rupture.
 
-**Supported scope.** Native point, concentric/locked-concentric and compound hinge
-fixtures were checked in SolidWorks, including reopen identity. Companion split,
-source refresh and body reclassification were checked on owned native geometry.
-The candidate also passed a fresh 36-group companion lifecycle with ten moving
-members, save/reopen reference checks and clean owned SolidWorks shutdown. Member
-splitting copies replacement parts directly into the final revision, avoiding
-temporary assembly windows. Body/reference lookup caches last only for one
-revision update, so a later source change cannot reuse stale CAD references.
-The current conversion does not run a native CAD finite-motion sweep and does
-not convert generic mate travel/angle limits or arbitrary linkages into physical
-stops. Those constraints are rejected rather than discarded; use the supported
-template's explicit travel/coilover stop settings and mark a CAD-only limit
-positioning-only after review. Rack checks used a fixed housing and analytic
-moments; two authored vehicle graphs passed offline mass/release checks. New
-vehicles remain diagnostic until their own live verification passes.
+</details>

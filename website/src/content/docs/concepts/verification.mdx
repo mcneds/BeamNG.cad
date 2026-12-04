@@ -6,20 +6,26 @@ sidebar:
 ---
 
 import EvidenceChart from '../../../components/explainers/EvidenceChart.astro';
+import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
 
-The harness exchanges JSON jobs/status and native Lua telemetry with ordinary
-BeamNG.drive. It locks and verifies ownership of a dedicated profile, owns its
-launched process, stages only changed assets, and replaces the vehicle between
-recordings. Cancellation and shutdown apply only to that owned process.
+Play the same event on the vehicle and the graph. Green is the recorded front-left wheel travel in BeamNG. Orange is the CAD-based prediction. The film runs at half speed; the horizontal axis is simulation time.
 
-Vehicle acceptance runs settle, supported drivetrain, articulation, acceleration,
-braking, reverse, left turn and right turn three times. Checks include complete
-finite telemetry, compiled mass, required controllers, wheel/device contracts,
-settling, motion and no broken beams. Generation success, recording completion
-and physical qualification remain separate statuses. Failed measurements cannot
-be accepted merely because the recorder finished.
+<ExpoFigures shots={[{image:'whoops',video:'wheel-travel',alt:'Synchronized footage and wheel travel over two full-width crests, with BeamNG and predicted traces.',caption:'Two crests, 3 m apart. At 3.0 simulation seconds the recorded travel is 74 mm below the prediction. This is a discrepancy in the illustrated run.'}]} />
+
+## Read a test result
+
+| Question | Evidence to inspect |
+| --- | --- |
+| Which vehicle ran? | Match the tested manifest and archive to the build receipt. |
+| What did it do? | Align the native telemetry with the scenario clock. For suspension motion, compare at the measured wheel travel in the chassis frame. |
+| Did it pass? | Read the metric, limit and repeat verdict. A clean recording can still fail a physical check. |
 
 <EvidenceChart />
+
+The historical acceleration pilot above is a separate example. A full driving acceptance requires three independent completed recordings per scenario. Diagnostics, attachment checks and driving qualification each retain their own status. Request a full report before recording if you need successful runs’ raw samples. [Run and review verification](/guides/verification/) · [Trace a result to its build](/reference/files/)
+
+<details>
+<summary>How the harness aligns and retains a recording</summary>
 
 The harness disables BeamNG's safe-spawn relocation to preserve the requested
 test position. Supported and articulation jobs measure all generated tread nodes
@@ -61,8 +67,6 @@ tolerances, not material qualification. Graphics snapshots cannot resolve a
 high-frequency vibration spectrum, and this kinematic reference does not predict
 vehicle acceleration or tire forces.
 
-Historic synthetic passes do not qualify a new CAD vehicle. See the [selected milestones](/milestones/overview/) for examples of how evidence changed the implementation.
-
 Builds preserve hashes of geometry, material inputs, calibrated frame, template,
 generator and runtime sources. Files changed during generation or recording are
 rejected. Passing verification can compact raw logs/CSV while retaining measured
@@ -82,3 +86,5 @@ Acceptance requires three independent completed recordings of each scenario;
 an ordinary failed repeat withdraws driving qualification. A passed pilot cannot
 restore it without a new complete acceptance suite. Diagnostic interventions
 are recorded separately and cannot promote or withdraw normal qualification.
+
+</details>
