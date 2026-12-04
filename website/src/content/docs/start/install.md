@@ -1,21 +1,26 @@
 ---
 title: "Install and register the add-in"
-description: "Install and register the add-in — beamng.cad documentation."
+description: "Download the Windows installer, enable the SolidWorks add-in, and choose whether to install the offline handbook."
 sidebar:
   order: 3
 ---
 
-The add-in runs inside **64-bit SolidWorks on Windows**. Building the documentation website does not require SolidWorks; see [Website maintenance](/contributors/documentation/) for that separate setup.
-
 ## Windows installer
 
-Each tagged release has its own installer containing that version of the add-in and handbook. Download the [latest BeamNG.cad-x64.msi](https://github.com/mcneds/BeamNG.cad/releases/latest/download/BeamNG.cad-x64.msi) or choose a version from [GitHub Releases](https://github.com/mcneds/BeamNG.cad/releases). To update, run the newer MSI. Before the first packaged release, or to try a development build, download the artifact from a successful [Windows installer workflow](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml) run and extract the MSI.
+**[Download BeamNG.cad for Windows (64-bit MSI)](https://github.com/mcneds/BeamNG.cad/releases/latest/download/BeamNG.cad-x64.msi)**
 
-Close SolidWorks, open the x64 BeamNG.cad MSI, and approve the machine-wide installation. In the feature tree, select **Offline handbook and local web server** if you want a searchable local copy. Enable **beamng.cad** in the SolidWorks add-ins dialog and tick its startup box if you want it loaded automatically. Open **Settings** to detect the external tools used by the workflows below.
+The installer registers the add-in for **64-bit SolidWorks on Windows**. The download points to the latest published release. To install a specific version, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**.
 
-Open **BeamNG.cad Handbook** from Start or **Open offline handbook** in add-in Settings. It opens your browser and serves the bundled handbook on this computer. Closing the server window stops it. Search, pages and bundled diagrams work offline. External links open their original websites.
+1. Save your work and close SolidWorks.
+2. Run **BeamNG.cad-x64.msi** and approve the installation for all users. To include a searchable local copy of this handbook, select **Offline handbook and local web server** in the feature list.
+3. Start SolidWorks and open **Tools > Add-Ins**. Enable **beamng.cad** and select its **Start Up** checkbox if you want it to load each time.
+4. Open **Settings** on the beamng.cad tab. Choose **Detect tools**, review the Python and Blender paths it finds, then choose **Apply settings**. See [tool paths and output folders](/start/settings/) to set a path manually.
 
-Use the installer's **Change** option to add or remove the handbook later. Close SolidWorks and the handbook window before upgrading or uninstalling. To remove BeamNG.cad, select it in Windows **Installed apps** and choose **Uninstall**. Your saved settings, CAD projects, mods and separately installed tools are kept.
+If you installed the offline handbook, open **BeamNG.cad Handbook** from the Windows Start menu or **Open offline handbook** from add-in Settings. The local server opens the bundled pages in your browser. Search and diagrams work offline. Close the server window when you finish.
+
+### Update, change features, or uninstall
+
+Close SolidWorks and the handbook server before making changes. To update, download and run the latest MSI. To add or remove the offline handbook, open the installer for your installed version and choose **Change**. To uninstall, open **Settings > Apps > Installed apps** in Windows, find **BeamNG.cad**, and choose **Uninstall**. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
 The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
 

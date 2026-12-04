@@ -37,6 +37,24 @@ The default target is main. A temporary integration exception needs a branch und
 
 Existing campaigns, new campaigns and one-off `fix/SLICE` branches enable reviewed landing by default. A new `AREA/setup` branch must introduce its matching valid manifest. Use `create --manual-merge` or set the campaign's `autoMerge` to false for an explicit opt-out. Every affected base campaign must permit the merge. Leave an explicit user hold in place with `mark blocked` or `mark awaiting-evidence` and its next action.
 
+## Campaign reports
+
+The [campaign directory](https://mochi.mcneds.dev/campaigns/) gives each campaign a card that opens its report. The dashboard reads registered areas and their checkpoints from shared main every five minutes. The driving, documentation and automation reports also use their existing specialized evidence sources.
+
+To tailor a card and its report, place an optional `page.json` beside `campaign.json`. Provide a plain-text `title` and `summary`. An optional `sections` array adds ordered report sections, each with a plain-text `heading` and `text`. For example:
+
+```json
+{
+  "title": "Brake validation",
+  "summary": "Stopping distance and heading error across repeated brake tests.",
+  "sections": [
+    {"heading": "Reading the comparison", "text": "Each pair uses the same initial speed and tire configuration."}
+  ]
+}
+```
+
+Keep current results in the checkpoint or report's evidence feed. Areas without a page file use their registered goal and checkpoint. Open the card after synchronization to verify the report.
+
 ## Agent review follow-up
 
 A `changes-requested` receipt returns a `review_task` with the PR, reviewed revisions and every open finding grouped by reviewer. The active PR coordinator assigns it to the implementing agent, verifies the repair and republishes to the same PR, then requests a fresh independent review. `status --remote` recovers the task from GitHub after interruption. The slice records `changes-requested` and the Codex hook prompts an active agent to finish the handoff. An idle workstation picks up the task when the campaign resumes. An explicit local hold stays in force until its owner clears it.

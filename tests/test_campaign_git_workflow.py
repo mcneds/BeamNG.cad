@@ -69,6 +69,16 @@ class CampaignGitTests(unittest.TestCase):
         return cmd("start", area, name, "--outcome", name, "--acceptance", "fixture pass",
                    "--worktree", str(self.directory / name))
 
+    def test_registered_report_sections_are_validated_at_the_candidate_revision(self):
+        path = Path(policy.AREA, "first", "page.json")
+        page = {"title": "Fixture", "summary": "Fixture measurements", "sections": [{"heading": "Load", "text": "10 N"}]}
+        path.write_text(json.dumps(page))
+        policy.at_revision(self.commit("tailor report"))
+        del page["sections"][0]["text"]
+        path.write_text(json.dumps(page))
+        with self.assertRaisesRegex(ValueError, "page.json: each section"):
+            policy.at_revision(self.commit("incomplete section"))
+
     def test_create_resume_dirty_isolation_and_limit(self):
         Path("unrelated").write_text("preserve")
         with self.assertRaisesRegex(ValueError, "already exists"):
