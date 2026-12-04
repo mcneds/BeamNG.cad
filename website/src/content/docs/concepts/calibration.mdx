@@ -6,21 +6,28 @@ sidebar:
 ---
 
 import TuningExplorer from '../../../components/explainers/TuningExplorer.astro';
+import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
 
-See [Alpha wrapping and graph generation](/concepts/wrapping/) for the geometry stages and an interactive view of the actual frame.
+Apply the same torsional load to the CAD-derived reference and the generated frame. The first fit shows where the graph twists too much or too little. Fitting changes stiffness while preserving node positions and connections.
+
+<ExpoFigures shots={[
+  {image:'initial-torsion',alt:'Initial saved torsion displacement field on the frame.',caption:'Initial graph under the reference load.'},
+  {image:'fitted-torsion',alt:'Fitted torsion displacement field on the same frame and colour scale.',caption:'Fitted graph under the same load. Displacements are magnified on a common scale.'}
+]}/>
 
 <TuningExplorer />
 
-The geometry stages produce a rigid graph. Calibration then assigns masses and
-fits the springs to reference load cases while keeping the node positions and
-connections fixed. Geometric rigidity alone does not establish material accuracy
-or numerical stability.
+| Check | What must agree |
+| --- | --- |
+| Mass | Positive node masses reproduce the frame’s CAD mass, centre of mass and inertia. |
+| Elastic response | The fit is checked against flex, torsion and local mount loads. A good global response can hide a poor local one. |
+| Numerical stability | The final assembled spring and damping system must remain stable at the simulation timestep. |
+| Failure behaviour | Calculated yield and angular rupture proxies need their own native damage evidence before physical qualification. |
 
-CAD calibration (local source: `dependencies/cad-calibration/Test Harness/frame_harness/calibration.py`)
-uses an independent Timoshenko-member reference for tubular frames. Section and
-path extraction audits the individual CAD bodies, including coped and curved
-members; ambiguous geometry is rejected. Those centerlines belong only to this
-frame reference. Panel, bulk-part and vehicle mechanism generation do not require them.
+The tubular reference uses CAD member paths and sections. Changed geometry, material or mounting points need a fresh reference and calibration. [Review fixtures and run calibration](/guides/calibration/) · [How the graph is built](/concepts/wrapping/)
+
+<details>
+<summary>Mass fit, stiffness limits and reuse</summary>
 
 Positive node masses fit total CAD mass, COM and inertia. A linear program
 maximizes the minimum supported node weight; the numerical fallback is reported.
@@ -57,3 +64,5 @@ stability budget for later attachments. Angular yield/rupture capacities are
 proxies: physical frame qualification is blocked until native torsion-bar damage
 telemetry is validated. Numerical calibration or vehicle handling success does
 not remove that limitation.
+
+</details>

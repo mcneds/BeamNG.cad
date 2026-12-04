@@ -99,7 +99,8 @@
       "sources": [
         "beamng.cad/FramePipeline",
         "website/src/lib/explainers.ts",
-        "website/src/components/explainers/SpringExplorer.astro"
+        "website/src/components/explainers/SpringExplorer.astro",
+        "website/src/components/explainers/ComponentSections.astro"
       ],
       "refresh": "Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.",
       "reviewed": "2026-10-12",
@@ -177,7 +178,8 @@
         "beamng.cad/FramePipeline/wheel_support_reuse.py": "2a426e3c86b7596b806fa8996a24a8e6803abf54f6e8e79766ce512d83e46fc7",
         "beamng.cad/FramePipeline/wheel_visuals.py": "cc5fac77607e43d283f7ab2967a8d40a7f4f4bc0e451404776400c4d0d17a81a",
         "website/src/components/explainers/SpringExplorer.astro": "31ff53a2cac2a241c900f2123d0943d200806868cc78851310dcd06e1a4de3d2",
-        "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2"
+        "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2",
+        "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38"
       }
     },
     "verification": {
@@ -300,7 +302,7 @@
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "ba32a3fa98ab96c2bc8c2e9dd12916b55113e59ea4e16fa771d216578c1bb9f1",
+        "website/scripts/doc-evidence.mjs": "886fce6291408d82139e6cc7abb00417a5d8d3713437005fd4ae1990b6e2ea3f",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -462,6 +464,33 @@
       "hashes": {
         "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "beamng.cad/UI/ModManager.cs": "97daa3442dd551d48817dedb1d64073d2f702e72935fff4816444a31d5e300aa"
+      }
+    },
+    "expo-figures": {
+      "label": "CAD ownership, reference motion and recorded wheel travel in the expo film",
+      "sources": [
+        "website/public/assets/expo",
+        "tools/generate-docs-expo.py",
+        "website/src/components/explainers/ExpoFigures.astro"
+      ],
+      "refresh": "Re-extract the reviewed shots, inspect the crops and playback, and compare the source and output digests with the shot manifest.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "tools/generate-docs-expo.py": "d6cbd525b5421f91a230b505c60f6da2132f5717f0589976beee2f13a33d71e0",
+        "website/public/assets/expo/arm-owner.webp": "dc0cbed7660e625e39d6961f4f589724a914566d1f6b6c3c9577ba768b09d84e",
+        "website/public/assets/expo/assembled.webp": "62eade533cf86e0b9f3612bbed125d8033a1cd9e48b8827d1fb486863f776656",
+        "website/public/assets/expo/fitted-torsion.webp": "92602b9e026af801380d11a63c062596f01739738dc4b10b0d0692a82d8aaea7",
+        "website/public/assets/expo/frame-graph.webp": "5ae836765d8673cf0fbcad268449aa9987361f1c45c121a87561944ec6988b73",
+        "website/public/assets/expo/frame-owner.webp": "92cefc880846fcdfa3bcf29445e42bcbcf8a101d050f1cb5c45548e831df6e0f",
+        "website/public/assets/expo/initial-torsion.webp": "3ec443069d939bab9b363075316cc3d683e98248961652181d06b03cba177358",
+        "website/public/assets/expo/linkage.webp": "74f37fc224e4cd05e3ce953a9d955567413a7fa1b8f47641838ea068a1854e44",
+        "website/public/assets/expo/manifest.json": "0ad3c30e41fcdf0b98efa859ae1ab2c3213d47bf5d1c2f4397915f268768c339",
+        "website/public/assets/expo/wheel-owner.webp": "bd452b82a4062ab55c243e5761fca5102b4a572db13c89a5032a37f9e6b11aba",
+        "website/public/assets/expo/wheel-travel.mp4": "b2f9022f2a7e17e93c8a0996d56c26629ba120c7c45262c2762c7e07633aff1c",
+        "website/public/assets/expo/whoops.webp": "11ed7755313bfe79c31ae80a88c5f5c06ebe0b93781b3d3a939e08ed0de0a036",
+        "website/public/assets/expo/wishbone-travel.mp4": "efc87fbf12c6956bbdde9cbe9362922bbf8a86f4bdd1fea920b1ffd7034ff47b",
+        "website/public/assets/expo/wrap-shell.webp": "1260bed319896ce8fd48872cada703713a6a1260e560522c2436169a25507d96",
+        "website/src/components/explainers/ExpoFigures.astro": "1376d2873e1c05e0e6ef5d52fbe1eebdb39e16c613ddbfdecbba4728fe5486e1"
       }
     }
   }

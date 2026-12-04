@@ -1,0 +1,21 @@
+---
+interface Shot { image: string; caption: string; alt: string; video?: string }
+interface Props { shots: Shot[] }
+const { shots } = Astro.props;
+---
+<div class="expo-figures" data-doc-evidence="expo-figures">
+  {shots.map(({image, caption, alt, video}) => <figure>
+    {video ?
+      <video controls playsinline preload="none" poster={'/assets/expo/'+image+'.webp'} aria-label={alt}>
+        <source src={'/assets/expo/'+video+'.mp4'} type="video/mp4"/>
+      </video> :
+      <img src={'/assets/expo/'+image+'.webp'} alt={alt} loading="lazy" decoding="async" />}
+    <figcaption>{caption}</figcaption>
+  </figure>)}
+</div>
+<style>
+  .expo-figures { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .9rem; margin-block: 1rem 1.5rem; }
+  .expo-figures figure { min-width:0; margin:0; }
+  .expo-figures img,.expo-figures video { display:block; width:100%; height:auto; border-radius:.3rem; background:#142526; }
+  .expo-figures figcaption { margin-top:.4rem; color:var(--sl-color-gray-2); font-size:.9rem; line-height:1.45; }
+</style>
