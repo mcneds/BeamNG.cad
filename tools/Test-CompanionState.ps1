@@ -106,6 +106,24 @@ public static class CompanionStateTest {
    refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,splitSnapshot});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
    Check(refused,"legacy split cannot attach its per-revision snapshot: "+name);
   }
+  var freshFolder=Directory.CreateDirectory(Path.Combine(otherFolder,"members-new")).FullName;
+  var fresh=make(Path.Combine("alternative","members-new","new-split"));save(fresh);
+  var beforeSplit=File.ReadAllBytes(alternatePath);
+  var splitReceipt=link.GetMethod("Read").Invoke(null,new object[]{alternatePath});
+  var splitGroup=((IList)Get(splitReceipt,"Groups"))[0];
+  var priorPart=Get(splitGroup,"Part");var priorMembers=((IList)Get(splitGroup,"Members")).Count;
+  var replacement=New(code,"AssociationAssembly+Group");Set(replacement,"Part","split-part.SLDPRT");
+  ((IList)Get(splitGroup,"Members")).Add(replacement);Set(splitGroup,"Part","split-part.SLDPRT");
+  Set(splitReceipt,"PreviousAssembly",Get(splitReceipt,"Assembly"));Set(splitReceipt,"Assembly",Get(fresh,"SourceDocument"));Set(splitReceipt,"Project",pathOf(fresh));
+  code.GetType("BeamNG.Cad.Preparation.AssociationAssembly").GetMethod("PublishMemberRevision",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{alternatePath,freshFolder,splitReceipt});
+  var backup=link.GetMethod("PreviousRevision",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new[]{splitReceipt});
+  var oldGroup=((IList)Get(backup,"Groups"))[0];
+  Check(beforeSplit.SequenceEqual(File.ReadAllBytes(Path.Combine(freshFolder,"previous-working-assembly.json")))&&Object.Equals(Get(oldGroup,"Part"),priorPart)&&((IList)Get(oldGroup,"Members")).Count==priorMembers,"member history preserves the exact pre-split receipt and part references");
+  foreach(var publishedPath in new[]{alternatePath,Path.Combine(freshFolder,"working-assembly.json")}){
+   var published=link.GetMethod("Read").Invoke(null,new object[]{publishedPath});
+   var publishedGroup=((IList)Get(published,"Groups"))[0];
+   Check((string)Get(publishedGroup,"Part")=="split-part.SLDPRT"&&((IList)Get(publishedGroup,"Members")).Count==priorMembers+1,"the promoted receipt and revision snapshot contain the replacement members");
+  }
   File.Delete(alternatePath);
   var confirm=link.GetMethod("ConfirmCreation",BindingFlags.NonPublic|BindingFlags.Static);
   Func<bool,bool> create=accept=>(bool)confirm.Invoke(null,new object[]{source,Get(source,"SourceDocument"),new Func<string,bool>(target=>{Check(target.Contains(alternatePath),"replacement confirmation includes the missing destination");return accept;})});
