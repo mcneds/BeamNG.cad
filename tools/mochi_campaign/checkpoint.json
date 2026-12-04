@@ -1,0 +1,31 @@
+{
+  "active_gate": "inboard-rear-service-brake",
+  "active": "Does motion of the chassis-side right-front upper-arm rear pickup contribute to the inside wheel heading and pitch errors during the documented-gear three-disc brake turn?",
+  "status": "The documented front gearing ran in BeamNG.drive at 2 kHz on a connected three-disc diagnostic. Coast, straight stop and brake turn each have two trial recordings. The native pairwise coast pitch difference was 4.897 degrees against 2 degrees. Clock-corrected free-reference pitch peaked at 1.02 degrees on both straight stops and 2.43 degrees on both turning stops against 2 degrees. The pickup brace and combined recorder passed offline preflights only.",
+  "decision": "Retain the sealed 10 hp upper-pickup vehicle, SHA-256 c48e56d0850bb8bd8c20990c31e5f4d34f06119f33b3ab7518251c6e0795441b. It passed the frozen 14-maneuver native comparison. The documented-gear three-disc vehicle, SHA-256 b7f242cd0dfdf704851ec6bcc2b36735cdc3c5c951904905696d951e9c184887, is the unbraced diagnostic control. Physical qualification remains open.",
+  "baseline_sha256": "c48e56d0850bb8bd8c20990c31e5f4d34f06119f33b3ab7518251c6e0795441b",
+  "next_check": "First stage the mock-tested physics-clock recorder change in a private run and validate it on a moving, unbraced three-disc control at 2 kHz. Verify current shock-eye separation, reconstructed world translation, all four wheel-boundary impulses against all-node momentum and yaw, and signed pad/shaft couples on one clock. If closure fails, correct the recorder and repeat the control. Once valid, compare two unbraced and two braced repeats per stable 2 or 4 MN/m rate in the identical straight stop and brake turn.",
+  "next_decision": "Compare 1.52-2.0 s and 2.0-2.6 s under matched entry and applied inputs. Confirm pickup motion falls beyond unbraced repeat spread relative to independent frame witnesses, while tracking the three brace anchors, both rack guides, wheel heading, extension-stop force and pitch. Reproducible improvement in heading and pitch with clean force closure and preserved straight-braking gates warrants further load-path investigation. Suppression with unchanged errors deprioritizes the pickup. Inadequate suppression or failed closure leaves the cause unresolved. Any production change still needs the protected protocol and add-in parity.",
+  "active_jobs": [],
+  "evidence": {
+    "sealed-angular-20261201/decision.json": "95239995d7a2fff3a028efd1c98e90e09658f4a012a98413cbc5df0a40cbf926",
+    "campaign-scorecard-20261202/brake-workbook-gearing.json": "35973a030295918797704513f35ec0cb1dac745d91826452bfe0f2fd9b878a58",
+    "campaign-scorecard-20261202/brake-turn-pose-and-pad-clock.json": "427a244c0ef2d40019a242bb15974ee389e07da05bb0b2375bd8ee4651ecad75",
+    "campaign-scorecard-20261202/brake-turn-pickup-local-frame.json": "9661fb0790f1a97b50ca7e0b1c560c161254e32a8e49ea41193ee8840ecabc0d",
+    "campaign-scorecard-20261202/brake-turn-pickup-rigidify-preflight.json": "2b47af369b21638852f131cd21e2276b9771d7f6e2ca32ac029efc1a5411fdd4",
+    "campaign-scorecard-20261202/three-disc-brace-recorder-preflight.json": "7e7a60ab1231f3d35591d8ee30f9b4b95da3af94222a96c32a670d935c47bfcf",
+    "campaign-scorecard-20261202/physics-clock-recorder-preflight.json": "41086d5c35e291f6523cfec92fddde00d021837cc434be82c9e298e6ec081800"
+  },
+  "routing_current": {
+    "route": "Solo evidence reconciliation",
+    "model": "Codex GPT-6 family; exact backend unavailable",
+    "gate_outcome": "Documented-gear native pairwise failed. Clock-qualified moving control and isolated pickup comparison pending.",
+    "elapsed_minutes_to_decision": 3.8,
+    "usage_this_turn": {
+      "input_tokens": null,
+      "cached_input_tokens": null,
+      "output_tokens": null
+    },
+    "elapsed_basis": "Measured from creation of the isolated pilot run to preparation of this decision."
+  }
+}

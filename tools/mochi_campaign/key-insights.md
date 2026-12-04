@@ -130,6 +130,8 @@ These are decision-changing findings. The linked evidence lives in the owner's l
 
 ## Drive and braking
 
+- At 2 kHz the two documented-gear three-disc turning stops exceeded the 2 degree pitch limit by 0.43 degrees after pose-clock correction. Both straight stops were within the limit. The inside front reached its extension bound about 0.20 s before pad torque. [Scored checkpoint](checkpoint.json)
+
 - At half pedal the modeled rear gearbox brake carried a ±30 N·m fixture load within 0.65 N·m, but held rotor-to-carrier speed reached 10.33–10.36 rad/s against a 1 rad/s limit. The accepted-derived vehicle stopped from 5.88 m/s in 5.50 m with both axles braking. [Native fixture and road trials](../../artifacts/mochi-driving-campaign/gearbox-brake-body-20261201/report.md)
 
 - At 20/24 rad/s and 10 N m, the native open front gearcase supplies 5.03/5.03 N m; an ideal energized overrunning gearcase supplies 10/0. The July tests used freewheeling fronts. Port fixture under the development root at `runs/front-gearcase-ports-20261201-175912-7804201a/port-decision.json`.
