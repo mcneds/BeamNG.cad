@@ -116,9 +116,11 @@ class CampaignGitTests(unittest.TestCase):
         Path("old.txt").write_text("change")
         head = self.commit("verified change")
         cmd("mark", "ready", "passed")
+        first_verified = cmd("status")["verified"]
         api = LocalPR(self.base)
         with patch.object(campaign, "GitHub", return_value=api):
             self.assertTrue(cmd("publish", "--body-file", "guide.md")["pending"])
+            self.assertEqual(first_verified, cmd("mark", "ready", "rechecked")["verified"])
             self.assertTrue(cmd("publish", "--body-file", "guide.md")["pending"])
             self.assertEqual(1, api.created)
             api.approved = True
@@ -235,12 +237,14 @@ class CampaignGitTests(unittest.TestCase):
         self.assertEqual({"python", "verify.yml/python"}, {j["policyName"] for j in jobs})
 
     def test_custom_check_needs_workflow_completion_subscription(self):
+        Path(".gitattributes").write_bytes(b"* -text\n")
         workflows = Path(".github/workflows")
         workflows.mkdir(parents=True)
-        (workflows / "native.yml").write_text("name: Native fixture\n")
+        (workflows / "native.yml").write_bytes(b"name: Native fixture\r\n")
         reporter = workflows / "campaign-policy.yml"
         def listen(names):
-            reporter.write_text("on:\n  workflow_run:\n    workflows: " + json.dumps(names) + "\n")
+            text = "on:\r\n  workflow_run:\r\n    workflows: " + json.dumps(names) + "\r\n"
+            reporter.write_bytes(text.encode())
         listen(["Verify"])
         path = Path(policy.AREA) / "first/campaign.json"
         config = json.loads(path.read_bytes())

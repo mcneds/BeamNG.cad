@@ -84,13 +84,13 @@ def at_revision(ref):
     custom = {check.split("/", 1)[0] for area in result.values() for check in area["checks"]
               if "/" in check and check.split("/", 1)[0] != "verify.yml"}
     if custom:
-        reporter = git("show", f"{ref}:.github/workflows/campaign-policy.yml")
+        reporter = git("show", f"{ref}:.github/workflows/campaign-policy.yml").replace("\r\n", "\n")
         trigger = re.search(r"^  workflow_run:\s*\n    workflows: (\[.*\])$", reporter, re.MULTILINE)
         if not trigger:
             raise ValueError("Keep the reporter workflow_run names in a one-line JSON array")
         triggers = strings(json.loads(trigger[1]), "workflow_run.workflows")
         for filename in sorted(custom):
-            source = git("show", f"{ref}:.github/workflows/{filename}")
+            source = git("show", f"{ref}:.github/workflows/{filename}").replace("\r\n", "\n")
             name_line = re.search(r"^name: ([\w .()-]+)$", source, re.MULTILINE)
             if not name_line or name_line[1] not in triggers:
                 raise ValueError(f"{filename}: register its plain workflow name in the reporter's workflow_run list")

@@ -108,7 +108,7 @@ def checkpoint(db, branch, state, action):
         raise ValueError("Commit the verified change before marking it ready")
     head = git("rev-parse", "HEAD") if state == "ready" else None
     stamp = time.time() if head else None
-    db.execute("""UPDATE slices SET state=?,next=?,verified=?,verified_head=?
+    db.execute("""UPDATE slices SET state=?,next=?,verified=coalesce(verified,?),verified_head=?
                   WHERE branch=?""", (state, action, stamp, head, branch))
     return get(db, branch)
 
@@ -125,7 +125,7 @@ def audit(areas, rows):
         if row["state"] == "ready" and not row["pr"]:
             warnings.append("verified work awaiting publication")
         def hours(end, start):
-            return round((end-start)/3600, 2) if end and start else None
+            return round(max(0, end-start)/3600, 2) if end and start else None
         summary.append({"branch": row["branch"], "state": row["state"], "ageHours": age,
                         "next": row["next"], "pr": row["pr"], "landed": row["landed"],
                         "verifiedToPrHours": hours(row["opened"], row["verified"]),
