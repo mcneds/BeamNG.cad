@@ -114,17 +114,27 @@ namespace BeamNG.Cad.Preparation
         private static string RootReceipt(string path, AssociationAssembly.Receipt receipt)
         {
             var revision = receipt;
-            var assembly = revision.Assembly;
+            var folder = Path.GetDirectoryName(Path.GetFullPath(revision.Assembly));
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (!string.IsNullOrEmpty(revision.PreviousAssembly))
             {
-                if (!seen.Add(Path.GetFullPath(assembly))) throw new InvalidDataException("Cyclic companion revision history.");
-                assembly = revision.PreviousAssembly;
+                if (!seen.Add(Path.GetFullPath(revision.Assembly))) throw new InvalidDataException("Cyclic companion revision history.");
                 var previous = PreviousRevision(revision);
-                if (previous == null) break; // Older copies can have only the previous assembly path.
+                if (previous == null)
+                {
+                    // Older member splits wrote only a local snapshot. Their producer always
+                    // placed the split directly inside the root, even if its predecessor was elsewhere.
+                    var snapshot = ReadIdentity(Path.Combine(folder, "working-assembly.json"));
+                    if (!ComponentAssignments.SameDocument(snapshot.Assembly, revision.Assembly) ||
+                        !ComponentAssignments.SameDocument(snapshot.SourceProject, revision.SourceProject))
+                        throw new InvalidDataException("The saved revision snapshot does not match this companion.");
+                    folder = Path.GetDirectoryName(folder);
+                    break;
+                }
                 revision = previous;
+                folder = Path.GetDirectoryName(Path.GetFullPath(revision.Assembly));
             }
-            var root = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(assembly)), "working-assembly.json");
+            var root = Path.Combine(folder, "working-assembly.json");
             if (!ComponentAssignments.SameDocument(root, path))
             {
                 var current = ReadIdentity(root);

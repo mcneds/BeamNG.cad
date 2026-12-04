@@ -94,6 +94,18 @@ public static class CompanionStateTest {
   Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"Locate restores the original working folder after an update and nested coilover edit");
   refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,nestedPath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
   Check(refused,"nested revision snapshot points back to the original root");
+  // Historical SplitMembers created siblings under the original working folder and left no previous receipt file.
+  foreach(var name in new[]{"members-first","members-again"}){
+   var splitDir=Directory.CreateDirectory(Path.Combine(otherFolder,name)).FullName;
+   var split=make(Path.Combine("alternative",name,"split"));save(split);
+   Set(receipt,"PreviousAssembly",Get(receipt,"Assembly"));Set(receipt,"Assembly",Get(split,"SourceDocument"));Set(receipt,"Project",pathOf(split));
+   var splitSnapshot=Path.Combine(splitDir,"working-assembly.json");
+   writeReceipt(splitSnapshot,receipt);writeReceipt(alternatePath,receipt);File.Delete(pathOf(source)+".companion.json");
+   link.GetMethod("Attach").Invoke(null,new object[]{source,alternatePath});
+   Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"legacy split restores the original receipt: "+name);
+   refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,splitSnapshot});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
+   Check(refused,"legacy split cannot attach its per-revision snapshot: "+name);
+  }
   File.Delete(alternatePath);
   var confirm=link.GetMethod("ConfirmCreation",BindingFlags.NonPublic|BindingFlags.Static);
   Func<bool,bool> create=accept=>(bool)confirm.Invoke(null,new object[]{source,Get(source,"SourceDocument"),new Func<string,bool>(target=>{Check(target.Contains(alternatePath),"replacement confirmation includes the missing destination");return accept;})});

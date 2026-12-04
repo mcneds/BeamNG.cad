@@ -127,6 +127,7 @@ namespace BeamNG.Cad.Preparation
                 revised.ClearSelection2(true);Save(revised,outputPath);output.Save();
                 foreach(var c in output.Components)foreach(var scope in Scopes(c))outputSelection.SnapshotBodies(scope.Item2);
                 receipt.Status="completed";receipt.Notes.Add("Moving-member revision; logical groups, total CAD ownership and unchanged native reference work retained. Changed references require repair.");
+                JsonFile.Write(Path.Combine(revision,"previous-working-assembly.json"),old);
                 JsonFile.Write(Path.Combine(revision,"working-assembly.json"),receipt);CompanionAssemblyLink.Promote(receiptPath,receipt);
                 success=true;progress?.Invoke(100,"Moving members ready");return new Result {Document=revised,Project=output,ReceiptPath=receiptPath};
             }
