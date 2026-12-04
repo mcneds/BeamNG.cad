@@ -143,6 +143,9 @@ class CampaignGitTests(unittest.TestCase):
             self.assertEqual(landed, cmd("cleanup", "first", "slice")["landed"])
             self.assertFalse((self.directory / "slice").exists())
             self.assertEqual(landed, cmd("cleanup", "first", "slice")["landed"])
+            reused = cmd("start", "fix", "reuse", "--worktree", str(self.directory / "slice"),
+                         "--outcome", "Reuse clean location", "--acceptance", "Worktree exists")
+            self.assertEqual("fix/reuse", reused["branch"])
 
     def test_fresh_clone_without_local_main_and_moved_target(self):
         os.chdir(self.start("fix", "quick")["worktree"])
@@ -231,6 +234,38 @@ class CampaignGitTests(unittest.TestCase):
         jobs = github_pr.workflow_jobs(api, api.pr, ["python", "verify.yml/python"])
         self.assertEqual({"python", "verify.yml/python"}, {j["policyName"] for j in jobs})
 
+    def test_custom_check_needs_workflow_completion_subscription(self):
+        workflows = Path(".github/workflows")
+        workflows.mkdir(parents=True)
+        (workflows / "native.yml").write_text("name: Native fixture\n")
+        reporter = workflows / "campaign-policy.yml"
+        def listen(names):
+            reporter.write_text("on:\n  workflow_run:\n    workflows: " + json.dumps(names) + "\n")
+        listen(["Verify"])
+        path = Path(policy.AREA) / "first/campaign.json"
+        config = json.loads(path.read_bytes())
+        config["checks"] = ["native.yml/fixture"]
+        path.write_text(json.dumps(config))
+        self.commit("native verifier")
+        with self.assertRaisesRegex(ValueError, "workflow_run list"):
+            cmd("check")
+        listen(["Verify", "Native fixture"])
+        self.commit("subscribe to native results")
+        cmd("check")
+
+    def test_shared_head_on_another_open_pr_blocks_success(self):
+        api = LocalPR(self.base)
+        pr = api.call("pulls", "POST", {"head": "fix/alias"})
+        api.approved = True
+        pages = api.pages
+        def duplicate(path, key=None):
+            if path == "pulls?state=open":
+                return [pr, dict(pr, number=2)]
+            return pages(path, key)
+        with patch.object(api, "pages", side_effect=duplicate):
+            result = github_pr.inspect(api, pr, self.base, self.base)
+        self.assertTrue(any("share this head" in r for r in result["pending"]))
+
 
 class LocalPR:
     """Fake only the hosted API. Branch pushes, fetches and squash merges use real Git."""
@@ -255,6 +290,8 @@ class LocalPR:
 
     def pages(self, path, key=None):
         head = self.pr["head"]["sha"]
+        if path == "pulls?state=open":
+            return [self.pr]
         if path.endswith("/reviews"):
             return [{"state": "APPROVED", "commit_id": head, "author_association": "COLLABORATOR",
                      "user": {"login": "peer"}}] if self.approved else []

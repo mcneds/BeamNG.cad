@@ -77,6 +77,9 @@ def start(args):
             development = os.environ.get("BEAMNG_CAD_DEV_ROOT")
             if development and not path.is_relative_to(Path(development).resolve()):
                 raise ValueError("Choose a worktree under the development drive root")
+            reserved = db.execute("SELECT branch FROM slices WHERE worktree=?", (str(path),)).fetchone()
+            if reserved:
+                raise ValueError(f"Worktree path is reserved by {reserved['branch']}")
             existing = git("ls-remote", "--heads", "origin", f"refs/heads/{branch}")
             start_ref = base
             if existing:

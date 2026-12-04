@@ -207,6 +207,8 @@ def run(args):
             row = get(db, name)
             if row["state"] != "merged" or not row["landed"]:
                 raise ValueError("Confirm the shared merge with land first")
+            if row["worktree"] is None:
+                return {"retired": name, "landed": row["landed"]}
             directory = Path(row["worktree"])
             if Path.cwd().resolve().is_relative_to(directory.resolve()):
                 raise ValueError("Run cleanup from another checkout")
@@ -228,6 +230,7 @@ def run(args):
                 if f"branch refs/heads/{name}" in git("worktree", "list", "--porcelain").splitlines():
                     raise ValueError("Branch still has a registered worktree")
                 git("update-ref", "-d", f"refs/heads/{name}", pr["head"]["sha"])
+            db.execute("UPDATE slices SET worktree=NULL WHERE branch=?", (name,))
             return {"retired": name, "landed": row["landed"]}
         row = get(db, branch)
         if Path(git("rev-parse", "--show-toplevel")).resolve() != Path(row["worktree"]).resolve():

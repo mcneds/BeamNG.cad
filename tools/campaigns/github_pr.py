@@ -131,6 +131,8 @@ def inspect(api, pr, base, head):
     checks = workflow_jobs(api, pr, policy["checks"])
     comments = api.pages(f"issues/{pr['number']}/comments")
     reasons = verdict(pr, policy, reviews, checks, comments)
+    if any(p["number"] != pr["number"] and p["head"]["sha"] == head for p in api.pages("pulls?state=open")):
+        reasons.append("multiple open PRs share this head; close the duplicate or give each slice its own commit")
     if git("merge-base", base, head) != base:
         reasons.append("refresh the branch against its current target and recheck")
     return {"pr": pr["html_url"], "head": head, "base": base, "policy": policy, "pending": reasons}

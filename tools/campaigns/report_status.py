@@ -12,6 +12,12 @@ from agent_review import MARKER
 
 def candidates(api, event):
     if "pull_request" in event:
+        if event.get("action") in {"closed", "synchronize"}:
+            old = event.get("before") or event["pull_request"]["head"]["sha"]
+            others = [p["number"] for p in api.pages("pulls?state=open") if p["head"]["sha"] == old]
+            if event["action"] == "synchronize":
+                others.append(event["pull_request"]["number"])
+            return sorted(set(others))
         return [event["pull_request"]["number"]]
     if "issue" in event:
         body = event["comment"]["body"]
@@ -50,7 +56,7 @@ def report(api, number):
     finally:
         # A concurrent push or retarget invalidates the run.
         current = api.call(f"pulls/{number}")
-        if (current["base"]["sha"], current["head"]["sha"]) == (base, head):
+        if current["state"] == "open" and (current["base"]["sha"], current["head"]["sha"]) == (base, head):
             api.call(f"statuses/{head}", "POST", {"context": "campaign-policy", "state": state,
                      "description": message[:140], "target_url": f"https://github.com/{api.repo}/actions/runs/"
                      + os.environ["GITHUB_RUN_ID"]})
@@ -60,7 +66,8 @@ if __name__ == "__main__":
     client = GitHub()
     if sys.argv[1:] == ["--candidates"]:
         numbers = candidates(client, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()))
+        entries = [{"number": int(n), "head": client.call(f"pulls/{int(n)}")["head"]["sha"]} for n in numbers]
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            print("numbers=" + json.dumps([int(n) for n in numbers]), file=output)
+            print("entries=" + json.dumps(entries), file=output)
     else:
         report(client, os.environ["CAMPAIGN_PR"])
