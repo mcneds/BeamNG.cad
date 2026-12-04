@@ -1053,7 +1053,7 @@ namespace BeamNG.Cad.UI
         private Task UpdateGeneratedSprings(ComponentDefinition owner,bool restore)
         {
             selection.ValidateDocument();
-            var receipt=CompanionAssemblyLink.IsWorkingCopy(project)?CompanionReceipt(false):null;
+            var receipt=CompanionAssemblyLink.IsWorkingCopy(project)?CompanionReceipt():null;
             IReadOnlyList<CoiloverNativeSpring> replacements=Array.Empty<CoiloverNativeSpring>();
             if(!restore)
             {
@@ -1108,20 +1108,22 @@ namespace BeamNG.Cad.UI
                 }
             return Task.CompletedTask;
         }
-        internal void RequestCompanionCopy()=>Run(async ()=>
-        {
-            if(CompanionAssemblyLink.Find(project)!=null)
-                throw new InvalidOperationException("A companion is already linked. Use Open companion or Update companion assembly.");
-            await CreateWorkingAssembly();
-        });
+        internal void RequestCompanionCopy()=>Run(CreateWorkingAssembly);
         internal void RequestOpenCompanion()=>Run(OpenCompanion,false);
         private async Task CreateWorkingAssembly()
         {
+            var linked = CompanionAssemblyLink.Find(project);
+            var previous = linked == null ? null : CompanionAssemblyLink.ReadIdentity(linked);
+            if (previous != null && !ComponentAssignments.SameDocument(previous.SourceProject, project.FilePath))
+                throw new InvalidOperationException("Open the source project to create another companion.");
             using(var dialog=new FolderBrowserDialog {Description="Choose a writable parent folder. The add-in will create and open the companion copy in a new dated folder inside it.",SelectedPath=Path.GetDirectoryName(project.FilePath),ShowNewFolderButton=true})
             {
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                if(Selected!=null)SaveParameters();else Save();
                 var folder=Path.Combine(dialog.SelectedPath,"working-assembly-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
+                if (previous != null && MessageBox.Show(this, "The source currently opens:\n" + previous.Assembly +
+                    "\n\nCreate and select a new companion in:\n" + folder + "?", "Change the source project's companion",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                if(Selected!=null)SaveParameters();else Save();
                 var result=await new AssociationAssembly(app,model).Create(project,folder,(value,message)=>{
                     progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;status.Refresh();
                 },cancel.Token);
@@ -1146,27 +1148,13 @@ namespace BeamNG.Cad.UI
             window.Show();closing=true;
         }
 
-        private string CompanionReceipt(bool choose)
+        private string CompanionReceipt() => CompanionAssemblyLink.Find(project) ??
+            throw new InvalidOperationException("Create a companion or use Locate existing companion first.");
+
+        private Task LocateCompanion()
         {
-            try
-            {
-                var path=CompanionAssemblyLink.Find(project);
-                if(path!=null)
-                {
-                    if(choose)CompanionAssemblyLink.Read(path);
-                    return path;
-                }
-            }
-            catch(Exception error) when(choose&&(error is IOException||error is InvalidDataException||error is UnauthorizedAccessException||error is ArgumentException||error is System.Runtime.Serialization.SerializationException))
-            {
-                log.AppendText("Companion link needs attention. "+error.Message+Environment.NewLine);
-            }
-            if(!choose)throw new InvalidOperationException("Create or link a companion assembly first.");
-            using(var dialog=new OpenFileDialog {Title="Choose the existing companion's working-assembly.json",Filter="Companion receipt (working-assembly.json)|working-assembly.json",InitialDirectory=Path.GetDirectoryName(project.FilePath)})
-            {
-                if(dialog.ShowDialog(this)!=DialogResult.OK)return null;
-                CompanionAssemblyLink.Attach(project,dialog.FileName);return dialog.FileName;
-            }
+            if (ProjectLinkDialog.Locate(this, project)) RefreshLists();
+            return Task.CompletedTask;
         }
         private ModelDoc2 OpenCadAssembly(string path,bool rebuildOnActivation=true)
         {
@@ -1190,7 +1178,7 @@ namespace BeamNG.Cad.UI
         }
         private Task OpenCompanion()
         {
-            var path=CompanionReceipt(false);var receipt=CompanionAssemblyLink.Read(path);
+            var path=CompanionReceipt();var receipt=CompanionAssemblyLink.Read(path);
             var companion=VehicleProject.Load(receipt.Project);
             ShowCompanion(new AssociationAssembly.Result {Document=OpenCadAssembly(receipt.Assembly),Project=companion,ReceiptPath=path},
                 "Opened saved companion revision. "+CompanionAssemblyLink.Status(companion,path));
@@ -1200,7 +1188,7 @@ namespace BeamNG.Cad.UI
         private async Task RefreshCompanionAppearances(ComponentDefinition component)
         {
             Save();
-            var path=CompanionReceipt(false);
+            var path=CompanionReceipt();
             var backup=await new AssociationAssembly(app,model).RefreshAppearances(project,path,component.Id,(value,message)=>{
                 progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;
             },cancel.Token);
@@ -1209,7 +1197,10 @@ namespace BeamNG.Cad.UI
         }
         private async Task UpdateWorkingAssembly()
         {
-            var path=CompanionReceipt(true);if(path==null)return;var receipt=CompanionAssemblyLink.Read(path);
+            var path=CompanionReceipt();var receipt=CompanionAssemblyLink.Read(path);
+            var selected = CompanionAssemblyLink.SelectedReceipt(receipt.SourceProject);
+            if (!ComponentAssignments.SameDocument(selected, path))
+                throw new InvalidOperationException("Use Locate existing companion to select this copy for the source before applying changes.");
             if(!ComponentAssignments.SameDocument(project.FilePath,receipt.SourceProject)&&!ComponentAssignments.SameDocument(project.FilePath,receipt.Project))
                 throw new InvalidOperationException("This is an earlier companion revision. Use Open companion to continue in the latest one; edits in earlier revisions are kept separately.");
             if(Selected!=null)SaveParameters();else Save();

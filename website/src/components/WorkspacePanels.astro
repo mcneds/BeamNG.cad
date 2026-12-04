@@ -1,0 +1,24 @@
+---
+import menus from '../handbook/workspace-menus.json';
+import type { ViewNode } from '../handbook/views';
+import WinFormsControl from './WinFormsControl.astro';
+const panels = Object.entries(menus) as [string, {stage:string; panel:ViewNode}][];
+function caption(node: ViewNode, id: string): string | undefined {
+  if (node.kind === 'button' && node.id === id) return node.text;
+  if (node.kind === 'group') {
+    for (const child of node.children) { const found = caption(child,id); if (found) return found; }
+  }
+}
+---
+{panels.map(([id, menu]) => <section id={id}><details class="menu-context">
+  <summary>{caption(menu.panel,id)}</summary>
+  <figure><figcaption>{menu.stage}</figcaption>
+    <div class="pane"><WinFormsControl node={menu.panel} sample highlight={[id]} /></div>
+  </figure>
+</details></section>)}
+<style>
+  section { margin-block: .6rem; }
+  summary { cursor: pointer; }
+  figure { margin: .5rem 0; }
+  .pane { background: #f0f0f0; color: #171717; width: fit-content; max-width: 100%; }
+</style>

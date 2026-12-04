@@ -387,9 +387,9 @@ public static class FrameDocumentContextTest {
     Call(workspace,"SelectProject",project,model);Call(workspace,"Navigate","Components");
     File.WriteAllText((string)Prop(project,"FilePath")+".companion.json","{}");
     Call(Prop(workspace,"Session"),"Refresh");
-    Check(title.Text=="Check the companion link"&&next.Text=="Open project tools","broken links offer recovery instead of creating another copy");
+    Check(title.Text=="Check the companion link"&&next.Text=="Review project links","broken links offer recovery instead of creating another copy");
     next.PerformClick();
-    Check((string)Prop(workspace,"CurrentStage")=="Project"&&Find(workspace,"UpdateCompanion").Visible,"broken link guidance opens the project tools");
+    Check((string)Prop(workspace,"CurrentStage")=="Project"&&Find(workspace,"ProjectLocateCompanion").Visible,"broken link guidance opens Project at its locate action");
     File.Delete((string)Prop(project,"FilePath")+".companion.json");
     File.Delete(receiptPath);
     Check((bool)Call(workspace,"Navigate","Frame"),"the companion handoff stays in Components");

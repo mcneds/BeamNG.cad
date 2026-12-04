@@ -274,7 +274,7 @@ namespace BeamNG.Cad.Preparation
                 CompanionAssemblyLink.Serialized(input.Driveline,typeof(Driveline))!=CompanionAssemblyLink.Serialized(old.SourceDriveline,typeof(Driveline));
             if(!metadata&&!plan.Any(p=>p.Rebind)&&removed.Count==0)
             {
-                Activate(assembly);CompanionAssemblyLink.Register(receiptPath);progress?.Invoke(100,"Companion is already up to date");
+                Activate(assembly);CompanionAssemblyLink.RegisterRevision(receiptPath,old);progress?.Invoke(100,"Companion is already up to date");
                 return new Result {Document=assembly,Project=current,ReceiptPath=receiptPath};
             }
             var revision=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(receiptPath)),"r"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,5));
