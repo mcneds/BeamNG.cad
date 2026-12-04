@@ -6,6 +6,9 @@
   "paths": [
     "tools/campaigns/*",
     ".agents/skills/*campaign/SKILL.md",
+    ".agents/skills/review-campaign-merge/SKILL.md",
+    ".codex/hooks.json",
+    "tests/test_campaign_git_workflow.py",
     ".github/workflows/campaign-*.yml"
   ],
   "sharedPaths": [

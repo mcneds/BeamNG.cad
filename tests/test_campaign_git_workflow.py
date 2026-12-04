@@ -11,6 +11,7 @@ from unittest.mock import patch
 SRC = Path(__file__).resolve().parents[1] / "tools/campaigns"
 sys.path.insert(0, str(SRC))
 import agent_hook
+import agent_review
 import github_pr
 import policy
 import report_status
@@ -170,19 +171,33 @@ class CampaignGitTests(unittest.TestCase):
         self.assertEqual(8, len(cmd("audit", "--history")["slices"]))
 
     def test_exact_review_and_required_jobs(self):
-        pr = {"head": {"sha": "abc"}, "state": "open", "draft": False, "user": {"login": "author"}}
+        pr = {"number": 3, "base": {"sha": "b"*40}, "head": {"sha": "a"*40},
+              "state": "open", "draft": False, "user": {"login": "author"}}
         rules = {"reviewers": ["area-owner"], "checks": ["native"]}
         def review(login, head, state="APPROVED"):
             return {"user": {"login": login}, "author_association": "COLLABORATOR",
-                    "commit_id": head, "state": state}
-        checks = [{"policyName": "native", "head_sha": "abc", "conclusion": "success"}]
+                    "commit_id": "a"*40 if head == "abc" else head, "state": state}
+        checks = [{"policyName": "native", "head_sha": "a"*40, "conclusion": "success"}]
+        receipt = {"version": 1, "reviewer": "regression-review", "head": "a"*40, "base": "b"*40,
+                   "pr": 3, "verdict": "approved", "summary": "Inspected fixture and gate",
+                   "checks": ["Verified fixture scoring"], "findings": []}
+        def comment(record, author="OWNER"):
+            return {"body": agent_review.body(record), "author_association": author}
+        signed = [comment(receipt)]
         for reviews, jobs in [([review("author", "abc")], checks),
                               ([review("area-owner", "old")], checks),
                               ([review("area-owner", "abc")], []),
                               ([review("area-owner", "abc")], [dict(checks[0], head_sha="old")]),
                               ([review("area-owner", "abc"), review("peer", "abc","CHANGES_REQUESTED")], checks)]:
-            self.assertTrue(github_pr.verdict(pr, rules, reviews, jobs))
-        self.assertEqual([], github_pr.verdict(pr, rules, [review("area-owner", "abc")], checks))
+            self.assertTrue(github_pr.verdict(pr, rules, reviews, jobs, signed))
+        reviews = [review("area-owner", "abc")]
+        self.assertEqual([], github_pr.verdict(pr, rules, reviews, checks, signed))
+        one_account = dict(rules, reviewers=["agent:regression-review"])
+        self.assertEqual([], github_pr.verdict(pr, one_account, [], checks, signed))
+        for invalid in [[], [comment(receipt, "NONE")], [comment(dict(receipt, base="c"*40))],
+                        [comment(dict(receipt, head="c"*40))], [comment(dict(receipt, pr=5))],
+                        signed + [comment(dict(receipt, verdict="changes-requested", findings=["Fix scoring"]))]]:
+            self.assertTrue(github_pr.verdict(pr, one_account, [], checks, invalid))
 
     def test_expired_integration_and_archived_area(self):
         path = Path(policy.AREA) / "first/campaign.json"
@@ -209,6 +224,12 @@ class CampaignGitTests(unittest.TestCase):
             self.assertEqual([7], report_status.candidates(None, event))
         self.assertEqual([], report_status.candidates(None, {
             "issue": {"number": 7}, "comment": {"body": "/campaign-check"}}))
+
+    def test_qualified_verify_alias_preserves_both_requirements(self):
+        api = LocalPR(self.base)
+        api.call("pulls", "POST", {"head": "fix/alias"})
+        jobs = github_pr.workflow_jobs(api, api.pr, ["python", "verify.yml/python"])
+        self.assertEqual({"python", "verify.yml/python"}, {j["policyName"] for j in jobs})
 
 
 class LocalPR:
@@ -237,6 +258,11 @@ class LocalPR:
         if path.endswith("/reviews"):
             return [{"state": "APPROVED", "commit_id": head, "author_association": "COLLABORATOR",
                      "user": {"login": "peer"}}] if self.approved else []
+        if path.endswith("/comments"):
+            receipt = {"version": 1, "pr": 1, "base": self.base, "head": head, "reviewer": "agent-review",
+                       "summary": "Reviewed complete diff", "checks": ["Verified fixture"],
+                       "findings": [], "verdict": "approved"}
+            return [{"author_association": "OWNER", "body": agent_review.body(receipt)}] if self.approved else []
         if key == "workflow_runs":
             assert "event=pull_request" in path
             return [{"id": 2, "run_attempt": 3, "head_sha": head, "head_branch": self.pr["head"]["ref"],

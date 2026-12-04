@@ -8,6 +8,7 @@ import urllib.parse
 import urllib.request
 
 from policy import git, route
+import agent_review
 
 
 class GitHub:
@@ -57,7 +58,7 @@ class GitHub:
                      if pr["head"]["repo"] and pr["head"]["repo"]["full_name"] == self.repo), None)
 
 
-def verdict(pr, policy, reviews, checks):
+def verdict(pr, policy, reviews, checks, comments=()):
     head = pr["head"]["sha"]
     approved = set()
     changes = set()
@@ -75,8 +76,14 @@ def verdict(pr, policy, reviews, checks):
         if state == "CHANGES_REQUESTED":
             changes.add(user)
     reasons = []
-    if not approved:
-        reasons.append("current revision needs independent merge review")
+    records = agent_review.current(pr, comments)
+    if not any(r["verdict"] == "approved" for r in records.values()):
+        reasons.append("current diff needs an independent agent review recorded by the owner")
+    for role, record in records.items():
+        if record["verdict"] == "approved":
+            approved.add("agent:" + role)
+        else:
+            reasons.append(f"agent {role} requested changes: {record['findings'][0]}")
     reasons.extend(f"changes requested by {u}" for u in sorted(changes))
     reasons.extend(f"needs review from {u}" for u in sorted(set(policy["reviewers"]) - approved))
     for name in policy["checks"]:
@@ -96,7 +103,7 @@ def workflow_jobs(api, pr, required):
         workflow, separator, job = check.partition("/")
         if not separator:
             workflow, job = "verify.yml", check
-        workflows.setdefault(workflow, {})[job] = check
+        workflows.setdefault(workflow, {}).setdefault(job, []).append(check)
     result = []
     for workflow, names in workflows.items():
         query = urllib.parse.urlencode({"head_sha": head, "event": "pull_request"})
@@ -111,7 +118,7 @@ def workflow_jobs(api, pr, required):
             path = f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs"
             for job in api.pages(path, "jobs"):
                 if job["name"] in names:
-                    result.append(dict(job, policyName=names[job["name"]]))
+                    result.extend(dict(job, policyName=alias) for alias in names[job["name"]])
             break
     return result
 
@@ -122,7 +129,8 @@ def inspect(api, pr, base, head):
     policy = route(base, head, pr["head"]["ref"], pr["base"]["ref"])
     reviews = api.pages(f"pulls/{pr['number']}/reviews")
     checks = workflow_jobs(api, pr, policy["checks"])
-    reasons = verdict(pr, policy, reviews, checks)
+    comments = api.pages(f"issues/{pr['number']}/comments")
+    reasons = verdict(pr, policy, reviews, checks, comments)
     if git("merge-base", base, head) != base:
         reasons.append("refresh the branch against its current target and recheck")
     return {"pr": pr["html_url"], "head": head, "base": base, "policy": policy, "pending": reasons}

@@ -13,6 +13,7 @@ python $cli resume suspension static-load
 python $cli check
 python $cli mark ready "Static fixture passed in the referenced recording"
 python $cli publish --body-file $reviewSummary
+python $cli record-review --file $agentReview
 python $cli land
 ```
 
@@ -32,8 +33,8 @@ The default target is main. A temporary integration exception needs a branch und
 
 `land` returns exit code 2 while a PR or its promotion is pending, 1 for an operation error, and 0 for an eligible or confirmed merge. The JSON distinguishes eligibility from a merge confirmed on shared main.
 
-After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. An issue comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and reads data from them. It executes only the reporter from shared main. An independent owner, member or collaborator must approve the exact head. Area-specific reviewers and current head CI are additive. Enable the required status only after it has appeared on a live pilot and an independent reviewer has approved successfully.
+After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. A PR comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and runs the reporter from shared main. Use the review-campaign-merge skill to obtain an independent agent verdict on the exact base and head. The publishing agent records the result as an owner-authored PR comment using `record-review`. GitHub authenticates the owner, and the owner attests to the separate review. The receipt includes actual checks and unresolved findings. A newer verdict from the same role supersedes the older one. A new base or head requires a fresh review. Campaigns can require specific agent roles such as `agent:parity-review`. Additional GitHub reviewer logins are optional. Enable the status requirement after a live pilot.
 
-The repository owner can then require current branches, stale approval dismissal, one approving review, administrator enforcement, and required contexts `campaign-policy`, `add-in`, `python` and `handbook` on main. Select the trusted GitHub Actions source for required statuses. Until enabled, the server status reports readiness and local automated merges stay disabled by default. A fresh clone sees GitHub PRs but has its own local slice registry.
+For a single-account setup, require a PR with zero required GitHub-user approvals, current branches, administrator enforcement, and required contexts `campaign-policy`, `add-in`, `python` and `handbook` on main. The policy status enforces the recorded agent review. Select GitHub Actions as the trusted source for required statuses. Until enabled, the server status reports readiness and local automated merges stay disabled by default. A fresh clone sees GitHub PRs but has its own local slice registry.
 
 Use the create-campaign skill to register additional areas. Use audit-campaign at a milestone or when routing, direction or agent read cost needs review.

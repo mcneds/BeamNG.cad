@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from github_pr import GitHub, inspect
+import agent_review
 from policy import AREA, at_revision, git, manifest, route, slug
 from slices import audit, checkpoint, database, get, start
 
@@ -147,6 +148,7 @@ def parser():
     cleanup.add_argument("area")
     cleanup.add_argument("slice")
     subs.add_parser("publish").add_argument("--body-file", required=True)
+    subs.add_parser("record-review").add_argument("--file", required=True)
     subs.add_parser("land").add_argument("--merge", action="store_true",
                                          help="perform a policy-authorized reviewed merge")
     return commands
@@ -236,15 +238,29 @@ def run(args):
             return dict(row, dirty=bool(git("status", "--porcelain")),
                         aheadOfTarget=git("rev-list", "--count", f"origin/{row['target']}..HEAD"))
         api = GitHub()
+        if args.command == "record-review":
+            record = agent_review.validate(json.loads(Path(args.file).read_text(encoding="utf-8-sig")))
+            pr = api.call(f"pulls/{record['pr']}")
+            if (pr["state"] != "open" or pr["head"]["repo"]["full_name"] != api.repo
+                    or pr["head"]["ref"] != branch or pr["base"]["ref"] != row["target"]
+                    or (record["base"], record["head"]) != (pr["base"]["sha"], pr["head"]["sha"])):
+                raise ValueError("Review does not match the live registered PR revision")
+            endpoint = f"issues/{pr['number']}/comments"
+            comments = list(api.pages(endpoint))
+            if agent_review.current(pr, comments).get(record["reviewer"]) == record:
+                return {"recorded": record["verdict"], "pr": pr["html_url"]}
+            posted = api.call(endpoint, "POST", {"body": agent_review.body(record)})
+            if posted.get("author_association") != "OWNER":
+                raise ValueError("Only a receipt posted with the owner's GitHub identity counts")
+            return {"recorded": record["verdict"], "review": posted["html_url"]}
         result = synchronize(api, db, row, getattr(args, "body_file", None))
         if args.command == "land" and args.merge and result.get("state") not in {"merged", "awaiting-promotion"}:
             if "pending" not in result or result["pending"] or not result["policy"]["autoMerge"]:
                 raise ValueError("Merge is pending or affected campaigns require manual merge")
             protected = api.call("branches/" + row["target"] + "/protection")
             strict = protected.get("required_status_checks") or {}
-            reviews = protected.get("required_pull_request_reviews") or {}
-            if not (strict.get("strict") and reviews.get("required_approving_review_count", 0) >= 1
-                    and reviews.get("dismiss_stale_reviews") and "campaign-policy" in strict.get("contexts", [])
+            if not (strict.get("strict") and protected.get("required_pull_request_reviews") is not None
+                    and "campaign-policy" in strict.get("contexts", [])
                     and (protected.get("enforce_admins") or {}).get("enabled")):
                 raise ValueError("Enable strict reviewed-merge protection before autonomous merge")
             number = result["pr"].rsplit("/", 1)[1]

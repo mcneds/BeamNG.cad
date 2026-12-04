@@ -7,13 +7,17 @@ from pathlib import Path
 
 from github_pr import GitHub, inspect
 from policy import git
+from agent_review import MARKER
 
 
 def candidates(api, event):
     if "pull_request" in event:
         return [event["pull_request"]["number"]]
     if "issue" in event:
-        if "pull_request" in event["issue"] and event["comment"]["body"].strip() == "/campaign-check":
+        body = event["comment"]["body"]
+        previous = event.get("changes", {}).get("body", {}).get("from", "")
+        if ("pull_request" in event["issue"] and
+                (body.strip() == "/campaign-check" or body.startswith(MARKER) or previous.startswith(MARKER))):
             return [event["issue"]["number"]]
         return []
     run = event["workflow_run"]
@@ -23,7 +27,7 @@ def candidates(api, event):
     if not run["head_repository"]:
         return []
     owner = run["head_repository"]["owner"]["login"]
-    query = urllib.parse.urlencode({"state": "open", "base": "main",
+    query = urllib.parse.urlencode({"state": "open",
                                     "head": f"{owner}:{run['head_branch']}"})
     return [pr["number"] for pr in api.pages("pulls?" + query)]
 
@@ -31,10 +35,12 @@ def candidates(api, event):
 def report(api, number):
     number = int(number)
     pr = api.call(f"pulls/{number}")
-    if pr["state"] != "open" or pr["base"]["ref"] != "main":
+    target = pr["base"]["ref"]
+    if pr["state"] != "open" or not (target == "main" or target.startswith("integration/")):
         return
     base, head = pr["base"]["sha"], pr["head"]["sha"]
-    git("fetch", "--no-tags", "origin", "refs/heads/main", f"refs/pull/{number}/head")
+    git("fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
+        f"refs/heads/{target}", f"refs/pull/{number}/head")
     state, message = "error", "Could not evaluate campaign policy"
     try:
         result = inspect(api, pr, base, head)

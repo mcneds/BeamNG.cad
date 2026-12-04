@@ -1,13 +1,13 @@
 name: Report campaign policy
 on:
   pull_request_target:
-    branches: [main]
+    branches: [main, 'integration/**']
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
   workflow_run:
     workflows: [Verify, Campaign review updated]
     types: [requested, completed]
   issue_comment:
-    types: [created]
+    types: [created, edited, deleted]
 permissions:
   contents: read
   actions: read
@@ -15,7 +15,7 @@ permissions:
   checks: read
 jobs:
   identify:
-    if: github.event_name != 'issue_comment' || github.event.comment.body == '/campaign-check'
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
     runs-on: ubuntu-latest
     outputs:
       numbers: ${{ steps.lookup.outputs.numbers }}
