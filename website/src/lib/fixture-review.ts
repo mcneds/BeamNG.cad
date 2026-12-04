@@ -17,18 +17,18 @@ export async function showFixture(root: HTMLElement, signal: AbortSignal) {
   const lines = new THREE.LineBasicNodeMaterial({color: 0x475765});
   viewport.scene.add(new THREE.LineSegments(geometry, lines));
   const sphere = new THREE.SphereGeometry(span * .012, 16, 10);
-  const fixed = new THREE.MeshBasicNodeMaterial({color: 0x51aaff, depthTest: false});
-  const loaded = new THREE.MeshBasicNodeMaterial({color: 0xff6944, depthTest: false});
+  const fixed = new THREE.MeshBasicNodeMaterial({color: 0x51aaff, depthTest: false, depthWrite: false, transparent: true});
+  const loaded = new THREE.MeshBasicNodeMaterial({color: 0xff6944, depthTest: false, depthWrite: false, transparent: true});
   function mark(id: string, material: THREE.MeshBasicNodeMaterial) {
     const marker = new THREE.Mesh(sphere, material);
-    marker.renderOrder = 2;
+    marker.renderOrder = material === neutral ? 0 : 4;
     marker.position.copy(positions.get(id)!);
     viewport.scene.add(marker);
   }
   const neutral = new THREE.MeshBasicNodeMaterial({color: 0x94a3b8});
   const labelTextures: THREE.CanvasTexture[] = [];
   const labelMaterials: THREE.SpriteMaterial[] = [];
-  function label(text: string, anchor: THREE.Vector3) {
+  function label(text: string, anchor: THREE.Vector3, above = false) {
     const canvas = document.createElement('canvas');
     canvas.width = 12 + text.length * 17;
     canvas.height = 44;
@@ -42,7 +42,7 @@ export async function showFixture(root: HTMLElement, signal: AbortSignal) {
     texture.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.SpriteMaterial({map: texture, depthTest: false});
     const sprite = new THREE.Sprite(material);
-    sprite.center.set(-.05, 1);
+    sprite.center.set(-.05, above ? -.15 : 1);
     sprite.position.copy(anchor);
     const height = span * .074;
     sprite.scale.set(height * canvas.width / canvas.height, height, 1);
@@ -85,7 +85,7 @@ export async function showFixture(root: HTMLElement, signal: AbortSignal) {
   for (const axis of axes) {
     const arrow = new THREE.ArrowHelper(axis.direction, center, span*.35, axis.color, span*.025, span*.015);
     addArrow(arrow);
-    label(axis.name, center.clone().addScaledVector(axis.direction, span*.35));
+    label(axis.name, center.clone().addScaledVector(axis.direction, span*.35), true);
   }
   signal.addEventListener('abort', () => {
     for (const resource of [geometry, lines, sphere, fixed, loaded, neutral, ...arrows, ...labelMaterials, ...labelTextures]) resource.dispose();

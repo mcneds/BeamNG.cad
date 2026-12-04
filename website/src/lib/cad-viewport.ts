@@ -90,8 +90,8 @@ export async function createCadViewport(root: HTMLElement, bounds: number[][], l
       case 'ArrowRight': controls.rotateLeft(-.12); break;
       case 'ArrowUp': controls.rotateUp(.12); break;
       case 'ArrowDown': controls.rotateUp(-.12); break;
-      case '+': case '=': controls.dollyIn(1.15); break;
-      case '-': controls.dollyOut(1.15); break;
+      case '+': case '=': controls.dollyIn(1 / 1.15); break;
+      case '-': controls.dollyOut(1 / 1.15); break;
       case 'Home': view('perspective'); break;
       default: return;
     }

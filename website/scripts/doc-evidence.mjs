@@ -30,7 +30,7 @@ export function groupFor(slug){
   return 'application';
 }
 // Track published datasets and the programs that produce/render each plot too.
-definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/components/explainers/WrapExplorer.astro');
+definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/lib/cad-viewport.ts', 'website/src/components/explainers/WrapExplorer.astro');
 definitions['frame-calibration'].sources.push('website/src/data/frame-tuning.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/TuningExplorer.astro');
 definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/MateExplorer.astro');
 definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro');

@@ -13,6 +13,7 @@
         "tools/docs-wrap-blender.py",
         "tools/generate-docs-graph.py",
         "website/src/lib/wrap-viewer.ts",
+        "website/src/lib/cad-viewport.ts",
         "website/src/components/explainers/WrapExplorer.astro",
         "website/src/components/explainers/explorers.css"
       ],
@@ -43,7 +44,8 @@
         "website/public/assets/wrapping/preview.svg": "b69cbede9d8bbecf159730ae1f6eb2468618b52c73836bf5ad2c02a3c8a52e0a",
         "website/public/assets/wrapping/tuning-evidence.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/components/explainers/WrapExplorer.astro": "07abc548fb8e5c2934f6a27ae2c5fca81d1334a76b382c855e0918d8ed3f05d7",
-        "website/src/lib/wrap-viewer.ts": "cd9a137fdfa395fc7c99f7c4b810e4a1652786f2dcaa1e076bbddbcd10f4f246"
+        "website/src/lib/wrap-viewer.ts": "98f91da3713947a75b3dd8ecc302dcc53e2303c6b88bbccb7a55f922c2e75438",
+        "website/src/lib/cad-viewport.ts": "8489a1a5066d8532b966f22922eb088dc3d3949079959b1ecad12362a92bcb87"
       }
     },
     "frame-calibration": {
@@ -325,7 +327,7 @@
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "40212d88d6b77be0c9a399c68d82b2a71a666ef271155a11ede562f1d995db83",
+        "website/scripts/doc-evidence.mjs": "ca59d300eb1a633cfc5b2db8702b8b00f360e463b334771fba54837acb3469b2",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
         "website/src/components/ReviewedPageTitle.astro": "3ebff2fcd1a7b254f23a432ab18ee5c9b3d25192710a30140656b202257350c9"
@@ -350,8 +352,8 @@
         "website/public/assets/fixtures/flex.png": "c7a0eedab73d97e041944506055c67cacc1122a3abf1c300aa50f70fb2ce0dc3",
         "website/src/components/FixtureExample.astro": "2e0ded04fea75212c84f2749b5265e3d3883939d3854a6c48ff196f92a3b750b",
         "website/src/handbook/flex-fixture.json": "bcb31394e4d36cd964ff27a56497f22a53cc1abdb7e69f34fedea507c6e99fd4",
-        "website/src/lib/cad-viewport.ts": "fbaff22f12df080fc1474e9a665b293c1b8bdfdb2a39bc1b1f99d6ff436ab9d0",
-        "website/src/lib/fixture-review.ts": "a3540a5d8d3a2aaea86abf964a2b6039e74bb0865f25d0965f765a27ad331d24"
+        "website/src/lib/cad-viewport.ts": "8489a1a5066d8532b966f22922eb088dc3d3949079959b1ecad12362a92bcb87",
+        "website/src/lib/fixture-review.ts": "fcedbba510ee8a9106e145c8ffc5b4a72741a2f670ce73c97694f88ccdd68709"
       }
     }
   }
