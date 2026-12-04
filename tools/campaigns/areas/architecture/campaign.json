@@ -1,0 +1,24 @@
+{
+  "id": "architecture",
+  "version": 1,
+  "goal": "Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.",
+  "acceptance": "An ordinary caller cannot bypass the migrated contract; fixtures exercise success, refusal and compatibility; contributor routing identifies its owner.",
+  "paths": [
+    "tools/campaigns/areas/architecture/*"
+  ],
+  "sharedPaths": [
+    "ARCHITECTURE.md",
+    "beamng.cad/UI/ButtonHandbook.cs",
+    "beamng.cad/FramePipeline/harness_jobs.py"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": true,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "tools/campaigns/areas/architecture/procedure.md",
+  "checkpoint": "tools/campaigns/areas/architecture/checkpoint.md"
+}
