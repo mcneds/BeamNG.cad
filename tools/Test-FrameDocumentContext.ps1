@@ -1,4 +1,4 @@
-param([string]$OutputDirectory=(Join-Path $PSScriptRoot '../beamng.cad/bin/proxy-preview-context'))
+param([string]$OutputDirectory=(Join-Path $PSScriptRoot '../beamng.cad/bin/proxy-preview-context'),[switch]$VehicleSetupOnly)
 $ErrorActionPreference='Stop'
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $wpf=Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
@@ -129,7 +129,7 @@ public static class FrameDocumentContextTest {
     "a graph-wide issue keeps the Driveline graph open without selecting an arbitrary record");
   }
  }
- static void NextSteps(Assembly code,ISldWorks app,ModelDoc2 model,string document){
+ static void NextSteps(Assembly code,ISldWorks app,ModelDoc2 model,string document,bool vehicleSetupOnly,string guide){
   var folder=Path.Combine(Path.GetTempPath(),"beamng-next-step-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
   try {
    File.WriteAllText(document,"Saved assembly stand-in for the offline routing test");
@@ -144,12 +144,38 @@ public static class FrameDocumentContextTest {
    using(var host=new Form {Width=340,Height=850,StartPosition=FormStartPosition.Manual,Location=new System.Drawing.Point(-20000,-20000)})
    using(var workspace=(Control)New(code,"UI.ProjectWorkspace",app,settings)){
     host.Controls.Add(workspace);Call(workspace,"SelectProject",project,model);host.Show();
+    Call(workspace,"Navigate","Project");Call(workspace,"OpenProjectTools");Application.DoEvents();
+    var setupPages=(TabControl)Find(workspace,"VehicleSetupPages");
+    Check(setupPages.SelectedTab.Text=="Layout"&&Find(workspace,"MvpTemplate_rear_suspension").Visible&&
+          workspace.Controls.Find("MvpTemplate_drivetrain",true).Length==0,"layout exposes suspension without the retired drivetrain selector");
+    Check(!Find(workspace,"ApplyComponentChanges").Visible&&!Find(workspace,"MvpChecklist").Visible,"layout keeps the assignment checklist and component footer out of view");
+    var commands=new[]{new[]{"Layout","OpenDriveline"},new[]{"CAD checklist","MvpChecklist"},
+                       new[]{"Physics import","ImportPhysicsTemplate"},new[]{"Companion","CreateCompanion"}};
+    foreach(var route in commands){
+     var tabName=route[0];
+     setupPages.SelectedTab=setupPages.TabPages.Cast<TabPage>().Single(t=>t.Text==tabName);Application.DoEvents();
+     var control=Find(workspace,route[1]);
+     Check(control.Visible,"setup tab exposes "+tabName);
+     var row=guide.Split('\n').SingleOrDefault(line=>line.StartsWith("| **"+setupPages.SelectedTab.Text+"** |"));
+     Check(row!=null&&(control is TextBox||row.Contains("**"+control.Text+"**")),"handbook describes the visible "+tabName+" controls");
+    }
+    setupPages.SelectedIndex=0;
+    var drive=(LinkLabel)Find(workspace,"OpenDriveline");
+    Call(drive,"OnLinkClicked",new LinkLabelLinkClickedEventArgs(drive.Links[0]));Application.DoEvents();
+    Check((string)Prop(workspace,"CurrentStage")=="Driveline","layout shortcut opens the docked driveline editor");
+    if(vehicleSetupOnly){
+     Call(workspace,"Navigate","Project");Call(workspace,"OpenProjectTools");
+     var rear=(ComboBox)Find(workspace,"MvpTemplate_rear_suspension");rear.SelectedIndex=1;
+     rear.Parent.Parent.Controls.OfType<Button>().Single(b=>b.Text=="Apply vehicle setup").PerformClick();
+     Application.DoEvents();Call(Get(workspace,"components"),"ReloadProject");
+     Check(rear.SelectedIndex==1&&Find(workspace,"MvpChecklist").Text.Contains("RL upper wishbone"),"applying suspension persists the layout and updates the checklist");
+     return;
+    }
     var navigation=(FlowLayoutPanel)Get(workspace,"navigation");
     var drivelineButton=navigation.Controls.OfType<Button>().Single(b=>b.Text=="Driveline");
     drivelineButton.PerformClick();Application.DoEvents();
     var graphCanvas=Find(workspace,"DrivelineCanvas");
-    Check((string)Prop(workspace,"CurrentStage")=="Driveline"&&graphCanvas.Visible&&
-          !Find(workspace,"MvpTemplate_drivetrain").Visible,"first Driveline click displays the graph canvas");
+    Check((string)Prop(workspace,"CurrentStage")=="Driveline"&&graphCanvas.Visible,"first Driveline click displays the graph canvas");
     Call(workspace,"Navigate","Joints");
     drivelineButton.PerformClick();Application.DoEvents();
     Check(graphCanvas.Visible,"returning to Driveline restores the graph canvas");
@@ -457,7 +483,7 @@ public static class FrameDocumentContextTest {
     "physical export writes the tessellated triangle when copied appearances are ambiguous");
   }finally{File.Delete(file);}
  }
- public static void Run(string directory){
+ public static void Run(string directory,bool vehicleSetupOnly,string guide){
   var code=Assembly.LoadFrom(Path.Combine(directory,"beamng.cad.dll"));
   AmbiguousFaceExport(code);
   string path=Path.Combine(Path.GetTempPath(),"beamng-context-"+Guid.NewGuid().ToString("N")+".sldasm");
@@ -512,8 +538,8 @@ public static class FrameDocumentContextTest {
    Check(true,"reactivating the source permits fresh preview capture");
    File.Delete(path+".truemesh-prep.json");
   }
-  NextSteps(code,app,replacement,path);
+  NextSteps(code,app,replacement,path,vehicleSetupOnly,guide);
  }
 }
 '@
-[FrameDocumentContextTest]::Run($OutputDirectory)
+[FrameDocumentContextTest]::Run($OutputDirectory,$VehicleSetupOnly.IsPresent,[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../website/src/content/docs/guides/components.md')))

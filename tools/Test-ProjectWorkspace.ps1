@@ -181,8 +181,8 @@ public static class ProjectWorkspaceTest {
    Check(menu.GetCurrentParent()==header.OverflowButton.DropDown&&header.OverflowButton.DropDown.Visible,"Graph is reachable from the hosted overflow menu");
    CheckStripCaptions(header.OverflowButton.DropDown,headerOverflow,"driveline-hosted-overflow");
    menu.ShowDropDown();Pump(60);
-   var commands=menu.DropDownItems.Cast<ToolStripItem>().ToList();
-   Check(menu.DropDown.Visible&&commands.Select(c=>c.Text).SequenceEqual(new[]{"New empty graph","Convert current layout","Import reviewed graph"}),"hosted Graph menu exposes all three commands");
+   var commands=menu.DropDownItems.Cast<ToolStripItem>().Where(i=>i.Available).ToList();
+   Check(menu.DropDown.Visible&&commands.Select(c=>c.Text).SequenceEqual(new[]{"New empty graph","Import reviewed graph"}),"hosted Graph menu exposes graph creation and import");
    CheckStripCaptions(menu.DropDown,commands,"driveline-hosted-graph-menu");
    menu.HideDropDown();header.OverflowButton.HideDropDown();
    apply.PerformClick();Pump(60);

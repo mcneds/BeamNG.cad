@@ -51,6 +51,7 @@ namespace BeamNG.Cad.Preparation
         [DataMember(Name="mvp_roles")] public List<MvpRole> Roles {get;set;}
         [DataMember(Name="mvp_base_roles")] public List<string> BaseRoles {get;set;}
         [DataMember(Name="mvp_template_sets")] public List<MvpTemplateSet> TemplateSets {get;set;}
+        internal IEnumerable<MvpTemplateSet> SuspensionSets => TemplateSets.Where(s => s.Id == "front_suspension" || s.Id == "rear_suspension");
         public static MvpCatalog Load()
         {
             var path=Path.Combine(Path.GetDirectoryName(typeof(MvpCatalog).Assembly.Location),"FramePipeline","template_catalog.json");
@@ -113,7 +114,7 @@ namespace BeamNG.Cad.Preparation
         }
         public string Checklist(VehicleProject project)
         {
-            var lines=new List<string> {string.Join(" | ",TemplateSets.Select(s=>s.Label+": "+Selected(project,s).Label)),"Tags retain CAD ownership; they do not certify geometry, joints or vehicle behavior. Optional roles may be absent.","Use Refresh tagged CAD to export a reusable inventory and current mounting references.",""};
+            var lines=new List<string> {string.Join(" | ",SuspensionSets.Select(s=>s.Label+": "+Selected(project,s).Label)),"Tags retain CAD ownership; they do not certify geometry, joints or vehicle behavior. Optional roles may be absent.","Use Refresh tagged CAD to export a reusable inventory and current mounting references.",""};
             var active=ActiveRoles(project);
             foreach(var role in active)
             {

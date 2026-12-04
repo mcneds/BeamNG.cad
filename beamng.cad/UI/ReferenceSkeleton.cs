@@ -102,7 +102,7 @@ namespace BeamNG.Cad.UI
                     {
                         examples[Path.GetFileNameWithoutExtension(path)]=new JavaScriptSerializer {MaxJsonLength=8*1024*1024}.Deserialize<SkeletonData>(File.ReadAllText(path));
                     }
-                data=examples.Values.FirstOrDefault(d=>selection.All(p=>d.templates.TryGetValue(p.Key,out var value)&&value==p.Value));
+                if(project.Driveline==null)data=examples.Values.FirstOrDefault(d=>selection.All(p=>d.templates.TryGetValue(p.Key,out var value)&&value==p.Value));
                 if(data==null)
                 {
                     var matching=examples.Values.FirstOrDefault(d=>selection.Where(p=>p.Key!="drivetrain")
@@ -118,7 +118,7 @@ namespace BeamNG.Cad.UI
                         suspensionOnly=true;
                     }
                 }
-                heading.Text=data==null?(compact?"Synthetic reference unavailable":"No tested reference for this complete configuration. Choose a supported layout on Vehicle setup / MVP. Requested roles remain listed below."):
+                heading.Text=data==null?(compact?"Synthetic reference unavailable":"No tested reference for this complete configuration. Choose a supported layout on Vehicle setup. Requested roles remain listed below."):
                     (compact?"Synthetic reference — ":"SYNTHETIC REFERENCE — ")+data.label+(compact?"":"\r\n"+Legend);
             }
             catch(Exception e) when(e is IOException || e is ArgumentException || e is InvalidOperationException)

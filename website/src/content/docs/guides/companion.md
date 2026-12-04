@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-After tagging geometry, open **Vehicle setup / MVP → Working CAD assembly →
+After tagging geometry, open **Vehicle setup → Companion →
 Create working assembly...** and choose a writable parent folder for the new CAD revision.
 The tool creates a new dated folder, a native `.SLDASM`, and one native `.SLDPRT`
 per assigned group, then opens a Components window for that assembly. Your source
@@ -95,7 +95,7 @@ The Components window shows **group count | Project: full path** above its tabs.
 The source assembly and working assembly each remember their selected project,
 including projects saved outside the CAD folder. Opening one does not change
 which project opens for the other. To choose another saved set of assignments,
-use **Vehicle setup / MVP → Project → Open saved project** in the appropriate
+use **Vehicle setup → Project files → Open saved project** in the appropriate
 assembly. This switches projects without merging or overwriting their contents.
 If the remembered file is missing or belongs to another document, Components
 asks you to locate it instead of silently opening an older adjacent project.
@@ -110,14 +110,13 @@ incomplete receipt for diagnosis and returns to the source assembly.
 
 ## Updating the companion after tagging changes
 
-Use **Vehicle setup / MVP → Working CAD assembly → Update companion assembly**
+Use **Vehicle setup → Companion → Update companion assembly**
 from either the source project or its companion. It activates the linked source
 automatically, even if another CAD document is currently active. **Open companion**
 only opens the saved revision; if a new group has not been copied yet, its name
 and the pending update are shown in the opening message. Leave **Refresh assigned
 geometry too** unchecked when adding a group: unchanged parts are reused.
-Scroll down in the upper setup
-pane to find **Working CAD assembly**. The status shows saved source
+Open the **Companion** tab in the project tools. The status shows saved source
 groups added, removed or changed since the last synchronization. Edits mark the
 companion as pending; the button performs the CAD update. **Open companion** opens
 the latest successful revision. The link persists across restarts beside each

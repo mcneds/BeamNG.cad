@@ -127,7 +127,6 @@ namespace BeamNG.Cad.UI
                 if(frame!=null&&!frame.IsDisposed)frame.OnComponentMaterialsChanged(targets,stampBeforeWrite);
             };
             components.ReviewMaterialsRequested+=id=>OpenMaterials(id,false);
-            components.FreshProjectRequested+=()=>BeginInvoke(new System.Action(NewProject));
             components.NavigationRequested+=name=>BeginInvoke(new System.Action(()=>Navigate(name)));
             components.SuspensionSetupRequested+=id=>BeginInvoke(new System.Action(()=>
             {
@@ -213,7 +212,6 @@ namespace BeamNG.Cad.UI
             if(session.Project!=null)
             {
                 Action(panel,"Vehicle layout and project tools...",OpenProjectTools);
-                Explanation(panel,"Reviewed JSON definitions and physics imports remain supported. Use the layout/import editor for those routes; they do not infer hardpoints from visible geometry.");
             }
         }
         private void OpenProjectTools()
@@ -260,7 +258,7 @@ namespace BeamNG.Cad.UI
             {
                 return (new VehicleReadiness {
                     Title="Check the companion link",
-                        Detail="In Working CAD assembly, choose Update companion assembly and select the existing copy's working-assembly.json.",
+                        Detail="On the Companion tab, choose Update companion assembly and select the existing copy's working-assembly.json.",
                     Stage="Project",ActionText="Open project tools"},null);
             }
             return default;
@@ -299,6 +297,7 @@ namespace BeamNG.Cad.UI
                     if(!IsBusy)companionHandoff.Follow();
                     return;
                 }
+                var companionTools=ReferenceEquals(state,companionHandoff.Step);
                 if(stage!=state.Stage||activeEditor==null)
                 {
                     if(!Navigate(state.Stage))return;
@@ -310,7 +309,11 @@ namespace BeamNG.Cad.UI
                     if(current?.Stage=="Driveline")components.FocusDrivelineItem(current.DrivelineTargetKind,current.DrivelineTargetId);
                     return;
                 }
-                if(state.Stage=="Project"&&session.Project!=null&&activeEditor!=components)OpenProjectTools();
+                if(state.Stage=="Project"&&session.Project!=null)
+                {
+                    if(activeEditor!=components)OpenProjectTools();
+                    components.ShowSetupAction(companionTools);
+                }
                 if(state.OpenAppearances)components.ShowAppearanceAssignments();
                 else if(state.OpenSuspensionSetup)components.SelectSuspensionSetup(state.ComponentId);
                 else if(state.Stage=="Components"&&!string.IsNullOrEmpty(state.ComponentId))components.FocusComponent(state.ComponentId);

@@ -44,6 +44,11 @@ public static class WorkingAssemblyTest {
   var tabs=(TabControl)window.Controls.Find("WorkflowPages",true).Single();
   tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(page=>page.Text==label);
  }
+ static void ShowCompanion(Form window){
+  ShowWorkflowTab(window,"Vehicle setup");
+  var tools=(TabControl)window.Controls.Find("VehicleSetupPages",true).Single();
+  tools.SelectedTab=tools.TabPages.Cast<TabPage>().Single(p=>p.Text=="Companion");
+ }
  static string ClickWorkflow(Form window,string button,DialogResult? confirm=null){
   var cancel=window.GetType().GetField("cancel",BindingFlags.Instance|BindingFlags.NonPublic);
   var context=System.Threading.SynchronizationContext.Current as CadContext;
@@ -372,7 +377,7 @@ public static class WorkingAssemblyTest {
   Set(GroupById(sourceNoOp,otherId),"Name","Other group");Call(sourceNoOp,"Save");
   SaveDirtyFixtureCad(app,working);
   using(var current=(Form)Create(code,"UI.ComponentWorkflow",app,working,prefs)){
-   current.Show();Application.DoEvents();ShowWorkflowTab(current,"Vehicle setup / MVP");
+   current.Show();Application.DoEvents();ShowCompanion(current);
    ClickWorkflow(current,"UpdateCompanion");
    Check(!current.IsDisposed&&current.Controls.Find("ComponentStatus",true).Single().Text=="Companion already up to date.",
     "normal update does not recopy or revive an excluded native body");
@@ -387,7 +392,7 @@ public static class WorkingAssemblyTest {
   Call(restoredSource,"Save");
   SaveDirtyFixtureCad(app,working);
   using(var latest=(Form)Create(code,"UI.ComponentWorkflow",app,working,prefs)){
-   latest.Show();Application.DoEvents();ShowWorkflowTab(latest,"Vehicle setup / MVP");
+   latest.Show();Application.DoEvents();ShowCompanion(latest);
    ClickWorkflow(latest,"UpdateCompanion");
    var restoredReceipt=links.GetMethod("Read").Invoke(null,new object[]{rootReceipt});
    var restoredPath=(string)Get(restoredReceipt,"Assembly");
@@ -611,7 +616,7 @@ public static class WorkingAssemblyTest {
    var list=(ListBox)window.Controls.Find("Components",true).Single();list.SelectedItem=list.Items.Cast<object>().Single(c=>(string)Get(c,"Name")=="New surface panel");
    ((Button)window.Controls.Find("AssignCurrentSelection",true).Single()).PerformClick();Application.DoEvents();
    Check(window.Controls.Find("ComponentStatus",true).Single().Text.Contains("Activate the assembly")&&Hash(PathOf(sourceProject))==sourceProjectHash,"selection capture still rejects another active document without changing assignments");
-   tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(p=>p.Text=="Vehicle setup / MVP");
+   ShowCompanion(window);
    ((Button)window.Controls.Find("OpenCompanion",true).Single()).PerformClick();Application.DoEvents();
    var opened=Application.OpenForms.Cast<Form>().Single(f=>f.GetType()==workflowType);
    var message=opened.Controls.Find("ComponentStatus",true).Single().Text;
@@ -623,7 +628,7 @@ public static class WorkingAssemblyTest {
    window.Show();Application.DoEvents();app.ActivateDoc3(working.GetTitle(),false,0,ref error);
    var bar=(ProgressBar)workflowType.GetField("progress",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(window);
    var context=System.Threading.SynchronizationContext.Current as CadContext;
-   var tabs=(TabControl)window.Controls.Find("WorkflowPages",true).Single();tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(p=>p.Text=="Vehicle setup / MVP");
+   var tabs=(TabControl)window.Controls.Find("WorkflowPages",true).Single();ShowCompanion(window);
    ((Button)window.Controls.Find("UpdateCompanion",true).Single()).PerformClick();
    var until=DateTime.UtcNow.AddMinutes(5);
    while(!window.IsDisposed&&workflowType.GetField("cancel",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(window)!=null&&DateTime.UtcNow<until){if(context!=null)context.Drain();Application.DoEvents();values.Add(bar.Value);System.Threading.Thread.Sleep(10);}
@@ -701,7 +706,7 @@ public static class WorkingAssemblyTest {
    window.Show();Application.DoEvents();var tabs=(TabControl)window.Controls.Find("WorkflowPages",true).Single();tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(p=>p.Text=="Mounting points");
    var companionUpdate=(Button)window.Controls.Find("UpdateCompanion",true).Single();var companionOpen=(Button)window.Controls.Find("OpenCompanion",true).Single();
    Check(companionUpdate.Enabled&&companionOpen.Enabled&&window.Controls.Find("CompanionStatus",true).Single().Text.Contains("companion"),"native workflow discovers the companion receipt and exposes open/update controls");
-   tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(p=>p.Text=="Vehicle setup / MVP");Application.DoEvents();
+   ShowCompanion(window);Application.DoEvents();
    using(var image=new System.Drawing.Bitmap(window.Width,window.Height)){window.DrawToBitmap(image,new System.Drawing.Rectangle(0,0,image.Width,image.Height));image.Save(System.IO.Path.Combine(folder,"companion-ui.png"));}
    tabs.SelectedTab=tabs.TabPages.Cast<TabPage>().Single(p=>p.Text=="Mounting points");
    var owner=(ComboBox)window.Controls.Find("MountOwner",true).Single();var mounts=(ListBox)window.Controls.Find("MountAnchors",true).Single();

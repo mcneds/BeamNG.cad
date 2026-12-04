@@ -9,7 +9,7 @@ Start with a tagged inventory and [reviewed joints](/guides/joints/). Choose a t
 
 ## Choose the topology
 
-On **Vehicle setup / MVP**, select the front suspension, rear suspension and drivetrain, then **Apply vehicle setup**. Complete newly required groups and resolve **OUTSIDE CURRENT SETUP** tags.
+On **Vehicle setup → Layout**, select the front and rear suspension, then **Apply vehicle setup**. Complete newly required groups and resolve **OUTSIDE CURRENT SETUP** tags.
 
 Two rear layouts with radius rods have different freedoms:
 

@@ -27,7 +27,7 @@ namespace BeamNG.Cad.UI
         private readonly ToolTip hints = new ToolTip();
 
         internal event Action<Driveline> ApplyRequested;
-        internal event Action PresetRequested, CheckRequested;
+        internal event Action CheckRequested;
         internal event Action<string,bool> CaptureRequested;
         internal event Action<string> ShaftCentreRequested, ClearAxisRequested, BindRequested, HighlightRequested;
         internal event Action<string> PortMidpointRequested;
@@ -49,9 +49,6 @@ namespace BeamNG.Cad.UI
             var menu = new ToolStripDropDownButton("Graph");
             menu.DropDownItems.Add("New empty graph", null, (s,e) => RunEditor(() => {
                 if (ResolveChanges()) Adopt(new Driveline { Version = Driveline.FixedAxisVersion });
-            }));
-            menu.DropDownItems.Add("Convert current layout", null, (s,e) => RunEditor(() => {
-                if (ResolveChanges()) PresetRequested?.Invoke();
             }));
             menu.DropDownItems.Add("Import reviewed graph", null, (s,e) => RunEditor(ImportReviewed));
             menu.DropDownItems.Add(sampleRatios);

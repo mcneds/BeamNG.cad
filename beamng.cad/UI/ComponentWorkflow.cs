@@ -107,39 +107,7 @@ namespace BeamNG.Cad.UI
             var referencePage=new TabPage("Joints & mounts");
             var partPage=new TabPage("Components");var mountPage=new TabPage("Mounting points");var connectionPage=new TabPage("Connections");
             var weldPage=new TabPage("Welds") {Name="WeldsPage"};
-            var mvpPage=new TabPage("Vehicle setup / MVP");var setupStack=Sections();
-            var setupButtons=Section(setupStack,"1. Choose the vehicle layout","For your actual vehicle, start by choosing its configuration and assigning CAD groups. The checklist below records what is missing.");
-            foreach(var set in mvpCatalog.TemplateSets)
-            {
-                var choice=new ComboBox {Name="MvpTemplate_"+set.Id,DropDownStyle=ComboBoxStyle.DropDownList,Width=300,DisplayMember="Label"};choice.Items.AddRange(set.Options.Cast<object>().ToArray());
-                choice.DropDownWidth=Math.Max(choice.Width,set.Options.Max(o=>TextRenderer.MeasureText(o.Label,Font).Width)+28);
-                choice.SelectedItem=mvpCatalog.Selected(project,set);templateChoices.Add(set.Id,choice);Labeled(setupButtons,set.Label,choice);
-            }
-            Button(setupButtons,"Apply vehicle setup",()=>Run(()=>{RequireSourceAssignment();if(Selected!=null)SaveParameters();project.MvpTemplates=templateChoices.Select(p=>new MvpTemplateChoice {Category=p.Key,Template=((MvpTemplateOption)p.Value.SelectedItem).Id}).ToList();var imported=!string.IsNullOrEmpty(project.PhysicsTemplateReceipt);if(!imported)mvpCatalog.AddMissingGroups(project);Save();RefreshLists();RefreshRoles(Selected);status.Text=imported?"Layout selected for the guide. This project uses imported physics; start a fresh physical project to generate the new layout and its required groups. Saved assignments are retained.":"Required groups updated. Missing CAD assignments are listed explicitly. Groups outside this setup are retained.";return Task.CompletedTask;}));
-            var definitionButtons=Section(setupStack,"2. Review joints and mounts","Use Joints & mounts to bind native CAD mates and reference points, including detachable panel fasteners. Complete the mounting plan before fresh frame calibration. Reviewed template JSON can also supply explicit hardpoints.");
-            ReferenceLink(definitionButtons,()=>{jointsPanel.ShowHardpoints();tabs.SelectedTab=referencePage;});
-            var openDefinition=new LinkLabel {Name="OpenJointDefinition",Text="Open joint definition",AutoSize=true,Margin=new Padding(3,8,3,8)};
-            openDefinition.LinkClicked+=(s,e)=>{jointsPanel.ShowDefinition();tabs.SelectedTab=referencePage;};
-            definitionButtons.Controls.Add(openDefinition);
-            var importButtons=Section(setupStack,"Project","Start fresh without importing physics, open saved work, or optionally reuse an existing physics package. A fresh project is saved separately; your current work is kept.");
-            importButtons.Controls.Add(templateImport);templateImport.ImportRequested+=()=>Run(ImportPhysicsTemplate);
-            templateImport.ResetRequested+=()=>Run(ResetPhysicsTemplate);
-            templateImport.FreshRequested+=()=>{if(FreshProjectRequested!=null)FreshProjectRequested();else Run(StartFreshProject);};templateImport.OpenRequested+=()=>Run(OpenProject);
-            var working=Section(setupStack,"Working CAD assembly","Create a companion copy to add reference geometry and mates. Choose a writable parent folder for the dated copy. Update the companion after editing source assignments. Changed geometry may need mount repair, and each update keeps the previous revision.");
-            working.Controls.Add(companionPanel);companionPanel.CreateRequested+=()=>Run(CreateWorkingAssembly);
-            // These commands open/activate their own linked documents. A source
-            // window may still be open while the companion is active in CAD.
-            companionPanel.UpdateRequested+=()=>Run(UpdateWorkingAssembly,false);companionPanel.OpenRequested+=RequestOpenCompanion;
-            companionPanel.AppearanceRefreshRequested+=()=>Run(RefreshCompanionAppearances);
-            // Keep the reuse/reset entry point visible before the long setup
-            // controls and checklist, including at the minimum window size.
-            setupStack.SuspendLayout();
-            setupStack.SetRow(importButtons.Parent,0);setupStack.SetRow(setupButtons.Parent,1);setupStack.SetRow(definitionButtons.Parent,2);
-            setupStack.ResumeLayout(true);
-            var setupLayout=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=2};
-            setupLayout.RowStyles.Add(new RowStyle(SizeType.Percent,60));setupLayout.RowStyles.Add(new RowStyle(SizeType.Percent,40));
-            var setupScroll=new Panel {Dock=DockStyle.Fill,AutoScroll=true};setupScroll.Controls.Add(setupStack);
-            setupLayout.Controls.Add(setupScroll,0,0);setupLayout.Controls.Add(mvpChecklist,0,1);mvpPage.Controls.Add(setupLayout);
+            var mvpPage=CreateVehicleSetup(tabs,referencePage);
             tabs.TabPages.AddRange(new[]{mvpPage,partPage,referencePage});
             var partLayout=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};
             partLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,34));partLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,66));
@@ -348,7 +316,7 @@ namespace BeamNG.Cad.UI
                 else if(!ResolveDraft())e.Cancel=true;
             };
             Activated+=(s,e)=>{if(cancel==null){RefreshFrameDefinition();RefreshCompanion();}};
-            RefreshFrameDefinition();RefreshLists();InitializeDrafts();status.Text="Project package: "+project.Identity.Namespace+".zip";
+            RefreshFrameDefinition();RefreshLists();InitializeDrafts();ShowStage("Project");status.Text="Project package: "+project.Identity.Namespace+".zip";
         }
         private static NumericUpDown Number(decimal min,decimal max,decimal value)=>new NumericUpDown {Minimum=min,Maximum=max,Value=value,DecimalPlaces=2,Width=100};
         private static decimal Clamp(NumericUpDown field,double value)=>Math.Max(field.Minimum,Math.Min(field.Maximum,(decimal)value));
@@ -1134,7 +1102,8 @@ namespace BeamNG.Cad.UI
             using(var dialog=new SaveFileDialog {Filter="CAD project (*.beamng-project.json)|*.beamng-project.json",Title="Save a new CAD project; current assignments will be kept separately",FileName=Path.GetFileNameWithoutExtension(selection.Document)+"-cad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".beamng-project.json",InitialDirectory=Path.GetDirectoryName(project.FilePath)})
                 if(dialog.ShowDialog(this)==DialogResult.OK)
                 {
-                    var seed=VehicleProject.Load(project.FilePath);seed.MvpTemplates=templateChoices.Select(p=>new MvpTemplateChoice {Category=p.Key,Template=((MvpTemplateOption)p.Value.SelectedItem).Id}).ToList();
+                    var seed=VehicleProject.Load(project.FilePath);
+                    SetSuspensionChoices(seed);
                     SwitchProject(seed.StartFresh(dialog.FileName,mvpCatalog,true));status.Text="Fresh CAD project saved: "+project.FilePath+". Required groups are unassigned; no physics, meshes or hardpoints were imported.";
                 }
             return Task.CompletedTask;
@@ -1284,7 +1253,7 @@ namespace BeamNG.Cad.UI
         {
             InvalidateHullPreview(hullPreviewOwner);project=value;
             settings.SelectProject(project);settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();ProjectChanged?.Invoke();
-            foreach(var set in mvpCatalog.TemplateSets)templateChoices[set.Id].SelectedItem=mvpCatalog.Selected(project,set);
+            RefreshSuspensionChoices();
             RefreshLists();RefreshRoles(Selected);
         }
         private async Task ImportPhysicsTemplate()
@@ -1316,7 +1285,7 @@ namespace BeamNG.Cad.UI
                     File.WriteAllBytes(project.FilePath,previous);project=VehicleProject.Load(project.FilePath);RefreshLists();throw;
                 }
                 settings.LastBuildReceipt=receipt;settings.Save();RefreshLists();RefreshRoles(Selected);
-                foreach(var set in mvpCatalog.TemplateSets)templateChoices[set.Id].SelectedItem=mvpCatalog.Selected(project,set);
+                RefreshSuspensionChoices();
                 continueTemplate();
                 status.Text="Template physics imported. Each row distinguishes its imported CAD from your saved visual selection. Select a group and Save visual assignment.";
             }
@@ -1334,7 +1303,7 @@ namespace BeamNG.Cad.UI
                 settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();
                 InvalidateHullPreview(hullPreviewOwner);
                 RefreshLists();RefreshRoles(Selected);
-                foreach(var set in mvpCatalog.TemplateSets)templateChoices[set.Id].SelectedItem=mvpCatalog.Selected(project,set);
+                RefreshSuspensionChoices();
                 continueTemplate();
                 log.AppendText("Template reset backup: "+reset.BackupPath+Environment.NewLine);
                 status.Text="Original template restored. Accidental CAD assignments and appearance edits were reset. Backup: "+reset.BackupPath;
