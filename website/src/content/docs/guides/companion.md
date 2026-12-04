@@ -108,6 +108,17 @@ requires assignments in the active source document/configuration and refuses to
 overwrite an existing working folder. Cancellation/failure leaves an explicitly
 incomplete receipt for diagnosis and returns to the source assembly.
 
+## Find the files you are editing
+
+See the [source panel](/reference/workspace-panels/#open-source-project) and [current companion panel](/reference/workspace-panels/#open-current-companion) as they appear in the add-in.
+
+Open **Project** to see the source CAD assembly and vehicle project together. **Companion selected by source** shows the assembly and project the source currently opens. Each pair includes full paths. **Show project file in folder** selects that project in Explorer.
+
+The header identifies an earlier companion revision. If the source now uses a different companion, the Project page also shows the working copy you selected. Use **Open current companion** to activate the source's selected assembly and project, or **Open source project** to return to the original assignments.
+
+Choose **Locate existing companion...** to repair a link or select another copy. Select `working-assembly.json` in the original working folder. The review shows the source, its previous target and the proposed companion. Confirming saves the link. Run **Update companion assembly** separately to apply source assignment changes. If a recorded CAD or project path is missing, restore the file at that path before linking. If the working folder is lost, open the saved source assembly and project, choose **Create companion copy...**, and confirm the replacement folder.
+
+
 ## Updating the companion after tagging changes
 
 Use **Vehicle setup → Companion → Update companion assembly**
@@ -120,8 +131,8 @@ Open the **Companion** tab in the project tools. The status shows saved source
 groups added, removed or changed since the last synchronization. Edits mark the
 companion as pending; the button performs the CAD update. **Open companion** opens
 the latest successful revision. The link persists across restarts beside each
-project in `.companion.json`. For an older copy without a link, Update prompts for
-its `working-assembly.json` once.
+project in `.companion.json`. Use **Locate existing companion...** and select its working-folder receipt to restore a missing link.
+
 When viewing an older revision, use **Open companion** to return to the current
 one before editing or updating; older-revision edits remain separate.
 

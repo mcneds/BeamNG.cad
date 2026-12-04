@@ -1,0 +1,82 @@
+---
+import type { ViewNode } from '../handbook/views';
+interface Props { node: ViewNode; sample?: boolean; highlight?: string[]; inset?: number[] }
+const { node, sample, highlight, inset = [0,0,0,0] } = Astro.props;
+const tag = node.kind === 'button' && node.enabled && !sample ? 'a' : 'span';
+const Tag = tag;
+const m = node.measure;
+const measured = m ? {
+  'data-measured': '',
+  style: `--wf-width:${m.width}px;--wf-height:${m.height}px;--wf-font:"${m.font}";--wf-size:${m.points}pt;--wf-inset:${inset.map(n => n+'px').join(' ')};--wf-x:${inset[3]}px;`,
+} : {};
+function childInset(child: ViewNode, i: number) {
+  if (node.kind !== 'group' || !child.measure) return;
+  if (node.layout === 'row') return child.measure.margin;
+  const previous = i ? node.children[i-1].measure : undefined;
+  return [child.measure.top - (previous ? previous.top + previous.height : 0), 0, 0, child.measure.left];
+}
+
+---
+{node.kind === 'group' && <div {...measured} data-titled={node.title ? true : undefined} class:list={['wf-group', node.layout]}>
+  {node.title && <strong>{node.title}</strong>}
+  {node.children.map((child, i) => <Astro.self inset={childInset(child, i)} node={child} sample={sample} highlight={highlight} />)}
+</div>}
+{node.kind === 'label' && <span {...measured} class:list={['wf-label', {bold: node.bold}]}>{node.text.replace(/\r+\n/g, '\n')}</span>}
+{node.kind === 'choice' && <span {...measured} class="wf-field choice" title={node.text}><span class="choice-value">{node.text}</span><span aria-hidden="true">▾</span></span>}
+{node.kind === 'field' && <span {...measured} class="wf-field" data-single-line={m && !node.multiline ? true : undefined} title={node.text}>{node.text}</span>}
+{node.kind === 'check' && <span {...measured} class:list={['wf-label', {muted: node.enabled === false}]} aria-disabled={node.enabled === false ? 'true' : undefined}><span class:list={['wf-check-mark', {checked: node.checked}]} aria-hidden="true">{node.checked ? '☑' : '☐'}</span> {node.text}</span>}
+{node.kind === 'button' && <Tag {...measured} class:list={['wf-button', node.style, { muted: !node.enabled, highlighted: highlight?.includes(node.id) }]}
+  data-wf-id={node.id}
+  href={tag === 'a' ? '/reference/workspace-panels/#' + node.id : undefined}
+  style={`${measured.style ?? ''}--native-padding:${node.padding.map((n, i) => (n + (i % 2 ? 6 : 1)) + 'px').join(' ')}`}>{node.text}</Tag>}
+<style>
+  .wf-group { display: flex; align-items: flex-start; gap: .35rem; margin: 0; min-width: 0; }
+  .wf-group.column { flex-direction: column; }
+  .wf-group.row { flex-wrap: wrap; }
+  :global(.sl-markdown-content) .wf-group > :global(*) { margin-block: 0; }
+  .wf-group.row { align-items: stretch; }
+  .wf-group.row > :global(.wf-button) { align-content: center; }
+  .wf-field { display: inline-flex; align-items: center; justify-content: space-between; gap: .75rem; min-width: 5rem; max-width: 100%; padding: 1px 5px; background: white; border: 1px solid #838383; color: #171717; font: .875rem/1.45 'Segoe UI', sans-serif; overflow-wrap: anywhere; }
+  .wf-button.highlighted { outline: 2px solid #1c63ab; outline-offset: 1px; }
+  .wf-label { white-space: pre-line; font: 0.875rem/1.4 'Segoe UI', sans-serif; color: inherit; }
+  .bold { font-weight: 600; }
+  .wf-button {
+    display: inline-block; font: .875rem/1.45 'Segoe UI', sans-serif; color: #171717;
+    background: #f1f1f1; border: 1px solid #838383; border-radius: 2px;
+    padding: var(--native-padding);
+    min-height: 1.45rem; text-decoration: none; max-width: 100%; overflow-wrap: anywhere;
+  }
+  a.wf-button:hover, a.wf-button:focus-visible { background: #dfedfb; border-color: #1763a5; }
+  .wf-button.Flat { border-radius: 0; }
+  .muted { color: #666; }
+
+  [data-measured] {
+    box-sizing: border-box;
+    width: var(--wf-width);
+    max-width: calc(100% - var(--wf-x));
+    min-height: var(--wf-height);
+    font: var(--wf-size)/1.2 var(--wf-font), sans-serif;
+    flex: none;
+  }
+  .wf-group[data-measured] { position: relative; gap: 0; }
+  :global(.sl-markdown-content) .wf-group[data-measured] > :global([data-measured]) { margin: var(--wf-inset); }
+  .wf-group[data-titled][data-measured]::before {
+    content: ''; position: absolute; inset: .6em 0 0; border: 1px solid #aaa; pointer-events: none;
+  }
+  .wf-group[data-titled][data-measured] > strong {
+    position: absolute; top: 0; left: 8px; padding-inline: 3px; background: #f0f0f0; font: inherit;
+  }
+  .wf-button[data-measured] {
+    text-align: center; align-content: center; padding: 1px 3px;
+    background: #efefef; border: 1px solid; border-color: #fff #777 #777 #fff; border-radius: 0;
+  }
+  .wf-label[data-measured] { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .choice[data-measured] .choice-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-field[data-measured][data-single-line] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  [data-measured] > .wf-check-mark {
+    display: inline-grid; place-content: center; width: 13px; height: 13px; vertical-align: middle;
+    border: 1px solid #888; background: white; font-size: 0;
+  }
+  [data-measured] > .wf-check-mark.checked::after { content: '✓'; font-size: 11px; }
+  .wf-label.bold[data-measured] { font-weight: bold; }
+</style>

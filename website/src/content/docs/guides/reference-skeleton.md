@@ -30,9 +30,9 @@ point. Browsing the reference does not change the assignment.
   or optional trailing-arm/radius-rod/toe-link AWD configuration. The latter has
   three focused native tests; older archived configurations also have driving-test evidence. Those results apply only to their recorded builds.
   Other combinations explicitly show no tested reference.
-  Some requests, such as the engine bearing axis or a separate caliper mount,
-  were not geometrically declared in the synthetic MVP. They say **not located**
-  rather than receiving invented coordinates. They still need your CAD input.
+  A request marked **not located** has no coordinates in the example
+  assembly. For example, capture the engine bearing axis or a separate caliper
+  mount from your own CAD when the guide has no marker.
 
 ![Reference skeleton with the rear-left trailing-arm pivot highlighted](/assets/reference-skeleton.png)
 

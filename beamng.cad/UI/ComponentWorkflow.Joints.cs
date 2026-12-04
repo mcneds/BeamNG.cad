@@ -14,7 +14,7 @@ namespace BeamNG.Cad.UI
     {
         private void PrepareNativeMate()
         {
-            var receipt=CompanionAssemblyLink.Read(CompanionReceipt(false));
+            var receipt=CompanionAssemblyLink.Read(CompanionReceipt());
             if(!ComponentAssignments.SameDocument(receipt.Project,project.FilePath))throw new InvalidOperationException("Open the current companion to author native mates.");
             var manager=(SelectionMgr)model.SelectionManager;var selected=new List<object>();var instances=new Dictionary<string,Component2>();
             for(var i=1;i<=manager.GetSelectedObjectCount2(-1);i++)
@@ -160,7 +160,7 @@ namespace BeamNG.Cad.UI
             editor.AppearanceRefreshRequested+=()=>RunMovingOperation(editor,()=>RefreshCompanionAppearances(component));
             editor.SplitRequested+=()=>RunMovingOperation(editor,async()=>
             {
-                Save();var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(false),component.Id,
+                Save();var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(),component.Id,
                     (value,message)=>{progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;editor.OperationFeedback(message);},cancel.Token);
                 ShowCompanion(result,"Moving members created in a new companion revision. Rebind affected mates and inspect their motion.");
                 editor.Close();

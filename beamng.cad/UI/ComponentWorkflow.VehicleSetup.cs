@@ -61,7 +61,8 @@ namespace BeamNG.Cad.UI
             var companion = DetailPage(setupPages, "Companion");
             companion.Parent.Name = "CompanionTools";
             companion.Controls.Add(companionPanel, 0, companion.RowCount++);
-            companionPanel.CreateRequested += () => Run(CreateWorkingAssembly);
+            companionPanel.CreateRequested += RequestCompanionCopy;
+            companionPanel.LocateRequested += () => Run(LocateCompanion, false);
             companionPanel.UpdateRequested += () => Run(UpdateWorkingAssembly, false);
             companionPanel.OpenRequested += RequestOpenCompanion;
             companionPanel.AppearanceRefreshRequested += () => Run(RefreshCompanionAppearances);

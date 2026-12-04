@@ -2,10 +2,14 @@
 import DefaultPageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import registry from '../data/doc-evidence.json';
 import { groupFor } from '../../scripts/doc-evidence.mjs';
+import { applicationGroupsForPage } from '../../scripts/application-evidence.mjs';
 const slug=Astro.locals.starlightRoute.entry.id.replace(/\.mdx?$/,'');
 const group=groupFor(slug) as keyof typeof registry.groups;
-const record=registry.groups[group];
+const workflowGroups = applicationGroupsForPage(slug) as (keyof typeof registry.groups)[];
+const groups = [...new Set([group, ...workflowGroups])];
 ---
 <DefaultPageTitle />
-{record&&slug!=='404'&&<p class="review-stamp" data-doc-evidence={group}>Implementation snapshot · {record.reviewed} · <a href={`/contributors/documentation/#${group}`}>Sources &amp; update notes</a></p>}
+{slug!=='404' && <p class="review-stamp">Implementation snapshot · {groups.map((id,i) => <span data-doc-evidence={id}>
+  {i > 0 && ' · '}<a href={`/contributors/documentation/#${id}`}>{registry.groups[id].label}</a> ({registry.groups[id].reviewed})
+</span>)}</p>}
 <style>.review-stamp{font-size:.78rem;color:var(--sl-color-gray-2);margin:.5rem 0 0;}.review-stamp a{color:var(--sl-color-text-accent);}</style>

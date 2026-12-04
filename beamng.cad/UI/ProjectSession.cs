@@ -12,6 +12,9 @@ namespace BeamNG.Cad.UI
         public ModelDoc2 Model {get;private set;}
         public string Configuration {get;private set;}
         public string Edition {get;private set;}
+        public AssociationAssembly.Receipt LinkedCopy { get; private set; }
+        public AssociationAssembly.Receipt SourceChoice { get; private set; }
+        public string LinkProblem { get; private set; }
         public event Action Changed;
         public void Select(VehicleProject project,ModelDoc2 model)
         {
@@ -23,13 +26,43 @@ namespace BeamNG.Cad.UI
             RefreshEdition();
             Changed?.Invoke();
         }
-        private void RefreshEdition()
+        internal void RefreshEdition()
         {
-            if(Project==null){Edition=null;return;}
-            try {Edition=CompanionAssemblyLink.IsWorkingCopy(Project)?"Editing Working Copy":"Editing Source";}
+            LinkedCopy = null;
+            SourceChoice = null;
+            LinkProblem = null;
+            Edition = Project == null ? null : "Editing Source";
+            if (Project == null) return;
+            try
+            {
+                var path = CompanionAssemblyLink.Find(Project);
+                if (path == null) return;
+                LinkedCopy = CompanionAssemblyLink.ReadIdentity(path);
+                var isSource = ComponentAssignments.SameDocument(Project.FilePath, LinkedCopy.SourceProject);
+                var isCurrent = ComponentAssignments.SameDocument(Project.FilePath, LinkedCopy.Project);
+                Edition = isSource ? "Editing Source" : isCurrent ? "Editing current companion" : "Editing earlier companion revision";
+                var selected = isSource ? path : CompanionAssemblyLink.SelectedReceipt(LinkedCopy.SourceProject);
+                if (selected == null)
+                    LinkProblem = "The source project has no companion link. Use Locate existing companion to restore it.";
+                else if (ComponentAssignments.SameDocument(path, selected))
+                    SourceChoice = LinkedCopy;
+                else
+                {
+                    SourceChoice = CompanionAssemblyLink.ReadIdentity(selected);
+                    if (!ComponentAssignments.SameDocument(SourceChoice.SourceProject, LinkedCopy.SourceProject))
+                    {
+                        SourceChoice = null;
+                        throw new InvalidDataException("The source project's selected receipt belongs to a different project.");
+                    }
+                    Edition += " (source opens another companion)";
+                }
+            }
             catch(Exception error) when(error is IOException||error is InvalidDataException||error is UnauthorizedAccessException||
                 error is ArgumentException||error is System.Runtime.Serialization.SerializationException)
-            {Edition="Companion link needs attention";}
+            {
+                LinkProblem = error.Message;
+                if (LinkedCopy == null) Edition = "Companion link needs attention";
+            }
         }
         public string ContextProblem(ISldWorks app)
         {

@@ -33,7 +33,12 @@ sidebar:
 
 The directory selects a navigation group. Give guides prerequisites, steps, expected outputs and recovery guidance. Use root-relative site links with a trailing slash. Put essential context in text as well as screenshots, and add meaningful alt text.
 
-Use source/UI terminology. Distinguish supported behaviour, experimental settings and dated results. Replace developer-machine paths with clearly labelled examples. Never present synthetic hardpoints or provisional material values as a user's hardware specification.
+Use the label visible in the add-in for controls. In prose, name the user's task
+and what the software supports. Preserve exact filenames and saved field names
+when readers need to find them. Distinguish supported behaviour, experimental
+settings and dated results. Replace developer-machine paths with clearly labelled
+examples. Never present synthetic hardpoints or provisional material values as a
+user's hardware specification.
 
 ## Assets and history
 
@@ -45,7 +50,9 @@ Keep diagrams readable without JavaScript. Use labelled buttons and sliders, key
 
 The dated verification graph uses `src/data/checkpoint.json`, a selected extract with source hashes. Run `node scripts/extract-explainer-evidence.mjs` from `website/` in the full project checkout to regenerate it. Review the chart's dates, limits and captions alongside any data change. Builds use the checked-in extract and do not publish raw evidence.
 
-Add new UI screenshots after the generator MVP and interface stabilize. Existing screenshots remain dated references; animations and output graphs can explain the stable concepts in the meantime.
+Add new UI screenshots once the generation workflow and its controls are stable.
+Keep existing screenshots dated. Use animations and output graphs to explain
+the underlying methods while the interface changes.
 
 Only selected public assets belong in `public/assets/`. Keep raw logs, full evidence collections, source CAD and working project files outside the site. A milestone should explain a major result and its limits; do not replicate the experiment journal.
 
@@ -107,7 +114,48 @@ Group: `verification`. Review scenarios, repeat counts, measured limits and tele
 
 ### Application
 
-Group: `application`. Review UI names, input validation, supported workflows and instruction screenshots when the C# application changes. Reviewed template JSON import remains supported alongside authored CAD joints. The uncalibrated prepared-frame builder and draft interchange have been removed.
+The `application` group covers shared workspace navigation, installation and settings. The groups below cover individual workflows. A guide that relies on several groups links to each review date below its title. Existing source hashes and review dates carry forward when a group is split.
+
+From `website/`, run `node scripts/doc-evidence.mjs --strict --group=project-companions` to see the outstanding files and guide pages for one workflow. Read each reported change and update the affected instructions and controls before running `npm run docs:review -- --group=project-companions`. The unfiltered check lists outstanding reviews across the handbook. CI uses `node scripts/doc-evidence.mjs --strict --changed-since=<base-commit>` to flag application files added, changed or removed by a push or pull request. New UI and preparation files default to shared workspace review until assigned in `scripts/application-evidence.mjs`.
+
+Windows CI exports each [workspace panel](/reference/workspace-panels/) from the compiled add-in, compares it with the saved control tree and checks its browser layout at native width and on a narrow screen. A missing capture, a shifted button, a changed panel height or horizontal overflow fails verification. Failed comparisons retain their synthetic captures and measurements as a job artifact.
+
+To reproduce the check from the repository root in Windows PowerShell, use a development run directory. After an intentional UI change, inspect the affected panel, run the exporter with `-Write` to update the snapshot, and repeat verification without that switch.
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName handbook-panels
+$run = $env:BEAMNG_CAD_RUN_ROOT
+dotnet build beamng.cad.slnx -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:OutputPath=$run/bin/"
+powershell -NoProfile -STA -File tools/Export-HandbookWorkspace.ps1 -BuildDirectory "$run/bin" -NativeCaptureDirectory "$run/native"
+Set-Location website
+npm run build
+npx playwright install chromium
+node scripts/compare-menus.mjs $run 3603088962 --built after --all
+```
+
+#### Project companions
+
+Review project creation, saved CAD and project pairs, switching companions and repairing a link. Exercise both directions in the compiled workspace fixture and check the companion guide, vehicle setup and file reference.
+
+#### CAD assignments
+
+Review component selection, saved body ownership and physical assignments in the selection, components and reference skeleton guides.
+
+#### Materials appearance
+
+Review CAD materials, visual assignment and the material capture steps in the appearance and calibration guides.
+
+#### Frame preparation
+
+Review frame selection, hull preview, fixture approval and calibration controls against the frame and calibration guides. The numerical fit retains its separate calibration evidence.
+
+#### Vehicle connections
+
+Review native joints, supported template import, mount ownership, coilovers, suspension setup and driveline editing in their respective guides.
+
+#### Package delivery
+
+Review the build, verify and install controls and the receipts used to identify a specific package revision.
 
 ### Website
 

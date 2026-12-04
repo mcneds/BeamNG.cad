@@ -78,10 +78,12 @@ example `body`, `panel`, `RL radius`, or a custom group name. Displayed role nam
 are included: `body` finds **Body panel** groups even with custom names such as
 “Nose cone.” **Ctrl+F** focuses search;
 **Esc** in that box clears it. Filtering does not remove or modify groups.
-**New tagged group** uses a name you typed before clicking it, clears the filter,
-and selects its new saved row. If you have not edited the Name field, it generates
-a name from the role; an existing name gets a numeric suffix. An unwanted
-empty row can be removed with **Remove component**.
+**New component** opens the role and name dialog. It preselects the role from the
+last group you created while the Components workspace has been open. On first use,
+or if that role is unavailable in the current setup, it selects **Unassigned role**.
+**Create new group** clears the filter and selects the saved row. If the name is
+already in use, it gets a numeric suffix. Use **Remove component** to discard an
+unwanted group.
 
 For the frame, select its row or choose the **Frame** role. The component definer
 shows whether a definition exists for the active SolidWorks configuration and
