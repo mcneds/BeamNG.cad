@@ -46,12 +46,16 @@ def create(args):
 def synchronize(api, db, row, publish=None):
     branch, target = row["branch"], row["target"]
     local_head = git("rev-parse", "HEAD")
-    git("fetch", "origin", f"+refs/heads/{target}:refs/remotes/origin/{target}")
-    base = git("rev-parse", f"origin/{target}")
     pr = api.find(branch, target)
+    target_exists = target == "main" or bool(git("ls-remote", "--heads", "origin", f"refs/heads/{target}"))
+    if target_exists:
+        git("fetch", "origin", f"+refs/heads/{target}:refs/remotes/origin/{target}")
+        base = git("rev-parse", f"origin/{target}")
+    elif not pr or not pr["merged_at"]:
+        raise ValueError(f"{target} no longer exists; inspect the PR before resuming")
     if pr and pr["merged_at"]:
         sha = pr["merge_commit_sha"]
-        if git("merge-base", sha, base) != sha:
+        if target_exists and git("merge-base", sha, base) != sha:
             raise ValueError("Merge is not reachable on the shared target")
         state = "merged" if target == "main" else "awaiting-promotion"
         action = "landed on main" if state == "merged" else f"promote {target} to main through review"
@@ -80,7 +84,7 @@ def synchronize(api, db, row, publish=None):
         route(base, local_head, branch, target)
         if pr and pr["state"] != "open":
             raise ValueError("Previous PR was closed; explicitly reopen it or start a fresh slice")
-        body = Path(publish).read_text(encoding="utf-8")
+        body = Path(publish).read_text(encoding="utf-8-sig")
         git("push", "origin", f"HEAD:refs/heads/{branch}")
         if not pr:
             pr = api.call("pulls", "POST", {"base": target, "head": branch,
@@ -139,6 +143,9 @@ def parser():
     m.add_argument("state", choices=["exploring", "awaiting-evidence", "ready", "blocked"])
     m.add_argument("next_action")
     subs.add_parser("status").add_argument("--remote", action="store_true")
+    cleanup = subs.add_parser("cleanup", help="retire a clean, confirmed-merged worktree from another checkout")
+    cleanup.add_argument("area")
+    cleanup.add_argument("slice")
     subs.add_parser("publish").add_argument("--body-file", required=True)
     subs.add_parser("land").add_argument("--merge", action="store_true",
                                          help="perform a policy-authorized reviewed merge")
@@ -193,6 +200,33 @@ def run(args):
     if args.command == "check":
         return route(args.base, args.head, args.branch or branch, args.target)
     with database() as db:
+        if args.command == "cleanup":
+            name = slug(args.area) + "/" + slug(args.slice)
+            row = get(db, name)
+            if row["state"] != "merged" or not row["landed"]:
+                raise ValueError("Confirm the shared merge with land first")
+            directory = Path(row["worktree"])
+            if Path.cwd().resolve().is_relative_to(directory.resolve()):
+                raise ValueError("Run cleanup from another checkout")
+            api = GitHub()
+            pr = api.find(name, row["target"])
+            if not pr or not pr["merged_at"]:
+                raise ValueError("Cannot verify the original merged PR")
+            git("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main")
+            if git("merge-base", row["landed"], "origin/main") != row["landed"]:
+                raise ValueError("Recorded merge is no longer on main")
+            if directory.exists():
+                if (git("branch", "--show-current", cwd=directory) != name or
+                        git("rev-parse", "HEAD", cwd=directory) != pr["head"]["sha"] or
+                        git("status", "--porcelain", "--ignored", cwd=directory)):
+                    raise ValueError("Preserve worktree with changed head, untracked or ignored files")
+                git("worktree", "remove", directory)
+            if git("branch", "--list", name):
+                # The expected old SHA protects against deleting newer work on a reused branch.
+                if f"branch refs/heads/{name}" in git("worktree", "list", "--porcelain").splitlines():
+                    raise ValueError("Branch still has a registered worktree")
+                git("update-ref", "-d", f"refs/heads/{name}", pr["head"]["sha"])
+            return {"retired": name, "landed": row["landed"]}
         row = get(db, branch)
         if Path(git("rev-parse", "--show-toplevel")).resolve() != Path(row["worktree"]).resolve():
             raise ValueError("Run from the slice's registered worktree")
@@ -224,6 +258,11 @@ def run(args):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(run(parser().parse_args()), indent=2))
+        arguments = parser().parse_args()
+        result = run(arguments)
+        print(json.dumps(result, indent=2))
+        if arguments.command == "land" and (result.get("pending") or not (
+                "pending" in result or result.get("state") == "merged")):
+            sys.exit(2)
     except (ValueError, KeyError, OSError, sqlite3.Error) as error:
         sys.exit(str(error))

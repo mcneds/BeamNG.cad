@@ -13,6 +13,7 @@ sys.path.insert(0, str(SRC))
 import agent_hook
 import github_pr
 import policy
+import report_status
 spec = importlib.util.spec_from_file_location("campaign_git_cli", SRC / "campaign.py")
 campaign = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(campaign)
@@ -133,6 +134,14 @@ class CampaignGitTests(unittest.TestCase):
             self.assertNotEqual(head, landed)
             self.assertEqual([], cmd("audit")["slices"])
             self.assertEqual(1, cmd("audit", "--history")["merged"])
+            os.chdir(self.root)
+            with self.assertRaisesRegex(ValueError, "changed head, untracked or ignored"):
+                (self.directory / "slice/notes").write_text("unfinished work")
+                cmd("cleanup", "first", "slice")
+            (self.directory / "slice/notes").unlink()
+            self.assertEqual(landed, cmd("cleanup", "first", "slice")["landed"])
+            self.assertFalse((self.directory / "slice").exists())
+            self.assertEqual(landed, cmd("cleanup", "first", "slice")["landed"])
 
     def test_fresh_clone_without_local_main_and_moved_target(self):
         os.chdir(self.start("fix", "quick")["worktree"])
@@ -174,6 +183,32 @@ class CampaignGitTests(unittest.TestCase):
                               ([review("area-owner", "abc"), review("peer", "abc","CHANGES_REQUESTED")], checks)]:
             self.assertTrue(github_pr.verdict(pr, rules, reviews, jobs))
         self.assertEqual([], github_pr.verdict(pr, rules, [review("area-owner", "abc")], checks))
+
+    def test_expired_integration_and_archived_area(self):
+        path = Path(policy.AREA) / "first/campaign.json"
+        data = json.loads(path.read_bytes())
+        data["integration"] = {"branch": "integration/pilot", "owner": "first",
+                               "gate": "both fixture checks pass", "expires": "2000-01-01"}
+        path.write_text(json.dumps(data))
+        self.commit("integration policy")
+        policy.git("push", "origin", "main")
+        with self.assertRaisesRegex(ValueError, "integration target"):
+            cmd("check", "--branch", "first/test", "--target", "integration/pilot")
+        data["archived"] = True
+        path.write_text(json.dumps(data))
+        self.commit("archive area")
+        policy.git("push", "origin", "main")
+        with self.assertRaisesRegex(ValueError, "archived"):
+            self.start("first", "new")
+
+    def test_reporter_routes_events_to_the_same_pr(self):
+        events = [{"pull_request": {"number": 7}},
+                  {"issue": {"number": 7, "pull_request": {}}, "comment": {"body": "/campaign-check"}},
+                  {"workflow_run": {"pull_requests": [{"number": 7}]}}]
+        for event in events:
+            self.assertEqual([7], report_status.candidates(None, event))
+        self.assertEqual([], report_status.candidates(None, {
+            "issue": {"number": 7}, "comment": {"body": "/campaign-check"}}))
 
 
 class LocalPR:

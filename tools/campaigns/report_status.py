@@ -52,5 +52,9 @@ def report(api, number):
 
 if __name__ == "__main__":
     client = GitHub()
-    for number in candidates(client, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())):
-        report(client, number)
+    if sys.argv[1:] == ["--candidates"]:
+        numbers = candidates(client, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()))
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print("numbers=" + json.dumps([int(n) for n in numbers]), file=output)
+    else:
+        report(client, os.environ["CAMPAIGN_PR"])

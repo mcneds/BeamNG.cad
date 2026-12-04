@@ -20,6 +20,8 @@ Set up the manifest on a topic branch, review and merge it before starting the f
 
 The audit defaults to eight active slices, with verified work waiting longest first. Use `--history --limit 20` to include closed slices. Local timing starts when the agent records verification. Require named jobs from another PR workflow using `workflow-file.yml/job name`. The checker reads jobs from the latest matching pull-request workflow attempt on the reviewed head.
 
+After confirming a merge, run `cleanup AREA SLICE` from another checkout to retire the registered worktree and local branch. Cleanup checks shared-main reachability, the original merged PR head, and tracked, untracked and ignored work before releasing the checkout.
+
 Manifest version 1 has executable validation in `policy.py`. Each owned or shared pattern is a repository-relative case-sensitive glob. An asterisk matches across directories. Both names in a rename count. The base manifests determine all applicable areas, including the named branch owner. Candidate manifests and their procedure/checkpoint references are validated. Archived areas still protect their files. Campaigns can add current-revision GitHub Actions check names or required GitHub reviewer logins. A missing native verifier stays pending until an authorized runner reports its result for the head SHA. When a domain requires local evidence review, include the fixture identity, output digest and gate result in the PR and follow the referenced procedure.
 
 The default target is main. A temporary integration exception needs a branch under `integration/`, owner, gate and ISO expiry. A reviewed merge there still needs promotion to main. For dependent work, prefer landing A before B. A draft stack may target A while developing B. Rebase B's own changes onto current main, retarget, verify and review before publishing it through the main workflow. Keep one owner per worktree. After a confirmed merge remove a clean, owned worktree with Git's normal worktree removal command.
@@ -27,6 +29,8 @@ The default target is main. A temporary integration exception needs a branch und
 `publish` pushes the current registered branch and creates or updates its PR. Pass a UTF-8 body file describing the change, diff review scope and verification. `land` reads the live PR and checks its approvals, required jobs, current base and merge result. `land --merge` requests a squash merge only when all affected campaigns permit automation and the configured main protections support it. On interruption rerun `status --remote`. A merged slice records the actual target commit, including a squash result.
 
 ## Server rollout
+
+`land` returns exit code 2 while a PR or its promotion is pending, 1 for an operation error, and 0 for an eligible or confirmed merge. The JSON distinguishes eligibility from a merge confirmed on shared main.
 
 After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. An issue comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and reads data from them. It executes only the reporter from shared main. An independent owner, member or collaborator must approve the exact head. Area-specific reviewers and current head CI are additive. Enable the required status only after it has appeared on a live pilot and an independent reviewer has approved successfully.
 
