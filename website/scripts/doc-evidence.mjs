@@ -8,6 +8,15 @@ export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
+  'hull-comparison': {
+    label: 'CPU fallback and saved prepared frame hull',
+    sources: ['beamng.cad/Preparation/PreviewGeometry.cs','beamng.cad/Preparation/PreviewSurface.cs',
+      'beamng.cad/UI/FramePreviewWindow.cs','tools/documentation_campaign/Export-HullComparison.ps1',
+      'tools/generate-docs-hull-comparison.py','website/public/assets/hull-comparison/scene.json',
+      'website/public/assets/hull-comparison/proxy.png','website/public/assets/hull-comparison/prepared.png',
+      'website/src/components/HullComparison.astro','website/src/lib/hull-comparison.ts','website/src/lib/cad-viewport.ts'],
+    refresh: 'Re-export both views at the same camera and compare the prepared vertices against the saved OFF.'
+  },
   'fixture-review': {
     label: 'Synthetic frame fixture review',
     sources: ['beamng.cad/UI/FixtureReview.cs', 'tools/documentation_campaign/Export-FixtureReview.ps1',

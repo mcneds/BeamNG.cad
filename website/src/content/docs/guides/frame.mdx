@@ -5,7 +5,11 @@ sidebar:
   order: 1
 ---
 
+import HullComparison from '../../../components/HullComparison.astro';
+
 ## Prepare, review and generate
+
+<HullComparison />
 
 1. Open and save the top-level assembly in the intended configuration.
 2. On the **beamng.cad** CommandManager tab, open **Settings**. Check Python,
@@ -25,10 +29,9 @@ sidebar:
    The assembly origin and metres are preserved. Older editable assignments
    migrate with a backup and need fresh preparation; archived generations retain
    their original convention. X symmetry is opt-in.
-5. Choose **Prepare / preview frame**. Selected bodies are freshly exported into
-   an external build directory. Blender and CGAL run in the background. Review
-   the temporary orange wire hull in SolidWorks. **Show hull overlay** hides/shows
-   it without discarding the prepared geometry. Choose **Accept hull / review fixtures**.
+5. Open **Live proxy preview** for a quick estimate. Choose **Prepare actual hull**
+   to export the selected bodies and run Blender and CGAL. Inspect **View prepared hull**,
+   then choose **Accept hull for vehicle** or **Accept hull for frame only** for your build.
 6. In the fixture viewport, check the up/front arrows and select support and load
    nodes. Right-drag to orbit; click nodes to toggle membership in the selected
    fixture role. Review load fractions, then **Approve orientation and fixtures**.
@@ -86,7 +89,7 @@ window leaves the assembly tree and viewport available. Closing it removes the
 preview; generated geometry is never added to the assembly.
 The **Selected geometry** and **Preparation log** tabs keep the assignment and
 worker output accessible. Settings edits invalidate the old preview and disable
-acceptance until **Prepare / preview frame** succeeds again.
+acceptance until **Prepare actual hull** succeeds again.
 
 Assignments and hull options are stored beside the assembly in
 `<assembly-file>.truemesh-prep.json`, by configuration and role. Keep this companion

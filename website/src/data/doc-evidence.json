@@ -45,7 +45,7 @@
         "website/public/assets/wrapping/tuning-evidence.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/components/explainers/WrapExplorer.astro": "07abc548fb8e5c2934f6a27ae2c5fca81d1334a76b382c855e0918d8ed3f05d7",
         "website/src/lib/wrap-viewer.ts": "98f91da3713947a75b3dd8ecc302dcc53e2303c6b88bbccb7a55f922c2e75438",
-        "website/src/lib/cad-viewport.ts": "8489a1a5066d8532b966f22922eb088dc3d3949079959b1ecad12362a92bcb87"
+        "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50"
       }
     },
     "frame-calibration": {
@@ -295,7 +295,7 @@
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "fad8787c069577b9ee3fc184a14aae5f53beb15d2bc06524a473022d3df98117",
+        "website/scripts/doc-evidence.mjs": "58185e7253dd6f6f96be6a5602932302da7a1dc873eafccbc39ce877b51fad1b",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
         "website/src/components/ReviewedPageTitle.astro": "a961a7946ae2290971c9b7b1bc7d77540ebc7a43b5c4439b8c46887f81a3b555",
@@ -479,8 +479,39 @@
         "website/public/assets/fixtures/flex.png": "c7a0eedab73d97e041944506055c67cacc1122a3abf1c300aa50f70fb2ce0dc3",
         "website/src/components/FixtureExample.astro": "2e0ded04fea75212c84f2749b5265e3d3883939d3854a6c48ff196f92a3b750b",
         "website/src/handbook/flex-fixture.json": "bcb31394e4d36cd964ff27a56497f22a53cc1abdb7e69f34fedea507c6e99fd4",
-        "website/src/lib/cad-viewport.ts": "8489a1a5066d8532b966f22922eb088dc3d3949079959b1ecad12362a92bcb87",
+        "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50",
         "website/src/lib/fixture-review.ts": "fcedbba510ee8a9106e145c8ffc5b4a72741a2f670ce73c97694f88ccdd68709"
+      }
+    },
+    "hull-comparison": {
+      "label": "CPU fallback and saved prepared frame hull",
+      "sources": [
+        "beamng.cad/Preparation/PreviewGeometry.cs",
+        "beamng.cad/Preparation/PreviewSurface.cs",
+        "beamng.cad/UI/FramePreviewWindow.cs",
+        "tools/documentation_campaign/Export-HullComparison.ps1",
+        "tools/generate-docs-hull-comparison.py",
+        "website/public/assets/hull-comparison/scene.json",
+        "website/public/assets/hull-comparison/proxy.png",
+        "website/public/assets/hull-comparison/prepared.png",
+        "website/src/components/HullComparison.astro",
+        "website/src/lib/hull-comparison.ts",
+        "website/src/lib/cad-viewport.ts"
+      ],
+      "refresh": "Re-export both views at the same camera and compare the prepared vertices against the saved OFF.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "beamng.cad/Preparation/PreviewGeometry.cs": "1cd5ced1e1d82f3775c9aefd0b22406d201cb28195158a87103301688866c1f2",
+        "beamng.cad/Preparation/PreviewSurface.cs": "095d2b936db276229f506c14d5d669fa1fdb47327cc4973498a94cdec7e2bd1d",
+        "beamng.cad/UI/FramePreviewWindow.cs": "17b7ca90c94cf18039928626f225007b479b90d94b290dd990915f41cd459491",
+        "tools/documentation_campaign/Export-HullComparison.ps1": "384685158271762ec078d2214e0544fd28daca60001e407ee05df50f8e3cf00c",
+        "tools/generate-docs-hull-comparison.py": "59ecbc3bc3c8e44a9214a5261ac6f46d3ef662db83f0550e6687a32c0a0107de",
+        "website/public/assets/hull-comparison/prepared.png": "7703e989d9768b90e46812c11d46168a35d9501541773dc5a7b93d7d3153d45c",
+        "website/public/assets/hull-comparison/proxy.png": "09809b9b9ce97fe8358ef616740fe6765da6d499765abe04b45f28c73775f02a",
+        "website/public/assets/hull-comparison/scene.json": "1ae0bb53046d034908580bdb187ef9c91f6bf5c450e8381fe6f46a0bffb4d10c",
+        "website/src/components/HullComparison.astro": "36ea2079d52dc4b767123708394295b6990b4e65cca15485bdb598e1766c93a4",
+        "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50",
+        "website/src/lib/hull-comparison.ts": "580c446f47467d31ee9920c4b58534bbdd8f78fdbb080c3fb5b47e40fb9bb3a7"
       }
     }
   }

@@ -11,3 +11,11 @@ To reproduce, build the add-in with COM registration disabled. Run `tools/docume
 ## Next review
 
 Bring the reviewed expandable menus and first-vehicle navigation from the handbook branch containing `cab01e3` onto current main, checking all setup and companion paths against the current add-in. Embed the same fixture example at its button entries. Follow with the saved proxy and prepared hull, component previews, conditional inspectors, coilover diagram and host selections. The automation guide still needs the build-matched job interface, one repeatable sweep and external retrieval of the results. Keep development examples identified until the corresponding handbook and runtime are available together.
+
+## Frame hull comparison
+
+The saved synthetic frame comparison uses the compiled CPU fallback path and the saved CGAL/Blender hull. The two scenes share the same 64 CAD bodies, axis convention, scale and starting camera direction. The prepared preview's vertices matched the saved OFF within 0.00000001 m. Both overlays contain 49 vertices and 141 edges. For this fixture the largest two-way nearest-vertex difference was 303.4 mm. The measurement compares vertices at their stored coordinates.
+
+Generate the native pair with `tools/documentation_campaign/Export-HullComparison.ps1`. Its input is the saved body capture paired with the matching prepared directory. Pack the two overlays with `tools/generate-docs-hull-comparison.py`. The two native fallback images and portable scene are reviewed in the `hull-comparison` source group.
+
+The browser test switched between both overlays in the same viewport and verified keyboard collapse releases the canvas. WebGL2 passed on desktop and phone. A separate Chromium session selected WebGPU, rendered both views and verified cleanup. The prepared hull uses saved output. The live example represents the compiled CPU fallback path.
