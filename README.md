@@ -4,6 +4,8 @@ BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into B
 
 [Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx)
 
+[Watch the video on YouTube](https://youtu.be/mFo8XPw4LAk)
+
 ## How the three layers work together
 
 | Layer | What it does | What the next step receives |
