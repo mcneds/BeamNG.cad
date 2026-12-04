@@ -61,5 +61,18 @@ public static class MeasurementExample {
     }
 }
 '@
-[IO.Directory]::CreateDirectory($Destination) | Out-Null
-[MeasurementExample]::Capture((Resolve-Path $AssemblyPath).Path, (Resolve-Path $Destination).Path)
+$assemblyFile=(Resolve-Path -LiteralPath $AssemblyPath).Path
+$folder=[IO.Directory]::CreateDirectory($Destination).FullName
+# Reserve the directory before checking for prior output so concurrent exports
+# cannot both start. A failed export leaves any partial evidence intact.
+$lockPath=Join-Path $folder '.capture.lock'
+$lock=[IO.File]::Open($lockPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try {
+    if (Get-ChildItem -LiteralPath $folder -Force | Where-Object Name -ne '.capture.lock') {
+        throw 'Use an empty coilover capture directory.'
+    }
+    [MeasurementExample]::Capture($assemblyFile,$folder)
+} finally {
+    $lock.Dispose()
+    [IO.File]::Delete($lockPath)
+}

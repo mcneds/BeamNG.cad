@@ -13,7 +13,7 @@ export const definitions={
   'vehicle-generation':{label:'Vehicle generation and component representations',sources:['beamng.cad/FramePipeline'],refresh:'Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.'},
   'coilover-measurement': {
     label: 'Main spring selection and measured dimensions in the compiled add-in',
-    sources: ['beamng.cad/Preparation/CoiloverAppearance.cs','beamng.cad/UI/CoiloverAppearancePanel.cs','beamng.cad/UI/CoiloverPanel.cs','beamng.cad/UI/CoiloverProcedurePanel.cs','beamng.cad/UI/CoiloverReferenceGuide.cs','tools/documentation_campaign/Export-CoiloverMeasurement.ps1','website/public/assets/coilover-measurement','website/src/components/CoiloverMeasurement.astro'],
+    sources: ['beamng.cad/Preparation/CoiloverAppearance.cs','beamng.cad/UI/CoiloverAppearancePanel.cs','beamng.cad/UI/CoiloverPanel.cs','beamng.cad/UI/CoiloverProcedurePanel.cs','beamng.cad/UI/CoiloverReferenceGuide.cs','beamng.cad/UI/ComponentWorkflow.Joints.cs','tools/documentation_campaign/Export-CoiloverMeasurement.ps1','website/public/assets/coilover-measurement','website/src/components/CoiloverMeasurement.astro'],
     refresh: 'Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.'
   },
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
