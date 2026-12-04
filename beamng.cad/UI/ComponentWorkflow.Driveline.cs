@@ -64,11 +64,6 @@ namespace BeamNG.Cad.UI
                 ProjectChanged?.Invoke();
                 RefreshLists();
             };
-            drivelinePanel.PresetRequested+=()=>Run(async()=>
-            {
-                Save();var path=NewFolder("driveline-preset")+".json";await WorkerRun("driveline-preset",path);
-                drivelinePanel.Adopt(Driveline.Read(path));status.Text="Layout converted to an editable draft. Review the routes and capture any missing attachment or reaction datums. Existing files remain unchanged until Apply.";
-            });
             drivelinePanel.CheckRequested+=()=>Run(async()=>
             {
                 var path=NewFolder("driveline-check")+".json";

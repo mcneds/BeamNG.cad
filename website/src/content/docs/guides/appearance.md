@@ -5,15 +5,11 @@ sidebar:
   order: 9
 ---
 
-**Components / mounts → Vehicle setup / MVP** determines which CAD groups are
-required. The first configuration has front double wishbones, rear two-point
-trailing arms, and a CVT driving the rear final drive with a geared front output.
-The second has front and rear wishbones with CVT rear drive. Their inventories
-differ: changing suspension configuration changes the required arms, upright and
-locating-link roles. Tags outside the active configuration remain visible for repair.
+In **Vehicle setup → Layout**, choose the front and rear suspension. These
+choices set the required arms, uprights and locating links. Use **CAD checklist**
+to review assignments and **Open driveline** to edit the torque path.
 
-1. Choose the configuration and **Start fresh from CAD**, or **Apply vehicle
-   setup** in an existing fresh project. Select a required row, select CAD, and
+1. Click **Apply vehicle setup**, then open **Components**. Select a required row, select CAD, and
    **Assign current selection** or **Assign whole components**. Use **New tagged
    group** for an additional repeated group.
    The frame uses **Use saved frame**. Solid bodies, surface bodies, faces and body
@@ -45,8 +41,8 @@ The operations below deliberately have different effects:
 | Reset to imported template | Restored from the original imported receipt; current project namespace retained | Baseline component snapshot restored | Baseline appearance restored; later edits discarded |
 
 If you accidentally assigned bodies in **CAD assignment** while attempting an
-appearance-only trial, use **Vehicle setup / MVP → Reset to imported template**
-in the **Project** section at the top of the page.
+appearance-only trial, use **Physics import → Reset to imported template** in the docked project tools, or
+**Project files → Reset to imported template** in the floating window.
 It restores the original template's component list, hardpoint definition and
 packaged physics, removing added groups, later appearance edits and custom
 mounting-point/connection edits from the active project. It leaves CAD documents,
@@ -74,7 +70,7 @@ fit cannot qualify a frame's elastic response.
 
 ## Import a reviewed baseline
 
-Choose **Import physics template** and select the source package's actual build receipt. Import creates a separate project namespace. Keep the source package directory intact because the receipt checks its package and provenance.
+In **Physics import** (or **Project files** in the floating window), choose **Import physics template** and select the source package's actual build receipt. Import creates a separate project namespace. Keep the source package directory intact because the receipt checks its package and provenance.
 
 Replace and align appearance by component role, save visual assignments, then **Package saved appearances**. The new mesh does not supply new physical properties until an explicit property refit or regeneration. A template's passed tests describe that recorded configuration, not a newly recalibrated vehicle.
 

@@ -12,15 +12,20 @@ Tagging does not require a completed frame package or a successful hull preview.
 
 ## Choose the template set first
 
-On **Vehicle setup / MVP**, choose front suspension, rear suspension and drivetrain,
-then **Apply vehicle setup**. Required groups and associations come from those
-choices in `FramePipeline/template_catalog.json`.
+In the docked workspace, open **Project → Vehicle layout and project tools...**.
+Choose the tab for the work you need.
+
+| Tab | What you can do |
+| --- | --- |
+| **Layout** | Choose front and rear suspension and click **Apply vehicle setup** to update the required CAD groups. Choose **Open driveline** to edit the torque path. |
+| **CAD checklist** | Review missing assignments, duplicate roles and required hardpoints. |
+| **Physics import** | Use **Import physics template** in an empty project to reuse a completed package. |
+| **Companion** | Choose **Create companion copy...** to prepare a working assembly for reference geometry and mates. |
+
+In the floating Components window, **Vehicle setup → Project files** also has the commands to start or open a project.
 
 Input schemas include front double wishbone or MacPherson strut, rear trailing
-arms or double wishbone independent suspension, and CVT rear drive with or without
-the rear differential's geared front output. Defaults match the Mochi layout:
-front wishbones, rear trailing arms, CVT into rear differential with a geared
-output feeding the front differential. Full-vehicle generation currently supports
+arms or double wishbone independent suspension. Full-vehicle generation currently supports
 front wishbones with either trailing-arm or wishbone rears. The strut option is an
 inventory schema for future work. Choosing a setup does not qualify the vehicle:
 ratios, joints and hardpoints still require actual inputs and native verification.

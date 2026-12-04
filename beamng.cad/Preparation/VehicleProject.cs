@@ -221,12 +221,8 @@ namespace BeamNG.Cad.Preparation
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename. Existing work is preserved.");
             var label=Path.GetFileNameWithoutExtension(document);
             var fresh=new VehicleProject {FilePath=path,SourceDocument=Path.GetFullPath(document),Identity=ProjectIdentity.Create(label)};
-            fresh.JointWorkspace.Mode=authoringMode=="authored"?"authored":"legacy";
-            if(fresh.JointWorkspace.Mode=="authored")
-            {
-                fresh.Driveline=new Driveline {Version=Driveline.FixedAxisVersion};
-                fresh.JointWorkspace.RackMotion=new RackMotionSettings {AxisSource=RackMotionSettings.Unconfigured};
-            }
+            if(authoringMode=="authored")fresh.InitializeNativeLayout();
+            else fresh.JointWorkspace.Mode="legacy";
             catalog.AddMissingGroups(fresh);fresh.Save();new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""}.Save(fresh.ProfilePath);return fresh;
         }
         public static VehicleProject Open(string document)
@@ -288,14 +284,20 @@ namespace BeamNG.Cad.Preparation
             var profile=ModProfile.Load(ProfilePath);copy.Identity=ProjectIdentity.Create(profile.Name);
             copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";copy.Save();profile.Save(copy.ProfilePath);return copy;
         }
+        private void InitializeNativeLayout()
+        {
+            JointWorkspace.Mode="authored";
+            Driveline=new Driveline {Version=Driveline.FixedAxisVersion};
+            JointWorkspace.RackMotion=new RackMotionSettings {AxisSource=RackMotionSettings.Unconfigured};
+        }
         public VehicleProject StartFresh(string path,MvpCatalog catalog,bool requiredGroups)
         {
             path=Path.GetFullPath(path);
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename. Existing projects are preserved.");
             var profile=ModProfile.Load(ProfilePath);
             var fresh=new VehicleProject {FilePath=path,SourceDocument=SourceDocument,Identity=ProjectIdentity.Create(profile.Name),
-                MvpTemplates=MvpTemplates.Select(c=>new MvpTemplateChoice {Category=c.Category,Template=c.Template}).ToList()};
-            if(requiredGroups)catalog.AddMissingGroups(fresh);
+                MvpTemplates=catalog.SuspensionSets.Select(s=>new MvpTemplateChoice {Category=s.Id,Template=catalog.Selected(this,s).Id}).ToList()};
+            if(requiredGroups){fresh.InitializeNativeLayout();catalog.AddMissingGroups(fresh);}
             fresh.Save();profile.Save(fresh.ProfilePath);return fresh;
         }
     }

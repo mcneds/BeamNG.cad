@@ -118,7 +118,7 @@ public static class VehicleTemplateUiTest {
   using(var form=(Form)Create(code,"UI.ComponentWorkflow",app,model,settings)){
    form.Show();Application.DoEvents();SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
    var pages=(TabControl)ControlNamed(form,"WorkflowPages");
-   Check(pages.SelectedTab.Text=="Vehicle setup / MVP","setup is the first workflow page");
+   Check(pages.SelectedTab.Text=="Vehicle setup","setup is the first workflow page");
    Check(pages.TabPages.Cast<TabPage>().Any(p=>p.Text=="Log"),"log has its own page");
    Screenshot(form,Path.Combine(folder,"vehicle-setup.png"));
    Import(form,receipt);var imported=SelectedReceipt(form);Check(File.Exists(imported),"import produced a completed project package");receipts["imported"]=imported;

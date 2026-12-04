@@ -28,7 +28,6 @@ namespace BeamNG.Cad.UI
         internal event Action ProjectChanged;
         internal event Action<string> NavigationRequested;
         internal event Action<VehicleProject,SolidWorks.Interop.sldworks.ModelDoc2> ContextChanged;
-        internal event Action FreshProjectRequested;
         private bool routingStage,dockedNavigation;
         internal void StopTask()
         {
@@ -87,14 +86,14 @@ namespace BeamNG.Cad.UI
         internal void ShowStage(string stage)
         {
             var tabs=(TabControl)Controls.Find("WorkflowPages",true).Single();
-            string title=stage=="Project"?"Vehicle setup / MVP":stage=="Joints"?"Joints & mounts":stage;
+            string title=stage=="Project"?"Vehicle setup":stage=="Joints"?"Joints & mounts":stage;
             var page=tabs.TabPages.Cast<TabPage>().FirstOrDefault(p=>p.Text==title);
             routingStage=true;try{if(page!=null)tabs.SelectedTab=page;}finally{routingStage=false;}
             if(title=="Verify")UpdateVerificationState(project.LastBuildReceipt);
             UpdateDraftFooterVisibility(tabs.SelectedTab?.Text);
         }
         private void UpdateDraftFooterVisibility(string title)=>
-            draftFooter.Visible=title!="Driveline"&&(title!="Joints & mounts"||flipAutoNormal.Visible);
+            draftFooter.Visible=title!="Vehicle setup"&&title!="Driveline"&&(title!="Joints & mounts"||flipAutoNormal.Visible);
         internal void HideDockedTaskControls(){status.Visible=false;progress.Visible=false;stop.Visible=false;}
         internal void ShowAppearanceAssignments()=>continueTemplate();
         internal void FocusComponent(string componentId)
@@ -111,14 +110,14 @@ namespace BeamNG.Cad.UI
         internal void UseDockedNavigation()
         {
             var tabs=(TabControl)Controls.Find("WorkflowPages",true).Single();
-            if(!dockedNavigation){dockedNavigation=true;tabs.Selected+=(s,e)=>{if(!routingStage)NavigationRequested?.Invoke(e.TabPage.Text=="Joints & mounts"?"Joints":e.TabPage.Text=="Vehicle setup / MVP"?"Project":e.TabPage.Text);};}
+            if(!dockedNavigation){dockedNavigation=true;projectFilesPage.Text="Physics import";templateImport.ShowProjectCommands(false);tabs.Selected+=(s,e)=>{if(!routingStage)NavigationRequested?.Invoke(e.TabPage.Text=="Joints & mounts"?"Joints":e.TabPage.Text=="Vehicle setup"?"Project":e.TabPage.Text);};}
             tabs.Appearance=TabAppearance.FlatButtons;tabs.SizeMode=TabSizeMode.Fixed;tabs.ItemSize=new System.Drawing.Size(0,1);
             activeProject.Visible=false;status.Visible=false;progress.Visible=false;stop.Visible=false;
         }
         internal void ReloadProject()
         {
             if(IsBusy||!ResolveDraft())return;
-            project=VehicleProject.Load(project.FilePath);RefreshFrameDefinition();RefreshLists();ProjectChanged?.Invoke();
+            project=VehicleProject.Load(project.FilePath);RefreshSuspensionChoices();RefreshFrameDefinition();RefreshLists();ProjectChanged?.Invoke();
         }
     }
 }

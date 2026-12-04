@@ -298,7 +298,7 @@ def build(project_path,output,cgal=None,source_project_path=None):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['preview','build','suggest','verify','inventory','appearance','vehicle','mount-plan','fork-template','properties','joint-scan','joint-definition','auto-connect','weld-preview','weld-check','acknowledge-mass','frame-current','driveline-check','driveline-preset','attachment-review','vehicle-calibration-info'])
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=['preview','build','suggest','verify','inventory','appearance','vehicle','mount-plan','fork-template','properties','joint-scan','joint-definition','auto-connect','weld-preview','weld-check','acknowledge-mass','frame-current','driveline-check','attachment-review','vehicle-calibration-info'])
     parser.add_argument('--corner-inset',type=float,default=.01);parser.add_argument('--support-distance',type=float,default=.05)
     parser.add_argument('--allow-missing-support',action='store_true',help='Use the frame for panel fastener sites with no CAD support hit')
     parser.add_argument('--strength-basis',choices=['per_beam','whole_fastener'],help='Override the failure force setting on proposed automatic fasteners')
@@ -411,9 +411,6 @@ def main():
     elif args.action=='joint-scan':
         from joint_authoring import proposals
         c.write(args.output,proposals(read(args.project).get('JointWorkspace') or {}))
-    elif args.action=='driveline-preset':
-        from driveline_presets import from_project
-        c.write(args.output,from_project(read(args.project)))
     elif args.action=='driveline-check':
         from driveline import resolve,validate
         project=read(args.project);spec=resolve(project)
