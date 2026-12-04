@@ -543,4 +543,4 @@ public static class FrameDocumentContextTest {
  }
 }
 '@
-[FrameDocumentContextTest]::Run($OutputDirectory,$VehicleSetupOnly.IsPresent,[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../website/src/content/docs/guides/components.md')))
+[FrameDocumentContextTest]::Run($OutputDirectory,$VehicleSetupOnly.IsPresent,[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../website/src/content/docs/guides/components.mdx')))

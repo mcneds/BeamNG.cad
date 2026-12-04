@@ -2,7 +2,7 @@
 import type { ViewNode } from '../handbook/views';
 interface Props { node: ViewNode; sample?: boolean; highlight?: string[]; inset?: number[] }
 const { node, sample, highlight, inset = [0,0,0,0] } = Astro.props;
-const tag = node.kind === 'button' && node.enabled && !sample ? 'a' : 'span';
+const tag = node.kind === 'button' && !sample ? 'a' : 'span';
 const Tag = tag;
 const m = node.measure;
 const measured = m ? {
@@ -26,6 +26,7 @@ function childInset(child: ViewNode, i: number) {
 {node.kind === 'field' && <span {...measured} class="wf-field" data-single-line={m && !node.multiline ? true : undefined} title={node.text}>{node.text}</span>}
 {node.kind === 'check' && <span {...measured} class:list={['wf-label', {muted: node.enabled === false}]} aria-disabled={node.enabled === false ? 'true' : undefined}><span class:list={['wf-check-mark', {checked: node.checked}]} aria-hidden="true">{node.checked ? '☑' : '☐'}</span> {node.text}</span>}
 {node.kind === 'button' && <Tag {...measured} class:list={['wf-button', node.style, { muted: !node.enabled, highlighted: highlight?.includes(node.id) }]}
+  aria-label={tag === 'a' && !node.enabled ? node.text + ' (disabled in this example; open control reference)' : undefined}
   data-wf-id={node.id}
   href={tag === 'a' ? '/reference/workspace-panels/#' + node.id : undefined}
   style={`${measured.style ?? ''}--native-padding:${node.padding.map((n, i) => (n + (i % 2 ? 6 : 1)) + 'px').join(' ')}`}>{node.text}</Tag>}
