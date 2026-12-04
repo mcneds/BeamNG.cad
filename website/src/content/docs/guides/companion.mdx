@@ -5,12 +5,16 @@ sidebar:
   order: 8
 ---
 
+import CapturedPanel from '../../../components/CapturedPanel.astro';
+
 After tagging geometry, open **Vehicle setup → Companion →
 Create companion copy...** and choose a writable parent folder for the new CAD revision.
 The tool creates a new dated folder, a native `.SLDASM`, and one native `.SLDPRT`
 per assigned group, then opens a Components window for that assembly. Your source
 CAD files and original project remain separate. Use the new assembly's 3D sketch
 or reference points for mounting work, or edit its copied parts to add references.
+
+<CapturedPanel id="create-companion-copy" guide />
 
 This is an **independent snapshot**, not a live linked assembly. Only selected
 solid/surface bodies are imported; source sketches, mates and feature history are
