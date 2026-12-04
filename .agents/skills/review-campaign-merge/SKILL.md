@@ -5,6 +5,10 @@ description: Independently review an agent's campaign or instant-win PR at a pin
 
 Use a reviewer separate from the implementing agent. The reviewer can work locally with read-only access. The implementing agent owns fixes and publication through the owner's existing GitHub identity.
 
+Use the current implementer and one independent reviewer by default. Batch related findings into one assignment. Reuse those agents on revisions by sending the new head, what changed and the evidence to recheck. Add a specialist when a required reviewer role or a distinct engineering question needs one.
+
+Start a new reviewer with a self-contained assignment and no inherited conversation (`fork_turns="none"` when available). Include the worktree, PR number, pinned base and head, applicable skill or procedure path, acceptance condition, prior receipt and relevant check or evidence paths. The reviewer reads the diff directly and opens additional files as needed. Keep full transcripts, raw logs and unrelated campaign history out of the brief. If a necessary fact lives only in chat, include that fact and its source.
+
 Obtain the PR number and full base and head SHAs. Inspect the merge diff and its callers, applicable path policies, tests, known review comments and any domain receipts. Verify the concrete behavior or challenge the evidence where it could change the verdict. Review changes introduced by the whole PR. On a follow-up, check the earlier findings against the current revision.
 
 Return a JSON object following the [review receipt contract](../../../tools/campaigns/agent_review.py) with version 1, PR number, base and head, a stable reviewer role, summary, checks actually performed, outstanding findings and a verdict of approved or changes-requested. Keep machine paths and private evidence out of the public record. The owner-side agent submits it with `campaign.py record-review --file FILE`. A changed base or head requires a fresh verdict. An unresolved finding blocks approval.
