@@ -63,3 +63,16 @@ export function applicationGroupForSource(path) {
 export function applicationGroupsForPage(slug) {
   return Object.keys(workflows).filter(id => workflows[id].pages.includes(slug.replace(/\.mdx?$/, '')));
 }
+
+export function panelEvidenceGroup(stage) {
+  if (stage === 'Project · Vehicle setup · Layout') return 'application';
+  if (stage === 'Project · Physics import') return 'vehicle-connections';
+  const section = stage.split(' · ')[0];
+  if (section === 'Components') return stage.includes('Appearance') ? 'materials-appearance' : 'cad-assignments';
+  const group = {
+    Project: 'project-companions', Materials: 'materials-appearance', Frame: 'frame-preparation',
+    Joints: 'vehicle-connections', Build: 'package-delivery', Verify: 'package-delivery', Delivery: 'package-delivery'
+  }[section];
+  if (!group) throw new Error('Assign handbook panel to a review workflow: ' + stage);
+  return group;
+}

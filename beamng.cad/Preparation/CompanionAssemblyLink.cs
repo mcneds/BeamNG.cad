@@ -15,6 +15,7 @@ namespace BeamNG.Cad.Preparation
         {
             [DataMember] public string Format="beamng-companion-link";
             [DataMember] public string Receipt;
+            [DataMember(EmitDefaultValue=false)] public string SourceProject;
         }
         private static string LinkPath(string project)=>project+".companion.json";
         public static AssociationAssembly.Receipt Read(string path)
@@ -87,7 +88,7 @@ namespace BeamNG.Cad.Preparation
         }
         private static void WriteLinks(string receiptPath,AssociationAssembly.Receipt receipt)
         {
-            var link=new Link {Receipt=receiptPath};
+            var link=new Link {Receipt=receiptPath, SourceProject=receipt.SourceProject};
             JsonFile.Write(LinkPath(receipt.Project),link);
             JsonFile.Write(LinkPath(receipt.SourceProject),link);
         }
@@ -95,7 +96,7 @@ namespace BeamNG.Cad.Preparation
         {
             // Every revision in this working folder uses the same root receipt. Its
             // source may since have selected a different working folder.
-            var link = new Link { Receipt = Path.GetFullPath(receiptPath) };
+            var link = new Link {Receipt=Path.GetFullPath(receiptPath), SourceProject=receipt.SourceProject};
             JsonFile.Write(LinkPath(receipt.Project), link);
             if (!File.Exists(LinkPath(receipt.SourceProject))) JsonFile.Write(LinkPath(receipt.SourceProject), link);
         }
@@ -112,15 +113,50 @@ namespace BeamNG.Cad.Preparation
         // the original working folder advances when another update is completed.
         private static string RootReceipt(string path, AssociationAssembly.Receipt receipt)
         {
-            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
-            if (string.IsNullOrEmpty(receipt.PreviousAssembly) ||
-                !ComponentAssignments.SameDocument(folder, Path.GetDirectoryName(receipt.Assembly))) return path;
-            var root = Path.Combine(Path.GetDirectoryName(folder), "working-assembly.json");
-            var current = ReadIdentity(root);
-            if (!ComponentAssignments.SameDocument(current.SourceProject, receipt.SourceProject) ||
-                !ComponentAssignments.SameDocument(current.SourceDocument, receipt.SourceDocument))
-                throw new InvalidDataException("This revision and its parent working folder identify different sources.");
+            var revision = receipt;
+            var assembly = revision.Assembly;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (!string.IsNullOrEmpty(revision.PreviousAssembly))
+            {
+                if (!seen.Add(Path.GetFullPath(assembly))) throw new InvalidDataException("Cyclic companion revision history.");
+                assembly = revision.PreviousAssembly;
+                var previous = PreviousRevision(revision);
+                if (previous == null) break; // Older copies can have only the previous assembly path.
+                revision = previous;
+            }
+            var root = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(assembly)), "working-assembly.json");
+            if (!ComponentAssignments.SameDocument(root, path))
+            {
+                var current = ReadIdentity(root);
+                if (!ComponentAssignments.SameDocument(current.SourceProject, receipt.SourceProject) ||
+                    !ComponentAssignments.SameDocument(current.SourceDocument, receipt.SourceDocument))
+                    throw new InvalidDataException("This revision and its original working folder identify different sources.");
+            }
             return root;
+        }
+
+        internal static bool ConfirmCreation(VehicleProject project, string activeDocument, Func<string,bool> confirm)
+        {
+            CheckProjectAssembly(project.FilePath, activeDocument);
+            RequireFile(activeDocument, "Active CAD assembly");
+            var path = Find(project);
+            if (path == null) return true;
+            if (File.Exists(path))
+            {
+                var receipt = ReadIdentity(path);
+                if (ComponentAssignments.SameDocument(project.FilePath, receipt.SourceProject)) return confirm(receipt.Assembly);
+            }
+            else
+            {
+                var saved = JsonFile.Read<Link>(LinkPath(project.FilePath));
+                // Legacy sidecars omit the role. Their companion assemblies live inside this working folder.
+                var workingFolder = Path.GetDirectoryName(Path.GetFullPath(path)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                bool source = string.IsNullOrEmpty(saved.SourceProject)
+                    ? !Path.GetFullPath(activeDocument).StartsWith(workingFolder, StringComparison.OrdinalIgnoreCase)
+                    : ComponentAssignments.SameDocument(saved.SourceProject, project.FilePath);
+                if (source) return confirm("Missing companion receipt: " + path + "\n\nSource assembly: " + activeDocument + "\nSource project: " + project.FilePath);
+            }
+            throw new InvalidOperationException("Open the source project to create another companion.");
         }
 
         internal static AssociationAssembly.Receipt ReviewAttachment(VehicleProject project, string receiptPath)
@@ -131,11 +167,6 @@ namespace BeamNG.Cad.Preparation
             var root = RootReceipt(receiptPath, receipt);
             if (!ComponentAssignments.SameDocument(root, receiptPath))
                 throw new InvalidDataException("This is a revision snapshot. Select the current companion receipt: " + root);
-            var assemblyFolder = Path.GetDirectoryName(receipt.Assembly);
-            var expectedFolder = string.IsNullOrEmpty(receipt.PreviousAssembly) ? assemblyFolder : Path.GetDirectoryName(assemblyFolder);
-            var expected = Path.Combine(expectedFolder, "working-assembly.json");
-            if (!ComponentAssignments.SameDocument(expected, receiptPath))
-                throw new InvalidDataException("Choose the receipt in the companion's original working folder: " + expected);
             RequireFile(receipt.SourceDocument, "Source assembly");
             CheckProjectAssembly(receipt.SourceProject, receipt.SourceDocument);
             CheckProjectAssembly(receipt.Project, receipt.Assembly);

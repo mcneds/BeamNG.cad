@@ -494,8 +494,8 @@
                                                               ],
                                                  "title":  "Companion selected by source",
                                                  "measure":  {
-                                                                 "left":  11,
-                                                                 "top":  160,
+                                                                 "left":  0,
+                                                                 "top":  0,
                                                                  "margin":  [
                                                                                 3,
                                                                                 3,
@@ -666,8 +666,8 @@
                                                            ],
                                               "title":  "Source",
                                               "measure":  {
-                                                              "left":  11,
-                                                              "top":  11,
+                                                              "left":  0,
+                                                              "top":  0,
                                                               "margin":  [
                                                                              3,
                                                                              3,
@@ -870,8 +870,8 @@
                                                            ],
                                               "title":  "Suspension",
                                               "measure":  {
-                                                              "left":  10,
-                                                              "top":  10,
+                                                              "left":  0,
+                                                              "top":  0,
                                                               "margin":  [
                                                                              0,
                                                                              0,
@@ -947,8 +947,8 @@
                                                                  }
                                                              ],
                                                 "measure":  {
-                                                                "left":  3,
-                                                                "top":  3,
+                                                                "left":  0,
+                                                                "top":  0,
                                                                 "margin":  [
                                                                                3,
                                                                                3,
@@ -1553,8 +1553,8 @@
                                                        ],
                                           "title":  "Assign a physical group",
                                           "measure":  {
-                                                          "left":  10,
-                                                          "top":  10,
+                                                          "left":  0,
+                                                          "top":  0,
                                                           "margin":  [
                                                                          0,
                                                                          0,
@@ -1697,8 +1697,8 @@
                                                               ],
                                                  "title":  "Assign the visible mesh",
                                                  "measure":  {
-                                                                 "left":  10,
-                                                                 "top":  10,
+                                                                 "left":  0,
+                                                                 "top":  0,
                                                                  "margin":  [
                                                                                 0,
                                                                                 0,
@@ -1860,8 +1860,8 @@
                                                            ],
                                               "title":  "Review the generated package",
                                               "measure":  {
-                                                              "left":  10,
-                                                              "top":  10,
+                                                              "left":  0,
+                                                              "top":  0,
                                                               "margin":  [
                                                                              0,
                                                                              0,
@@ -1950,8 +1950,8 @@
                                                           ],
                                              "title":  "1. Export current CAD",
                                              "measure":  {
-                                                             "left":  10,
-                                                             "top":  10,
+                                                             "left":  0,
+                                                             "top":  0,
                                                              "margin":  [
                                                                             0,
                                                                             0,
@@ -2140,8 +2140,8 @@
                                                                   ],
                                                      "title":  "2. Generate a fresh package",
                                                      "measure":  {
-                                                                     "left":  10,
-                                                                     "top":  131,
+                                                                     "left":  0,
+                                                                     "top":  0,
                                                                      "margin":  [
                                                                                     0,
                                                                                     0,
@@ -2402,8 +2402,8 @@
                                                              }
                                                          ],
                                             "measure":  {
-                                                            "left":  3,
-                                                            "top":  3,
+                                                            "left":  0,
+                                                            "top":  0,
                                                             "margin":  [
                                                                            0,
                                                                            0,
@@ -2479,8 +2479,8 @@
                                                                       }
                                                                   ],
                                                      "measure":  {
-                                                                     "left":  3,
-                                                                     "top":  331,
+                                                                     "left":  0,
+                                                                     "top":  0,
                                                                      "margin":  [
                                                                                     0,
                                                                                     0,
@@ -2610,8 +2610,8 @@
                                                                }
                                                            ],
                                               "measure":  {
-                                                              "left":  11,
-                                                              "top":  561,
+                                                              "left":  0,
+                                                              "top":  0,
                                                               "margin":  [
                                                                              3,
                                                                              3,
@@ -2687,8 +2687,8 @@
                                                              }
                                                          ],
                                             "measure":  {
-                                                            "left":  11,
-                                                            "top":  44,
+                                                            "left":  0,
+                                                            "top":  0,
                                                             "margin":  [
                                                                            3,
                                                                            3,
@@ -2899,8 +2899,8 @@
                                                         }
                                                     ],
                                        "measure":  {
-                                                       "left":  3,
-                                                       "top":  386,
+                                                       "left":  0,
+                                                       "top":  0,
                                                        "margin":  [
                                                                       3,
                                                                       3,
@@ -3111,8 +3111,8 @@
                                                                   }
                                                               ],
                                                  "measure":  {
-                                                                 "left":  3,
-                                                                 "top":  476,
+                                                                 "left":  0,
+                                                                 "top":  0,
                                                                  "margin":  [
                                                                                 3,
                                                                                 3,

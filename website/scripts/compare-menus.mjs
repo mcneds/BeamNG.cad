@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { panelEvidenceGroup } from './application-evidence.mjs';
 import { chromium } from 'playwright';
 
 const [run, seed, origin, pass, ...requested] = process.argv.slice(2);
@@ -46,6 +47,8 @@ try {
     const entry = page.locator('#' + id + ' > details.menu-context');
     await entry.locator('summary').click();
     const figure = entry.locator('figure').filter({has:page.locator('[data-wf-id="' + id + '"]')});
+    if (await figure.getAttribute('data-doc-evidence') !== panelEvidenceGroup(menus[id].stage) ||
+        !await figure.getAttribute('data-reviewed')) throw Error('Missing workflow evidence on panel ' + id);
     const caption = await figure.locator('figcaption').innerText();
     if (caption !== menus[id].stage) throw Error('Mismatched menu for ' + id + ': ' + caption);
     const pane = figure.locator('.pane');

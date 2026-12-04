@@ -1112,17 +1112,14 @@ namespace BeamNG.Cad.UI
         internal void RequestOpenCompanion()=>Run(OpenCompanion,false);
         private async Task CreateWorkingAssembly()
         {
-            var linked = CompanionAssemblyLink.Find(project);
-            var previous = linked == null ? null : CompanionAssemblyLink.ReadIdentity(linked);
-            if (previous != null && !ComponentAssignments.SameDocument(previous.SourceProject, project.FilePath))
-                throw new InvalidOperationException("Open the source project to create another companion.");
+            selection.ValidateDocument();
             using(var dialog=new FolderBrowserDialog {Description="Choose a writable parent folder. The add-in will create and open the companion copy in a new dated folder inside it.",SelectedPath=Path.GetDirectoryName(project.FilePath),ShowNewFolderButton=true})
             {
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return;
                 var folder=Path.Combine(dialog.SelectedPath,"working-assembly-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
-                if (previous != null && MessageBox.Show(this, "The source currently opens:\n" + previous.Assembly +
+                if (!CompanionAssemblyLink.ConfirmCreation(project, selection.Document, previous => MessageBox.Show(this, "The source currently opens:\n" + previous +
                     "\n\nCreate and select a new companion in:\n" + folder + "?", "Change the source project's companion",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)) return;
                 if(Selected!=null)SaveParameters();else Save();
                 var result=await new AssociationAssembly(app,model).Create(project,folder,(value,message)=>{
                     progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;status.Refresh();

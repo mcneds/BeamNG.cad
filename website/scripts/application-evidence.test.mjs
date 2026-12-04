@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { applicationGroupForSource, applicationGroupsForPage } from './application-evidence.mjs';
+import { applicationGroupForSource, applicationGroupsForPage, panelEvidenceGroup } from './application-evidence.mjs';
 import { groupFor } from './doc-evidence.mjs';
 
 test('workflow ownership covers shared pages, partial classes and new UI files', () => {
@@ -20,6 +20,16 @@ test('workflow ownership covers shared pages, partial classes and new UI files',
   assert.equal(groupFor('guides/companion.mdx'),'project-companions');
   assert.equal(groupFor('guides/calibration.mdx'),'frame-calibration');
   assert.deepEqual(applicationGroupsForPage('guides/calibration.mdx'), ['materials-appearance','frame-preparation']);
+});
+
+test('captured panels identify the workflow that owns the visible controls', () => {
+  for (const [stage, group] of Object.entries({
+    'Project · Source':'project-companions', 'Project · Vehicle setup · Layout':'application',
+    'Project · Physics import':'vehicle-connections', 'Components · CAD assignment':'cad-assignments',
+    'Components · Appearance':'materials-appearance', Materials:'materials-appearance',
+    Joints:'vehicle-connections', Frame:'frame-preparation', Delivery:'package-delivery'
+  })) assert.equal(panelEvidenceGroup(stage),group);
+  assert.throws(() => panelEvidenceGroup('Unknown stage'), /Assign handbook panel/);
 });
 
 test('CI reports changed workflow files while full checks retain unrelated review debt', t => {

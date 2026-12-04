@@ -116,7 +116,7 @@ Open **Project** to see the source CAD assembly and vehicle project together. **
 
 The header identifies an earlier companion revision. If the source now uses a different companion, the Project page also shows the working copy you selected. Use **Open current companion** to activate the source's selected assembly and project, or **Open source project** to return to the original assignments.
 
-Choose **Locate existing companion...** to repair a link or select another copy. Select `working-assembly.json` in the original working folder. The review shows the source, its previous target and the proposed companion. Confirming saves the link. Run **Update companion assembly** separately to apply source assignment changes. If a recorded CAD or project path is missing, restore the file at that path before linking.
+Choose **Locate existing companion...** to repair a link or select another copy. Select `working-assembly.json` in the original working folder. The review shows the source, its previous target and the proposed companion. Confirming saves the link. Run **Update companion assembly** separately to apply source assignment changes. If a recorded CAD or project path is missing, restore the file at that path before linking. If the working folder is lost, open the saved source assembly and project, choose **Create companion copy...**, and confirm the replacement folder.
 
 
 ## Updating the companion after tagging changes

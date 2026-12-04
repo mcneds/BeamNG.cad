@@ -2,6 +2,8 @@
 import menus from '../handbook/workspace-menus.json';
 import type { ViewNode } from '../handbook/views';
 import WinFormsControl from './WinFormsControl.astro';
+import { panelEvidenceGroup } from '../../scripts/application-evidence.mjs';
+import registry from '../data/doc-evidence.json';
 const panels = Object.entries(menus) as [string, {stage:string; panel:ViewNode}][];
 function caption(node: ViewNode, id: string): string | undefined {
   if (node.kind === 'button' && node.id === id) return node.text;
@@ -12,7 +14,7 @@ function caption(node: ViewNode, id: string): string | undefined {
 ---
 {panels.map(([id, menu]) => <section id={id}><details class="menu-context">
   <summary>{caption(menu.panel,id)}</summary>
-  <figure><figcaption>{menu.stage}</figcaption>
+  <figure data-doc-evidence={panelEvidenceGroup(menu.stage)} data-reviewed={registry.groups[panelEvidenceGroup(menu.stage) as keyof typeof registry.groups].reviewed}><figcaption>{menu.stage}</figcaption>
     <div class="pane"><WinFormsControl node={menu.panel} sample highlight={[id]} /></div>
   </figure>
 </details></section>)}

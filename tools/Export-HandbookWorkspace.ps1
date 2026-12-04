@@ -180,6 +180,9 @@ try {
             }
         }
         $menu = Read-Control $panel -Measure
+        # The captured panel is the origin. Its location in the uncaptured host varies with installed CAD resources.
+        $menu.measure.left = 0
+        $menu.measure.top = 0
         $result.Add($id, [ordered]@{stage=$stage; panel=$menu})
     }
     $result = [ordered]@{}
@@ -256,6 +259,10 @@ try {
         $saved = Get-Content -Raw -Encoding UTF8 -LiteralPath $Destination | ConvertFrom-Json
         foreach ($id in @($result.Keys) + @($saved.PSObject.Properties.Name) | Select-Object -Unique) {
             if ((ConvertTo-Json $saved.$id -Depth 50 -Compress) -cne (ConvertTo-Json $result[$id] -Depth 50 -Compress)) {
+                if ($NativeCaptureDirectory) {
+                    $actual = Join-Path $NativeCaptureDirectory ($id + '.actual.json')
+                    [IO.File]::WriteAllText($actual, (ConvertTo-Json $result[$id] -Depth 50), [Text.UTF8Encoding]::new($false))
+                }
                 throw "Handbook panel changed: $id. Inspect the compiled panel and regenerate the reviewed snapshot."
             }
         }

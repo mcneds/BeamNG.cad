@@ -81,6 +81,29 @@ public static class CompanionStateTest {
   File.Delete((string)Get(alternate,"SourceDocument"));
   refused=false;try{link.GetMethod("Read").Invoke(null,new[]{(object)alternatePath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains((string)Get(alternate,"SourceDocument"));}
   Check(refused,"missing companion CAD reports the exact path");
+  Action<string,object> writeReceipt=(path,value)=>code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)path,value});
+  var originalCopy=link.GetMethod("ReadIdentity",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{alternatePath});
+  writeReceipt(Path.Combine(rev,"previous-working-assembly.json"),originalCopy);
+  var nestedDir=Directory.CreateDirectory(Path.Combine(rev,"coilover-example")).FullName;
+  var nested=make(Path.Combine("alternative","r-example","coilover-example","nested"));save(nested);
+  writeReceipt(Path.Combine(nestedDir,"previous-working-assembly.json"),receipt);
+  Set(receipt,"PreviousAssembly",Get(historic,"SourceDocument"));Set(receipt,"Assembly",Get(nested,"SourceDocument"));Set(receipt,"Project",pathOf(nested));
+  var nestedPath=Path.Combine(nestedDir,"working-assembly.json");writeReceipt(nestedPath,receipt);writeReceipt(alternatePath,receipt);
+  File.Delete(pathOf(source)+".companion.json");
+  link.GetMethod("Attach").Invoke(null,new object[]{source,alternatePath});
+  Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"Locate restores the original working folder after an update and nested coilover edit");
+  refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,nestedPath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
+  Check(refused,"nested revision snapshot points back to the original root");
+  File.Delete(alternatePath);
+  var confirm=link.GetMethod("ConfirmCreation",BindingFlags.NonPublic|BindingFlags.Static);
+  Func<bool,bool> create=accept=>(bool)confirm.Invoke(null,new object[]{source,Get(source,"SourceDocument"),new Func<string,bool>(target=>{Check(target.Contains(alternatePath),"replacement confirmation includes the missing destination");return accept;})});
+  var sidecar=File.ReadAllBytes(pathOf(source)+".companion.json");
+  Check(!create(false)&&sidecar.SequenceEqual(File.ReadAllBytes(pathOf(source)+".companion.json")),"cancelling replacement preserves the missing link");
+  Check(create(true),"confirmed replacement can proceed from the verified source");
+  refused=false;try{confirm.Invoke(null,new object[]{nested,Get(nested,"SourceDocument"),new Func<string,bool>(target=>true)});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains("source project");}
+  Check(refused,"a working copy cannot replace its own missing source link");
+  link.GetMethod("Register").Invoke(null,new object[]{receiptPath});
+  Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==receiptPath,"successful replacement registers the new destination");
   var panelType=code.GetType("BeamNG.Cad.UI.CompanionAssemblyPanel");
   using(var form=new Form {Width=650,Height=320})using(var panel=(Control)Activator.CreateInstance(panelType,true)){
    form.Controls.Add(panel);form.Show();Application.DoEvents();
