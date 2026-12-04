@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Open **Frame workflow > Components / mounts**. Assignments live beside the saved
+Open **Components** in the beamng.cad workspace. Assignments live beside the saved
 assembly in `<assembly>.beamng-project.json`, including persistent CAD references,
 configuration, body IDs, role tags, generation settings and mounting points.
 Tagging does not require a completed frame package or a successful hull preview.
@@ -24,22 +24,26 @@ Choose the tab for the work you need.
 
 In the floating Components window, **Vehicle setup → Project files** also has the commands to start or open a project.
 
-Input schemas include front double wishbone or MacPherson strut, rear trailing
-arms or double wishbone independent suspension. Full-vehicle generation currently supports
-front wishbones with either trailing-arm or wishbone rears. The strut option is an
-inventory schema for future work. Choosing a setup does not qualify the vehicle:
-ratios, joints and hardpoints still require actual inputs and native verification.
+For a complete vehicle, choose front double wishbones and a supported rear
+trailing-arm or double-wishbone layout. The MacPherson strut option lets you
+assign CAD groups and export their inventory. Full-vehicle generation requires
+front double wishbones. Choose **Open driveline** to define the torque path.
+Supply the ratios, joints and hardpoints for your assembly and verify the
+generated vehicle in BeamNG.
 
 Changing a setup retains existing selections. Tags no longer requested appear as
 **OUTSIDE CURRENT SETUP**. Revise them or change the setup before packaging.
 
 ## Tag the CAD groups
 
-1. Choose an **MVP role** and click **New tagged group**. Give it a useful name.
-   The role supplies a starting representation. Full-vehicle generation replaces
-   suspension-group collision previews with the template's parametric mechanisms;
-   bulk and panel groups retain their corresponding generated representations.
-2. Select CAD bodies or faces and click **Assign current selection**. A face means
+1. In **Components**, select the group for the part you want to assign and
+   open **CAD assignment**. To add another group, click **New component**, choose its role, enter a name such as
+   “Left side panel,” and click **Create new group**. For repeatable roles
+   such as panels, the new group inherits the role and its initial geometry
+   settings. In a full vehicle, the suspension template builds the moving
+   links from their hardpoints. Those links replace the suspension groups'
+   preview hulls. Bulk parts and panels use their generated geometry.
+2. Select CAD bodies or faces and click **Set to selected**. A face means
    its entire owning body. Solid and surface bodies are supported. For a whole
    component or subassembly, use **Assign whole components**; selecting its edge
    or feature is sufficient for that explicit action.
@@ -47,8 +51,9 @@ Changing a setup retains existing selections. Tags no longer requested appear as
    meshes of one rigid part together; separate parts that need independent motion
    or breakaway. Multiple panels/accessories are allowed. Use **Use saved frame**
    for the calibrated frame.
-4. To tag an existing list entry, change **MVP role** and **Save parameters**.
-   **Show CAD selection** recalls its bodies.
+4. To change an existing group's role, select its row, choose a value in **Role**, then
+   click **Apply component changes**. Click **Show in SolidWorks** to select
+   the group's assigned bodies in the assembly.
 5. Click **Refresh tagged CAD** after assigning groups or changing CAD. This
    resolves saved selections, exports current geometry/materials, refreshes mounts
    and writes `<assembly>.beamng-project.json.inventory.json`.
@@ -98,8 +103,9 @@ labelled, and changed geometry/mass settings require renewed acknowledgement.
 
 **Estimate from CAD** suggests panel spacing or bulk alpha-wrap settings.
 **Generate / preview** fits mass and displays that component's representation.
-The panel template preserves projected openings and adds numerical depth locators.
-Strongly curved panels require bulk representation for now. Hull visibility uses
+The planar panel method preserves projected openings and adds numerical depth locators.
+Use a bulk representation for a strongly curved part. For a formed CAD sheet
+that should detach at its fasteners, choose **Stiff detachable panel**. Hull visibility uses
 retained temporary graphics; closing the window disposes them.
 
 Mounting points retain CAD references and local offsets. Select a component entry,

@@ -11,7 +11,7 @@ Start with the assembly and configuration you intend to simulate. Save a separat
 
 Save the frame selection and assign each physical body to one owner. An arm that moves relative to an upright needs its own group. Include the wheel, steering, driveline and suspension groups required by your vehicle layout. For a sheet that contributes mass, review its thickness and material. For a massless appearance skin, identify the physical parent it follows. See [component assignments and materials](/guides/components/).
 
-Run **Refresh tagged CAD** and read the inventory saved beside the vehicle project. Resolve missing required roles, duplicate ownership, unresolved references and material errors before continuing. Keep the referenced export directories. The first checkpoint is a list of physical owners you can trace back to the saved assembly.
+Run **Refresh tagged CAD** and read the inventory saved beside the vehicle project. Resolve missing required roles, duplicate ownership, unresolved references and material errors before continuing. Keep the referenced export directories. Use the inventory to trace each physical group back to its bodies in the saved assembly.
 
 ## Confirm joints and mounts
 

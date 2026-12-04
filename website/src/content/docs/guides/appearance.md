@@ -9,9 +9,11 @@ In **Vehicle setup → Layout**, choose the front and rear suspension. These
 choices set the required arms, uprights and locating links. Use **CAD checklist**
 to review assignments and **Open driveline** to edit the torque path.
 
-1. Click **Apply vehicle setup**, then open **Components**. Select a required row, select CAD, and
-   **Assign current selection** or **Assign whole components**. Use **New tagged
-   group** for an additional repeated group.
+1. Click **Apply vehicle setup**, then open **Components**. Select a required
+   row, select the CAD bodies and click **Set to selected**, or use **Assign
+   whole components** for an entire part or subassembly. To add another group
+   such as a body panel, click **New component**, choose its role, enter a
+   name and click **Create new group**.
    The frame uses **Use saved frame**. Solid bodies, surface bodies, faces and body
    folders are supported; unrelated features do not silently select whole components.
 2. For surfaces, choose thickness plus a SolidWorks material, or exclude their
@@ -24,9 +26,10 @@ to review assignments and **Open driveline** to edit the torque path.
 4. **Refresh tagged CAD**, then **Regenerate physics / package**. The worker checks
    the role inventory, mount plan, CAD properties and source hashes. A changed
    frame mounting plan requires fresh calibration.
-5. **Verify package** runs the appropriate native scenarios in an owned profile.
-   Full vehicle acceptance is eight scenarios repeated three times and stops on
-   the first failure. Install through **Manage project mod** after reviewing its status.
+5. In **Verify**, click **Verify scenarios** to run the full vehicle checks in
+   a dedicated BeamNG profile. The suite runs eight scenarios three times each
+   and stops on the first failure. Review the result before installing through
+   **Manage project mod**.
 
 The operations below deliberately have different effects:
 

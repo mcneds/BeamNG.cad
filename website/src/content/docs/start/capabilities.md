@@ -5,7 +5,8 @@ sidebar:
   order: 2
 ---
 
-The documentation describes the implementation inspected in this workspace on **12 October 2026**. A dated test result belongs to its captured inputs and implementation; it is not a promise about a new vehicle.
+The implementation snapshot at the top of each handbook article gives its review date. Dated test results
+apply to the specific vehicle package and conditions recorded in that test.
 
 ## Available workflows
 
@@ -19,7 +20,9 @@ The documentation describes the implementation inspected in this workspace on **
 | Appearance revisions | Retain the complete packaged physical snapshot |
 | Native verification | Separate frame, attachment and repeated driving checks |
 
-Front double wishbones and supported rear trailing-arm/wishbone layouts are implemented. MacPherson strut entries describe inventory preparation for future work; they are not a supported complete-vehicle generator. Consult [Templates](/reference/templates/) before choosing a layout.
+Full-vehicle generation supports front double wishbones with the rear layouts
+listed in [Supported templates](/reference/templates/). With MacPherson struts,
+you can assign CAD groups and export their inventory. Generation stops at that stage.
 
 ## What CAD does not supply automatically
 
