@@ -31,7 +31,7 @@ export function groupFor(slug){
 definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/components/explainers/WrapExplorer.astro');
 definitions['frame-calibration'].sources.push('website/src/data/frame-tuning.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/TuningExplorer.astro');
 definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/MateExplorer.astro');
-definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro');
+definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro', 'website/src/components/explainers/ComponentSections.astro');
 definitions.verification.sources.push('website/src/data', 'website/src/components/explainers/EvidenceChart.astro');
 for(const group of ['frame-generation','frame-calibration','mate-compilation'])definitions[group].sources.push('website/src/components/explainers/explorers.css');
 definitions.website.sources.push('website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro');

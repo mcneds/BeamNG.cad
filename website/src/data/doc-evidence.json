@@ -99,7 +99,8 @@
       "sources": [
         "beamng.cad/FramePipeline",
         "website/src/lib/explainers.ts",
-        "website/src/components/explainers/SpringExplorer.astro"
+        "website/src/components/explainers/SpringExplorer.astro",
+        "website/src/components/explainers/ComponentSections.astro"
       ],
       "refresh": "Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.",
       "reviewed": "2026-10-12",
@@ -177,7 +178,8 @@
         "beamng.cad/FramePipeline/wheel_support_reuse.py": "2a426e3c86b7596b806fa8996a24a8e6803abf54f6e8e79766ce512d83e46fc7",
         "beamng.cad/FramePipeline/wheel_visuals.py": "cc5fac77607e43d283f7ab2967a8d40a7f4f4bc0e451404776400c4d0d17a81a",
         "website/src/components/explainers/SpringExplorer.astro": "31ff53a2cac2a241c900f2123d0943d200806868cc78851310dcd06e1a4de3d2",
-        "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2"
+        "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2",
+        "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38"
       }
     },
     "verification": {
@@ -325,7 +327,7 @@
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "40212d88d6b77be0c9a399c68d82b2a71a666ef271155a11ede562f1d995db83",
+        "website/scripts/doc-evidence.mjs": "6257f54f5b61aa9364f7ba9813497020c1d7a0c70842aa8261ac60182c139af3",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
         "website/src/components/ReviewedPageTitle.astro": "3ebff2fcd1a7b254f23a432ab18ee5c9b3d25192710a30140656b202257350c9"
