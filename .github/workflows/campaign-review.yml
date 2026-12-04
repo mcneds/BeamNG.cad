@@ -1,0 +1,10 @@
+name: Campaign review updated
+on:
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+permissions: {}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Review changed. Refresh the trusted campaign status.'

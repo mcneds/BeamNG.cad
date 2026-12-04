@@ -15,6 +15,10 @@ The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the
 | Change the published handbook or its evidence | [Website guide](website/README.md) and [maintenance procedure](website/src/content/docs/contributors/documentation.md) | Maintain reviewed extracts and selected assets under `website/`. |
 | Change the private Mochi progress dashboard | [Dashboard and workstation publisher](tools/mochi_campaign/dashboard/README.md) | The publisher reads campaign evidence independently. The Worker serves the latest report to the configured Discord owner. |
 
+## Campaign operations
+
+For campaign ownership, branch routing, merge review or resume cost, use the [campaign operations and manifest guide](tools/campaigns/README.md). Domain procedures and checkpoint references live in each area's manifest.
+
 ## Placement of experimental work
 
 To find a reusable Python or PowerShell check by scenario, use the [find-tool skill](.agents/skills/find-tool/SKILL.md) or run `python tools/find-tool.py "steering load"`. Describe a new tool’s use case in its Python module docstring or PowerShell `.SYNOPSIS`.

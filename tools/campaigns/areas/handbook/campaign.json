@@ -1,0 +1,22 @@
+{
+  "id": "handbook",
+  "version": 1,
+  "goal": "Maintain the verified CAD vehicle handbook",
+  "acceptance": "Handbook verification and applicable reviewed source evidence pass",
+  "paths": [
+    "website/*"
+  ],
+  "sharedPaths": [
+    "tools/generate-docs-*"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": false,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "website/README.md",
+  "checkpoint": "tools/campaigns/areas/handbook/checkpoint.md"
+}
