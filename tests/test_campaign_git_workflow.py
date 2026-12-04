@@ -236,7 +236,11 @@ class CampaignGitTests(unittest.TestCase):
                 patch.object(api, "pages", side_effect=rows):
             cmd("publish", "--body-file", "guide.md")
             self.assertIn("independent agent review", cmd("land", "--merge")["pending"][0])
-            self.assertEqual("block", agent_hook.handle({"hook_event_name": "Stop"})["decision"])
+            # The independent reviewer shares this worktree with the landing coordinator.
+            self.assertEqual("in-review", cmd("status")["state"])
+            for event in ({"hook_event_name": "Stop"},
+                          {"hook_event_name": "Stop", "session_id": "independent-reviewer"}):
+                self.assertEqual({}, agent_hook.handle(event))
             api.approved = True
             for key, replacement in (("enforce_admins", {"enabled": False}),
                                      ("required_pull_request_reviews", None),
