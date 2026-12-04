@@ -1,0 +1,35 @@
+# Campaign Git workflow
+
+A campaign owns a sequence of reviewed outcomes. Each independent outcome starts on a topic branch from shared main. A small fix can use the same path under `fix`. Review the merge diff and keep applicable domain evidence before landing either kind of change.
+
+Run commands from the relevant worktree. On this workstation start the project development-storage launcher in the same shell before creating worktrees or running verification. The CLI uses Git, Python 3.10+ and the standard library. GitHub operations use the existing Git credential helper or GH_TOKEN.
+
+```powershell
+$cli = 'tools/campaigns/campaign.py'
+python $cli audit
+python $cli create suspension --goal "Verify pickup loads" --first "Verify static load" --acceptance "Match the reviewed static fixture limits" --path 'tools/suspension/*' --procedure AGENTS.md
+python $cli start suspension static-load --outcome "Verify static pickup load" --acceptance "Score the static fixture"
+python $cli resume suspension static-load
+python $cli check
+python $cli mark ready "Static fixture passed in the referenced recording"
+python $cli publish --body-file $reviewSummary
+python $cli land
+```
+
+Set up the manifest on a topic branch, review and merge it before starting the first implementation slice. To bootstrap a setup branch use `start AREA setup --setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"`. On resume the CLI returns the original worktree. Switch to that directory for editing, checking and publishing. `check` evaluates committed revisions. `status` includes local dirt and the registered next action. Use `mark awaiting-evidence` or `mark blocked` with the exact next action for a handoff. The local SQLite registry lives in the Git common directory and is shared by this clone's worktrees. A checkpoint in Git carries durable engineering decisions across clones. Add the merged PR and landed SHA when next updating the area checkpoint.
+
+The audit defaults to eight active slices, with verified work waiting longest first. Use `--history --limit 20` to include closed slices. Local timing starts when the agent records verification. Require named jobs from another PR workflow using `workflow-file.yml/job name`. The checker reads jobs from the latest matching pull-request workflow attempt on the reviewed head.
+
+Manifest version 1 has executable validation in `policy.py`. Each owned or shared pattern is a repository-relative case-sensitive glob. An asterisk matches across directories. Both names in a rename count. The base manifests determine all applicable areas, including the named branch owner. Candidate manifests and their procedure/checkpoint references are validated. Archived areas still protect their files. Campaigns can add current-revision GitHub Actions check names or required GitHub reviewer logins. A missing native verifier stays pending until an authorized runner reports its result for the head SHA. When a domain requires local evidence review, include the fixture identity, output digest and gate result in the PR and follow the referenced procedure.
+
+The default target is main. A temporary integration exception needs a branch under `integration/`, owner, gate and ISO expiry. A reviewed merge there still needs promotion to main. For dependent work, prefer landing A before B. A draft stack may target A while developing B. Rebase B's own changes onto current main, retarget, verify and review before publishing it through the main workflow. Keep one owner per worktree. After a confirmed merge remove a clean, owned worktree with Git's normal worktree removal command.
+
+`publish` pushes the current registered branch and creates or updates its PR. Pass a UTF-8 body file describing the change, diff review scope and verification. `land` reads the live PR and checks its approvals, required jobs, current base and merge result. `land --merge` requests a squash merge only when all affected campaigns permit automation and the configured main protections support it. On interruption rerun `status --remote`. A merged slice records the actual target commit, including a squash result.
+
+## Server rollout
+
+After installation on default main, the trusted reporter evaluates open PRs on updates, Verify completion and review changes. An issue comment containing `/campaign-check` refreshes a pending PR. It fetches Git objects and reads data from them. It executes only the reporter from shared main. An independent owner, member or collaborator must approve the exact head. Area-specific reviewers and current head CI are additive. Enable the required status only after it has appeared on a live pilot and an independent reviewer has approved successfully.
+
+The repository owner can then require current branches, stale approval dismissal, one approving review, administrator enforcement, and required contexts `campaign-policy`, `add-in`, `python` and `handbook` on main. Select the trusted GitHub Actions source for required statuses. Until enabled, the server status reports readiness and local automated merges stay disabled by default. A fresh clone sees GitHub PRs but has its own local slice registry.
+
+Use the create-campaign skill to register additional areas. Use audit-campaign at a milestone or when routing, direction or agent read cost needs review.

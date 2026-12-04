@@ -1,0 +1,24 @@
+{
+  "id": "workflow",
+  "version": 1,
+  "goal": "Deliver small reviewed changes to shared main",
+  "acceptance": "An independent slice can be resumed, reviewed, and traced to its landed commit",
+  "paths": [
+    "tools/campaigns/*",
+    ".agents/skills/*campaign/SKILL.md",
+    ".github/workflows/campaign-*.yml"
+  ],
+  "sharedPaths": [
+    "AGENTS.md"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": false,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "tools/campaigns/README.md",
+  "checkpoint": "tools/campaigns/areas/workflow/checkpoint.md"
+}

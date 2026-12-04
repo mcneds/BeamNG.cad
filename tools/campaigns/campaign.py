@@ -1,0 +1,229 @@
+"""Manage short-lived campaign slices. See README.md for operating examples."""
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+
+from github_pr import GitHub, inspect
+from policy import AREA, at_revision, git, manifest, route, slug
+from slices import audit, checkpoint, database, get, start
+
+
+def create(args):
+    name = slug(args.id)
+    if not args.first.strip():
+        raise ValueError("Provide the next executable outcome with --first")
+    parent = Path(git("rev-parse", "--show-toplevel")) / AREA
+    target = parent / name
+    data = manifest({"id": name, "version": 1, "goal": args.goal, "acceptance": args.acceptance,
+                     "paths": args.path, "sharedPaths": args.shared, "checks": args.check,
+                     "reviewers": args.reviewer, "archived": False, "autoMerge": False,
+                     "warnHours": 24, "warnPaths": 30, "maxOpen": args.max_open,
+                     "integration": None, "procedure": args.procedure,
+                     "checkpoint": args.checkpoint or f"{AREA}/{name}/checkpoint.md"}, name)
+    root = Path(git("rev-parse", "--show-toplevel"))
+    for ref in [args.procedure, args.checkpoint]:
+        if ref and not (root / ref).is_file():
+            raise ValueError(f"Missing procedure or checkpoint: {ref}")
+    parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise ValueError(f"Campaign {name} already exists; inspect it with audit")
+    with tempfile.TemporaryDirectory(dir=parent) as tmp:
+        staged = Path(tmp) / name
+        staged.mkdir()
+        (staged / "campaign.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
+        if not args.checkpoint:
+            (staged / "checkpoint.md").write_text(
+                f"# {name}\n\n{args.goal}\n\nNext outcome: {args.first}\n\nAcceptance: {args.acceptance}\n",
+                encoding="utf-8", newline="\n")
+        staged.rename(target)
+    return data
+
+
+def synchronize(api, db, row, publish=None):
+    branch, target = row["branch"], row["target"]
+    local_head = git("rev-parse", "HEAD")
+    git("fetch", "origin", f"+refs/heads/{target}:refs/remotes/origin/{target}")
+    base = git("rev-parse", f"origin/{target}")
+    pr = api.find(branch, target)
+    if pr and pr["merged_at"]:
+        sha = pr["merge_commit_sha"]
+        if git("merge-base", sha, base) != sha:
+            raise ValueError("Merge is not reachable on the shared target")
+        state = "merged" if target == "main" else "awaiting-promotion"
+        action = "landed on main" if state == "merged" else f"promote {target} to main through review"
+        if target != "main":
+            promotion = api.find(target, "main")
+            if promotion and promotion["merged_at"]:
+                git("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main",
+                    f"refs/pull/{promotion['number']}/head")
+                promoted = promotion["merge_commit_sha"]
+                if (git("merge-base", sha, promotion["head"]["sha"]) == sha
+                        and git("merge-base", promoted, "origin/main") == promoted):
+                    state, action, sha = "merged", f"landed via {promotion['html_url']}", promoted
+                    pr = promotion
+        db.execute("UPDATE slices SET state=?,next=?,pr=?,landed=?,merged=? WHERE branch=?",
+                   (state, action, pr["html_url"], sha, datetime.fromisoformat(
+                       pr["merged_at"].replace("Z", "+00:00")).timestamp(), branch))
+        return get(db, branch)
+    if publish:
+        if (row["state"] not in {"ready", "in-review"} or row["verified_head"] != local_head
+                or git("status", "--porcelain")):
+            raise ValueError("Publish a committed clean slice after recording verification with mark ready")
+        if base != git("merge-base", base, local_head):
+            raise ValueError("Shared target moved; reconcile and verify the updated slice")
+        if local_head == base:
+            raise ValueError("No change to publish")
+        route(base, local_head, branch, target)
+        if pr and pr["state"] != "open":
+            raise ValueError("Previous PR was closed; explicitly reopen it or start a fresh slice")
+        body = Path(publish).read_text(encoding="utf-8")
+        git("push", "origin", f"HEAD:refs/heads/{branch}")
+        if not pr:
+            pr = api.call("pulls", "POST", {"base": target, "head": branch,
+                                            "title": row["outcome"], "body": body})
+        else:
+            api.call(f"pulls/{pr['number']}", "PATCH", {"body": body})
+    if not pr:
+        return {"slice": row, "next": "verify, mark ready, and publish"}
+    if pr["state"] != "open":
+        return {"slice": row, "next": "PR closed without merge", "pr": pr["html_url"]}
+    pr = api.call(f"pulls/{pr['number']}")
+    if pr["head"]["sha"] != local_head:
+        raise ValueError("Local and PR heads differ; inspect unpublished or remote changes")
+    result = inspect(api, pr, base, local_head)
+    action = "; ".join(result["pending"]) or "eligible for reviewed merge"
+    opened = datetime.fromisoformat(pr["created_at"].replace("Z", "+00:00")).timestamp()
+    db.execute("UPDATE slices SET state='in-review',next=?,pr=?,opened=? WHERE branch=?",
+               (action, pr["html_url"], opened, branch))
+    return result
+
+
+def parser():
+    commands = argparse.ArgumentParser(description=__doc__)
+    subs = commands.add_subparsers(dest="command", required=True)
+    c = subs.add_parser("create")
+    c.add_argument("id")
+    for key in ("goal", "acceptance", "first", "procedure"):
+        c.add_argument("--"+key, required=True)
+    c.add_argument("--checkpoint")
+    c.add_argument("--path", action="append", required=True)
+    for key in ("shared", "check", "reviewer"):
+        c.add_argument("--"+key, action="append", default=[])
+    c.add_argument("--max-open", type=int, default=3)
+    s = subs.add_parser("start", aliases=["resume"])
+    s.add_argument("area")
+    s.add_argument("slice")
+    s.add_argument("--outcome")
+    s.add_argument("--acceptance")
+    s.add_argument("--worktree")
+    s.add_argument("--target", default="main")
+    s.add_argument("--adopt", action="store_true")
+    s.add_argument("--setup", action="store_true", help="bootstrap an unregistered campaign")
+    c = subs.add_parser("check")
+    c.add_argument("--base", default="origin/main")
+    c.add_argument("--head", default="HEAD")
+    c.add_argument("--branch")
+    c.add_argument("--target", default="main")
+    a = subs.add_parser("audit")
+    a.add_argument("--area")
+    a.add_argument("--ref", default="HEAD")
+    a.add_argument("--limit", type=int, default=8)
+    a.add_argument("--history", action="store_true")
+    a.add_argument("--inventory", action="store_true", help="compare local branches and worktrees with shared main")
+    a.add_argument("--remote", action="store_true", help="include live open PRs targeting main")
+    m = subs.add_parser("mark")
+    m.add_argument("state", choices=["exploring", "awaiting-evidence", "ready", "blocked"])
+    m.add_argument("next_action")
+    subs.add_parser("status").add_argument("--remote", action="store_true")
+    subs.add_parser("publish").add_argument("--body-file", required=True)
+    subs.add_parser("land").add_argument("--merge", action="store_true",
+                                         help="perform a policy-authorized reviewed merge")
+    return commands
+
+
+def run(args):
+    if args.command == "create":
+        return create(args)
+    if args.command in {"start", "resume"}:
+        return start(args)
+    if args.command == "audit":
+        areas = at_revision(args.ref)
+        with database() as db:
+            rows = db.execute("SELECT * FROM slices ORDER BY started DESC").fetchall()
+        if args.area:
+            if args.area not in areas:
+                raise ValueError(f"Unknown campaign {args.area}")
+            areas = {args.area: areas[args.area]}
+            rows = [r for r in rows if r["area"] == args.area]
+        if not 1 <= args.limit <= 100:
+            raise ValueError("--limit must be between 1 and 100")
+        closed = sum(r["state"] == "merged" for r in rows)
+        active = [r for r in rows if r["state"] != "merged"]
+        # Show verified work waiting longest first, including across handoffs.
+        active.sort(key=lambda r: (r["state"] != "ready", r["verified"] or r["started"]))
+        selected = rows if args.history else active
+        try:
+            divergence = git("rev-list", "--left-right", "--count", "origin/main...main")
+        except ValueError:
+            divergence = None
+        result = {"campaigns": list(areas.values()), "coverage": "registered slices in this clone",
+                "active": len(active), "merged": closed, "omitted": max(0, len(selected)-args.limit),
+                "slices": audit(areas, selected[:args.limit]), "localMainDivergence": divergence}
+        if args.inventory:
+            inventory = []
+            for name in git("for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines():
+                marks = git("cherry", "origin/main", name).splitlines()
+                behind, ahead = git("rev-list", "--left-right", "--count", "origin/main..."+name).split()
+                inventory.append({"branch": name, "ahead": int(ahead), "behind": int(behind),
+                                  "patchEquivalent": sum(m.startswith("-") for m in marks),
+                                  "uniqueNonMergePatches": sum(m.startswith("+") for m in marks)})
+            result["branches"] = inventory
+            result["worktrees"] = git("worktree", "list", "--porcelain").split("\n\n")
+        if args.remote:
+            prs = GitHub().pages("pulls?state=open&base=main")
+            result["openPRs"] = [{"pr": p["html_url"], "branch": p["head"]["ref"],
+                                  "head": p["head"]["sha"]} for p in prs
+                                 if not args.area or p["head"]["ref"].startswith(args.area + "/")]
+        return result
+    branch = git("branch", "--show-current")
+    if args.command == "check":
+        return route(args.base, args.head, args.branch or branch, args.target)
+    with database() as db:
+        row = get(db, branch)
+        if Path(git("rev-parse", "--show-toplevel")).resolve() != Path(row["worktree"]).resolve():
+            raise ValueError("Run from the slice's registered worktree")
+        if args.command == "mark":
+            return checkpoint(db, branch, args.state, args.next_action)
+        if args.command == "status" and not args.remote:
+            return dict(row, dirty=bool(git("status", "--porcelain")),
+                        aheadOfTarget=git("rev-list", "--count", f"origin/{row['target']}..HEAD"))
+        api = GitHub()
+        result = synchronize(api, db, row, getattr(args, "body_file", None))
+        if args.command == "land" and args.merge and result.get("state") not in {"merged", "awaiting-promotion"}:
+            if "pending" not in result or result["pending"] or not result["policy"]["autoMerge"]:
+                raise ValueError("Merge is pending or affected campaigns require manual merge")
+            protected = api.call("branches/" + row["target"] + "/protection")
+            strict = protected.get("required_status_checks") or {}
+            reviews = protected.get("required_pull_request_reviews") or {}
+            if not (strict.get("strict") and reviews.get("required_approving_review_count", 0) >= 1
+                    and reviews.get("dismiss_stale_reviews") and "campaign-policy" in strict.get("contexts", [])
+                    and (protected.get("enforce_admins") or {}).get("enabled")):
+                raise ValueError("Enable strict reviewed-merge protection before autonomous merge")
+            number = result["pr"].rsplit("/", 1)[1]
+            response = api.call(f"pulls/{number}/merge", "PUT",
+                                {"sha": result["head"], "merge_method": "squash"})
+            if not response.get("merged"):
+                raise ValueError("GitHub has not confirmed the merge")
+            return synchronize(api, db, row)
+        return result
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(run(parser().parse_args()), indent=2))
+    except (ValueError, KeyError, OSError, sqlite3.Error) as error:
+        sys.exit(str(error))

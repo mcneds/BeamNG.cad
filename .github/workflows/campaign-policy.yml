@@ -1,0 +1,33 @@
+name: Report campaign policy
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
+  workflow_run:
+    workflows: [Verify, Campaign review updated]
+    types: [completed]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  checks: read
+  statuses: write
+jobs:
+  report:
+    if: github.event_name != 'issue_comment' || github.event.comment.body == '/campaign-check'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: campaign-report-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Evaluate trusted policy and post the PR head status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -c "import runpy,sys;sys.path.insert(0,'tools/campaigns');runpy.run_path('tools/campaigns/report_status.py',run_name='__main__')"

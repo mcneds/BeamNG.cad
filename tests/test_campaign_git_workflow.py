@@ -1,0 +1,215 @@
+"""Exercise campaign routing and slice recovery against real throwaway Git repositories."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SRC = Path(__file__).resolve().parents[1] / "tools/campaigns"
+sys.path.insert(0, str(SRC))
+import agent_hook
+import github_pr
+import policy
+spec = importlib.util.spec_from_file_location("campaign_git_cli", SRC / "campaign.py")
+campaign = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(campaign)
+sys.path.remove(str(SRC))
+
+
+def cmd(*args):
+    return campaign.run(campaign.parser().parse_args(args))
+
+
+class CampaignGitTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.root = self.directory / "work"
+        self.root.mkdir()
+        old = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, old)
+        env = patch.dict(os.environ, {"BEAMNG_CAD_DEV_ROOT": str(self.directory)})
+        env.start()
+        self.addCleanup(env.stop)
+        policy.git("init", "--initial-branch=main")
+        policy.git("config", "user.name", "Fixture")
+        policy.git("config", "user.email", "fixture@example.invalid")
+        policy.git("config", "commit.gpgsign", "false")
+        policy.git("init", "--bare", "--initial-branch=main", self.directory / "remote")
+        policy.git("remote", "add", "origin", self.directory / "remote")
+        Path("guide.md").write_text("Procedure\n")
+        Path("old.txt").write_text("owned by the first area\n")
+        self.create("first", "old.txt")
+        self.create("second", "new.txt")
+        self.commit("baseline")
+        policy.git("push", "origin", "main")
+        self.base = policy.git("rev-parse", "HEAD")
+
+    def create(self, name, owned):
+        return cmd("create", name, "--goal", "Audit fixture", "--acceptance", "Fixture passes",
+                   "--first", "Inspect fixture", "--path", owned, "--check", name,
+                   "--max-open", "1", "--procedure", "guide.md")
+
+    def commit(self, msg):
+        policy.git("add", ".")
+        policy.git("commit", "-m", msg)
+        return policy.git("rev-parse", "HEAD")
+
+    def start(self, area, name):
+        return cmd("start", area, name, "--outcome", name, "--acceptance", "fixture pass",
+                   "--worktree", str(self.directory / name))
+
+    def test_create_resume_dirty_isolation_and_limit(self):
+        Path("unrelated").write_text("preserve")
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            self.create("first", "old.txt")
+        with self.assertRaisesRegex(ValueError, "outcome"):
+            cmd("start", "first", "blank")
+        row = self.start("first", "one")
+        self.assertEqual(row, cmd("resume", "first", "one"))
+        with self.assertRaisesRegex(ValueError, "limit reached"):
+            self.start("first", "two")
+        self.assertEqual("preserve", Path("unrelated").read_text())
+        self.assertFalse((Path(row["worktree"]) / "unrelated").exists())
+        self.assertEqual("fix/quick", self.start("fix", "quick")["branch"])
+
+    def test_both_rename_paths_and_base_policy(self):
+        policy.git("mv", "old.txt", "new.txt")
+        path = Path(policy.AREA) / "first/campaign.json"
+        data = json.loads(path.read_bytes())
+        data["checks"] = []
+        path.write_text(json.dumps(data))
+        self.commit("move and edit manifest")
+        result = cmd("check", "--branch", "fix/change")
+        self.assertEqual(["first", "second"], result["areas"])
+        self.assertTrue({"first", "second"} <= set(result["checks"]))
+        self.assertEqual(sorted(["old.txt", "new.txt", path.as_posix()]), result["paths"])
+        with self.assertRaisesRegex(ValueError, "integration target"):
+            cmd("check", "--target", "unregistered")
+
+    def test_workflow_requires_current_verified_head(self):
+        os.chdir(self.start("fix", "instant")["worktree"])
+        Path("fix").write_text("correct result")
+        with self.assertRaisesRegex(ValueError, "Commit"):
+            cmd("mark", "ready", "pass")
+        head = self.commit("independent fix")
+        self.assertEqual(head, cmd("mark", "ready", "pass")["verified_head"])
+        self.assertEqual("block", agent_hook.handle({"hook_event_name": "Stop"})["decision"])
+        Path("fix").write_text("new revision")
+        self.commit("changed after verification")
+        api = LocalPR(self.base)
+        with patch.object(campaign, "GitHub", return_value=api):
+            with self.assertRaisesRegex(ValueError, "mark ready"):
+                cmd("publish", "--body-file", "guide.md")
+        cmd("mark", "blocked", "verify new head")
+        self.assertEqual({}, agent_hook.handle({"hook_event_name": "Stop"}))
+
+    def test_publish_retry_review_and_squash_land(self):
+        os.chdir(self.start("first", "slice")["worktree"])
+        Path("old.txt").write_text("change")
+        head = self.commit("verified change")
+        cmd("mark", "ready", "passed")
+        api = LocalPR(self.base)
+        with patch.object(campaign, "GitHub", return_value=api):
+            self.assertTrue(cmd("publish", "--body-file", "guide.md")["pending"])
+            self.assertTrue(cmd("publish", "--body-file", "guide.md")["pending"])
+            self.assertEqual(1, api.created)
+            api.approved = True
+            self.assertEqual([], cmd("land")["pending"])
+            os.chdir(self.root)
+            policy.git("merge", "--squash", head)
+            landed = self.commit("reviewed and squash merged")
+            policy.git("push", "origin", "main")
+            api.pr.update(merged_at="2026-01-03T00:00:00Z", merge_commit_sha=landed, state="closed")
+            os.chdir(self.directory / "slice")
+            for _ in range(2):
+                result = cmd("status", "--remote")
+                self.assertEqual(("merged", landed), (result["state"], result["landed"]))
+            self.assertNotEqual(head, landed)
+            self.assertEqual([], cmd("audit")["slices"])
+            self.assertEqual(1, cmd("audit", "--history")["merged"])
+
+    def test_fresh_clone_without_local_main_and_moved_target(self):
+        os.chdir(self.start("fix", "quick")["worktree"])
+        Path("one").write_text("one")
+        self.commit("one")
+        cmd("mark", "ready", "tested")
+        os.chdir(self.root)
+        Path("two").write_text("two")
+        self.commit("advance target")
+        policy.git("push", "origin", "main")
+        policy.git("branch", "-m", "other")
+        os.chdir(self.directory / "quick")
+        self.assertIsNone(cmd("audit")["localMainDivergence"])
+        with patch.object(campaign, "GitHub", return_value=LocalPR(self.base)):
+            with self.assertRaisesRegex(ValueError, "target moved"):
+                cmd("publish", "--body-file", "guide.md")
+
+    def test_default_audit_bounds_closed_history(self):
+        os.chdir(self.start("fix", "history")["worktree"])
+        with campaign.database() as db:
+            for i in range(120):
+                db.execute("INSERT INTO slices(branch,area,state,started) VALUES(?,?,?,?)",
+                           (f"first/closed-{i}", "first", "merged", i))
+        summary = cmd("audit", "--area", "first")
+        self.assertEqual((120, []), (summary["merged"], summary["slices"]))
+        self.assertEqual(8, len(cmd("audit", "--history")["slices"]))
+
+    def test_exact_review_and_required_jobs(self):
+        pr = {"head": {"sha": "abc"}, "state": "open", "draft": False, "user": {"login": "author"}}
+        rules = {"reviewers": ["area-owner"], "checks": ["native"]}
+        def review(login, head, state="APPROVED"):
+            return {"user": {"login": login}, "author_association": "COLLABORATOR",
+                    "commit_id": head, "state": state}
+        checks = [{"policyName": "native", "head_sha": "abc", "conclusion": "success"}]
+        for reviews, jobs in [([review("author", "abc")], checks),
+                              ([review("area-owner", "old")], checks),
+                              ([review("area-owner", "abc")], []),
+                              ([review("area-owner", "abc")], [dict(checks[0], head_sha="old")]),
+                              ([review("area-owner", "abc"), review("peer", "abc","CHANGES_REQUESTED")], checks)]:
+            self.assertTrue(github_pr.verdict(pr, rules, reviews, jobs))
+        self.assertEqual([], github_pr.verdict(pr, rules, [review("area-owner", "abc")], checks))
+
+
+class LocalPR:
+    """Fake only the hosted API. Branch pushes, fetches and squash merges use real Git."""
+    def __init__(self, base):
+        self.base = base
+        self.pr = None
+        self.created = 0
+        self.approved = False
+
+    def find(self, branch, target):
+        return self.pr
+
+    def call(self, path, method="GET", data=None):
+        if method == "POST":
+            self.created += 1
+            self.pr = {"number": 1, "state": "open", "draft": False, "merged_at": None,
+                       "html_url": "https://example.invalid/pull/1", "user": {"login": "author"},
+                       "created_at": "2026-01-02T00:00:00Z", "base": {"sha": self.base, "ref": "main"},
+                       "head": {"sha": policy.git("rev-parse", "HEAD"), "ref": data["head"],
+                                "repo": {"id": 1}}}
+        return self.pr
+
+    def pages(self, path, key=None):
+        head = self.pr["head"]["sha"]
+        if path.endswith("/reviews"):
+            return [{"state": "APPROVED", "commit_id": head, "author_association": "COLLABORATOR",
+                     "user": {"login": "peer"}}] if self.approved else []
+        if key == "workflow_runs":
+            assert "event=pull_request" in path
+            return [{"id": 2, "run_attempt": 3, "head_sha": head, "head_branch": self.pr["head"]["ref"],
+                     "head_repository": {"id": 1}, "pull_requests": [{"number": 1}]}]
+        assert path == "actions/runs/2/attempts/3/jobs"
+        return [{"name": name, "head_sha": head, "conclusion": "success"}
+                for name in sorted(policy.MINIMUM | {"first"})]
+
+
+if __name__ == "__main__":
+    unittest.main()

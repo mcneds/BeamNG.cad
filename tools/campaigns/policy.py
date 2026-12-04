@@ -1,0 +1,107 @@
+"""Versioned campaign manifests and routing over committed Git trees."""
+import fnmatch
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+from datetime import date
+
+AREA = "tools/campaigns/areas"
+MINIMUM = {"add-in", "python", "handbook"}
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def git(*args, cwd=None):
+    result = subprocess.run(["git", *map(str, args)], cwd=cwd, capture_output=True)
+    if result.returncode:
+        raise ValueError(result.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
+    return result.stdout.decode("utf-8").rstrip("\n")
+
+
+def slug(value):
+    if not isinstance(value, str) or not SLUG.fullmatch(value) or len(value) > 64:
+        raise ValueError(f"Expected a short lowercase identifier, got {value!r}")
+    return value
+
+
+def strings(values, key):
+    if not isinstance(values, list) or not all(isinstance(s, str) and s.strip() for s in values):
+        raise ValueError(f"{key} must be a list of non-empty strings")
+    return values
+
+
+def manifest(data, name):
+    keys = {"version", "id", "goal", "acceptance", "paths", "sharedPaths", "checks",
+            "reviewers", "maxOpen", "warnHours", "warnPaths", "autoMerge", "archived",
+            "integration", "procedure", "checkpoint"}
+    if not isinstance(data, dict) or set(data) != keys:
+        raise ValueError(f"{name}: manifest fields must be {sorted(keys)}")
+    if type(data["version"]) is not int or data["version"] != 1 or slug(data["id"]) != name:
+        raise ValueError(f"{name}: unsupported version or mismatched ID")
+    for key in ("goal", "acceptance", "procedure", "checkpoint"):
+        if not isinstance(data[key], str) or not data[key].strip():
+            raise ValueError(f"{name}: missing {key}")
+    for key in ("paths", "sharedPaths", "checks", "reviewers"):
+        strings(data[key], key)
+    if not data["paths"]:
+        raise ValueError(f"{name}: at least one owned path is required")
+    for check in data["checks"]:
+        if not re.fullmatch(r"(?:[a-zA-Z0-9_-]+\.ya?ml/)?[a-zA-Z0-9_][a-zA-Z0-9 _.()-]*", check):
+            raise ValueError(f"{name}: use a Verify job name or workflow.yml/job name")
+    for path in [*data["paths"], *data["sharedPaths"], data["procedure"], data["checkpoint"]]:
+        if path.startswith(("/", "-")) or ":" in path or "\\" in path or ".." in PurePosixPath(path).parts:
+            raise ValueError(f"{name}: expected a repository-relative path: {path}")
+    for key in ("maxOpen", "warnHours", "warnPaths"):
+        if type(data[key]) is not int or data[key] < 1:
+            raise ValueError(f"{name}: {key} must be a positive integer")
+    for key in ("autoMerge", "archived"):
+        if type(data[key]) is not bool:
+            raise ValueError(f"{name}: {key} must be boolean")
+    integration = data["integration"]
+    if integration is not None:
+        if not isinstance(integration, dict) or set(integration) != {"branch", "owner", "gate", "expires"}:
+            raise ValueError(f"{name}: integration needs branch, owner, gate and expires")
+        if not all(isinstance(v, str) and v.strip() for v in integration.values()):
+            raise ValueError(f"{name}: incomplete integration policy")
+        if not integration["branch"].startswith("integration/"):
+            raise ValueError(f"{name}: expected integration/<name>")
+        slug(integration["branch"].removeprefix("integration/"))
+        date.fromisoformat(integration["expires"])
+    return data
+
+
+def at_revision(ref):
+    files = git("ls-tree", "-r", "--name-only", ref, "--", AREA).splitlines()
+    result = {}
+    for path in files:
+        if Path(path).name == "campaign.json":
+            name = Path(path).parent.name
+            if path != f"{AREA}/{name}/campaign.json":
+                raise ValueError(f"Unexpected manifest location: {path}")
+            result[name] = manifest(json.loads(git("show", f"{ref}:{path}")), name)
+            for key in ("procedure", "checkpoint"):
+                git("cat-file", "-e", f"{ref}:{result[name][key]}")
+    return result
+
+
+def route(base, head, branch, target="main"):
+    # --no-renames enumerates both the old and new names, including across areas.
+    paths = sorted(filter(None, git("diff", "--no-renames", "--name-only", "-z",
+                                    f"{base}...{head}", "--").split("\0")))
+    areas = at_revision(base if target == "main" else "origin/main")
+    at_revision(head)  # Validate proposed manifests without granting them authority.
+    owner = branch.partition("/")[0]
+    affected = [area for name, area in areas.items() if name == owner or any(
+        fnmatch.fnmatchcase(p, pattern) for p in paths
+        for pattern in [*area["paths"], *area["sharedPaths"]])]
+    if target != "main" and not any(
+        a["integration"] and a["integration"]["branch"] == target
+        and date.fromisoformat(a["integration"]["expires"]) >= date.today() for a in affected
+    ):
+        raise ValueError(f"{target}: use a draft stacked PR or a registered integration target")
+    return {"areas": [a["id"] for a in affected], "paths": paths,
+            "checks": sorted(MINIMUM.union(*(a["checks"] for a in affected))),
+            "reviewers": sorted({r.lower() for a in affected for r in a["reviewers"]}),
+            "autoMerge": bool(affected) and all(a["autoMerge"] for a in affected),
+            "warnings": [f"{a['id']}: consider splitting {len(paths)} changed paths"
+                         for a in affected if len(paths) > a["warnPaths"]]}

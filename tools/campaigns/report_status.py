@@ -1,0 +1,56 @@
+"""Report policy on the PR head from trusted main, without checking out PR code."""
+import json
+import os
+import sys
+import urllib.parse
+from pathlib import Path
+
+from github_pr import GitHub, inspect
+from policy import git
+
+
+def candidates(api, event):
+    if "pull_request" in event:
+        return [event["pull_request"]["number"]]
+    if "issue" in event:
+        if "pull_request" in event["issue"] and event["comment"]["body"].strip() == "/campaign-check":
+            return [event["issue"]["number"]]
+        return []
+    run = event["workflow_run"]
+    numbers = [pr["number"] for pr in run.get("pull_requests", [])]
+    if numbers:
+        return numbers
+    if not run["head_repository"]:
+        return []
+    owner = run["head_repository"]["owner"]["login"]
+    query = urllib.parse.urlencode({"state": "open", "base": "main",
+                                    "head": f"{owner}:{run['head_branch']}"})
+    return [pr["number"] for pr in api.pages("pulls?" + query)]
+
+
+def report(api, number):
+    number = int(number)
+    pr = api.call(f"pulls/{number}")
+    if pr["state"] != "open" or pr["base"]["ref"] != "main":
+        return
+    base, head = pr["base"]["sha"], pr["head"]["sha"]
+    git("fetch", "--no-tags", "origin", "refs/heads/main", f"refs/pull/{number}/head")
+    state, message = "error", "Could not evaluate campaign policy"
+    try:
+        result = inspect(api, pr, base, head)
+        print(json.dumps(result, indent=2))
+        reasons = result["pending"]
+        state, message = ("pending", reasons[0]) if reasons else ("success", "Review and checks passed")
+    finally:
+        # A concurrent push or retarget invalidates the run.
+        current = api.call(f"pulls/{number}")
+        if (current["base"]["sha"], current["head"]["sha"]) == (base, head):
+            api.call(f"statuses/{head}", "POST", {"context": "campaign-policy", "state": state,
+                     "description": message[:140], "target_url": f"https://github.com/{api.repo}/actions/runs/"
+                     + os.environ["GITHUB_RUN_ID"]})
+
+
+if __name__ == "__main__":
+    client = GitHub()
+    for number in candidates(client, json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())):
+        report(client, number)
