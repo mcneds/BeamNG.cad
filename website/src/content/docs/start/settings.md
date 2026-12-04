@@ -50,5 +50,6 @@ Keep the assembly's `.truemesh-prep.json` and `.beamng-project.json` companions 
 
 **Save full build report** is off by default. Passing runs keep compact measurements and necessary evidence; failed runs retain diagnostics. Enable it before recording when raw telemetry is needed later.
 
-Frame verification defaults to **Quick** in the UI. Full vehicle **Verify package** is a different operation with its own repeated driving suite.
+Frame verification defaults to **Quick** in the UI. For a complete vehicle,
+open **Verify** and click **Verify scenarios** to run the repeated driving tests.
 

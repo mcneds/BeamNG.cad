@@ -47,7 +47,7 @@ Full instructions: [Deployment](src/content/docs/contributors/deployment.md) and
 
 The How it works pages include interactive SVG diagrams and graphs built with ordinary Astro scripts and browser custom elements. They need no UI framework or `client:` directive. Astro's development toolbar is disabled in `astro.config.mjs`; its “No islands detected” inspector message only means there are no hydrated framework components.
 
-See `src/components/explainers/` for the visuals. The frame explorer uses Three.js WebGPU/TSL with WebGL2 fallback, on-demand rendering, and nine actual CGAL parameter sweeps from the exported Mochi frame. It follows the proxy, grid boundary, projection, weld, structural graph and bracing. Calibration and mate diagrams use fingerprinted solver outputs. New UI screenshots are deferred until the generator MVP and interface settle.
+See `src/components/explainers/` for the visuals. The frame explorer uses Three.js WebGPU/TSL with WebGL2 fallback, on-demand rendering, and nine actual CGAL parameter sweeps from the exported Mochi frame. It follows the proxy, grid boundary, projection, weld, structural graph and bracing. Calibration and mate diagrams use fingerprinted solver outputs. Add new UI screenshots once the generation workflow and its controls are stable.
 
 Numeric claims, settings and figures carry `data-doc-evidence` tags. `npm run docs:check` detects source changes using `src/data/doc-evidence.json`; the maintenance guide lists refresh commands and review responsibilities. Keep historical measurements dated. Record reviewed changes with `npm run docs:review -- --group=<group>` after updating the affected content.
 
