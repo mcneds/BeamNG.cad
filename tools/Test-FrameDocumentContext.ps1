@@ -144,26 +144,26 @@ public static class FrameDocumentContextTest {
    using(var host=new Form {Width=340,Height=850,StartPosition=FormStartPosition.Manual,Location=new System.Drawing.Point(-20000,-20000)})
    using(var workspace=(Control)New(code,"UI.ProjectWorkspace",app,settings)){
     host.Controls.Add(workspace);Call(workspace,"SelectProject",project,model);host.Show();
-    Call(workspace,"Navigate","Project");Call(workspace,"OpenProjectTools");Application.DoEvents();
-    var setupPages=(TabControl)Find(workspace,"VehicleSetupPages");
-    Check(setupPages.SelectedTab.Text=="Layout"&&Find(workspace,"MvpTemplate_rear_suspension").Visible&&
-          workspace.Controls.Find("MvpTemplate_drivetrain",true).Length==0,"layout exposes suspension without the retired drivetrain selector");
-    Check(!Find(workspace,"ApplyComponentChanges").Visible&&!Find(workspace,"MvpChecklist").Visible,"layout keeps the assignment checklist and component footer out of view");
-    var commands=new[]{new[]{"Layout","OpenDriveline"},new[]{"CAD checklist","MvpChecklist"},
-                       new[]{"Physics import","ImportPhysicsTemplate"},new[]{"Companion","CreateCompanion"}};
-    foreach(var route in commands){
-     var tabName=route[0];
-     setupPages.SelectedTab=setupPages.TabPages.Cast<TabPage>().Single(t=>t.Text==tabName);Application.DoEvents();
-     var control=Find(workspace,route[1]);
-     Check(control.Visible,"setup tab exposes "+tabName);
-     var row=guide.Split('\n').SingleOrDefault(line=>line.StartsWith("| **"+setupPages.SelectedTab.Text+"** |"));
-     Check(row!=null&&(control is TextBox||row.Contains("**"+control.Text+"**")),"handbook describes the visible "+tabName+" controls");
-    }
-    setupPages.SelectedIndex=0;
-    var drive=(LinkLabel)Find(workspace,"OpenDriveline");
-    Call(drive,"OnLinkClicked",new LinkLabelLinkClickedEventArgs(drive.Links[0]));Application.DoEvents();
-    Check((string)Prop(workspace,"CurrentStage")=="Driveline","layout shortcut opens the docked driveline editor");
     if(vehicleSetupOnly){
+     Call(workspace,"Navigate","Project");Call(workspace,"OpenProjectTools");Application.DoEvents();
+     var setupPages=(TabControl)Find(workspace,"VehicleSetupPages");
+     Check(setupPages.SelectedTab.Text=="Layout"&&Find(workspace,"MvpTemplate_rear_suspension").Visible&&
+           workspace.Controls.Find("MvpTemplate_drivetrain",true).Length==0,"layout exposes suspension without the retired drivetrain selector");
+     Check(!Find(workspace,"ApplyComponentChanges").Visible&&!Find(workspace,"MvpChecklist").Visible,"layout keeps the assignment checklist and component footer out of view");
+     var commands=new[]{new[]{"Layout","OpenDriveline"},new[]{"CAD checklist","MvpChecklist"},
+                        new[]{"Physics import","ImportPhysicsTemplate"},new[]{"Companion","CreateCompanion"}};
+     foreach(var route in commands){
+      var tabName=route[0];
+      setupPages.SelectedTab=setupPages.TabPages.Cast<TabPage>().Single(t=>t.Text==tabName);Application.DoEvents();
+      var control=Find(workspace,route[1]);
+      Check(control.Visible,"setup tab exposes "+tabName);
+      var row=guide.Split('\n').SingleOrDefault(line=>line.StartsWith("| **"+setupPages.SelectedTab.Text+"** |"));
+      Check(row!=null&&(control is TextBox||row.Contains("**"+control.Text+"**")),"handbook describes the visible "+tabName+" controls");
+     }
+     setupPages.SelectedIndex=0;
+     var drive=(LinkLabel)Find(workspace,"OpenDriveline");
+     Call(drive,"OnLinkClicked",new LinkLabelLinkClickedEventArgs(drive.Links[0]));Application.DoEvents();
+     Check((string)Prop(workspace,"CurrentStage")=="Driveline","layout shortcut opens the docked driveline editor");
      Call(workspace,"Navigate","Project");Call(workspace,"OpenProjectTools");
      var rear=(ComboBox)Find(workspace,"MvpTemplate_rear_suspension");rear.SelectedIndex=1;
      rear.Parent.Parent.Controls.OfType<Button>().Single(b=>b.Text=="Apply vehicle setup").PerformClick();
@@ -538,7 +538,8 @@ public static class FrameDocumentContextTest {
    Check(true,"reactivating the source permits fresh preview capture");
    File.Delete(path+".truemesh-prep.json");
   }
-  NextSteps(code,app,replacement,path,vehicleSetupOnly,guide);
+  NextSteps(code,app,replacement,path,true,guide);
+  if(!vehicleSetupOnly)NextSteps(code,app,replacement,path,false,guide);
  }
 }
 '@

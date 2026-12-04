@@ -6,7 +6,7 @@ sidebar:
 ---
 
 After tagging geometry, open **Vehicle setup → Companion →
-Create working assembly...** and choose a writable parent folder for the new CAD revision.
+Create companion copy...** and choose a writable parent folder for the new CAD revision.
 The tool creates a new dated folder, a native `.SLDASM`, and one native `.SLDPRT`
 per assigned group, then opens a Components window for that assembly. Your source
 CAD files and original project remain separate. Use the new assembly's 3D sketch
@@ -95,8 +95,8 @@ The Components window shows **group count | Project: full path** above its tabs.
 The source assembly and working assembly each remember their selected project,
 including projects saved outside the CAD folder. Opening one does not change
 which project opens for the other. To choose another saved set of assignments,
-use **Vehicle setup → Project files → Open saved project** in the appropriate
-assembly. This switches projects without merging or overwriting their contents.
+open **Project → Open saved project…** in the docked workspace. In the floating
+Components window, use **Vehicle setup → Project files → Open saved project**. This switches projects without merging or overwriting their contents.
 If the remembered file is missing or belongs to another document, Components
 asks you to locate it instead of silently opening an older adjacent project.
 Choices are stored per Windows user in
