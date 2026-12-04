@@ -62,11 +62,44 @@ def remember_review(db, branch, pr, task):
                       WHERE branch=? AND state='changes-requested'""", (branch,))
 
 
+def slice_pr(api, row):
+    branch, target = row["branch"], row["target"]
+    if not row["pr"]:
+        pr = api.find(branch, target)
+        if pr and pr["state"] != "open":
+            raise ValueError(f"{branch} has a closed PR that was never registered to this slice; preserve the work and use a fresh slice ID")
+        return pr
+    number = row["pr"].rsplit("/", 1)[-1]
+    if not number.isdecimal():
+        raise ValueError("Invalid registered PR URL")
+    pr = api.call(f"pulls/{number}")
+    if pr["html_url"] != row["pr"]:
+        raise ValueError("GitHub returned a different PR than the one registered")
+    # Older promoted slices recorded the promotion URL in place of their original PR.
+    if (row["state"] == "merged" and target != "main" and pr["head"]["ref"] == target
+            and pr["base"]["ref"] == "main" and pr["merged_at"] and pr["merge_commit_sha"] == row["landed"]):
+        source = api.find(branch, target)
+        git("fetch", "origin", f"refs/pull/{number}/head")
+        if (not source or not source["merged_at"]
+                or git("merge-base", source["merge_commit_sha"], pr["head"]["sha"]) != source["merge_commit_sha"]):
+            raise ValueError("Cannot verify the original slice PR in the recorded promotion")
+        pr = source
+    if (pr["head"]["ref"], pr["base"]["ref"]) != (branch, target):
+        raise ValueError("Registered PR branch or target changed; inspect it before continuing")
+    return pr
+
+
+def require_closed_head(pr):
+    if pr["head"]["sha"] != git("rev-parse", "HEAD"):
+        raise ValueError("Local head differs from the closed PR head; preserve unpublished work in a fresh slice")
+
+
 def synchronize(api, db, row, publish=None):
     branch, target = row["branch"], row["target"]
     local_head = git("rev-parse", "HEAD")
-    pr = api.find(branch, target)
+    pr = slice_pr(api, row)
     if pr and pr["state"] == "closed" and not pr["merged_at"]:
+        require_closed_head(pr)
         db.execute("""UPDATE slices SET state='abandoned', next='PR closed without merge',
                       pr=?,verified_head=NULL WHERE branch=? AND state NOT IN ('merged','abandoned')""",
                    (pr["html_url"], branch))
@@ -79,6 +112,7 @@ def synchronize(api, db, row, publish=None):
         raise ValueError(f"{target} no longer exists; inspect the PR before resuming")
     if pr and pr["merged_at"]:
         sha = pr["merge_commit_sha"]
+        merged_at = pr["merged_at"]
         if target_exists and git("merge-base", sha, base) != sha:
             raise ValueError("Merge is not reachable on the shared target")
         state = "merged" if target == "main" else "awaiting-promotion"
@@ -92,10 +126,11 @@ def synchronize(api, db, row, publish=None):
                 if (git("merge-base", sha, promotion["head"]["sha"]) == sha
                         and git("merge-base", promoted, "origin/main") == promoted):
                     state, action, sha = "merged", f"landed via {promotion['html_url']}", promoted
-                    pr = promotion
+                    merged_at = promotion["merged_at"]
+        require_closed_head(pr)
         db.execute("UPDATE slices SET state=?,next=?,pr=?,landed=?,merged=? WHERE branch=?",
                    (state, action, pr["html_url"], sha, datetime.fromisoformat(
-                       pr["merged_at"].replace("Z", "+00:00")).timestamp(), branch))
+                       merged_at.replace("Z", "+00:00")).timestamp(), branch))
         return get(db, branch)
     if publish:
         if (row["state"] not in {"ready", "in-review"} or row["verified_head"] != local_head
@@ -248,8 +283,9 @@ def run(args):
             if Path.cwd().resolve().is_relative_to(directory.resolve()):
                 raise ValueError("Run cleanup from another checkout")
             api = GitHub()
-            pr = api.find(name, row["target"])
-            if not pr or not pr["merged_at"]:
+            pr = slice_pr(api, row)
+            if (not pr or not pr["merged_at"]
+                    or (row["target"] == "main" and pr["merge_commit_sha"] != row["landed"])):
                 raise ValueError("Cannot verify the original merged PR")
             git("fetch", "origin", "+refs/heads/main:refs/remotes/origin/main")
             if git("merge-base", row["landed"], "origin/main") != row["landed"]:
@@ -280,6 +316,7 @@ def run(args):
             record = agent_review.validate(json.loads(Path(args.file).read_text(encoding="utf-8-sig")))
             pr = api.call(f"pulls/{record['pr']}")
             if (pr["state"] != "open" or pr["head"]["repo"]["full_name"] != api.repo
+                    or (row["pr"] and pr["html_url"] != row["pr"])
                     or pr["head"]["ref"] != branch or pr["base"]["ref"] != row["target"]
                     or (record["base"], record["head"]) != (pr["base"]["sha"], pr["head"]["sha"])):
                 raise ValueError("Review does not match the live registered PR revision")

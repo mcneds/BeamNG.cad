@@ -248,6 +248,66 @@ class CampaignGitTests(unittest.TestCase):
             self.assertEqual(head, policy.git("rev-parse", "HEAD"))
             self.assertEqual("retain these notes", Path("local-notes").read_text())
 
+    def test_deleted_remote_topic_with_closed_pr_cannot_be_registered_again(self):
+        closed = {"state": "closed", "merged_at": None}
+        api = LocalPR(self.base)
+        api.pr = closed
+
+        def origin_on_github(*args, **kwargs):
+            if args == ("remote", "get-url", "origin"):
+                return "https://github.com/owner/fixture"
+            return policy.git(*args, **kwargs)
+
+        branch = "first/recycled"
+        self.assertFalse(policy.git("ls-remote", "--heads", "origin", branch))
+        with patch("slices.git", side_effect=origin_on_github), patch.object(github_pr, "GitHub", return_value=api):
+            for merged_at in ("2026-01-03T00:00:00Z", None):
+                closed["merged_at"] = merged_at
+                with self.subTest(merged=bool(merged_at)):
+                    with self.assertRaisesRegex(ValueError, "fresh slice ID"):
+                        self.start("first", "recycled")
+            policy.git("switch", "-c", branch)
+            with self.assertRaisesRegex(ValueError, "fresh slice ID"):
+                cmd("start", "first", "recycled", "--outcome", "Reuse", "--acceptance", "Preserved", "--adopt")
+        self.assertEqual(0, cmd("audit")["active"])
+        self.assertFalse((self.directory / "recycled").exists())
+
+    def test_terminal_pr_must_belong_to_slice_and_cover_local_head(self):
+        branch = "first/recycled"
+        os.chdir(self.start("first", "recycled")["worktree"])
+        Path("old.txt").write_text("new unpublished revision")
+        head = self.commit("local work")
+        cmd("mark", "ready", "tested")
+        api = LocalPR(self.base)
+        api.call("pulls", "POST", {"head": branch})
+        api.pr.update(state="closed", merge_commit_sha=self.base)
+        # An older registry created locally, before admission checked deleted topic refs.
+        with patch.object(campaign, "GitHub", return_value=api):
+            for merged_at in (None, "2026-01-03T00:00:00Z"):
+                api.pr["merged_at"] = merged_at
+                with self.subTest(unregistered_merged=bool(merged_at)):
+                    with self.assertRaisesRegex(ValueError, "never registered"):
+                        cmd("publish", "--body-file", "guide.md")
+                    self.assertEqual(("ready", None), (cmd("status")["state"], cmd("status")["pr"]))
+            api.pr.update(state="open", merged_at=None)
+            cmd("publish", "--body-file", "guide.md")
+            Path("old.txt").write_text("further local work")
+            newer = self.commit("unpublished follow-up")
+            policy.git("push", "origin", "--delete", branch)
+            api.pr["state"] = "closed"
+            for merged_at in (None, "2026-01-03T00:00:00Z"):
+                api.pr["merged_at"] = merged_at
+                with self.subTest(registered_merged=bool(merged_at)):
+                    with self.assertRaisesRegex(ValueError, "unpublished work"):
+                        cmd("status", "--remote")
+                    self.assertEqual("in-review", cmd("status")["state"])
+                    self.assertEqual(newer, policy.git("rev-parse", "HEAD"))
+                    self.assertEqual(head, api.pr["head"]["sha"])
+            os.chdir(self.root)
+            with self.assertRaisesRegex(ValueError, "Confirm the shared merge"):
+                cmd("cleanup", "first", "recycled")
+            self.assertTrue((self.directory / "recycled").exists())
+
     def test_fresh_clone_without_local_main_and_moved_target(self):
         os.chdir(self.start("fix", "quick")["worktree"])
         Path("one").write_text("one")
