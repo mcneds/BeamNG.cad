@@ -17,7 +17,7 @@ STILLS = {
     'fitted-torsion': ('Tune the frame', 12.1, (820, 504, 424, 140)),
     'linkage': ('Fit the wishbone', 6.1, (818, 486, 418, 150)),
     'assembled': ('Compile the assembly', 5.4, (820, 480, 270, 147)),
-    'whoops': ('Two full-width whoops', 6.4, (1240, 574, 20, 124)),
+    'whoops': ('Two full-width whoops', 6.4, (1240, 634, 20, 64)),
 }
 
 
@@ -39,7 +39,7 @@ def export(manifest, dest):
         records[name] = dict(shot=shot, seconds=time, crop=crop, sourceSha256=digest(clip), sha256=digest(output))
     for name, shot, start, duration, crop in [
         ('wishbone-travel', 'Fit the wishbone', 5.3, 5.1, '818:486:418:150'),
-        ('wheel-travel', 'Two full-width whoops', 0, 12.7, '1240:574:20:124'),
+        ('wheel-travel', 'Two full-width whoops', 0, 12.7, '1240:634:20:64'),
     ]:
         clip = shots[shot]
         output = dest / (name + '.mp4')

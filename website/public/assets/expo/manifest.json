@@ -112,12 +112,12 @@
     "seconds": 6.4,
     "crop": [
       1240,
-      574,
+      634,
       20,
-      124
+      64
     ],
     "sourceSha256": "0736c7920ffaff7734c5ea6c4d19d25e42a0ef0754a4c1f7b3d2e07d547d1ddc",
-    "sha256": "e41b6be24e87f7db998cbc455d99e78912da8cd18dc4859987f812ac9c8822f9"
+    "sha256": "11ed7755313bfe79c31ae80a88c5f5c06ebe0b93781b3d3a939e08ed0de0a036"
   },
   "wishbone-travel": {
     "shot": "Fit the wishbone",
@@ -131,8 +131,8 @@
     "shot": "Two full-width whoops",
     "start": 0,
     "duration": 12.7,
-    "crop": "1240:574:20:124",
+    "crop": "1240:634:20:64",
     "sourceSha256": "0736c7920ffaff7734c5ea6c4d19d25e42a0ef0754a4c1f7b3d2e07d547d1ddc",
-    "sha256": "e60d7af063110b000be63d9f34c85abacbf925042bf9abef117ea53f1982ddff"
+    "sha256": "b2f9022f2a7e17e93c8a0996d56c26629ba120c7c45262c2762c7e07633aff1c"
   }
 }
