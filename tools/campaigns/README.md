@@ -1,6 +1,8 @@
 # Campaign Git workflow
 
-A campaign owns a sequence of reviewed outcomes. Each independent outcome starts on a topic branch from shared main. A small fix can use the same path under `fix`. Review the merge diff and keep applicable domain evidence before landing either kind of change.
+A campaign lands in milestones throughout its lifetime. Choose the acceptance question a reviewer can settle, then group the related commits, fixes, tests and decision evidence in one PR from shared main. Publish when the result is useful on its own and the applicable checks pass. If the next task needs a different acceptance decision, give it a new slice. A one-off fix can use the same workflow under `fix`.
+
+For example, a recorder change, its regression fixture and the scored comparison that validates its output belong in one review. Once that measurement is trustworthy and useful independently, land it. A later vehicle change evaluated with the recorder has its own acceptance question. If the recorder still needs a moving control to establish that it works, keep that evidence in the recorder slice. Commit count and elapsed time alone do not decide when to split.
 
 Run commands from the relevant worktree. On this workstation start the project development-storage launcher in the same shell before creating worktrees or running verification. The CLI uses Git, Python 3.10+ and the standard library. GitHub operations use the existing Git credential helper or GH_TOKEN.
 
