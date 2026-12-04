@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace BeamNG.Cad.UI
@@ -72,6 +74,39 @@ namespace BeamNG.Cad.UI
             };
             discard=()=>{foreach(var pair in fields)pair.Value.Text=baseline[pair.Key];reports.Checked=originalReports;status.Text="Changes discarded.";};
             var buttons=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};
+            var detect = new Button {Name="DetectTools", Text="Detect tools", AutoSize=true};
+            detect.Click += async (sender, args) =>
+            {
+                var inputs = ToolDiscovery.Labels.Keys.ToDictionary(key => key, key => fields[key].Text.Trim());
+                detect.Enabled = false;
+                status.Text = "Checking installed tools and Python packages…";
+                try
+                {
+                    var found = await Task.Run(() => ToolDiscovery.Find(inputs));
+                    if (IsDisposed || Disposing) return;
+                    foreach (var item in found)
+                        if (inputs[item.Key].Length == 0 && fields[item.Key].Text.Length == 0)
+                            fields[item.Key].Text = item.Value;
+                    var missing = ToolDiscovery.Labels.Where(p => !found.ContainsKey(p.Key)).Select(p => p.Value).ToArray();
+                    status.Text = missing.Length == 0 ? "All tools found." : "Could not verify " + string.Join(", ", missing) + ".";
+                    if (HasPendingChanges) status.Text += " Apply settings to save the suggested paths.";
+                }
+                catch (Exception error) { if (!IsDisposed) status.Text = "Tool detection failed. " + error.Message; }
+                finally { if (!IsDisposed) detect.Enabled = true; }
+            };
+            buttons.Controls.Add(detect);
+            Load += (sender, args) => { if (ToolDiscovery.Labels.Keys.Any(key => fields[key].Text.Length == 0)) detect.PerformClick(); };
+            var handbook = Path.Combine(Path.GetDirectoryName(typeof(SettingsPanel).Assembly.Location), "BeamNG.cad.Handbook.exe");
+            if (File.Exists(handbook))
+            {
+                var open = new Button {Text="Open offline handbook", AutoSize=true};
+                open.Click += (sender, args) =>
+                {
+                    try { Process.Start(new ProcessStartInfo(handbook) { UseShellExecute = true }); }
+                    catch (System.ComponentModel.Win32Exception error) { status.Text = error.Message; }
+                };
+                buttons.Controls.Add(open);
+            }
             var save=new Button {Name="SaveSettings",Text="Apply settings",AutoSize=true};save.Click+=(s,e)=>apply();buttons.Controls.Add(save);
             var cancel=new Button {Name="DiscardSettings",Text="Discard changes",AutoSize=true};cancel.Click+=(s,e)=>discard();buttons.Controls.Add(cancel);
             foreach(var input in fields.Values)input.TextChanged+=(s,e)=>status.Text=HasPendingChanges?"Settings changes pending. Apply or discard them.":"";

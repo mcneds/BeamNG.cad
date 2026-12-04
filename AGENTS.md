@@ -75,6 +75,7 @@ Start here when choosing where to make a change or deciding what belongs in a re
 | `website/tests/` | test | Browser regressions for the handbook |
 | `website/src/` | handbook | Pages, components and reviewed evidence sources |
 | `website/public/` | handbook | Public illustrations, examples and selected downloads |
+| `installer/` | build | Windows MSI, optional embedded handbook server and installer lifecycle checks |
 | `beamng.cad/beamng.cad.csproj` | build | Add-in compilation, resource embedding and output assembly |
 | `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list |
 | `beamng.cad.slnx` | build | .NET solution |

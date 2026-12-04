@@ -15,6 +15,7 @@ namespace BeamNG.Cad.UI
     internal sealed class ExporterSettings
     {
         private readonly string m_Path;
+        private readonly bool defaultStore;
         private Dictionary<string,string> loaded;
         private readonly Dictionary<string,string> changedProjects=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         private string ProjectsPath=>m_Path+".projects.xml";
@@ -36,6 +37,7 @@ namespace BeamNG.Cad.UI
         public ExporterSettings(string path)
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            defaultStore = path == null;
             m_Path = path ?? Path.Combine(local, "beamng.cad", "settings.xml");
             var source = m_Path;
             if (path == null && !File.Exists(source)) source = Path.Combine(local, "TrueMeshExporter", "settings.xml");
@@ -54,7 +56,7 @@ namespace BeamNG.Cad.UI
         }
         private static System.Reflection.PropertyInfo[] Values() => typeof(ExporterSettings).GetProperties()
             .Where(p => p.PropertyType == typeof(string) && p.Name != nameof(LoadError)).ToArray();
-        public ExporterSettings Reload()=>new ExporterSettings(m_Path);
+        public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path);
         private static Dictionary<string,string> ReadProjects(XElement root)
         {
             if(root==null||root.Name!="BeamNGCadProjects"||(string)root.Attribute("version")!="1")throw new InvalidDataException("Unsupported saved project selection format.");
@@ -98,23 +100,11 @@ namespace BeamNG.Cad.UI
         }
         private void PopulateDefaults(string local)
         {
-            if(CalibrationPythonExecutable.Length==0){var known=@"H:\beamng project programs\BeamNG.cad\.venv\Scripts\python.exe";CalibrationPythonExecutable=File.Exists(known)?known:PythonExecutable;}
-            if(HarnessProfile.Length==0)HarnessProfile=@"H:\BeamNGCadHarness\drive";
-            if (GameDirectory.Length == 0) GameDirectory = new[] { @"D:\SteamLibrary\steamapps\common\BeamNG.drive",
-                @"C:\Program Files (x86)\Steam\steamapps\common\BeamNG.drive" }
-                .FirstOrDefault(p => File.Exists(Path.Combine(p, "BeamNG.drive.exe"))) ?? "";
+            if (HarnessProfile.Length == 0) HarnessProfile = Path.Combine(local, "beamng.cad", "verification-profile");
             var mods = Path.Combine(local, "BeamNG", "BeamNG.drive", "current", "mods");
             if (ModsDirectory.Length == 0 && Directory.Exists(mods)) ModsDirectory = mods;
-            if (PythonExecutable.Length == 0) PythonExecutable = FindExecutable(Path.Combine(local, "Python"), "python.exe");
-            if (PythonExecutable.Length == 0) PythonExecutable = FindExecutable(Path.Combine(local, "Programs", "Python"), "python.exe");
-            if (BlenderExecutable.Length == 0) BlenderExecutable = FindExecutable(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Blender Foundation"), "blender.exe");
-            var cgal = Path.Combine(local, "Microsoft", "WindowsApps", "PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0", "python.exe");
-            if (CgalPythonExecutable.Length == 0 && File.Exists(cgal)) CgalPythonExecutable = cgal;
-            if (FrameSource.Length == 0 && File.Exists(@"H:\beamng project programs\Test Programs\material.json")) FrameSource = @"H:\beamng project programs\Test Programs";
             if (FrameOutput.Length == 0) FrameOutput = Path.Combine(local, "beamng.cad", "builds");
         }
-        private static string FindExecutable(string root, string file) => !Directory.Exists(root) ? "" : Directory.GetDirectories(root)
-            .OrderByDescending(p => p).Select(p => Path.Combine(p, file)).FirstOrDefault(File.Exists) ?? "";
         public void Save()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
