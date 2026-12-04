@@ -1,0 +1,22 @@
+{
+  "id": "mochi",
+  "version": 1,
+  "goal": "Verify driving response against the current campaign gates",
+  "acceptance": "Use the current protocol, recorded score and any required add-in parity",
+  "paths": [
+    "tools/mochi_campaign/*"
+  ],
+  "sharedPaths": [
+    ".agents/skills/mochi-campaign-realignment/*"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": false,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 1,
+  "integration": null,
+  "procedure": "tools/mochi_campaign/README.md",
+  "checkpoint": "tools/mochi_campaign/open-problems.json"
+}

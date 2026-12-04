@@ -7,6 +7,10 @@ import sys
 import tempfile
 
 
+if __name__ == "__main__":
+    # A CLI or hook invocation must leave the slice's ignored files untouched.
+    sys.dont_write_bytecode = True
+
 ROOT = Path(__file__).resolve().parents[1]
 CAMPAIGN = ROOT / "artifacts" / "mochi-driving-campaign"
 PREFIX = "Mochi verification report: "

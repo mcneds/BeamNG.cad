@@ -1,5 +1,5 @@
 {
-  "description": "Continue an opted-in Mochi turn once for a missing report or a new script or log in its evidence directory.",
+  "description": "Report scoped campaign slice status and retain the opted-in Mochi evidence check.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -8,6 +8,12 @@
             "type": "command",
             "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/mochi-stop.py\"",
             "commandWindows": "powershell.exe -NoProfile -Command \"python (Join-Path (git rev-parse --show-toplevel) '.codex/mochi-stop.py')\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/campaigns/agent_hook.py\"",
+            "commandWindows": "powershell.exe -NoProfile -Command \"python (Join-Path (git rev-parse --show-toplevel) 'tools/campaigns/agent_hook.py')\"",
             "timeout": 10
           }
         ]
@@ -20,6 +26,12 @@
             "type": "command",
             "command": "python3 \"$(git rev-parse --show-toplevel)/.codex/mochi-stop.py\"",
             "commandWindows": "powershell.exe -NoProfile -Command \"python (Join-Path (git rev-parse --show-toplevel) '.codex/mochi-stop.py')\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/campaigns/agent_hook.py\"",
+            "commandWindows": "powershell.exe -NoProfile -Command \"python (Join-Path (git rev-parse --show-toplevel) 'tools/campaigns/agent_hook.py')\"",
             "timeout": 10
           }
         ]
