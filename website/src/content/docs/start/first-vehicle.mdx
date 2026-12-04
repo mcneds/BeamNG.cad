@@ -1,0 +1,46 @@
+---
+title: Set up your first CAD vehicle
+description: Follow the SolidWorks controls from a saved assembly to a verified BeamNG package.
+sidebar:
+  label: Start with a saved assembly
+---
+
+import CapturedPanel from '../../../components/CapturedPanel.astro';
+
+Open the saved top-level assembly in the configuration you want to test. Complete [installation](/start/install/) and [path setup](/start/settings/) before creating the project. The panels below show a synthetic assembly in the add-in. Select any illustrated button to open its reference.
+
+## Create the project
+
+<CapturedPanel id="new-from-cad" guide />
+
+Choose **New from CAD…** and save the vehicle project. Open **Vehicle layout and project tools…**, select your front and rear suspension on **Layout**, then choose **Apply vehicle setup**. Use **Open driveline** to configure the torque path. The **CAD checklist** shows the roles this layout needs. To author mates in a separate assembly, [create a companion and check the source and working paths](/guides/companion/#find-the-files-you-are-editing).
+
+## Review the CAD inventory
+
+<CapturedPanel id="set-to-selected" guide />
+
+Select the bodies that move together, pick their group, and choose **Set to selected**. Assign the [components and materials](/guides/components/), then run **Refresh tagged CAD** on **Build**. Resolve missing owners or materials in the saved inventory before preparing the frame.
+
+## Confirm joints and mounts
+
+<CapturedPanel id="scan-native-mates" guide />
+
+Scan the assembly's mates. Check each [joint](/guides/joints/) against its two physical owners and its permitted motion. Use the [reference skeleton](/guides/reference-skeleton/) to locate hardpoints and [capture the mounts](/guides/mounts/) on the bodies they connect. If you imported a template, review its bindings against this assembly.
+
+## Prepare and calibrate the frame
+
+<CapturedPanel id="prepare-actual-hull" guide />
+
+Compare **Live proxy preview** with **View prepared hull** after preparation. When the saved hull fits the selected frame, accept it for the vehicle. [Review the fixture and calibrate](/guides/calibration/) with the correct supports, load nodes and directions. Keep the calibration report with the package.
+
+## Generate the vehicle package
+
+<CapturedPanel id="regenerate-physics-package" guide />
+
+Choose **Regenerate physics / package**. Find the ZIP in `static_frame_build.json` and the vehicle identity in `manifest.json`. If a frame, material or mounting input changed, repeat preparation and calibration for this revision. [Build files and receipts](/reference/files/)
+
+## Verify the generated revision
+
+<CapturedPanel id="check-archive-spawn" guide />
+
+**Check archive spawn** confirms the ZIP loads with its expected nodes and powertrain devices. Run the [first vehicle pilot](/guides/verification/#first-vehicle-pilot) against the same manifest and inspect its captures. After the pilot passes, choose **Verify scenarios** and read the acceptance result and manual review items. [Install the reviewed build](/guides/install-package/) when those checks pass.

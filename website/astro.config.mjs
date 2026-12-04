@@ -23,6 +23,7 @@ export default defineConfig({
   markdown: { processor: unified({ remarkPlugins: [evidenceTags] }) },
   integrations: [
     starlight({
+      routeMiddleware: './src/handbook/reference-navigation.ts',
       title: 'beamng.cad',
       description: 'From SolidWorks assemblies to reviewed BeamNG structures. User guides, architecture, and technical reference.',
       favicon: '/favicon.svg',
@@ -31,8 +32,15 @@ export default defineConfig({
       customCss: ['./src/styles/custom.css'],
       components: { PageTitle: './src/components/ReviewedPageTitle.astro', MarkdownContent: './src/components/ReviewedMarkdownContent.astro' },
       sidebar: [
-        { label: 'Start here', items: [{ autogenerate: { directory: 'start' } }] },
-        { label: 'User guides', items: [{ autogenerate: { directory: 'guides' } }] },
+        { label: 'Start here', items: ['start/overview', 'start/capabilities', 'start/install', 'start/settings'] },
+        { label: 'User guides', items: [
+          { label: 'Set up a CAD vehicle', collapsed: true, items: [
+            'start/first-vehicle', 'guides/companion', 'guides/components', 'guides/selection',
+            'guides/reference-skeleton', 'guides/joints', 'guides/mounts', 'guides/suspension',
+            'guides/coilovers', 'guides/shafts', 'guides/frame', 'guides/calibration',
+            'guides/appearance', 'guides/verification', 'guides/install-package',
+          ] },
+        ] },
         { label: 'How it works', items: [{ autogenerate: { directory: 'concepts' } }] },
         { label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
         { label: 'Contributors', items: [{ autogenerate: { directory: 'contributors' } }] },
