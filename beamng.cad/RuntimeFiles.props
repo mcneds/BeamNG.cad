@@ -68,6 +68,7 @@
     <CadRuntimeFile Include="FramePipeline\suspension_inertia.py" />
     <CadRuntimeFile Include="FramePipeline\suspension_loads.py" />
     <CadRuntimeFile Include="FramePipeline\tire_resolution.py" />
+    <CadRuntimeFile Include="FramePipeline\tool_probe.py" />
     <CadRuntimeFile Include="FramePipeline\translating_rack.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_alignment.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_calibration.py" />

@@ -1,0 +1,75 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <?define Clsid="{CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60}" ?>
+  <?define ProgId="BeamNG.Cad.MainSwAddIn" ?>
+  <?define ClassKey="Software\Classes\CLSID\$(var.Clsid)" ?>
+  <Package Name="BeamNG.cad" Manufacturer="BeamNG.cad" Version="$(var.Version)"
+           UpgradeCode="40A6355E-E55E-4EBD-9421-04DB79F1EE98" Scope="perMachine">
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of BeamNG.cad is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <ui:WixUI Id="WixUI_FeatureTree" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <Property Id="INSTALLLEVEL" Value="1" />
+    <Property Id="USER_CODEBASE">
+      <RegistrySearch Id="CurrentUserRegistration" Root="HKCU" Key="$(var.ClassKey)\InprocServer32" Name="CodeBase" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="MACHINE_CODEBASE">
+      <RegistrySearch Id="ExistingMachineRegistration" Root="HKLM" Key="$(var.ClassKey)\InprocServer32" Name="CodeBase" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR NOT USER_CODEBASE" Message="A developer copy is registered for this user. Back up and remove its per-user COM override before installing BeamNG.cad." />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT MACHINE_CODEBASE" Message="An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package." />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="BeamNG.cad" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Addin" Title="SolidWorks add-in" Description="BeamNG.cad commands and generation workers." Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="AddinFiles" />
+      <ComponentRef Id="AddinRegistration" />
+    </Feature>
+    <Feature Id="Handbook" Title="Offline handbook and local web server" Description="Open the searchable handbook from the Windows Start menu." Level="2">
+      <ComponentRef Id="HandbookServer" />
+    </Feature>
+    <ComponentGroup Id="AddinFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Payload)\**">
+        <Exclude Files="$(var.Payload)\beamng.cad.dll" />
+      </Files>
+    </ComponentGroup>
+    <Component Id="AddinRegistration" Directory="INSTALLFOLDER" Guid="0F7CD350-0A14-410A-AA97-2697CB2CCE4E">
+      <File Id="AddinDll" Source="$(var.Payload)\beamng.cad.dll" KeyPath="yes" />
+      <RegistryKey Root="HKLM" Key="$(var.ClassKey)">
+        <RegistryValue Value="$(var.ProgId)" Type="string" />
+        <RegistryKey Key="InprocServer32">
+          <RegistryValue Value="mscoree.dll" Type="string" />
+          <RegistryValue Name="ThreadingModel" Value="Both" Type="string" />
+          <?foreach VersionKey in Primary;Versioned ?>
+            <?if $(var.VersionKey) = Versioned ?>
+              <RegistryKey Key="$(var.AssemblyVersion)">
+            <?endif?>
+                <RegistryValue Name="Class" Value="$(var.ProgId)" Type="string" />
+                <RegistryValue Name="Assembly" Value="$(var.AssemblyIdentity)" Type="string" />
+                <RegistryValue Name="RuntimeVersion" Value="v4.0.30319" Type="string" />
+                <RegistryValue Name="CodeBase" Value="file:///[#AddinDll]" Type="string" />
+            <?if $(var.VersionKey) = Versioned ?>
+              </RegistryKey>
+            <?endif?>
+          <?endforeach?>
+        </RegistryKey>
+        <RegistryKey Key="Implemented Categories\{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}" ForceCreateOnInstall="yes" ForceDeleteOnUninstall="yes" />
+        <RegistryValue Key="ProgId" Value="$(var.ProgId)" Type="string" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\$(var.ProgId)">
+        <RegistryValue Value="$(var.ProgId)" Type="string" />
+        <RegistryValue Key="CLSID" Value="$(var.Clsid)" Type="string" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="SOFTWARE\SolidWorks\Addins\$(var.Clsid)">
+        <RegistryValue Type="integer" Value="0" />
+        <RegistryValue Name="Title" Type="string" Value="beamng.cad" />
+        <RegistryValue Name="Description" Type="string" Value="Prepare CAD selections and generate BeamNG static frame mods" />
+      </RegistryKey>
+    </Component>
+    <Component Id="HandbookServer" Directory="INSTALLFOLDER" Guid="D90F9D72-BD62-4328-B80D-4ADC8047272C">
+      <File Id="HandbookExe" Source="$(var.HandbookExe)" KeyPath="yes">
+        <Shortcut Id="OpenHandbook" Name="BeamNG.cad Handbook" Directory="ProgramMenuFolder" Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
+      </File>
+    </Component>
+  </Package>
+</Wix>
