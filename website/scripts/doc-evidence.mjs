@@ -11,6 +11,11 @@ export const definitions={
   'frame-calibration':{label:'Frame calibration and numerical limits',sources:['beamng.cad/FramePipeline/calibration_worker.py','dependencies/cad-calibration/Test Harness/frame_harness/calibration.py','dependencies/cad-calibration/Test Harness/frame_harness/elastic_fit.py','dependencies/cad-calibration/Test Harness/frame_harness/projection.py'],refresh:'Review fit settings, acceptance limits and mass/stiffness policies. Recorded data stays dated; regenerate only from a reviewed calibration snapshot.'},
   'mate-compilation':{label:'Native mate compilation and ownership',sources:['beamng.cad/FramePipeline/joint_authoring.py','beamng.cad/FramePipeline/joint_contract.py','beamng.cad/FramePipeline/translating_rack.py','beamng.cad/Preparation/NativeMateScanner.cs'],refresh:'Re-run the mate evidence exporter on captured native records; compare matrix ranks, joint kinds and supported realizations.'},
   'vehicle-generation':{label:'Vehicle generation and component representations',sources:['beamng.cad/FramePipeline'],refresh:'Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.'},
+  'coilover-measurement': {
+    label: 'Main spring selection and measured dimensions in the compiled add-in',
+    sources: ['beamng.cad/Preparation/CoiloverAppearance.cs','beamng.cad/UI/CoiloverAppearancePanel.cs','beamng.cad/UI/CoiloverPanel.cs','beamng.cad/UI/CoiloverProcedurePanel.cs','beamng.cad/UI/CoiloverReferenceGuide.cs','beamng.cad/UI/ComponentWorkflow.Joints.cs','tools/documentation_campaign/Export-CoiloverMeasurement.ps1','website/public/assets/coilover-measurement','website/src/components/CoiloverMeasurement.astro'],
+    refresh: 'Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.'
+  },
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
   ...applicationDefinitions,
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
@@ -35,7 +40,7 @@ definitions.website.sources.push('website/scripts/application-evidence.mjs','web
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/CapturedPanel.astro','website/src/handbook/panels.ts','website/src/handbook/reference-navigation.ts','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
-  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp)$/.test(file);
+  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|png)$/.test(file);
   function walk(dir) {
     return readdirSync(dir,{withFileTypes:true}).flatMap(entry => {
       const file = resolve(dir,entry.name);
