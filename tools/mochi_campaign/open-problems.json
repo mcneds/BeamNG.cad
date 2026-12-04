@@ -2,11 +2,11 @@
   {
     "id": "steering-path-loads",
     "system": "Steering",
-    "status": "active",
-    "updated": "2026-12-01",
+    "status": "open",
+    "updated": "2026-12-04",
     "question": "Can the steering path improve on both turns within the wheel-load limits?",
     "finding": "The 2.08% tie change passed five isolated maneuvers and every full-batch gate except primary path. Ordinary left-control spread was 273 mm CAD and 259 mm matched. Conservative left gains were -74 and -72 mm. The larger tie edit previously failed wheel-load limits. The combined front corner gained 52 mm left and 39 mm right but exceeded the 10 mm front travel and 200 N wheel-load limits in straight braking. The fixed-mass rear-left upright trial increased left path error by 42.7 mm and reduced right path error by 22.8 mm. Its 343 N front-left braking load difference exceeded the 200 N limit.",
-    "next": "Keep the accepted upper-pickup control. Carry the steering observer into paired diagnostics. Source braking improves the 50 ms delay response in both turns, but fresh coast pitch reaches 2.39 to 2.45 degrees of error. The accepted-derived front-drive intervention restored 43 mm of rebound clearance at matched speed and 1.80 kN front load. Use freewheeling fronts for July steering comparisons. Matching that state on both native builds cut the front brake travel differences below 4 mm. Matching the free front drive state in both mass references preserved the 115/93 mm left/right gains and left more than 3.3 m absolute error. Check force validity at the observed turn conditions before further stiffness tuning.",
+    "next": "Reopen July map selection with synchronized independent ground speed on both turns or an installed rack or road-wheel calibration against indicated steering. Retain the 22 mm rack.",
     "closure": "A frozen candidate retains both path gains, passes the full 14-case Drive checks and demonstrates add-in parity.",
     "evidence": [
       ["Fixed-mass rear upright, lateral toe, driving limits and overload", "rear-upright-drive-ab-20261201/rear-upright-drive-ab.md"],
@@ -26,8 +26,8 @@
   {
     "id": "upper-arm-mass-representation",
     "system": "Suspension",
-    "status": "active",
-    "updated": "2026-12-01",
+    "status": "open",
+    "updated": "2026-12-04",
     "question": "Can the front upper arms reproduce registered solid-body mass, mass distribution and compliance within the native timestep and driving gates?",
     "finding": "The eight exported sheet bodies per side matched eight solids. The provisional assembled mass is 1.3875 kg per side with comparator tube density. Even removing all four arm springs and dampers at the centered masses exceeds the timestep ceiling. Predicted outer-joint change under accepted steering loads was 0.018 to 0.119 mm RMS. The 20-recording elastic-only trial failed protected left heading by 0.00275 degrees despite 5.03 mm of left path gain.",
     "next": "Revisit with independent mass support or different joint topology and measured hardware mass. The screened three-port layout cannot qualify by changing arm rates alone.",
@@ -107,12 +107,12 @@
   {
     "id": "inboard-rear-service-brake",
     "system": "Braking",
-    "status": "open",
-    "updated": "2026-12-01",
+    "status": "active",
+    "updated": "2026-12-04",
     "question": "Can the final theoretical Mochi build reproduce the single rear disc on the shared gearbox output, alongside the two front discs, using verified Mochi brake geometry?",
-    "finding": "The owner's 1,918.99 mm² pad footprint on each face of the 177.8 mm test rotor produced +29.96 and −29.36 N·m housing reactions for ±30 N·m in the Drive fixture. Held relative speed reached 10.33–10.36 rad/s against 1 rad/s allowed. The accepted-derived rigid-shaft road trial stopped from 5.88 m/s in 5.50 m at 65% pedal in both repeats. Flat launch, both one-sided bumps and heave exceeded paired travel or wheel-load limits in the full driving suite. Matched physical Mochi stop distance and installed drag remain unmeasured in the reviewed records.",
-    "next": "Retain the accepted control. Diagnose pad-torque reversals against measured rotor, carrier and receiver motion in the native hold recordings before changing brake capacity or repeating road tuning.",
-    "closure": "The final theoretical build requires one rear rotor at the shared gearbox output, two opposing pad faces at the verified footprint and a caliper reaction through the gearbox mounts. Pass the signed rear-only stop, hold and release checks in both directions. With both front brakes active, verify stopping response, pitch and wheel loads, and pass the full driving gates on an accepted-derived build. Score rear-brake behavior independently of the control's rear wheel-brake implementation.",
+    "finding": "The documented front gearing ran in BeamNG.drive at 2 kHz on a connected three-disc diagnostic. Coast, straight stop and brake turn each have two trial recordings. The native pairwise coast pitch difference was 4.897 degrees against 2 degrees. Clock-corrected free-reference pitch peaked at 1.02 degrees on both straight stops and 2.43 degrees on both turning stops against 2 degrees. The pickup brace and combined recorder passed offline preflights only.",
+    "next": "Does motion of the chassis-side right-front upper-arm rear pickup contribute to the inside wheel heading and pitch errors during the documented-gear three-disc brake turn? First stage the mock-tested physics-clock recorder change in a private run and validate it on a moving, unbraced three-disc control at 2 kHz. Verify current shock-eye separation, reconstructed world translation, all four wheel-boundary impulses against all-node momentum and yaw, and signed pad/shaft couples on one clock. If closure fails, correct the recorder and repeat the control. Once valid, compare two unbraced and two braced repeats per stable 2 or 4 MN/m rate in the identical straight stop and brake turn.",
+    "closure": "Compare complete vehicles with consistent brake fidelity on both axles. For a detailed build verify the two front pad/disc torques and upright reactions and the single rear pad/disc torque and gearbox reaction under matched input. Disable overlapping wheel-brake torques and preserve the signed stop, hold and release limits. Verify brake balance, stopping distance, pitch and wheel loads, brake-turn and all protected maneuvers.",
     "evidence": [
       [
         "Owner selection, inertia replay and past native A/B",
@@ -125,6 +125,30 @@
       [
         "Accepted-derived pad response and fresh full-vehicle driving gates",
         "gearbox-brake-body-20261201/accepted-control-pad-road-score.json"
+      ],
+      [
+        "Documented front gearing reserve",
+        "campaign-scorecard-20261202/brake-workbook-gearing.json"
+      ],
+      [
+        "Physics-clock brake-turn score",
+        "campaign-scorecard-20261202/brake-turn-pose-and-pad-clock.json"
+      ],
+      [
+        "Local pickup motion in historical pairs",
+        "campaign-scorecard-20261202/brake-turn-pickup-local-frame.json"
+      ],
+      [
+        "Temporary pickup brace preflight",
+        "campaign-scorecard-20261202/brake-turn-pickup-rigidify-preflight.json"
+      ],
+      [
+        "Wheel-cut and pad recorder preflight",
+        "campaign-scorecard-20261202/three-disc-brace-recorder-preflight.json"
+      ],
+      [
+        "Moving-control recorder preflight",
+        "campaign-scorecard-20261202/physics-clock-recorder-preflight.json"
       ]
     ]
   }
