@@ -7,7 +7,7 @@ import re
 import sys
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from campaigns.resume_evidence import verified_receipt
+from campaigns.resume_evidence import final_checkpoint, verified_receipt
 if __package__:
     from .reserve_gate import decision, reserve_paths
     from .archive_placement import ARCHIVE, message as placement_message, misplaced
@@ -34,17 +34,9 @@ def optional(path):
 
 
 def resume(path, search, evidence_root=None):
-    visited = set()
-    while True:
-        canonical = path.resolve()
-        if canonical in visited:
-            raise ValueError(f"Continuation cycle at {path}")
-        visited.add(canonical)
-        checkpoint = read(path)
-        target = checkpoint.get("continuation")
-        if not target:
-            break
-        path = (path.parent / target).resolve()
+    path, checkpoint = final_checkpoint(path)
+    if not isinstance(checkpoint, dict):
+        raise ValueError(f"Expected a JSON object in {path}")
     fields = ("gate", "active_gate", "status", "decision", "disposition", "next", "next_decision",
               "next_measurement", "next_action", "next_check", "active", "active_campaign_jobs",
               "active_jobs", "live_jobs")

@@ -19,6 +19,24 @@ def beneath(root, name):
     return path
 
 
+def final_checkpoint(path, *, root=None):
+    visited = set()
+    while True:
+        canonical = path.resolve()
+        if root is not None and not canonical.is_relative_to(root.resolve()):
+            raise ValueError(f"Checkpoint escapes its worktree: {path}")
+        if canonical in visited:
+            raise ValueError(f"Continuation cycle at {path}")
+        visited.add(canonical)
+        record = json.loads(path.read_bytes())
+        target = record.get("continuation") if isinstance(record, dict) else None
+        if not target:
+            return path, record
+        if not isinstance(target, str):
+            raise ValueError(f"Invalid continuation in {path}")
+        path = (path.parent / target).resolve()
+
+
 def verified_receipt(checkpoint, repo, evidence_root=None):
     if not isinstance(checkpoint, dict) or "resume_receipt" not in checkpoint:
         return None
