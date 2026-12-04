@@ -1,3 +1,4 @@
+import hashlib
 import json
 import runpy
 from pathlib import Path
@@ -24,6 +25,20 @@ class CampaignContextTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
+
+    def test_resume_verifies_only_final_checkpoint_receipt(self):
+        score = self.write("scores/turn.json", {"pitch": 2.4})
+        receipt = {"archive": "scores", "path": "turn.json", "measurements": {"pitch_deg": ["pitch"]}}
+        digest = hashlib.sha256(score.read_bytes()).hexdigest()
+        start = self.write("old.json", {"continuation": "final.json", "resume_receipt": {}})
+        record = {"next_check": "compare pitch", "resume_receipt": receipt, "evidence": {"turn.json": digest}}
+        self.write("final.json", record)
+        measured = campaign.resume(start, None, score.parent)["verified_receipt"]
+        self.assertEqual(measured["measurements"], {"pitch_deg": 2.4})
+        receipt["measurements"]["pitch_deg"] = ["missing"]
+        self.write("final.json", record)
+        with self.assertRaisesRegex(ValueError, "Missing measurement.*turn.json.*pitch_deg"):
+            campaign.resume(start, None, score.parent)
 
     def test_opted_in_stop_checks_only_new_work_in_report_directory(self):
         source = Path(__file__).resolve().parents[1] / ".codex/mochi-stop.py"

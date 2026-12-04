@@ -20,6 +20,8 @@ The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the
 
 For campaign ownership, branch routing, merge review or resume cost, use the [campaign operations and manifest guide](tools/campaigns/README.md). Domain procedures and checkpoint references live in each area's manifest.
 
+To resume from a clean checkout, run `python tools/campaigns/campaign.py resume AREA`. The checkpoint owns the choice of score and measurements. The resume command verifies that score against the checkpoint's digest.
+
 ## Placement of experimental work
 
 To find a reusable Python or PowerShell check by scenario, use the [find-tool skill](.agents/skills/find-tool/SKILL.md) or run `python tools/find-tool.py "steering load"`. Describe a new tool’s use case in its Python module docstring or PowerShell `.SYNOPSIS`.

@@ -7,6 +7,14 @@
   "next_check": "First stage the mock-tested physics-clock recorder change in a private run and validate it on a moving, unbraced three-disc control at 2 kHz. Verify current shock-eye separation, reconstructed world translation, all four wheel-boundary impulses against all-node momentum and yaw, and signed pad/shaft couples on one clock. If closure fails, correct the recorder and repeat the control. Once valid, compare two unbraced and two braced repeats per stable 2 or 4 MN/m rate in the identical straight stop and brake turn.",
   "next_decision": "Compare 1.52-2.0 s and 2.0-2.6 s under matched entry and applied inputs. Confirm pickup motion falls beyond unbraced repeat spread relative to independent frame witnesses, while tracking the three brace anchors, both rack guides, wheel heading, extension-stop force and pitch. Reproducible improvement in heading and pitch with clean force closure and preserved straight-braking gates warrants further load-path investigation. Suppression with unchanged errors deprioritizes the pickup. Inadequate suppression or failed closure leaves the cause unresolved. Any production change still needs the protected protocol and add-in parity.",
   "active_jobs": [],
+  "resume_receipt": {
+    "archive": "artifacts/mochi-driving-campaign",
+    "path": "campaign-scorecard-20261202/brake-turn-pose-and-pad-clock.json",
+    "measurements": {
+      "brake_turn_1_peak_pitch_error_deg": ["cases", "brake_turn-1", "whole_peak_vs_independent_pitch_deg", "cadence"],
+      "brake_turn_2_peak_pitch_error_deg": ["cases", "brake_turn-2", "whole_peak_vs_independent_pitch_deg", "cadence"]
+    }
+  },
   "evidence": {
     "sealed-angular-20261201/decision.json": "95239995d7a2fff3a028efd1c98e90e09658f4a012a98413cbc5df0a40cbf926",
     "campaign-scorecard-20261202/brake-workbook-gearing.json": "35973a030295918797704513f35ec0cb1dac745d91826452bfe0f2fd9b878a58",
