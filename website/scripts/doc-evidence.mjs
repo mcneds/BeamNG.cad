@@ -9,6 +9,11 @@ export const definitions={
   'frame-calibration':{label:'Frame calibration and numerical limits',sources:['beamng.cad/FramePipeline/calibration_worker.py','dependencies/cad-calibration/Test Harness/frame_harness/calibration.py','dependencies/cad-calibration/Test Harness/frame_harness/elastic_fit.py','dependencies/cad-calibration/Test Harness/frame_harness/projection.py'],refresh:'Review fit settings, acceptance limits and mass/stiffness policies. Recorded data stays dated; regenerate only from a reviewed calibration snapshot.'},
   'mate-compilation':{label:'Native mate compilation and ownership',sources:['beamng.cad/FramePipeline/joint_authoring.py','beamng.cad/FramePipeline/joint_contract.py','beamng.cad/FramePipeline/translating_rack.py','beamng.cad/Preparation/NativeMateScanner.cs'],refresh:'Re-run the mate evidence exporter on captured native records; compare matrix ranks, joint kinds and supported realizations.'},
   'vehicle-generation':{label:'Vehicle generation and component representations',sources:['beamng.cad/FramePipeline'],refresh:'Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.'},
+  'expo-figures': {
+    label: 'CAD ownership, reference motion and recorded wheel travel in the expo film',
+    sources: ['website/public/assets/expo','tools/generate-docs-expo.py','website/src/components/explainers/ExpoFigures.astro'],
+    refresh: 'Re-extract the reviewed shots, inspect the crops and playback, and compare the source and output digests with the shot manifest.'
+  },
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
   'application':{label:'CAD workflow, settings and UI',sources:['beamng.cad/Preparation','beamng.cad/UI','beamng.cad/MainSwAddIn.cs'],refresh:'Review instruction steps, UI labels and screenshots. Replace screenshots only after the UI stabilizes.'},
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
@@ -34,7 +39,7 @@ definitions.website.sources.push('website/src/components/ReviewedMarkdownContent
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
   try { return readdirSync(path,{withFileTypes:true}).filter(e=>!['__pycache__','bin','obj'].includes(e.name)).flatMap(e=>filesAt(resolve(path,e.name))); }
-  catch(e){if(e.code!=='ENOTDIR')throw e;return !path.endsWith('doc-evidence.json')&&/\.(py|cs|json|mjs|lua|ts|astro|svg)$/.test(path)?[path]:[];}
+  catch(e){if(e.code!=='ENOTDIR')throw e;return !path.endsWith('doc-evidence.json')&&/\.(py|cs|json|mjs|lua|ts|astro|svg|webp|mp4)$/.test(path)?[path]:[];}
 }
 export function sourceHashes(group){return Object.fromEntries([...new Set(definitions[group].sources.flatMap(s=>filesAt(resolve(root,s))))].sort().map(p=>[relative(root,p).replaceAll('\\','/'),createHash('sha256').update(readFileSync(p)).digest('hex')]));}
 export function registry(){return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{version:1,groups:{}};}

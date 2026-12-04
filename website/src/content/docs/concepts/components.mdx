@@ -5,9 +5,22 @@ sidebar:
   order: 4
 ---
 
-The component estimator uses principal axes and extent ratios to suggest panel
-or bulk treatment. Starting spacing is the largest principal extent divided by
-six, with a 20 mm floor. These are editable starting estimates.
+import ComponentSections from '../../../components/explainers/ComponentSections.astro';
+
+A housing and a sheet with a cutout need different collision geometry. Select the physical owner first, then inspect the suggested representation.
+
+<ComponentSections />
+
+| Check in preview | Why it matters |
+| --- | --- |
+| Bulk boundary | Automatic mode can reuse a simple closed convex solid or wrap more complex geometry. Check cavities and narrow details. |
+| Panel opening and curvature | The planar template clips against the projected CAD triangles. Strongly curved sheets need another representation. |
+| Mass and bending | Interior samples and depth locators share the CAD mass. Panel hinges resist bending using material and thickness. Stiffness, plasticity and fracture need separate evidence. |
+
+[Assign a physical owner](/guides/components/) · [See the recorded panel release](/milestones/release-test/)
+
+<details>
+<summary>Estimator defaults and panel bending</summary>
 
 Bulk parts normally use a CGAL alpha wrap. Automatic mode first checks whether a
 single closed CAD solid already matches its convex boundary within 0.001% volume.
@@ -31,6 +44,4 @@ nodal inertia. A coupled stiffness/damping screen reports any numerical reductio
 This supplies bending restraint that nearly coplanar axial beams lack. It remains
 a provisional plate approximation, with no calibrated plasticity or fracture law.
 
-The generated bulk/panel graph uses tetrahedral adjacency and a rigidity-rank
-check. Springs and damping have numerical caps. **These component stiffness and
-failure values are provisional; a CAD mass fit is not material calibration.**
+</details>
