@@ -1,0 +1,138 @@
+{
+  "frame-owner": {
+    "shot": "Tag the CAD bodies",
+    "seconds": 1.4,
+    "crop": [
+      792,
+      486,
+      448,
+      166
+    ],
+    "sourceSha256": "9e48a1854dd5cd000a05f811679facc8c0ac2007f1e355828c9780bef15a2ccf",
+    "sha256": "92cefc880846fcdfa3bcf29445e42bcbcf8a101d050f1cb5c45548e831df6e0f"
+  },
+  "arm-owner": {
+    "shot": "Tag the CAD bodies",
+    "seconds": 5.9,
+    "crop": [
+      792,
+      486,
+      448,
+      166
+    ],
+    "sourceSha256": "9e48a1854dd5cd000a05f811679facc8c0ac2007f1e355828c9780bef15a2ccf",
+    "sha256": "dc0cbed7660e625e39d6961f4f589724a914566d1f6b6c3c9577ba768b09d84e"
+  },
+  "wheel-owner": {
+    "shot": "Tag the CAD bodies",
+    "seconds": 9.6,
+    "crop": [
+      792,
+      486,
+      448,
+      166
+    ],
+    "sourceSha256": "9e48a1854dd5cd000a05f811679facc8c0ac2007f1e355828c9780bef15a2ccf",
+    "sha256": "bd452b82a4062ab55c243e5761fca5102b4a572db13c89a5032a37f9e6b11aba"
+  },
+  "wrap-shell": {
+    "shot": "Build the JBeam frame",
+    "seconds": 7.6,
+    "crop": [
+      820,
+      504,
+      424,
+      140
+    ],
+    "sourceSha256": "adb9c9118b91675b92e499dac33a30bed6719f9daf95507a95007a11af7b3d57",
+    "sha256": "1260bed319896ce8fd48872cada703713a6a1260e560522c2436169a25507d96"
+  },
+  "frame-graph": {
+    "shot": "Build the JBeam frame",
+    "seconds": 12.5,
+    "crop": [
+      820,
+      504,
+      424,
+      140
+    ],
+    "sourceSha256": "adb9c9118b91675b92e499dac33a30bed6719f9daf95507a95007a11af7b3d57",
+    "sha256": "5ae836765d8673cf0fbcad268449aa9987361f1c45c121a87561944ec6988b73"
+  },
+  "initial-torsion": {
+    "shot": "Tune the frame",
+    "seconds": 1.8,
+    "crop": [
+      820,
+      504,
+      424,
+      140
+    ],
+    "sourceSha256": "5792f6738f4771bf5a05924e7f1bcc4202f74aee12ed01ffbdadf0a21061efb9",
+    "sha256": "3ec443069d939bab9b363075316cc3d683e98248961652181d06b03cba177358"
+  },
+  "fitted-torsion": {
+    "shot": "Tune the frame",
+    "seconds": 12.1,
+    "crop": [
+      820,
+      504,
+      424,
+      140
+    ],
+    "sourceSha256": "5792f6738f4771bf5a05924e7f1bcc4202f74aee12ed01ffbdadf0a21061efb9",
+    "sha256": "92602b9e026af801380d11a63c062596f01739738dc4b10b0d0692a82d8aaea7"
+  },
+  "linkage": {
+    "shot": "Fit the wishbone",
+    "seconds": 6.1,
+    "crop": [
+      818,
+      486,
+      418,
+      150
+    ],
+    "sourceSha256": "c2f73437b51794d85e814f02b0b9fb8db995c137563067959edb1f8485fbafc3",
+    "sha256": "74f37fc224e4cd05e3ce953a9d955567413a7fa1b8f47641838ea068a1854e44"
+  },
+  "assembled": {
+    "shot": "Compile the assembly",
+    "seconds": 5.4,
+    "crop": [
+      820,
+      480,
+      270,
+      147
+    ],
+    "sourceSha256": "073d8b09f5efb54e164b6ddcbbf9b3d774bf57ed597e79687fec8028956cbe7b",
+    "sha256": "62eade533cf86e0b9f3612bbed125d8033a1cd9e48b8827d1fb486863f776656"
+  },
+  "whoops": {
+    "shot": "Two full-width whoops",
+    "seconds": 6.4,
+    "crop": [
+      1240,
+      634,
+      20,
+      64
+    ],
+    "sourceSha256": "0736c7920ffaff7734c5ea6c4d19d25e42a0ef0754a4c1f7b3d2e07d547d1ddc",
+    "sha256": "11ed7755313bfe79c31ae80a88c5f5c06ebe0b93781b3d3a939e08ed0de0a036"
+  },
+  "wishbone-travel": {
+    "shot": "Fit the wishbone",
+    "start": 5.3,
+    "duration": 5.1,
+    "crop": "818:486:418:150",
+    "sourceSha256": "c2f73437b51794d85e814f02b0b9fb8db995c137563067959edb1f8485fbafc3",
+    "sha256": "efc87fbf12c6956bbdde9cbe9362922bbf8a86f4bdd1fea920b1ffd7034ff47b"
+  },
+  "wheel-travel": {
+    "shot": "Two full-width whoops",
+    "start": 0,
+    "duration": 12.7,
+    "crop": "1240:634:20:64",
+    "sourceSha256": "0736c7920ffaff7734c5ea6c4d19d25e42a0ef0754a4c1f7b3d2e07d547d1ddc",
+    "sha256": "b2f9022f2a7e17e93c8a0996d56c26629ba120c7c45262c2762c7e07633aff1c"
+  }
+}

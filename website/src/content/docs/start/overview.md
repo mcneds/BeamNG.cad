@@ -5,22 +5,14 @@ sidebar:
   order: 1
 ---
 
-beamng.cad is a SolidWorks COM add-in that turns selected CAD groups into BeamNG structures and vehicle packages. It combines a C# interface inside SolidWorks with Python geometry, calibration and vehicle-generation workers.
+BeamNG.cad brings a saved SolidWorks assembly into BeamNG, runs tests against the generated vehicle, and makes the results available to other programs. The COM add-in is where you select CAD bodies, review joints and define the vehicle project.
 
-It keeps three things separate:
-
-| Layer | What it owns |
-| --- | --- |
-| CAD project | Body selections, material observations, saved references and authored joints |
-| Physical model | Nodes, beams, constraints, masses, collision and powertrain |
-| Appearance | Render meshes, colours and their bindings to the physical model |
-
-That separation lets you change a vehicle's skin without silently changing its physics. A new physical design, however, needs new inputs, generation and verification.
+[Follow a build through the pipeline](/concepts/pipeline/) to see how SolidWorks capture, build and test tools, and the BeamNG runtime work together. The CAD project records which bodies belong together. The physical model defines their mass and constraints. Appearance meshes follow those physical owners in BeamNG.
 
 ## Choose your starting point
 
 - **A frame:** follow [Frame preparation](/guides/frame/) to capture geometry, inspect a hull, review fixtures and calibrate a generation.
-- **A complete CAD vehicle:** follow [Your first CAD vehicle](/start/first-vehicle/), beginning with ownership and a reviewed inventory.
+- **A complete CAD vehicle:** follow [Set up your first CAD vehicle](/start/first-vehicle/), beginning with ownership and a reviewed inventory.
 - **A different appearance on existing physics:** read [Appearance and templates](/guides/appearance/). This tests the retained physics, even when every visible mesh changes.
 - **Development:** start with [Architecture and source layout](/contributors/development/).
 

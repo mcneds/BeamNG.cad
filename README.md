@@ -2,7 +2,33 @@
 
 BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into BeamNG.drive, running repeatable tests, and using the results in other programs. Start with a saved assembly and configuration. The pipeline captures the bodies and joints, builds a calibrated frame and vehicle package, and records how that revision behaves in the simulator.
 
-[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.md)
+[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx)
+
+## Motivation and project objective
+
+Student engineering teams such as Baja SAE and Formula Student face high member turnover, limited testing time and difficulty maintaining specialized simulation expertise across competition seasons.
+
+Teams may only have an operational vehicle a few weeks before competition, leaving little time for setup optimization and driver training. Exploring the vehicle's limits during this period risks damaging components and reducing physical testing time.
+
+BeamNG.cad aims to minimize the time between a CAD design change and a usable vehicle simulation, reduce the specialist knowledge required to maintain models, and give drivers more opportunities to become familiar with their vehicle and explore its limits without risking physical hardware.
+
+## Modelling philosophy and scope
+
+The objective is to rapidly generate a computationally efficient vehicle model that drives, responds to loading and approaches its physical limits similarly to its real-world counterpart. Where practical, this extends to reproducing the onset of structural failure rather than detailed post-failure fracture and deformation.
+
+BeamNG.cad is not intended to replace Ansys or rFpro. It provides a complementary workflow focused on rapid design iteration, accessible vehicle dynamics evaluation and repeatable engineering tests.
+
+Model generation incorporates physical component properties and calibration inputs. The underlying modelling methods are developed through comparisons against mathematical models and real-world measurements. Future development aims to extend validation to independently recorded vehicle telemetry, physical test replay and measurement-informed calibration of user-generated vehicles.
+
+## Development roadmap
+
+[View the public development project](https://github.com/users/mcneds/projects/2/views/2) for planned features, ongoing development, known limitations and contribution opportunities.
+
+## Video demonstration
+
+[![BeamNG.cad video demonstration](https://img.youtube.com/vi/mFo8XPw4LAk/hqdefault.jpg)](https://youtu.be/mFo8XPw4LAk)
+
+[▶ Watch video on YouTube](https://youtu.be/mFo8XPw4LAk)
 
 ## How the three layers work together
 
@@ -14,13 +40,13 @@ BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into B
 
 For example, a script can submit several final-drive ratios from one capture, poll the job, and retrieve metrics and telemetry file references for analysis in MATLAB or Python. The published API reference describes the development interface, including `sweep.run`, `job.status` and `test.result`. Check the operation and required runtime against the build you use. [Automation API and worked examples](https://beamng-cad.mcneds.dev/reference/automation-api/)
 
-The vehicle data has a separate division of responsibility. The **CAD project** owns selections, materials and joint references. The **physical model** owns nodes, beams, masses, constraints and powertrain. **Appearance** owns the visible meshes and their bindings. You can package a new appearance against reviewed physics or change a physical input and regenerate the affected model. [Pipeline guide](website/src/content/docs/concepts/pipeline.mdx) · [Appearance guide](website/src/content/docs/guides/appearance.md)
+The vehicle data has a separate division of responsibility. The **CAD project** owns selections, materials and joint references. The **physical model** owns nodes, beams, masses, constraints and powertrain. **Appearance** owns the visible meshes and their bindings. You can package a new appearance against reviewed physics or change a physical input and regenerate the affected model. [Pipeline guide](website/src/content/docs/concepts/pipeline.mdx) · [Appearance guide](website/src/content/docs/guides/appearance.mdx)
 
 ## Use the suite
 
 1. **Install and open a project.** The Windows installer registers the add-in and offers an optional offline handbook. Enable the add-in in 64-bit SolidWorks, then open the saved assembly and configuration you want to test. [Installation and prerequisites](website/src/content/docs/start/install.md)
-2. **Set up the model.** On the current main branch, open **Project → Vehicle layout and project tools...**. Choose the suspension on **Layout**, review missing owners and hardpoints in **CAD checklist**, and use **Open driveline** to edit the torque path. **Physics import** and **Companion** handle template reuse and working-copy creation. [Vehicle setup](website/src/content/docs/guides/components.md) · [Companion assembly](website/src/content/docs/guides/companion.md)
-3. **Build and verify a revision.** Approve the frame orientation and fixtures, calibrate the frame, and generate the vehicle. Check archive spawn, run the first vehicle pilot, then review scenario results against the same manifest. A successful spawn establishes that the package loads. Physical qualification requires evidence for the specific response under test. [Calibration](website/src/content/docs/guides/calibration.md) · [Verification](website/src/content/docs/guides/verification.md) · [Files and receipts](website/src/content/docs/reference/files.md)
+2. **Set up the model.** On the current main branch, open **Project → Vehicle layout and project tools...**. Choose the suspension on **Layout**, review missing owners and hardpoints in **CAD checklist**, and use **Open driveline** to edit the torque path. **Physics import** and **Companion** handle template reuse and working-copy creation. [Vehicle setup](website/src/content/docs/guides/components.mdx) · [Companion assembly](website/src/content/docs/guides/companion.mdx)
+3. **Build and verify a revision.** Approve the frame orientation and fixtures, calibrate the frame, and generate the vehicle. Check archive spawn, run the first vehicle pilot, then review scenario results against the same manifest. A successful spawn establishes that the package loads. Physical qualification requires evidence for the specific response under test. [Calibration](website/src/content/docs/guides/calibration.md) · [Verification](website/src/content/docs/guides/verification.mdx) · [Files and receipts](website/src/content/docs/reference/files.md)
 
 ## Handbook and evidence
 
@@ -40,6 +66,10 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
 The handbook uses Astro Starlight. From `website/`, run `npm ci` and `npm run dev` for local editing. Run `npm run build` and `npm run preview` to check the production site and search. Keep the reviewed extracts and vendored calibration sources in the checkout. To inspect what a source export includes, run `python tools/prepare-github.py` from the repository root. [Website setup](website/README.md) · [Documentation maintenance](website/src/content/docs/contributors/documentation.md)
 
 The [architecture map](ARCHITECTURE.md) identifies source owners and packaged dependencies. The [campaign workflow](tools/campaigns/README.md) explains how verified changes reach main through independent review.
+
+## Contributing
+
+Contributions through conventional and AI-assisted development are welcome. See the [Contributor Guide](CONTRIBUTING.md) for development setup, engineering verification, pull requests and optional campaign workflows, and the [architecture map](ARCHITECTURE.md) for implementation boundaries.
 
 ## License
 

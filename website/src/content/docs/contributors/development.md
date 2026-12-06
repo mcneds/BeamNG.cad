@@ -7,6 +7,8 @@ sidebar:
 
 The application is a Windows SolidWorks add-in with external Python workers. The documentation is an independent static website.
 
+For contribution guidance, engineering evidence requirements, pull requests and optional AI-assisted workflows, read the [BeamNG.cad contributor guide](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md). The repository guide is the canonical source.
+
 ## Software license
 
 Original BeamNG.cad software uses **GPL-3.0-or-later** with a scoped exception allowing integration with SOLIDWORKS and BeamNG.drive. Distributed modifications must comply with the GPL, including its source requirements. The exception applies only to original project software; external dependencies retain their own terms.
