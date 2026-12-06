@@ -4,6 +4,12 @@
 
 The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the SolidWorks DLL. Follow the caller for the action you are changing. A script that reproduces an experiment can establish evidence for a change, but the normal add-in action must also reach the verified behavior.
 
+## Architectural philosophy
+
+BeamNG.cad is designed to minimize the amount of implicit project-specific knowledge required to make correct contributions. Wherever practical, implementation requirements are expressed through typed objects, explicit construction contracts, standardized registration mechanisms and defined ownership boundaries, rather than relying on contributors to discover conventions through documentation or retrospective test failures.
+
+These architectural decisions support long-term maintainability by both human and AI-assisted contributors. They are particularly important in student engineering environments where contributor turnover is frequent and continuity of technical knowledge cannot be assumed. The engineering campaign infrastructure complements conventional development workflows by preserving investigation context and verification evidence, but its use is not a requirement for contributing.
+
 | Task | Start here | Follow the boundary |
 | --- | --- | --- |
 | Package the Windows add-in and optional offline handbook | [Installer build](installer/Build-Installer.ps1) and [WiX package](installer/Package.wxs) | The [handbook launcher](installer/handbook/main.go) embeds the production website. [Tool discovery](beamng.cad/UI/ToolDiscovery.cs) runs in the user's Settings panel. |
