@@ -22,7 +22,7 @@ Model generation incorporates physical component properties and calibration inpu
 
 ## Development roadmap
 
-[View the public development project](https://github.com/users/mcneds/projects/2/views/1) for planned features, ongoing development, known limitations and contribution opportunities.
+[View the public development project](https://github.com/users/mcneds/projects/2/views/2) for planned features, ongoing development, known limitations and contribution opportunities.
 
 ## Video demonstration
 
