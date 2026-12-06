@@ -10,7 +10,7 @@ AI is used to develop the software, not to perform vehicle generation or simulat
 
 The project originated as a collection of CAD frame conversion scripts. AI-assisted development has enabled an individual developer to expand it into an engineering suite beyond what would otherwise have been practical within the available time and resources. The original developer believes that creating publicly beneficial software with AI can coexist with criticism of the companies developing these technologies and advocacy for stronger regulation. Contributors need not share this position.
 
-Considerable effort is directed toward making AI-assisted development compatible with conventional human development, reducing redundant computation and context consumption, and ensuring that the resulting software remains understandable and maintainable without AI. Resource efficiency is an objective, not a claim that the environmental impacts of AI have been eliminated or quantified.
+Considerable effort is directed toward making AI-assisted development compatible with conventional human development, reducing redundant computation and context consumption, and ensuring that the resulting software remains understandable and maintainable without AI.
 
 ## Development philosophy
 
