@@ -67,6 +67,10 @@ The handbook uses Astro Starlight. From `website/`, run `npm ci` and `npm run de
 
 The [architecture map](ARCHITECTURE.md) identifies source owners and packaged dependencies. The [campaign workflow](tools/campaigns/README.md) explains how verified changes reach main through independent review.
 
+## Contributing
+
+Contributions through conventional and AI-assisted development are welcome. See the [Contributor Guide](CONTRIBUTING.md) for development setup, engineering verification, pull requests and optional campaign workflows, and the [architecture map](ARCHITECTURE.md) for implementation boundaries.
+
 ## License
 
 Copyright (C) 2026 mcneds and BeamNG.cad contributors.

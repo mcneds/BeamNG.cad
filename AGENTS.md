@@ -84,6 +84,7 @@ Start here when choosing where to make a change or deciding what belongs in a re
 | `.gitignore` | build | Working data and generated output exclusions |
 | `AGENTS.md` | build | Contributor instructions and file registration |
 | `README.md` | build | Project entry point |
+| `CONTRIBUTING.md` | build | Human-facing contribution and verification guide |
 | `LICENSE` | build | Software license |
 | `LICENSE-EXCEPTION.txt` | build | Host-linking terms |
 | `THIRD-PARTY-NOTICES.md` | build | Dependency and asset notices |

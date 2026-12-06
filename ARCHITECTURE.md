@@ -22,6 +22,8 @@ These architectural decisions support long-term maintainability by both human an
 | Change the published handbook or its evidence | [Website guide](website/README.md) and [maintenance procedure](website/src/content/docs/contributors/documentation.md) | Maintain reviewed extracts and selected assets under `website/`. |
 | Change the private Mochi progress dashboard | [Dashboard and workstation publisher](tools/mochi_campaign/dashboard/README.md) | The publisher reads campaign evidence independently. The Worker serves the latest report to the configured Discord owner. |
 
+For human-facing contribution guidance, including conventional development and optional AI-assisted workflows, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Campaign operations
 
 For campaign ownership, branch routing, merge review or resume cost, use the [campaign operations and manifest guide](tools/campaigns/README.md). Domain procedures and checkpoint references live in each area's manifest.
