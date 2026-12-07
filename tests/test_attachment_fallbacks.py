@@ -294,13 +294,33 @@ class AttachmentFallbackTests(unittest.TestCase):
         with patch.object(vehicle_worker, 'verify_current_frame'), patch.object(vehicle_worker, 'generate', side_effect=generate):
             vehicle_worker.build(saved, output)
         package = output/'static_frame_build.json'
-        _, manifest, _, baseline = load_baseline(package)
+        _, manifest, original_files, baseline = load_baseline(package)
         self.assertEqual(manifest['frame_attachments'], {})
         self.assertAlmostEqual(manifest['cad_dry_mass_kg'], 6.)
         self.assertEqual({r['component_id']:r['treatment'] for r in manifest['attachment_fallbacks']},
                          dict(panel='appearance_only', chair='fixed'))
         self.assertIn('chair', manifest['rigid_render'])
         self.assertNotIn('panel', manifest['rigid_render'])
+        self.project['SeatCamera'] = dict(ComponentId='chair', HeightM=.65)
+        components.write(saved, self.project)
+        with patch.object(vehicle_worker, 'verify_current_frame'), patch.object(vehicle_worker, 'generate', side_effect=generate):
+            vehicle_worker.build(saved, self.root/'with-seat')
+        _, _, seat_files, _ = load_baseline(self.root/'with-seat/static_frame_build.json')
+        model = manifest['model']
+        path = 'vehicles/'+model+'/'+manifest['main_jbeam']
+        original = json.loads(original_files[path])[model]
+        equipped = json.loads(seat_files[path])[model]
+        for section in ('camerasInternal', 'variables'):
+            row = equipped[section].pop()
+            if section == 'camerasInternal':
+                self.assertEqual(row[0], 'Seat')
+            else:
+                self.assertEqual(row[0], '$cadSeatHeight')
+                self.assertEqual(row[equipped[section][0].index('default')], .65)
+            if section not in original:
+                del equipped[section]
+        self.assertEqual(equipped, original)
+        del self.project['SeatCamera']
         self.project['LastBuildReceipt'] = str(package)
         revision = self.root/'revision'
         replace_appearance(self.project, ['chair', 'panel'], revision)

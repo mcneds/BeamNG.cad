@@ -50,6 +50,7 @@ namespace BeamNG.Cad.UI
             stack.Controls.Add(springSetupContent,0,stack.RowCount++);
             stack.Controls.Add(rackSetupContent,0,stack.RowCount++);
             CreateSteeringWheelSetup(stack);
+            AddLimitStrapControls(stack);
 
             page.ClientSizeChanged+=(s,e)=>{
                 var width=page.ClientSize.Width-SystemInformation.VerticalScrollBarWidth-stack.Padding.Horizontal;

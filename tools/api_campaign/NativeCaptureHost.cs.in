@@ -64,6 +64,10 @@ namespace BeamNG.Cad.Campaign
                 line + System.Environment.NewLine);
             write("SolidWorks process " + host + "; STA; branch assembly " + library);
             string other = Path.Combine(root, "switch-document.txt");
+#if VEHICLE_CONFIGURATION_CHECK
+            VehicleConfigurationCheck.Run(app,root,configuration);
+            return;
+#endif
 #if FRESH_PROJECT_CHECK
             FreshProjectCheck.Run(app,root,configuration);
             return;

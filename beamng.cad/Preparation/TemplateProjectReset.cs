@@ -43,7 +43,7 @@ namespace BeamNG.Cad.Preparation
             Candidate.MvpTemplates=baseline.MvpTemplates??new List<MvpTemplateChoice>();
             Candidate.TemplateDefinitionPath=baseline.TemplateDefinitionPath;
             Candidate.LastBuildReceipt="";Candidate.PhysicsBuildReceipt="";
-            Candidate.Anchors=new List<MountAnchor>();Candidate.Connections=new List<MountConnection>();
+            Candidate.SeatCamera=null;Candidate.LimitStraps=null;Candidate.Anchors=new List<MountAnchor>();Candidate.Connections=new List<MountConnection>();
             // Identity, source document, template source and profile stay with
             // the user's project. All component edits come from the baseline.
         }

@@ -19,6 +19,14 @@ namespace BeamNG.Cad.Preparation
             (selection?.File,selection?.Sha256);
     }
 
+    [DataContract] internal sealed class SeatCameraSettings
+    {
+        [DataMember] public string ComponentId;
+        [DataMember] public double HeightM;
+        internal static (string, double) State(SeatCameraSettings settings) =>
+            (settings?.ComponentId, settings?.HeightM ?? 0);
+    }
+
     [DataContract] internal sealed class ProjectIdentity
     {
         [DataMember(Name="id")] public string Id;
@@ -51,6 +59,8 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public string PhysicsTemplateReceipt="";
         [DataMember] public List<ComponentDefinition> Components=new List<ComponentDefinition>();
         [DataMember] public List<MountAnchor> Anchors=new List<MountAnchor>();
+        [DataMember(EmitDefaultValue=false)] public List<LimitStrap> LimitStraps;
+        internal IEnumerable<string> StrapAnchors => (LimitStraps ?? Enumerable.Empty<LimitStrap>()).SelectMany(s=>new[]{s.AnchorA,s.AnchorB});
         [DataMember] public List<MountConnection> Connections=new List<MountConnection>();
         [DataMember] public List<MvpTemplateChoice> MvpTemplates=new List<MvpTemplateChoice>();
         [DataMember] public JointWorkspace JointWorkspace=new JointWorkspace();
@@ -60,6 +70,10 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public List<string> AttachmentFallbackApprovals;
         [DataMember(EmitDefaultValue=false)] public VehicleCalibrationSelection VehicleCalibration;
         private byte[] openedBytes;
+        [DataMember(EmitDefaultValue=false)] public SeatCameraSettings SeatCamera;
+        private (string, double) savedSeatCamera;
+        private string savedStraps;
+        private Dictionary<string,string> savedBrakeSettings;
         private Dictionary<string,ComponentDefinition> savedPhysicalInputs;
         private (string File,string Sha256) savedVehicleCalibration;
         public string FilePath {get;private set;}
@@ -84,6 +98,7 @@ namespace BeamNG.Cad.Preparation
             var referenced=ReferencedMountAnchorIds();
             var inactiveEnds=new HashSet<string>(Anchors.Where(a=>attached.Contains(a.ComponentId)).Select(a=>a.Id));
             var active=new HashSet<string>(Connections.Where(c=>!inactiveEnds.Contains(c.AnchorB)).SelectMany(c=>new[]{c.AnchorA,c.AnchorB}));
+            active.UnionWith(StrapAnchors);
             active.UnionWith(JointWorkspace.Bindings.Select(b=>b.AnchorId));
             active.UnionWith(JointWorkspace.Joints.SelectMany(j=>j.AnchorIds));
             var optional=new HashSet<string>();
@@ -113,6 +128,7 @@ namespace BeamNG.Cad.Preparation
         internal HashSet<string> ReferencedMountAnchorIds()
         {
             var ids=new HashSet<string>(Connections.SelectMany(c=>new[]{c.AnchorA,c.AnchorB}));
+            ids.UnionWith(StrapAnchors);
             ids.UnionWith(JointWorkspace.Bindings.Select(b=>b.AnchorId));
             ids.UnionWith(JointWorkspace.Joints.SelectMany(j=>j.AnchorIds));
             if(Driveline!=null)
@@ -171,6 +187,9 @@ namespace BeamNG.Cad.Preparation
         private void RememberPhysicalInputs()
         {
             savedVehicleCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
+            savedSeatCamera=SeatCameraSettings.State(SeatCamera);
+            savedStraps=VehicleConfiguration.State(LimitStraps);
+            savedBrakeSettings=Components.ToDictionary(c=>c.Id,c=>VehicleConfiguration.State(c.Brake));
             savedPhysicalInputs=Components.ToDictionary(c=>c.Id,c=>new ComponentDefinition
             {
                 Thickness=c.Thickness,SurfaceMassMode=c.SurfaceMassMode,Representation=c.Representation,
@@ -188,6 +207,21 @@ namespace BeamNG.Cad.Preparation
             if(savedPhysicalInputs==null||persisted?.Components==null||persisted.Identity.Id!=Identity.Id)return;
             var latest=persisted.Components.ToDictionary(c=>c.Id);
             var adopt=new List<Action>();
+            var localCamera=SeatCameraSettings.State(SeatCamera);
+            var diskCamera=SeatCameraSettings.State(persisted.SeatCamera);
+            if(diskCamera!=savedSeatCamera && diskCamera!=localCamera)
+            {
+                if(localCamera!=savedSeatCamera)
+                    throw new InvalidOperationException("Seat camera settings changed elsewhere. Reopen the project and try again.");
+                adopt.Add(()=>SeatCamera=persisted.SeatCamera);
+            }
+            var diskStraps=VehicleConfiguration.State(persisted.LimitStraps);
+            if (diskStraps!=savedStraps && diskStraps!=VehicleConfiguration.State(LimitStraps))
+            {
+                if (VehicleConfiguration.State(LimitStraps)!=savedStraps)
+                    throw new InvalidOperationException("Limit straps changed elsewhere. Reload before editing.");
+                adopt.Add(()=>LimitStraps=persisted.LimitStraps);
+            }
             var localCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
             var diskCalibration=VehicleCalibrationSelection.VersionOf(persisted.VehicleCalibration);
             if(diskCalibration!=savedVehicleCalibration&&diskCalibration!=localCalibration)
@@ -212,6 +246,8 @@ namespace BeamNG.Cad.Preparation
                 Merge(opened.SurfaceMassMode,current.SurfaceMassMode,disk.SurfaceMassMode,v=>current.SurfaceMassMode=v,"sheet mass mode");
                 Merge(opened.SurfaceMaterialFallback,current.SurfaceMaterialFallback,disk.SurfaceMaterialFallback,
                     v=>current.SurfaceMaterialFallback=v,"project sheet material");
+                Merge(savedBrakeSettings[current.Id],VehicleConfiguration.State(current.Brake),VehicleConfiguration.State(disk.Brake),
+                    v=>current.Brake=disk.Brake,"brake settings");
                 Merge(opened.Representation,current.Representation,disk.Representation,v=>current.Representation=v,"representation");
                 Merge(opened.MassPolicy,current.MassPolicy,disk.MassPolicy,v=>current.MassPolicy=v,"mass policy");
                 Merge(opened.CustomMassKg,current.CustomMassKg,disk.CustomMassKg,v=>current.CustomMassKg=v,"custom mass");
@@ -436,6 +472,7 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public List<SelectionReference> Selections=new List<SelectionReference>();
         [DataMember] public List<string> BodyIds=new List<string>();
         [DataMember] public string GeometryDirectory;
+        [DataMember(EmitDefaultValue=false)] public BrakeComponentSettings Brake;
         [DataMember(EmitDefaultValue=false)] public string CadSourceDocument;
         [DataMember] public string AppearanceDirectory;
         [DataMember] public List<SelectionReference> AppearanceSelections=new List<SelectionReference>();

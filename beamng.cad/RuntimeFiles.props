@@ -74,7 +74,9 @@
     <CadRuntimeFile Include="FramePipeline\harness_jobs.py" />
     <CadRuntimeFile Include="FramePipeline\build_jobs.py" />
     <CadRuntimeFile Include="FramePipeline\capture_query.py" />
+    <CadRuntimeFile Include="FramePipeline\limit_straps.py" />
     <CadRuntimeFile Include="FramePipeline\runtime_record.py" />
+    <CadRuntimeFile Include="FramePipeline\seat_camera.py" />
     <CadRuntimeFile Include="FramePipeline\shaft_chains.py" />
     <CadRuntimeFile Include="FramePipeline\steering_visuals.py" />
     <CadRuntimeFile Include="FramePipeline\stiff_panel.py" />

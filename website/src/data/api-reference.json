@@ -1,6 +1,106 @@
 {
   "buttons": [
     {
+      "id": "save-seat-camera",
+      "group": "Workspace",
+      "label": "Save seat camera",
+      "description": "Save the selected seat group and eye height for the next vehicle build. Off clears the saved view.",
+      "coverage": "public",
+      "operations": [
+        "project.setSeatCamera"
+      ]
+    },
+    {
+      "id": "save-brake-settings",
+      "group": "Components",
+      "label": "Save brake settings",
+      "description": "Save the rotor or caliper type and its mounting station. Changing either clears the previous contact measurement.",
+      "coverage": "public",
+      "operations": [
+        "component.setBrakeType"
+      ]
+    },
+    {
+      "id": "save-limit-strap",
+      "group": "Components",
+      "label": "Save limit strap",
+      "description": "Resolve both CAD mounts and save the strap length, tensile stiffness and extension damping.",
+      "coverage": "public",
+      "operations": [
+        "suspension.setLimitStrap"
+      ]
+    },
+    {
+      "id": "seat-camera",
+      "group": "Workspace",
+      "label": "Seat camera...",
+      "description": "Choose the seat CAD group and eye height above its bounds, or turn the seat view off. Rebuild the complete vehicle to apply the change.",
+      "coverage": "public",
+      "operations": [
+        "project.setSeatCamera"
+      ]
+    },
+    {
+      "id": "brake-component-settings",
+      "group": "Components",
+      "label": "Brake component settings...",
+      "description": "Classify this group as a rotor or caliper, select its hub or axle station and inspect its last measured contact area.",
+      "coverage": "public",
+      "operations": [
+        "component.setBrakeType"
+      ]
+    },
+    {
+      "id": "set-caliper-contact-faces",
+      "group": "Components",
+      "label": "Set caliper contact faces",
+      "description": "Replace the saved pad-contact faces with the current face selection on this caliper and measure their total area.",
+      "coverage": "public",
+      "operations": [
+        "component.measureCaliperFaces"
+      ]
+    },
+    {
+      "id": "remeasure-caliper-faces",
+      "group": "Components",
+      "label": "Remeasure caliper faces",
+      "description": "Resolve the saved faces in the caliper configuration and update the total area from the current CAD geometry.",
+      "coverage": "public",
+      "operations": [
+        "component.measureCaliperFaces"
+      ]
+    },
+    {
+      "id": "add-limit-strap",
+      "group": "Components",
+      "label": "Add limit strap",
+      "description": "Join two saved CAD mounts on different physical owners. Enter the just-taut pin length, tensile stiffness and extension damping.",
+      "coverage": "public",
+      "operations": [
+        "suspension.setLimitStrap"
+      ]
+    },
+    {
+      "id": "edit-limit-strap",
+      "group": "Components",
+      "label": "Edit limit strap",
+      "description": "Change the endpoints or tensile settings of a saved strap. Rebuild to update its generated beam.",
+      "coverage": "public",
+      "operations": [
+        "suspension.setLimitStrap"
+      ]
+    },
+    {
+      "id": "remove-limit-strap",
+      "group": "Components",
+      "label": "Remove limit strap",
+      "description": "Remove the selected strap from the project. Its CAD mounts remain available.",
+      "coverage": "public",
+      "operations": [
+        "suspension.setLimitStrap"
+      ]
+    },
+    {
       "id": "overview",
       "group": "Workspace",
       "label": "Overview",
@@ -1961,6 +2061,118 @@
     ],
     "operations": [
       {
+        "id": "project.setSeatCamera",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
+        "dependencies": [
+          "Shipped add-in assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Project path and SHA-256, seat component ID or null, vertical offset in metres (0 to 3)"
+        ],
+        "acceptedProvenance": [
+          "Saved component groups"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity, input and resulting project hashes",
+          "Set or clear the seat view in the next complete build"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Set or clear the seat view in the next complete build"
+        }
+      },
+      {
+        "id": "component.setBrakeType",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
+        "dependencies": [
+          "Shipped add-in assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Project path and SHA-256, component ID, rotor or caliper (null clears), hub or axle, corner or shared axle station"
+        ],
+        "acceptedProvenance": [
+          "Saved component groups"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity, input and resulting project hashes",
+          "Persist the hardware classification and station"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Persist the hardware classification and station"
+        }
+      },
+      {
+        "id": "component.measureCaliperFaces",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",
+        "dependencies": [
+          "Shipped add-in assembly"
+        ],
+        "liveContext": [
+          "SolidWorks owning STA and expected assembly configuration"
+        ],
+        "inputs": [
+          "Project path and SHA-256, expected assembly and configuration, caliper ID, current selection or saved faces"
+        ],
+        "acceptedProvenance": [
+          "Assigned caliper occurrence and physical bodies"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity, input and resulting project hashes",
+          "Return the face count and summed CAD surface area in square metres"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the face count and summed CAD surface area in square metres"
+        }
+      },
+      {
+        "id": "suspension.setLimitStrap",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetLimitStrap",
+        "dependencies": [
+          "Shipped add-in assembly"
+        ],
+        "liveContext": [
+          "SolidWorks owning STA and expected assembly configuration"
+        ],
+        "inputs": [
+          "Project path and SHA-256, expected assembly and configuration, add/edit/remove, strap ID for edits, owned endpoint IDs, taut length (m), stiffness (N/m), extension damping (N s/m)"
+        ],
+        "acceptedProvenance": [
+          "Resolved physical CAD mounts"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity, input and resulting project hashes",
+          "Persist the strap or return the owner, reference or parameter blocker"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Persist the strap or return the owner, reference or parameter blocker"
+        }
+      },
+      {
         "id": "recording.planReduction",
         "host": "standalone",
         "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.planReduction",
@@ -2194,7 +2406,8 @@
           "Verified portable capture"
         ],
         "outputs": [
-          "Verified attribute value or selected body metadata and hashed STL inventory"
+          "Verified attribute value or selected body metadata and hashed STL inventory",
+          "Seat-camera settings, brake component and captured contact metadata, or attachment records including limit straps"
         ],
         "direction": {
           "requestFrom": [

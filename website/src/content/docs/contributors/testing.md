@@ -37,6 +37,10 @@ This requires SolidWorks and creates owned fixture documents under build output.
 
 Native fixture scripts can create documents, change owned fixture state and launch processes. Read each script's parameters and ownership contract before use.
 
+For limit straps and seat/brake configuration, build an isolated add-in bundle with COM registration and push-on-build disabled, then run `tools/Test-LimitStrap.ps1 -Bundle <absolute-bundle-directory>` from an STA PowerShell process. The script starts and closes its own SolidWorks process and creates a disposable two-occurrence assembly. Coordinate with other native work before starting it. It checks persisted mount ownership, strap edits and refusal rollback, invokes the bundled strap compiler, and compares seat/brake controls with their configuration APIs. Retain the native log, generated `strap.jbeam` and `vehicle-configuration-result.json` with the exact source revision and bundle hashes. This fixture does not run BeamNG; strap engagement in the game remains a separate open check.
+
+`tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1` exercises coherent and malformed saved face records against the compiled add-in without SolidWorks. CI and `Test-All.ps1` run this check. It verifies saved-data consistency; native remeasurement resolves the faces against the live CAD occurrence.
+
 For each additional SolidWorks major version or service pack, complete the [host compatibility verification suite](/reference/solidworks-compatibility/#minimum-verification-suite) and record the exact running host and add-in artifact. The CAD smoke test covers only part of that suite. SolidWorks 2023 is the only reported tested major version; its exact service pack is unrecorded.
 
 ## BeamNG acceptance

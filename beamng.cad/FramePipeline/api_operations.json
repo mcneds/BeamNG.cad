@@ -15,6 +15,118 @@
   ],
   "operations": [
     {
+      "id": "project.setSeatCamera",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
+      "dependencies": [
+        "Shipped add-in assembly"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Project path and SHA-256, seat component ID or null, vertical offset in metres (0 to 3)"
+      ],
+      "acceptedProvenance": [
+        "Saved component groups"
+      ],
+      "outputs": [
+        "Version 1 receipt with project identity, input and resulting project hashes",
+        "Set or clear the seat view in the next complete build"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks add-in",
+          "automation"
+        ],
+        "handledBy": "headless",
+        "reply": "Set or clear the seat view in the next complete build"
+      }
+    },
+    {
+      "id": "component.setBrakeType",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
+      "dependencies": [
+        "Shipped add-in assembly"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Project path and SHA-256, component ID, rotor or caliper (null clears), hub or axle, corner or shared axle station"
+      ],
+      "acceptedProvenance": [
+        "Saved component groups"
+      ],
+      "outputs": [
+        "Version 1 receipt with project identity, input and resulting project hashes",
+        "Persist the hardware classification and station"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks add-in",
+          "automation"
+        ],
+        "handledBy": "headless",
+        "reply": "Persist the hardware classification and station"
+      }
+    },
+    {
+      "id": "component.measureCaliperFaces",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",
+      "dependencies": [
+        "Shipped add-in assembly"
+      ],
+      "liveContext": [
+        "SolidWorks owning STA and expected assembly configuration"
+      ],
+      "inputs": [
+        "Project path and SHA-256, expected assembly and configuration, caliper ID, current selection or saved faces"
+      ],
+      "acceptedProvenance": [
+        "Assigned caliper occurrence and physical bodies"
+      ],
+      "outputs": [
+        "Version 1 receipt with project identity, input and resulting project hashes",
+        "Return the face count and summed CAD surface area in square metres"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks add-in",
+          "automation"
+        ],
+        "handledBy": "solidworks",
+        "reply": "Return the face count and summed CAD surface area in square metres"
+      }
+    },
+    {
+      "id": "suspension.setLimitStrap",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetLimitStrap",
+      "dependencies": [
+        "Shipped add-in assembly"
+      ],
+      "liveContext": [
+        "SolidWorks owning STA and expected assembly configuration"
+      ],
+      "inputs": [
+        "Project path and SHA-256, expected assembly and configuration, add/edit/remove, strap ID for edits, owned endpoint IDs, taut length (m), stiffness (N/m), extension damping (N s/m)"
+      ],
+      "acceptedProvenance": [
+        "Resolved physical CAD mounts"
+      ],
+      "outputs": [
+        "Version 1 receipt with project identity, input and resulting project hashes",
+        "Persist the strap or return the owner, reference or parameter blocker"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks add-in",
+          "automation"
+        ],
+        "handledBy": "solidworks",
+        "reply": "Persist the strap or return the owner, reference or parameter blocker"
+      }
+    },
+    {
       "id": "recording.planReduction",
       "host": "standalone",
       "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.planReduction",
@@ -248,7 +360,8 @@
         "Verified portable capture"
       ],
       "outputs": [
-        "Verified attribute value or selected body metadata and hashed STL inventory"
+        "Verified attribute value or selected body metadata and hashed STL inventory",
+        "Seat-camera settings, brake component and captured contact metadata, or attachment records including limit straps"
       ],
       "direction": {
         "requestFrom": [
