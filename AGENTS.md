@@ -65,12 +65,21 @@ Keep one-off scripts, CAD captures, saved projects, logs and experiment output u
 ## Documentation and visual explanations
 
 - Keep Astro Starlight and its standard content structure. Prefer Markdown for prose, MDX for embedded components, and small customizations that remain straightforward to maintain.
-- Explain concrete inputs, transformations, outputs and limitations. Avoid filler and elaborate interactions for simple facts such as coordinate conversion.
+- Explain concrete inputs, transformations, outputs and limitations. Avoid elaborate interactions for simple facts such as coordinate conversion.
 - Prioritize useful visuals of alpha wrapping, graph construction, calibration and mate compilation. Use actual assembly geometry and solver/compiler outputs when available. Label schematics, illustrative calculations and hypothetical edits explicitly.
 - The frame explorer uses Three.js `WebGPURenderer` and TSL with WebGL2 fallback. Its controls select saved CGAL results; CGAL does not run in the browser. Do not imply arbitrary live recomputation or interpolate fabricated solver output.
 - Keep rendering on demand, dispose graphics resources, retain a useful static fallback, and support keyboard controls and small screens. Test WebGPU and WebGL separately when available; report unavailable backend coverage honestly.
 - Astro scripts and custom elements do not require framework islands or `client:` directives. The disabled development toolbar's “No islands detected” notice was not an application failure.
 - New application UI screenshots and UI redesign are deferred until the generator MVP and interface stabilize, unless the user changes that direction.
+
+### Prose
+
+- Lead with the action, behavior or result the reader needs. Use direct headings and labels, such as "Recorded fit".
+- Cut commentary about what a page, example or report "establishes", "claims" or "does not imply" when the underlying fact can stand alone. Remove introductions that merely announce the topic, repeated summaries and explanations of why the text is cautious.
+- State limits and uncertainty concretely beside the relevant instruction or fact; avoid repeating them within the same explanation. For example: "SolidWorks 2023 is tested; the service pack is unrecorded. Other major versions are untested."
+- Preserve prerequisites, unsupported cases, failure conditions, numerical criteria and distinctions between synthetic, recorded and physically verified results. Explain a caveat when it changes the reader's action or interpretation.
+- Put routine test-run histories, regression counts and publication-process notes in developer records. Include them in a user guide only when needed to complete or diagnose its task. Keep dated case studies when their method or outcome teaches something useful. Link supporting records beside the facts.
+- Before adding or keeping a sentence, ask what the reader learns or does differently because of it. Delete it if surrounding text already supplies that information. Do not replace removed exposition with another disclaimer.
 
 ## Values, plots and source provenance
 

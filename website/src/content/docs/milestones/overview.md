@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-This is a small teaching archive, not the full development history. Each result is dated and scoped to its recorded inputs. It must not be read as qualification of the current user's vehicle.
+Dated case studies of verification failures and fixes.
 
 | Date | Case study | Why it matters |
 | --- | --- | --- |
@@ -14,5 +14,5 @@ This is a small teaching archive, not the full development history. Each result 
 | 11 October 2026 | [Sparse suspension arms](/milestones/sparse-arms/) | Fewer nodes and corrected appearance do not establish dynamic qualification |
 | 12 October 2026 | [Material-input audit](/milestones/material-inputs/) | Numerical fitting cannot recover absent physical inputs |
 
-The local checkout retains the full README snapshot, detailed experiment documents and evidence collections. Only these summaries and selected illustrations are published. See [current capabilities](/start/capabilities/) for the maintained overview.
+See [current capabilities](/start/capabilities/) for supported workflows.
 

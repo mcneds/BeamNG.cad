@@ -20,5 +20,3 @@ BeamNG.cad brings a saved SolidWorks assembly into BeamNG, runs tests against th
 
 Read [Capabilities and limitations](/start/capabilities/), install the [prerequisites](/start/install/), and configure [Settings](/start/settings/).
 
-Generation, successful recording, and physical qualification are separate outcomes. A ZIP that loads in BeamNG is an important checkpoint, but it does not establish real material, handling or crash accuracy.
-

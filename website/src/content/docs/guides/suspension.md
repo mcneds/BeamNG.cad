@@ -41,5 +41,5 @@ Optional `front_alignment_toe_in_deg` and `rear_alignment_toe_in_deg` change lin
 
 ## Expected result
 
-The new manifest should identify the selected mechanism, actual inputs and remaining approximations. Run settle, supported drivetrain and articulation pilots before the full acceptance suite. A linkage solve, successful package or synthetic reference image is not proof of real-vehicle qualification.
+Check the manifest's selected mechanism, inputs and remaining approximations. Run settle, supported drivetrain and articulation pilots, then the [full acceptance suite](/guides/verification/).
 

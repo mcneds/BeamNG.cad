@@ -12,7 +12,7 @@ sidebar:
 The installer registers the add-in for **64-bit SolidWorks on Windows**. The download points to the latest published release. To install a specific version, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**.
 
 :::caution[Check your SolidWorks version before installing]
-**SolidWorks 2023 is the only tested major version.** Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Untested does not mean known-incompatible. The exact tested service pack is not recorded; this is not a claim that every 2023 service pack has passed verification. Read the selected release's compatibility notes and the [version matrix and support policy](/reference/solidworks-compatibility/).
+**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested and may have API or stability problems. Check the release's compatibility notes and the [version matrix](/reference/solidworks-compatibility/).
 :::
 
 1. Save your work and close SolidWorks.
@@ -66,13 +66,10 @@ py -3.11 -m venv .venv
 & .\.venv\Scripts\python.exe beamng.cad/FramePipeline/calibration_worker.py doctor
 ```
 
-The local package manifests supply their numerical and wizard dependencies.
-The bundled hull worker specifically needs the CGAL alpha-wrap binding; a generic
-Python installation is insufficient. If the binding is unavailable for your
-interpreter, configure a separate compatible **CGAL Python** environment.
-Select the actual environment executable in Settings, and install/configure
-Blender separately. These commands prepare dependencies; they do not test native
-CAD export or game behaviour.
+The package manifests supply the numerical and wizard dependencies. The hull
+worker needs the CGAL alpha-wrap binding; if unavailable for your interpreter,
+configure a separate **CGAL Python** environment. Select its executable in
+Settings, and install/configure Blender separately.
 
 ## Build from a developer checkout
 
