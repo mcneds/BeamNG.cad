@@ -1,5 +1,7 @@
 """Verify and record one exact API revision using an isolated BeamNG.drive profile."""
 import argparse
+from contextlib import contextmanager
+from dataclasses import replace
 import json
 import shutil
 import tempfile
@@ -9,12 +11,7 @@ from pathlib import Path
 from build_static_frame import completed_build
 
 
-def record(revision_dir, expected_revision, scenario, game, profile, output):
-    # Use the same shipped or source-tree harness bootstrap as the calibration worker.
-    from calibration_worker import HARNESS
-    from frame_harness.models import HarnessProject
-    from frame_harness.vehicle import run_vehicle
-
+def inspect_revision(revision_dir, expected_revision):
     revision_dir = Path(revision_dir).resolve()
     build, archive = completed_build(revision_dir / "static_frame_build.json")
     manifest = revision_dir / "manifest.json"
@@ -35,9 +32,11 @@ def record(revision_dir, expected_revision, scenario, game, profile, output):
         pin = json.loads(receipt.read_bytes())
         if pin["revision"] != expected_revision or pin["zipSha256"] != build["zip_sha256"]:
             raise ValueError("Legacy capture build receipt does not identify this package")
-    output = Path(output).resolve()
-    output.mkdir(parents=True, exist_ok=False)
-    project = HarnessProject(game=Path(game), userpath=Path(profile), runs=output, source=revision_dir)
+    return build, archive, manifest_bytes, requested
+
+
+@contextmanager
+def frozen_manifest(output, archive, build, manifest_bytes):
     # Stage only the exact inventory in the verified ZIP. An adjacent working
     # vehicle directory can contain unlisted files from local troubleshooting.
     with tempfile.TemporaryDirectory(dir=output) as temp, zipfile.ZipFile(archive) as package:
@@ -51,7 +50,22 @@ def record(revision_dir, expected_revision, scenario, game, profile, output):
                 shutil.copyfileobj(source, destination)
         staged_manifest = stage / "manifest.json"
         staged_manifest.write_bytes(manifest_bytes)
-        result = run_vehicle(staged_manifest, scenario, project=project, evidence_root=output)
+        yield staged_manifest
+
+
+def record(revision_dir, expected_revision, scenario, game, profile, output, *, cancel=None, startup_timeout=None, no_ui=False):
+    from calibration_worker import HARNESS
+    from frame_harness.models import HarnessProject
+    from frame_harness.vehicle import run_vehicle
+
+    build, archive, manifest_bytes, requested = inspect_revision(revision_dir, expected_revision)
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    project = HarnessProject(game=Path(game), userpath=Path(profile), runs=output, source=revision_dir)
+    if startup_timeout is not None:
+        project = replace(project, startup_timeout=startup_timeout)
+    with frozen_manifest(output, archive, build, manifest_bytes) as staged_manifest:
+        result = run_vehicle(staged_manifest, scenario, project=project, evidence_root=output, cancel=cancel, no_ui=no_ui)
     folder = Path(result["directory"])
     observed = result.get("api_observed") or {}
     matched = type(observed.get("vehicleId")) is int and all(observed.get(k) == requested[k] for k in
@@ -62,6 +76,19 @@ def record(revision_dir, expected_revision, scenario, game, profile, output):
                    zipSha256=build["zip_sha256"], spawned=result.get("api_spawn", {}), observed=observed, recordingCompleted=completed,
                    scenarioStatus=result["status"], qualificationStatus=result.get("qualification_status", "not_qualified"))
     receipt["recordingStatus"] = result.get("recording_status")
+    receipt["checks"] = result.get("checks", {})
+    receipt["metrics"] = result.get("metrics", {})
+    from frame_harness.vehicle_protocols import SCENARIO_LIMITS
+    named = {k:receipt["checks"].get(k) for k in SCENARIO_LIMITS.get(scenario, {})}
+    numerical = "unscored" if not completed or not named or None in named.values() else ("passed" if all(named.values()) else "failed")
+    receipt["numericalAcceptance"] = dict(scope="named protocol score limits", status=numerical, checks=named)
+    if no_ui:
+        receipt["visualEvidence"] = "Screenshot capture was not requested in no-UI mode"
+    launch = folder / "session.json"
+    if launch.is_file():
+        session = json.loads(launch.read_bytes())
+        receipt["runtime"] = dict(executable=Path(session["argv"][0]).name, mode="no_ui" if "-noui" in session["argv"] else "rendered",
+                                  sessionId=session["session_id"])
     if result.get("reason"):
         receipt["reason"] = result["reason"]
     if completed:
@@ -74,7 +101,9 @@ def record(revision_dir, expected_revision, scenario, game, profile, output):
                               "cvt_ratio":"1","throttle":"1","brake":"1",
                               **{"av_"+corner:"rad/s" for corner in ("FL","FR","RL","RR")},
                               **{"travel_"+corner:"m" for corner in ("FL","FR","RL","RR")}})
-    (output / "run-receipt.json").write_text(json.dumps(receipt, indent=2, allow_nan=False), encoding="utf-8")
+    staged = output / "run-receipt.tmp"
+    staged.write_text(json.dumps(receipt, indent=2, allow_nan=False), encoding="utf-8")
+    staged.replace(output / "run-receipt.json")
     return receipt
 
 

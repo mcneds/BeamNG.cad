@@ -1,0 +1,14 @@
+{
+  "gate": "project-import-template",
+  "decision": "passed",
+  "nativeRun": "template-import-picker-20261203-202447-05e96a14",
+  "solidWorksRevision": "31.2.1",
+  "checks": [
+    "The Import physics template button opened the actual Windows file picker for a new assembly in an isolated SolidWorks session. Dismissing it preserved the project. Changing the saved project while the picker was open produced stale_project and retained the intervening edit. Selecting the template on a fresh request returned the public receipt.",
+    "A separate offline PowerShell client imported the same template from identical empty-project bytes. Both reopened projects retained their identity, source assembly, frame and driveline selections. Each saved all 66 template groups and the reviewed hardpoint definition and selected its own completed build.",
+    "All 67 ZIP member contents agreed. Reversing the fork's namespace reproduced the complete original JBeam. The checker matched the project, snapshot, parent receipt, build, archive and physical hashes. Generation evidence covers these packages; no driving result was claimed.",
+    "The offline caller rejected an occupied project, stale request hashes and cancellation. The worker rejected a fork into the template's own namespace. Each rejection preserved the saved bytes, and the failed fork left no new output directory. Native hover and F1 checks passed; the handbook build checked 47 pages, and 84 browser tests passed with two skipped.",
+    "After import and reset began sharing the fork implementation, the current binary passed the full native reset comparison again, including exact recovery backups and all six rejection cases."
+  ],
+  "resetRegressionRun": "template-reset-native-20261203-202736-e2180d0d"
+}

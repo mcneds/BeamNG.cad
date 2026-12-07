@@ -45,6 +45,76 @@ class ComponentTests(unittest.TestCase):
                         np.concatenate((reordered[:-1], reordered[:1]))):
             self.assertFalse(same_frame_mesh(changed, faces))
 
+    def test_component_estimate_checks_assigned_bodies_before_scoring(self):
+        from component_worker import estimate_component, preview
+        document = str(self.root / "fixture.SLDASM")
+        component = self.definition("hood", (.4, .5, .6), mass=3.)
+        component.update(Configuration="Default", BodyIds=["hood"])
+        project = dict(SourceDocument=document, Components=[component])
+        index_path = Path(component["GeometryDirectory"]) / "geometry.json"
+        index = json.loads(index_path.read_bytes())
+        index.update(Format="beamng-cad-frame-geometry", Version=1, Units="metres", CoordinateSystem="assembly",
+                     SourceDocument=document, Configuration="Default", Assignment={"Id": "hood"})
+        module.write(index_path, index)
+        result = estimate_component(project, "hood")
+        self.assertEqual(result["mass_kg"], 3.)
+        self.assertAlmostEqual(result["spacing_m"], .1, places=6)
+        with self.assertRaisesRegex(ValueError, "missing_component"):
+            estimate_component(project, "shaft")
+        project_path = self.root / "request.json"
+        module.write(project_path, project)
+        output = self.root / "preview"
+        with self.assertRaisesRegex(ValueError, "missing_component"):
+            preview(project_path, "shaft", output)
+        for field, value in (("SourceDocument", "other.SLDASM"), ("Configuration", "Other"),
+                             ("Assignment", {}), ("Units", "mm"), ("Assignment", {"Id": "shaft"}), ("Meshes", [dict(index["Meshes"][0], Id="shaft")])):
+            with self.subTest(field=field):
+                module.write(index_path, dict(index, **{field: value}))
+                with self.assertRaisesRegex(ValueError, "wrong_geometry:.*hood.*Default"):
+                    estimate_component(project, "hood")
+                with self.assertRaisesRegex(ValueError, "wrong_geometry:.*hood.*Default"):
+                    preview(project_path, "hood", output)
+                self.assertFalse(output.exists())
+
+    def test_preview_rejects_parent_from_another_configuration_before_generation(self):
+        from component_worker import preview
+        document = str(self.root / "fixture.SLDASM")
+        parts = []
+        for name, config in (("hood", "Default"), ("shaft", "Other")):
+            item = self.definition(name, (.4, .5, .6))
+            item.update(BodyIds=[name], Configuration=config)
+            path = Path(item["GeometryDirectory"]) / "geometry.json"
+            index = json.loads(path.read_bytes())
+            index.update(Format="beamng-cad-frame-geometry", Version=1, Units="metres", CoordinateSystem="assembly",
+                         SourceDocument=document, Configuration=config, Assignment={"Id": name})
+            module.write(path, index)
+            parts.append(item)
+        parts[0].update(Representation="visual_only", VisualParentId="shaft")
+        project = self.root / "project.json"
+        module.write(project, dict(SourceDocument=document, Components=parts))
+        with self.assertRaisesRegex(ValueError, "wrong_configuration:.*Default"):
+            preview(project, "hood", self.root / "result")
+        self.assertFalse((self.root / "result").exists())
+
+    def test_preview_reads_only_its_bound_texture(self):
+        from appearance_textures import texture_asset
+        from capture_bindings import bound_files
+        from component_worker import preview_texture_bindings
+        from PIL import Image
+        folder = self.root / "textures"
+        folder.mkdir()
+        staged = folder / "0"
+        Image.new("RGB", (1, 1), color="blue").save(staged, format="PNG")
+        missing = str(self.root / "original-no-longer-installed.jpg")
+        manifest = self.root / "bindings.json"
+        module.write(manifest, {missing: "textures/0"})
+        with bound_files(preview_texture_bindings(manifest)):
+            _, png = texture_asset({"TextureFile": missing})
+            self.assertEqual(png, staged.read_bytes())
+        module.write(manifest, {missing: "../original.jpg"})
+        with self.assertRaisesRegex(ValueError, "missing_texture"):
+            preview_texture_bindings(manifest)
+
     def test_geometry_settings_distinguish_panel_and_bulk(self):
         thin=box_geometry(self.root/'thin',(1,.8,.003))
         thick=box_geometry(self.root/'thick',(.4,.5,.6))

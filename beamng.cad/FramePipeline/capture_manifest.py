@@ -21,6 +21,8 @@ RESERVED = re.compile(r"(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.I)
 class CaptureError(ValueError):
     def __init__(self, code, target, action):
         self.diagnostic = dict(code=code, target=target, action=action)
+        if code in {"missing_geometry", "wrong_configuration", "missing_binding"}:
+            self.diagnostic["requiredOperation"] = "capture.native"
         super().__init__(f"{code}: {target}. {action}")
 
 

@@ -52,11 +52,19 @@ namespace BeamNG.Cad.Preparation
         [DataMember(Name="mvp_base_roles")] public List<string> BaseRoles {get;set;}
         [DataMember(Name="mvp_template_sets")] public List<MvpTemplateSet> TemplateSets {get;set;}
         internal IEnumerable<MvpTemplateSet> SuspensionSets => TemplateSets.Where(s => s.Id == "front_suspension" || s.Id == "rear_suspension");
+        internal string SourceSha256 { get; private set; }
         public static MvpCatalog Load()
         {
             var path=Path.Combine(Path.GetDirectoryName(typeof(MvpCatalog).Assembly.Location),"FramePipeline","template_catalog.json");
             using(var stream=File.OpenRead(path))
-                return (MvpCatalog)new DataContractJsonSerializer(typeof(MvpCatalog),new DataContractJsonSerializerSettings {UseSimpleDictionaryFormat=true}).ReadObject(stream);
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+            {
+                var hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
+                stream.Position=0;
+                var catalog=(MvpCatalog)new DataContractJsonSerializer(typeof(MvpCatalog),new DataContractJsonSerializerSettings {UseSimpleDictionaryFormat=true}).ReadObject(stream);
+                catalog.SourceSha256=hash;
+                return catalog;
+            }
         }
         public MvpTemplateOption Selected(VehicleProject project,MvpTemplateSet set)
         {

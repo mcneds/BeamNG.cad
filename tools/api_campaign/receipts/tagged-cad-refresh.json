@@ -1,0 +1,70 @@
+{
+  "historicalBuildSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+  "historicalZipSha256": "494e1609ba13e6a07c7c5a2fdf13b6be96c2bb612c0ca7ac24b996595469140b",
+  "version": 1,
+  "operation": "project.refreshTaggedCad",
+  "configuration": "Default",
+  "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+  "sourceFixtureSha256": "68ea0038a5ff76dd09f8bc7ab05aa160f89d58e319dc9f1dc1f38314f46029a3",
+  "assemblySha256": "36483a123787f8e237a7de4362103be72a5dad8b9ee3b3695ead42d7a9a1adc2",
+  "nativeRun": "tagged-refresh-native-20261202-174714-c7208f31",
+  "externalStaBlocker": "wrong_thread",
+  "api": {
+    "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+    "projectSha256": "f094c15827ebf3a9297ca2fba4846337517dfb8cd2c9b5926f55140e3e26c1ba",
+    "inventorySha256": "9947e6329c0f415e9652f87f6ad5ce8c26a52c0cece82572444af9dc14392d29",
+    "inventoryFactsSha256": "e40845249ffdc09adad67a564acb114a8bca54b3f8fa7bdaf820ab78d0de3b00",
+    "geometryFacts": {
+      "aeec4069f65c46499a9c181ee557d6fe": "7d20d3fc0421d031fecd7bc2a1e15685ac3cd077a283ded6104c66397696c098",
+      "6267b7cfea8d45a4b628e3fb1365b9f0": "2ef00c522d64b2ef4dea9aa98c26b7744894b30daa9abe9bc32353f24759a8f1"
+    },
+    "surfaceAreaM2": {
+      "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+      "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+      "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+      "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+    },
+    "anchorCount": 6,
+    "bodyCount": 5,
+    "meshFiles": {
+      "body_bc29cd2b3ff64c71af479ad9.stl": "57e3e01a32d1d4a4417d30bd52b623039b55617f36242dd94fc62446dc62bf7e",
+      "body_30396bf71cd343a3b98023b1.stl": "f78fa38ce4ae89c3e66331826abccf90fa14d981582c60d5e2c95bce3cfb2a2d",
+      "body_bdb7fde8c8905eea4ba7ee50.stl": "7e016c03cd7367520afac20ff5b32beac0670e8b17036b1948839f74ed92cedc",
+      "body_e659ed0e359d5f2ef7db8cb8.stl": "1157af520f1734b01710eef5360a9db44830c191e73eb3f168f6f62719fa4fcf",
+      "body_a3b8700b3ccedbb3ecc841ad.stl": "79d437181c783a4c85a6a8d23df047143d4169ed03a12ffb020ed521cddf06ba"
+    },
+    "projectId": "979d46d41a804971abd2f9645fa65928"
+  },
+  "solidworks": {
+    "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+    "projectSha256": "32b3edd505973f55924995a5c6969d45732c3b8c3f67258667e430d2351e7475",
+    "inventorySha256": "c37fdb40badc14622009b86cb4415a0cb1ca24480a9245b7310d45255113d0f8",
+    "inventoryFactsSha256": "e40845249ffdc09adad67a564acb114a8bca54b3f8fa7bdaf820ab78d0de3b00",
+    "geometryFacts": {
+      "aeec4069f65c46499a9c181ee557d6fe": "7d20d3fc0421d031fecd7bc2a1e15685ac3cd077a283ded6104c66397696c098",
+      "6267b7cfea8d45a4b628e3fb1365b9f0": "2ef00c522d64b2ef4dea9aa98c26b7744894b30daa9abe9bc32353f24759a8f1"
+    },
+    "surfaceAreaM2": {
+      "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+      "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+      "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+      "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+    },
+    "anchorCount": 6,
+    "bodyCount": 5,
+    "meshFiles": {
+      "body_bc29cd2b3ff64c71af479ad9.stl": "57e3e01a32d1d4a4417d30bd52b623039b55617f36242dd94fc62446dc62bf7e",
+      "body_30396bf71cd343a3b98023b1.stl": "f78fa38ce4ae89c3e66331826abccf90fa14d981582c60d5e2c95bce3cfb2a2d",
+      "body_bdb7fde8c8905eea4ba7ee50.stl": "7e016c03cd7367520afac20ff5b32beac0670e8b17036b1948839f74ed92cedc",
+      "body_e659ed0e359d5f2ef7db8cb8.stl": "1157af520f1734b01710eef5360a9db44830c191e73eb3f168f6f62719fa4fcf",
+      "body_a3b8700b3ccedbb3ecc841ad.stl": "79d437181c783a4c85a6a8d23df047143d4169ed03a12ffb020ed521cddf06ba"
+    },
+    "projectId": "979d46d41a804971abd2f9645fa65928"
+  },
+  "blockers": {
+    "wrong_configuration": "wrong_configuration",
+    "cancelled": "cancelled",
+    "wrong_document": "wrong_document",
+    "stale_project": "stale_project"
+  }
+}

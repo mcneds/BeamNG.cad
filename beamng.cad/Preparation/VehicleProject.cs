@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
+using System.Threading;
 using BeamNG.Cad.FramePipeline;
 
 namespace BeamNG.Cad.Preparation
@@ -216,6 +217,9 @@ namespace BeamNG.Cad.Preparation
             foreach(var apply in adopt)apply();
         }
         public static VehicleProject CreateFresh(string document,string path,MvpCatalog catalog,string authoringMode)
+            => CreateFromDocument(document,path,catalog,authoringMode,CancellationToken.None);
+
+        internal static VehicleProject CreateFromDocument(string document,string path,MvpCatalog catalog,string authoringMode,CancellationToken token)
         {
             if(string.IsNullOrWhiteSpace(document)||!File.Exists(document))throw new InvalidOperationException("Save the source assembly first.");
             path=Path.GetFullPath(path);
@@ -224,7 +228,9 @@ namespace BeamNG.Cad.Preparation
             var fresh=new VehicleProject {FilePath=path,SourceDocument=Path.GetFullPath(document),Identity=ProjectIdentity.Create(label)};
             if(authoringMode=="authored")fresh.InitializeNativeLayout();
             else fresh.JointWorkspace.Mode="legacy";
-            catalog.AddMissingGroups(fresh);fresh.Save();new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""}.Save(fresh.ProfilePath);return fresh;
+            catalog.AddMissingGroups(fresh);
+            var profile=new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""};
+            return SaveFreshPair(fresh,profile,token);
         }
         public static VehicleProject Open(string document)
         {
@@ -248,7 +254,22 @@ namespace BeamNG.Cad.Preparation
             }
             return Open(document);
         }
+        internal static T WithProjectLock<T>(string projectPath, Func<T> commit)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var key = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(projectPath).ToUpperInvariant()));
+            using var mutex = new System.Threading.Mutex(false, "BeamNG.Cad.VehicleCalibration." + BitConverter.ToString(key));
+            try { mutex.WaitOne(); } catch (System.Threading.AbandonedMutexException) { }
+            try { return commit(); }
+            finally { mutex.ReleaseMutex(); }
+        }
+
         public void Save()
+        {
+            WithProjectLock(FilePath, () => { SaveUnderLock(); return true; });
+        }
+
+        private void SaveUnderLock()
         {
             Identity.Validate();
             // Back up the on-disk version, even after an in-memory clone/migration.
@@ -269,6 +290,12 @@ namespace BeamNG.Cad.Preparation
             Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();JsonFile.Write(FilePath,this);
             RememberPhysicalInputs();
         }
+        internal void ReloadVehicleCalibration()
+        {
+            VehicleCalibration=Load(FilePath).VehicleCalibration;
+            savedVehicleCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
+        }
+
         public void SelectBuild(string receipt)
         {
             var current=Load(FilePath);current.LastBuildReceipt=receipt;current.Save();LastBuildReceipt=receipt;
@@ -278,6 +305,40 @@ namespace BeamNG.Cad.Preparation
             var current=Load(FilePath);current.FrameBuildReceipt=receipt;current.LastBuildReceipt=receipt;current.Save();
             FrameBuildReceipt=receipt;LastBuildReceipt=receipt;
         }
+        private static VehicleProject SaveFreshPair(VehicleProject fresh,ModProfile profile,CancellationToken token)
+        {
+            var destination=fresh.FilePath;
+            return WithProjectLock(destination,() => {
+                var profilePath=destination+".profile.json";
+                if(File.Exists(destination)||Directory.Exists(destination)||File.Exists(profilePath)||Directory.Exists(profilePath))
+                    throw new IOException("destination_occupied: choose a new project filename and profile location.");
+                var directory=Path.GetDirectoryName(destination);
+                Directory.CreateDirectory(directory);
+                var staging=Path.Combine(directory,".fresh-project-"+Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(staging);
+                bool publishedProfile=false;
+                try
+                {
+                    fresh.FilePath=Path.Combine(staging,"project.json");
+                    fresh.Save();
+                    profile.Save(fresh.ProfilePath);
+                    // The project filename is published last so readers see a complete pair.
+                    token.ThrowIfCancellationRequested();
+                    File.Move(fresh.ProfilePath,profilePath);
+                    publishedProfile=true;
+                    File.Move(fresh.FilePath,destination);
+                    publishedProfile=false;
+                    return fresh;
+                }
+                finally
+                {
+                    fresh.FilePath=destination;
+                    if(publishedProfile) File.Delete(profilePath);
+                    Directory.Delete(staging,true);
+                }
+            });
+        }
+
         public VehicleProject Fork(string path)
         {
             if(File.Exists(path))throw new IOException("Choose a new project filename.");
@@ -292,14 +353,16 @@ namespace BeamNG.Cad.Preparation
             JointWorkspace.RackMotion=new RackMotionSettings {AxisSource=RackMotionSettings.Unconfigured};
         }
         public VehicleProject StartFresh(string path,MvpCatalog catalog,bool requiredGroups)
+            => CreateFromLayout(path,catalog,requiredGroups,ModProfile.Load(ProfilePath),CancellationToken.None);
+
+        internal VehicleProject CreateFromLayout(string path,MvpCatalog catalog,bool requiredGroups,ModProfile profile,CancellationToken token)
         {
             path=Path.GetFullPath(path);
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename. Existing projects are preserved.");
-            var profile=ModProfile.Load(ProfilePath);
             var fresh=new VehicleProject {FilePath=path,SourceDocument=SourceDocument,Identity=ProjectIdentity.Create(profile.Name),
                 MvpTemplates=catalog.SuspensionSets.Select(s=>new MvpTemplateChoice {Category=s.Id,Template=catalog.Selected(this,s).Id}).ToList()};
             if(requiredGroups){fresh.InitializeNativeLayout();catalog.AddMissingGroups(fresh);}
-            fresh.Save();profile.Save(fresh.ProfilePath);return fresh;
+            return SaveFreshPair(fresh,profile,token);
         }
     }
 

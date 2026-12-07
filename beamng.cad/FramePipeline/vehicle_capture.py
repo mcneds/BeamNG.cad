@@ -167,7 +167,8 @@ def publish_vehicle(project_path, configuration, output, project_directory=None)
         return result
 
 
-def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=None, cancel_file=None):
+def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=None, cancel_file=None, parent_revision=None,
+                  cancellation=None):
     # Match the normal component worker startup before NumPy initializes BLAS.
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     from full_vehicle_worker import build
@@ -175,7 +176,7 @@ def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=N
     if output.exists():
         capture.fail("output_exists", output.name, "Choose a fresh revision directory")
     def check_cancel():
-        if cancel_file and Path(cancel_file).exists():
+        if (cancel_file and Path(cancel_file).exists()) or (cancellation and cancellation()):
             capture.fail("cancelled", output.name, "Retry in a fresh job when ready")
     check_cancel()
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -206,6 +207,8 @@ def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=N
                 capture.fail("incomplete_override", "gearRatio", "Supply the reduction ID and its ratio together")
             from capture_variant import override_ratio
             variant = override_ratio(project, job, device, ratio, snapshot)
+            if parent_revision is not None:
+                variant["parentRevision"] = parent_revision
         external = {key: indexed[value] for key, value in bindings["external"].items()}
         for component in project["Components"]:
             coilover = component.get("AppearanceCoilover") or {}

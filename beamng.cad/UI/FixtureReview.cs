@@ -18,7 +18,7 @@ namespace BeamNG.Cad.UI
         public static GenerationReview Load(string path)=>new JavaScriptSerializer().Deserialize<GenerationReview>(File.ReadAllText(path));
         public void Save(string path)=>File.WriteAllText(path,new JavaScriptSerializer().Serialize(this));
     }
-    internal sealed class FixtureReview : Form
+    internal sealed class FixtureReview : HandbookForm
     {
         private readonly GenerationReview review;
         private readonly string path;

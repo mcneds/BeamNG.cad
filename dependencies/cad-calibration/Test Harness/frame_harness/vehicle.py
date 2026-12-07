@@ -232,11 +232,19 @@ def analyze(directory,manifest,scenario,completion):
                 actual.get('collision_nodes')==expected['tread_nodes'] and actual.get('self_collision_nodes')==0 and \
                 bool(actual.get('pressure_group')) and 0<float(actual.get('pressure_pa',0))<1e8
     if scenario=='settle':
-        tail=t>t[-1]-5;metrics['settled_relative_speed_m_s']=float(np.percentile(data['relative_node_speed'][tail],95));checks['settled']=metrics['settled_relative_speed_m_s']<.15
-        checks['stays_upright']=bool(np.min(data['up_z'][tail])>.65);checks['low_drift']=float(max(data['speed'][tail]))<.25
+        from .vehicle_protocols import SETTLE
+        rule = SETTLE['settled']
+        tail = t > t[-1] - rule['tailSeconds']
+        metrics['settled_relative_speed_m_s'] = float(np.percentile(data['relative_node_speed'][tail], rule['percentile']))
+        checks['settled'] = metrics['settled_relative_speed_m_s'] < rule['below']
+        checks['stays_upright'] = bool(np.min(data['up_z'][tail]) > SETTLE['stays_upright']['above'])
+        checks['low_drift'] = float(max(data['speed'][tail])) < SETTLE['low_drift']['below']
     elif scenario=='acceleration':
+        from .vehicle_protocols import ACCELERATION
+        rule = ACCELERATION['20kmh_within_20s']
         metrics.update(acceleration_times(t,data['forward_speed']))
-        checks['20kmh_within_20s']=bool(np.any((t<=24)&(t>=4)&(data['forward_speed']>=20/3.6)))
+        window = (t >= rule['startSeconds']) & (t <= rule['endSeconds'])
+        checks['20kmh_within_20s'] = bool(np.any(window & (data['forward_speed'] >= rule['minimum']/3.6)))
     elif scenario=='braking':
         start=np.flatnonzero(data['brake']>.9);checks['reached_test_speed']=bool(len(start) and data['speed'][start[0]]>=19.5/3.6)
         stop=np.flatnonzero((data['brake']>.9)&(data['speed']<1/3.6));distance=float(data['distance'][stop[0]]-data['distance'][start[0]]) if len(start) and len(stop) else None
@@ -298,7 +306,7 @@ def analyze(directory,manifest,scenario,completion):
     return result
 
 
-def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None,evidence_root=None,expected_api_variant=None):
+def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None,evidence_root=None,expected_api_variant=None,no_ui=False,require_instance=False):
     if scenario not in SCENARIOS and scenario not in DIAGNOSTIC_SCENARIOS:raise ValueError('Unknown vehicle scenario')
     if diagnostic not in (None,'no_aero','no_self_collision','balance_ballast','symmetric_ballast','drop','drop_no_internal_static'):raise ValueError('Unknown diagnostic intervention')
     drop=diagnostic in ('drop','drop_no_internal_static')
@@ -312,7 +320,7 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
     run.mkdir(parents=True)
     write_json(run/'build_manifest.json',m)
     from .session import DriveSession
-    with (contextlib.nullcontext(session) if session is not None else DriveSession(project,'vehicle',cancel)) as active:
+    with (contextlib.nullcontext(session) if session is not None else DriveSession(project,'vehicle',cancel,no_ui=no_ui)) as active:
         active.retire()
         root=active.root;check_recording_space(root,run)
         mod=root/'mods/unpacked/vehicle_harness';vehicle=mod/'vehicles'/m['model']
@@ -325,6 +333,10 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         job={'id':stamp,'model':m['model'],'config':m['config'],'scenario':scenario,'duration':(SCENARIOS|DIAGNOSTIC_SCENARIOS)[scenario],
              'gravity':0 if scenario in ('supported','articulation') else -9.81,'spawn_z':m['spawn_z'] if scenario not in ('supported','articulation') else 2,
              'output':'/settings/vehicle_harness/results/'+stamp,'manifest':m,'diagnostic':diagnostic}
+        if require_instance:
+            job['require_instance']=True
+        if no_ui:
+            job['no_ui'] = True
         if expected_api_variant is not None:
             if not m.get('api_variant'):raise ValueError('The selected package does not declare an API revision')
             job['expected_api_variant']=expected_api_variant
@@ -347,7 +359,7 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         write_json(run/'job.json',job)
         completion={}
         try:
-            completion=active.execute(job,run,output)
+            completion=active.execute(job,run,output,capture=False) if no_ui else active.execute(job,run,output)
         except KeyboardInterrupt:
             completion={'status':'cancelled','reason':'Test cancelled','job_id':stamp}
             active.close_process()
@@ -366,6 +378,10 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
             if completion.get('status')=='completed':completion=dict(completion,status='failed',reason=archive_issues[0])
             completion['archive_issues']=archive_issues
         if completion.get('job_id')!=stamp:completion={'status':'failed','reason':'Recording job identity differs'}
+        if require_instance and completion.get('status')=='completed':
+            from .component_tests import matches_spawn
+            if not matches_spawn(m, completion, read_json(run/'spawn.json') or {}, stamp, active.id):
+                completion=dict(completion,status='rejected',reason='Spawned vehicle identity differs from requested fixture')
         if (run/'completion.json').is_file():shutil.copy2(run/'completion.json',run/'recorder_completion.json')
         completion=finite_completion(completion)
         write_json(run/'completion.json',completion)
@@ -384,29 +400,40 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         (run/'report.txt').write_text(json.dumps(result,indent=2),encoding='utf-8');progress(result['status']+': '+str(result.get('reason') or scenario));return result
 
 
-def run_acceptance(manifest_path,*,project=None,progress=print,cancel=None,save_report=False):
+def run_acceptance(manifest_path,*,project=None,progress=print,cancel=None,save_report=False,evidence_root=None):
     results=[]
-    if (cancel and cancel.is_set()) or (os.environ.get('BEAMNG_CAD_CANCEL') and Path(os.environ['BEAMNG_CAD_CANCEL']).exists()):
+    directory=Path(evidence_root).resolve() if evidence_root is not None else Path(manifest_path).resolve().parent/'tests'
+    directory.mkdir(parents=True,exist_ok=True)
+    def cancelled():
+        return bool((cancel and cancel.is_set()) or (os.environ.get('BEAMNG_CAD_CANCEL') and Path(os.environ['BEAMNG_CAD_CANCEL']).exists()))
+    if cancelled():
         from .progress import emit
         emit('Vehicle verification finished',completed=0,total=3*len(SCENARIOS),outcome='cancelled')
-        return dict(status='failed',reason='Test cancelled before recording',directory=str(Path(manifest_path).resolve().parent/'tests'),
+        return dict(status='failed',reason='Test cancelled before recording',directory=str(directory),
                     required_runs=3*len(SCENARIOS),completed_runs=0,runs=[],recording_status='cancelled',qualification_status='not_qualified')
     manifest_path=Path(manifest_path).resolve();manifest_hash=sha256(manifest_path)
     sources=[p for p in Path(__file__).parent.rglob('*') if p.suffix in ('.py','.lua')]
     implementation={p.relative_to(Path(__file__).parent).as_posix():sha256(p) for p in sources}
     from .session import DriveSession
     project=project or HarnessProject.load()
-    with DriveSession(project,'vehicle',cancel) as active:
+    owner=DriveSession(project,'vehicle',cancel)
+    if evidence_root is not None:owner.visible_for_evidence=True
+    with owner as active:
         for repeat in range(3):
             for scenario in SCENARIOS:
-                if cancel and cancel.is_set():break
+                if cancelled():break
                 progress(f'Acceptance repeat {repeat+1}/3: {scenario}')
                 from .progress import emit
                 emit('Test batch',completed=len(results),total=3*len(SCENARIOS),detail=f'{scenario}, repeat {repeat+1}/3')
-                results.append(run_vehicle(manifest_path,scenario,project=project,progress=progress,cancel=cancel,session=active))
+                options=dict(evidence_root=directory,require_instance=True) if evidence_root is not None else {}
+                try:
+                    results.append(run_vehicle(manifest_path,scenario,project=project,progress=progress,cancel=cancel,session=active,**options))
+                except KeyboardInterrupt:
+                    if not cancelled():raise
+                    break
                 if results[-1]['status']!='passed':break
-            if cancel and cancel.is_set() or results and results[-1]['status']!='passed':break
-    directory=Path(manifest_path).resolve().parent/'tests';result={'status':'passed' if len(results)==3*len(SCENARIOS) and all(r['status']=='passed' for r in results) else 'failed',
+            if cancelled() or results and results[-1]['status']!='passed':break
+    result={'status':'passed' if len(results)==3*len(SCENARIOS) and all(r['status']=='passed' for r in results) else 'failed',
         'directory':str(directory),'required_runs':3*len(SCENARIOS),'completed_runs':len(results),'runs':results,
         'manual_review':['CAD hardpoint accuracy','Full-travel mesh clearance','Real material rupture and mesh separation']}
     unchanged=sha256(manifest_path)==manifest_hash and implementation=={p.relative_to(Path(__file__).parent).as_posix():sha256(p) for p in sources}
@@ -416,9 +443,11 @@ def run_acceptance(manifest_path,*,project=None,progress=print,cancel=None,save_
                   recording_status='completed' if len(results)==3*len(SCENARIOS) and all(r.get('recording_status')=='completed' for r in results) else 'incomplete',
                   qualification_status='template_scenarios_verified' if result['status']=='passed' else 'not_qualified',
                   full_report_saved=save_report or result['status']!='passed')
+    if cancelled():
+        result.update(status='failed',recording_status='cancelled',qualification_status='not_qualified',reason='Test cancelled')
     if not result['full_report_saved']:
         from .component_tests import compact_success
-        for run in results:compact_success(run['directory'])
+        for run in results:compact_success(run['directory'],retain_trace=evidence_root is not None)
     write_json(directory/'acceptance.json',result)
     from .vehicle_report import write_acceptance_report
     write_acceptance_report(directory,result)

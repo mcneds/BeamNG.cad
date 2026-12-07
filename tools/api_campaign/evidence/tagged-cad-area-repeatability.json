@@ -1,0 +1,34 @@
+{
+  "nativeRun": "hood-area-repeatability-20261202-190349-a4683821",
+  "refreshRun": "estimate-refresh-regression-20261202-185918-a61fcc5c",
+  "fixtureSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+  "bodyId": "body_e659ed0e359d5f2ef7db8cb8",
+  "configuration": "Default",
+  "method": "IBody2.GetMassProperties(1)[3] in a freshly opened read-only SolidWorks assembly. Resolved the persistent body reference on each of 128 calls.",
+  "units": "m²",
+  "observed": [
+    {
+      "binary64": "3FD06F94C3CDDB94",
+      "areaM2": 0.25681037065026513,
+      "count": 8
+    },
+    {
+      "binary64": "3FD06F94C3CDDB95",
+      "areaM2": 0.2568103706502652,
+      "count": 85
+    },
+    {
+      "binary64": "3FD06F94C3CDDB96",
+      "areaM2": 0.25681037065026524,
+      "count": 35
+    }
+  ],
+  "samplesSha256": "fd36cae10a4e1b79978038b770ec49aeab0de4aa1febbe2ac1f9e89cb40a2491",
+  "nativeButtonAreaM2": 0.25681037065026524,
+  "automationAreaM2": 0.25681037065026513,
+  "differenceM2": 1.1102230246251565e-16,
+  "differenceUlp": 2.0,
+  "archivedComparisonLimitUlp": 1,
+  "strictRefreshComparison": "failed",
+  "interpretation": "Both client values occurred in independent native reads of this unchanged body. The observed range applies to this fixture and session."
+}

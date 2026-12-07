@@ -528,6 +528,8 @@ public static class FrameDocumentContextTest {
   var replacement=(ModelDoc2)Stub(typeof(ModelDoc2),doc);active=original;
   var app=(ISldWorks)Stub(typeof(ISldWorks),call=>{
    if(call.MethodName=="get_ActiveDoc")return active;
+   if(call.MethodName=="Frame")return Stub(typeof(SolidWorks.Interop.sldworks.Frame),frameCall=>
+    frameCall.MethodName=="GetHWndx64"?(object)Application.OpenForms[0].Handle.ToInt64():Empty(frameCall));
    if(call.MethodName=="IsSame"){
     if(closed&&Object.ReferenceEquals(call.Args[1],original))throw new COMException("fixture disconnected",unchecked((int)0x80010108));
     return Object.ReferenceEquals(call.Args[0],call.Args[1])?1:0;

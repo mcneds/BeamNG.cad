@@ -32,11 +32,13 @@ Keep the completed build directory together. Start with its receipt, then follow
 | `manifest.json` | Vehicle contract consumed by scenario verification. Its SHA-256 must match `component_manifest_sha256` in the vehicle build receipt. |
 | `main.materials.json` | BeamNG render materials in the package. For mechanical properties, use the CAD material snapshot. |
 | `study/quick-verification.json` | Quick frame screening results in the frame generation directory. |
-| `archive-spawn.json` | Exact ZIP spawn result. Follow `latest_archive_spawn.path` in the build receipt to find the run. |
-| `pilot-verification.json` and `tests/acceptance.json` | Scenario pilot and full vehicle acceptance evidence. Match `manifest_sha256` in the result to the build you are reviewing. |
+| `archive-spawn.json` | Exact ZIP spawn result in the archive-spawn evidence store. The store's `latest-*.json` index identifies the receipt for the selected ZIP and manifest. |
+| `scenario-suite.json` and `acceptance.json` | Full vehicle acceptance evidence in the scenario run directory. Match `zipSha256` and `manifestSha256` in the suite receipt to the build you are reviewing. |
+| `attachment-check.json` and `component-verification.json` | Packaged attachment checks and individual attempt results in the attachment run directory. The receipt pins the ZIP, manifest and saved project. |
+| `pilot-verification.json` | Pilot evidence written beside the manifest by the development command. Match its `manifest_sha256` to the build you are reviewing. |
 | `installation.json` | Receipt for an installation of the packaged ZIP. |
 
-A display-name or image revision can preserve the physics while producing a new archive and manifest. Use the parent receipt to trace earlier evidence. When diagnosing a run, keep its build, reports and captures together. Request a full report before recording if you need the raw samples from successful runs. See [verification and retention](/guides/verification/#read-evidence-and-recover).
+A display-name or image revision can preserve the physics while producing a new archive and manifest. Use the parent receipt to trace earlier evidence. When diagnosing a run, keep its build, reports and captures together. The add-in's pinned package checks keep evidence in separate stores under the configured build output directory and retain raw telemetry. See [verification and retention](/guides/verification/#read-evidence-and-recover) for pilot-command retention.
 
 ## Keep a capture and its variants
 

@@ -40,6 +40,8 @@ namespace BeamNG.Cad.FramePipeline
         [DataMember] public string status=null;
         [DataMember] public string zip_file=null;
         [DataMember] public string zip_sha256=null;
+        [DataMember(EmitDefaultValue=false)] public string component_manifest_sha256=null;
+        [DataMember(EmitDefaultValue=false)] public string physics_sha256=null;
         [DataMember] public string parent_receipt=null;
         [DataMember] public string generation_status=null;
         [DataMember] public string recording_status=null;

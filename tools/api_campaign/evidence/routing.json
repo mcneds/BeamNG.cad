@@ -1,0 +1,8 @@
+{
+  "gate": "routing",
+  "decision": "passed",
+  "run": "api-architecture-tests-20261202-072114-61c26977",
+  "checks": [
+    "Catalog IDs are unique, public job subcommands resolve and their scripts appear in the runtime package manifest. The test suite checks the sweep client for private-worker bypasses."
+  ]
+}

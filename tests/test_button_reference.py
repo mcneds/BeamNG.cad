@@ -1,0 +1,250 @@
+import json
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "beamng.cad/UI"
+
+
+class ButtonReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.buttons = json.loads((UI / "button_help.json").read_bytes())
+        self.labels = {entry["label"] for entry in self.buttons}
+
+    def test_links_and_operation_mappings(self):
+        catalog = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())
+        operations = {op["id"] for op in catalog["operations"]}
+        self.assertEqual(len(self.buttons), len({b["id"] for b in self.buttons}))
+        for b in self.buttons:
+            with self.subTest(button=b["id"]):
+                self.assertRegex(b["id"], r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+                self.assertTrue(b["description"].strip())
+                self.assertLessEqual(set(b.get("operations", [])), operations)
+                self.assertIn(b["coverage"], ["public", "interface", "planned"])
+                self.assertEqual(b["coverage"] == "public", bool(b.get("operations")))
+
+    def test_fresh_project_dialogs_route_through_the_shared_owner(self):
+        for anchor in ("choose-project-location", "new-from-cad", "start-fresh-from-cad"):
+            row = next(b for b in self.buttons if b["id"] == anchor)
+            self.assertEqual(row["operations"], ["project.createFresh"])
+        for name, method in (("ProjectWorkspace.cs", "private void NewProject()"), ("ComponentWorkflow.cs", "private Task StartFreshProject()")):
+            source = (UI / name).read_text(encoding="utf-8-sig")
+            handler = source.split(method, 1)[1].split("\n        }", 1)[0]
+            self.assertLess(handler.index("FreshProjectCreation.Review("), handler.index(".ShowDialog"))
+            self.assertIn("creation.Create(", handler)
+            self.assertNotIn("VehicleProject.CreateFresh(", handler)
+            self.assertNotIn("seed.StartFresh(", handler)
+
+    def test_template_import_pins_before_opening_picker_and_uses_offline_owner(self):
+        row = next(b for b in self.buttons if b["id"] == "import-physics-template")
+        self.assertEqual(row["operations"], ["project.importPhysicsTemplate"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private async Task ImportPhysicsTemplate()", 1)[1].split("private async Task ", 1)[0]
+        self.assertLess(handler.index("ModPackage.Hash(path)"), handler.index("dialog.ShowDialog"))
+        self.assertIn("PhysicsTemplateImport.ApplyAsync(", handler)
+        for private_route in ("WorkerRun", "File.WriteAllBytes", "project.Save"):
+            self.assertNotIn(private_route, handler)
+
+    def test_template_reset_routes_to_the_offline_owner(self):
+        row = next(b for b in self.buttons if b["id"] == "reset-to-imported-template")
+        self.assertEqual(row["operations"], ["project.resetImportedTemplate"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private async Task ResetPhysicsTemplate()", 1)[1].split("private Task ", 1)[0]
+        self.assertIn("ImportedTemplateReset.ApplyAsync(", handler)
+        self.assertNotIn("WorkerRun", handler)
+        self.assertNotIn("new TemplateProjectReset", handler)
+
+    def test_both_packaging_buttons_use_the_native_owner(self):
+        button = next(b for b in self.buttons if b["id"] == "package-saved-appearances")
+        self.assertEqual(button["operations"], ["component.packageAppearances"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertEqual(source.count('"Package saved appearances",()=>Run(PackageAppearances)'), 2)
+        handler = source.split("private async Task PackageAppearances()", 1)[1].split("private Task ", 1)[0]
+        self.assertIn("AppearancePackaging.PackageAsync(", handler)
+        for private_route in ("RunWorker", "ExportAsync", "CaptureSteeringAppearance", "ExportCoilover"):
+            self.assertNotIn(private_route, handler)
+
+    def test_alignment_dialog_submits_a_pinned_offline_edit(self):
+        for row in ("align-appearance", "apply-alignment"):
+            self.assertEqual(next(b for b in self.buttons if b["id"] == row)["operations"], ["component.alignAppearance"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private Task AlignAppearance()", 1)[1].split("private async Task RecalibrateProperties()", 1)[0]
+        self.assertLess(handler.index("ModPackage.Hash(path)"), handler.index("dialog.ShowDialog"))
+        self.assertIn("AppearanceAlignment.Apply(path,pin,", handler)
+        for private_write in ("component.AppearanceTransform=", "project.Save(", "Math.Cos("):
+            self.assertNotIn(private_write, handler)
+
+    def test_visual_assignment_button_uses_the_native_edit(self):
+        row = next(b for b in self.buttons if b["id"] == "save-visual-assignment")
+        self.assertEqual(row["operations"], ["component.saveVisualAssignment"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private Task ReplaceAppearance()", 1)[1].split("private async Task PackageAppearances()", 1)[0]
+        self.assertIn("VisualAssignmentEdit.Begin(", handler)
+        self.assertIn(".Commit()", handler)
+        self.assertNotIn("ComponentAssignments.Appearance(", handler)
+        self.assertNotIn("project.Save(", handler)
+
+    def test_new_component_dialog_uses_pinned_group_creation(self):
+        for anchor in ("new-component", "create-new-group"):
+            row = next(b for b in self.buttons if b["id"] == anchor)
+            self.assertEqual(row["operations"], ["component.createGroup"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private Task NewTaggedGroup()", 1)[1].split("private void LoadParameters()", 1)[0]
+        self.assertIn("ComponentGroupCreation.Begin(", handler)
+        self.assertIn("creation.Create(", handler)
+        self.assertNotIn("ComponentAssignments.CreateNamedGroup(", handler)
+        self.assertNotIn("project.Save(", handler)
+
+    def test_physical_assignment_clients_use_the_shared_commit(self):
+        entries = {item["id"]: item for item in self.buttons}
+        for button in ("set-to-selected", "assign-whole-components", "add-to-component", "clear-bodies"):
+            self.assertEqual(entries[button]["operations"], ["component.editPhysicalAssignment"])
+        self.assertEqual(entries["remove-selected"]["operations"], ["component.editPhysicalAssignment", "component.excludeCopiedBodies"])
+        companion = (UI / "ComponentWorkflow.CompanionBodyRemoval.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("CompanionBodyExclusion.Begin(", companion)
+        self.assertIn("edit.Commit()", companion)
+        self.assertNotIn(".CommitFocusedBodyEdit(", companion)
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        assign = source.split("private Task AssignGeometry", 1)[1].split("private Task AddFrame", 1)[0]
+        remove = source.split("private Task RemoveGeometry", 1)[1].split("private void RequireSourceAssignment", 1)[0]
+        self.assertIn("PhysicalAssignmentEdit.Begin(", assign)
+        self.assertIn("edit.Commit()", assign)
+        self.assertIn('BeginPhysicalEdit(clear?"clear":"remove",component).Commit()', remove)
+        self.assertIn("RemoveCopiedBodies(", remove)
+        for private_write in ("ComponentAssignments.Physical(", "ComponentAssignments.ClearPhysical(",
+                              "ComponentAssignments.RemovePhysical(", "project.Save("):
+            self.assertNotIn(private_write, assign + remove)
+
+    def test_components_and_materials_highlights_have_distinct_routes(self):
+        same_label = {b["name"]: b for b in self.buttons if b["label"] == "Show in SolidWorks"}
+        self.assertEqual(same_label["ShowAssignedGeometry"]["operations"], ["component.showAssignment"])
+        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["coverage"], "planned")
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private Task ShowAssignedGeometry()", 1)[1].split("private string NewFolder", 1)[0]
+        self.assertIn("ComponentAssignmentApi.Show(", handler)
+        self.assertNotIn("selection.Show(", handler)
+
+    def test_preview_uses_public_operation_and_renders_in_ui(self):
+        entry = next(button for button in self.buttons if button["id"] == "generate-component-preview")
+        self.assertEqual(entry["operations"], ["component.preview"])
+        handler = (UI / "ComponentWorkflow.Preview.cs").read_text(encoding="utf-8-sig").split("private async Task Preview()", 1)[1]
+        self.assertIn("ComponentPreviewApi.GenerateAsync(", handler)
+        self.assertIn("hullPreview.ShowComponentAsync(", handler)
+        for private_write in ("WorkerRun(", "await Export(", "ResolveAnchors()", "SaveParameters("):
+            self.assertNotIn(private_write, handler)
+
+    def test_estimate_uses_public_operation(self):
+        entry = next(button for button in self.buttons if button["id"] == "estimate-from-cad")
+        self.assertEqual(entry["operations"], ["component.estimateFromCad"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private async Task Suggest()", 1)[1].split("private VehicleCadIntake", 1)[0]
+        self.assertIn("ComponentEstimateApi.EstimateAsync(", handler)
+        for private_write in ("WorkerRun(", "await Export(", "SaveParameters("):
+            self.assertNotIn(private_write, handler)
+
+    def test_refresh_tagged_cad_uses_native_operation(self):
+        entry = next(button for button in self.buttons if button["id"] == "refresh-tagged-cad")
+        self.assertEqual(entry["operations"], ["project.refreshTaggedCad"])
+        source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private async Task RefreshTaggedCad()", 1)[1].split("private string", 1)[0]
+        self.assertIn("TaggedCadApi.RefreshAsync(", handler)
+        for private_write in ("WorkerRun(", "await Export(", "ResolveAnchors(", "SaveParameters("):
+            self.assertNotIn(private_write, handler)
+
+    def test_mount_capture_uses_public_operation(self):
+        capture = next(button for button in self.buttons if button["id"] == "capture")
+        self.assertEqual(capture["operations"], ["component.captureMountPoints"])
+        source = (UI / "ComponentWorkflow.Attachments.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private void CaptureMountPoints()", 1)[1].split("private static", 1)[0]
+        self.assertIn("MountPointCapture.Begin(", handler)
+        self.assertIn("capture.Commit(", handler)
+        for private_write in ("new MountAnchors(", "PersistProject(", "project.Save("):
+            self.assertNotIn(private_write, handler)
+
+    def test_overview_shortcuts_and_package_check_keep_their_distinct_routes(self):
+        workspace = (UI / "ProjectWorkspace.cs").read_text(encoding="utf-8-sig")
+        entries = {item["id"]: item for item in self.buttons}
+        for key, target in [("overview-verify-package", "Verify"), ("update-saved-appearances", "Build"),
+                            ("review-delivery", "Delivery"), ("project-setup-start-fresh", "Project")]:
+            entry = entries[key]
+            self.assertEqual(entry["coverage"], "interface")
+            self.assertIn(f'Action(panel,"{entry["label"]}",()=>Navigate("{target}")', workspace)
+        self.assertIn('"OverviewVerifyPackage"', workspace)
+        components = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false))', components)
+        handler = (UI/"ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig").split("Task VerifyAttachments()", 1)[1]
+        self.assertIn("attachment_check.py", handler)
+        self.assertIn("scenario_suite.py", handler)
+        self.assertIn('Button(verification,"Verify scenarios",()=>Run(()=>RunPackageChecks(attachmentsOnly:false),false))', components)
+        self.assertEqual(entries["verify-scenarios"]["operations"], ["package.checkScenarios", "package.checkAttachments"])
+        self.assertNotIn('"verify --manifest "', components)
+        for pin in ("--manifest-sha256", "--archive-sha256", "--project-sha256"):
+            self.assertIn(pin, handler)
+        self.assertNotIn("--mounts-only", handler)
+        self.assertNotIn("component_worker.py", handler)
+        self.assertEqual(entries["verify-package"]["operations"], ["package.checkAttachments"])
+
+    def test_archive_spawn_routes_to_public_entry(self):
+        source = (UI/"ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private async Task CheckArchiveSpawn()", 1)[1].split("private static string ReadArchiveSpawn", 1)[0]
+        self.assertEqual(next(row["operations"] for row in self.buttons if row["id"] == "check-archive-spawn"),
+                         ["package.checkSpawn"])
+        self.assertIn('verification_receipts.py', handler)
+        for pin in ('--manifest-sha256', '--archive-sha256', '--store'):
+            self.assertIn(pin, handler)
+        self.assertNotIn('component_worker.py', handler)
+        self.assertNotIn('--spawn-only', source)
+
+    def test_build_page_uses_pinned_calibration_operations(self):
+        handler = (UI/"ComponentWorkflow.VehicleCalibration.cs").read_text(encoding="utf-8-sig")
+        entries = {item["id"]: item for item in self.buttons}
+        for button, method, operation in [
+            ("choose-vehicle-calibration","SelectAsync","project.selectVehicleCalibration"),
+            ("clear-calibration","Clear","project.clearVehicleCalibration"),
+        ]:
+            self.assertIn("VehicleCalibrationApi." + method + "(", handler)
+            self.assertEqual(entries[button]["operations"], [operation])
+        self.assertNotIn("vehicle-calibration-info", handler)
+
+    def test_literal_captions_in_controls_and_factories(self):
+        patterns = [
+            r'new Button\s*\{[^}]*?\bText\s*=\s*"([^"]+)"(?!\s*\+)',
+            r'new ToolStrip(?:Button|MenuItem|DropDownButton)\("([^"]+)"',
+            r'(?:toolbar\.Items|footer\.Items|menu\.Items|\.DropDownItems)\.Add\("([^"]+)"',
+            r'\b(?:ActionButton|Button)\("([^"]+)"\s*,',
+            r'\b(?:AddButton|Button|Action)\(\w+,\s*"([^"]+)"\s*,',
+            r'\b(?:MakeButton|AddAction|Toggle|WeldAction)\("[^"]+",\s*"([^"]+)"',
+            r'\b(?:PortCaptureButton|InspectorButton)\([^;"\n]*"[^"]+",\s*"([^"]+)"',
+        ]
+        missing = []
+        for path in UI.glob("*.cs"):
+            source = path.read_text(encoding="utf-8-sig")
+            local = [r'\bAdd\(\w+,\s*"([^"]+)"'] if path.stem == "JointWorkspacePanel" else []
+            for pattern in patterns + local:
+                for match in re.finditer(pattern, source):
+                    if match[1] not in self.labels:
+                        missing.append((path.name, match[1]))
+        self.assertEqual(sorted(set(missing)), [])
+
+    def test_captured_workspace_buttons_have_handbook_help(self):
+        panels = json.loads((ROOT / "website/src/handbook/workspace-menus.json").read_bytes())
+        missing = set()
+
+        def inspect(panel, context):
+            if panel.get("kind") == "button" and panel["text"].replace("&", "") not in self.labels:
+                missing.add((context, panel["text"]))
+            for child in panel.get("children", []):
+                inspect(child, context)
+
+        for context, capture in panels.items():
+            inspect(capture["panel"], context)
+        self.assertEqual(sorted(missing), [])
+
+    def test_native_command_descriptions_match_handbook(self):
+        source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")
+        for title, description in re.findall(
+            r'\[Title\("([^"]+)"\)\]\s*(?:\[Description\("([^"]*)"\)\]\s*)?\[CommandItemInfo', source
+        ):
+            self.assertIn((title, description), [(b["label"], b["description"]) for b in self.buttons])

@@ -1,0 +1,92 @@
+{
+  "parentBuild": {
+    "version": 1,
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "zipSha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d",
+    "physicsSha256": "972f3ee91847fa8b7f5073bd4941d64c0fc3acec2b182a24699b50913b4e33b9",
+    "producer": {
+      "python": "3.14.7",
+      "dependencies": {
+        "numpy": "2.5.3",
+        "scipy": "1.18.1",
+        "Pillow": "12.3.0"
+      },
+      "pythonHashSeed": "0",
+      "openblasThreads": "1"
+    },
+    "deviceId": "rearReduction",
+    "runtimeDevice": "rearReduction",
+    "baselineRatio": 8,
+    "requestedRatio": 7.0,
+    "effectiveRatio": 7.0,
+    "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1"
+  },
+  "otherBuild": {
+    "version": 1,
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "zipSha256": "dac7beaa2bff163c630bce36ea4258ee676f3fefac3e44d2a5d3d7644089d4d5",
+    "physicsSha256": "7bfe27417a14979dd1fb9c2ca0aeb16866a2ced4af50f068d1b145c514bb8c33",
+    "producer": {
+      "python": "3.14.7",
+      "dependencies": {
+        "numpy": "2.5.3",
+        "scipy": "1.18.1",
+        "Pillow": "12.3.0"
+      },
+      "pythonHashSeed": "0",
+      "openblasThreads": "1"
+    },
+    "deviceId": "rearReduction",
+    "runtimeDevice": "rearReduction",
+    "baselineRatio": 8,
+    "requestedRatio": 9.0,
+    "effectiveRatio": 9.0,
+    "revision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a"
+  },
+  "childBuild": {
+    "version": 1,
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "zipSha256": "94ff537e5e1cb7782108a6e64b0003919cdda433da044cfb054099cf61b75acf",
+    "physicsSha256": "a65a7033f732d159c4f7fa675d060b6cc49bfe97bdfe07e2807bf1f02f33eafc",
+    "producer": {
+      "python": "3.14.7",
+      "dependencies": {
+        "numpy": "2.5.3",
+        "scipy": "1.18.1",
+        "Pillow": "12.3.0"
+      },
+      "pythonHashSeed": null,
+      "openblasThreads": "1"
+    },
+    "deviceId": "rearReduction",
+    "runtimeDevice": "rearReduction",
+    "baselineRatio": 8,
+    "requestedRatio": 8,
+    "effectiveRatio": 8,
+    "parentRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "revision": "9b6c3c78075299cc40f79e264d500a3949e791e31ce81196deb22b2244dd1f55"
+  },
+  "observations": {
+    "parent": {
+      "deviceId": "rearReduction",
+      "effectiveRatio": 7,
+      "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 2381
+    },
+    "preview": {
+      "deviceId": "rearReduction",
+      "effectiveRatio": 8,
+      "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 2381
+    },
+    "child": {
+      "deviceId": "rearReduction",
+      "effectiveRatio": 8,
+      "revision": "9b6c3c78075299cc40f79e264d500a3949e791e31ce81196deb22b2244dd1f55",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 2381
+    }
+  }
+}

@@ -234,7 +234,7 @@ namespace BeamNG.Cad.UI
                         $"{weld.MissingLength*1000:0.#} mm","Delete")];
                     row.Tag=weld;
                     row.Cells[0].ToolTipText=weld.Support;
-                    row.Cells[3].ToolTipText="Delete "+weld.Label+" from the draft";
+                    row.Cells[3].ToolTipText="Delete "+weld.Label+" from the draft. F1 opens the handbook. Ctrl+F1 copies the link.";
                 }
                 weldList.Height=weldList.ColumnHeadersHeight+Math.Min(7,weldList.Rows.Count)*weldList.RowTemplate.Height+4;
                 weldList.CurrentCell=weldList.Rows[0].Cells[0];

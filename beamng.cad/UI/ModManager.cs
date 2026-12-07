@@ -11,7 +11,7 @@ using ISldWorks = SolidWorks.Interop.sldworks.ISldWorks;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class ModManager : Form
+    internal sealed class ModManager : HandbookForm
     {
         private readonly ExporterSettings settings;
         private string profilePath;

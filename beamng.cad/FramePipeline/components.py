@@ -119,7 +119,7 @@ def coilover_mass_materials(component,data):
     return data|{'Meshes':[reviewed.get(r['Id'],r) for r in data['Meshes']]}
 
 
-def read_geometry(component):
+def read_geometry(component, *, geometry_index=None):
     policy=component.get('MassPolicy') or 'cad'
     if policy not in ('cad','custom','exclude'):raise ValueError('Unknown mass policy')
     if component.get('_AttachmentAppearanceOnly'):
@@ -130,7 +130,7 @@ def read_geometry(component):
         return meshes,(0.,center,np.zeros((3,3))),inputs
     if not component.get('GeometryDirectory'):raise MissingGeometryError('Export CAD geometry first')
     root=Path(component['GeometryDirectory']).resolve()
-    data=json.loads((root/'geometry.json').read_text(encoding='utf-8-sig'))
+    data=geometry_index if geometry_index is not None else json.loads((root/'geometry.json').read_text(encoding='utf-8-sig'))
     data=coilover_mass_materials(component,data)
     meshes=[];moments=[]
     for record in data['Meshes']:
@@ -442,7 +442,7 @@ def _component_graph(component,anchors,points,moments):
     return points,names,masses,fit,edges,columns,rank
 
 
-def generate_component(component,anchors,folder,cgal=None):
+def generate_component(component,anchors,folder,cgal=None,*,geometry_index=None):
     from component_representation import visual,acknowledgement
     from steering_visuals import uses_cad_axis
     steering=component.get('SteeringAppearance') or {}
@@ -452,7 +452,7 @@ def generate_component(component,anchors,folder,cgal=None):
         if component.get('Method')!='rigid':
             raise ValueError('Steering animation preview requires the rigid representation')
     folder.mkdir(parents=True,exist_ok=False)
-    meshes,moments,geometry=read_geometry(component);triangles=np.concatenate([t for _,t in meshes])
+    meshes,moments,geometry=read_geometry(component,geometry_index=geometry_index);triangles=np.concatenate([t for _,t in meshes])
     settings=suggest(triangles,moments[0]);spacing=component.get('Spacing') or settings['spacing_m']
     contributions={r['Id']:r['mass_contribution'] for r,_ in meshes}
     if moments[0]==0 and not visual(component):raise ValueError(component['Name']+': zero mass; explicitly select Visual only or supply mass')

@@ -1,0 +1,9 @@
+{
+  "gate": "job-contract",
+  "decision": "passed",
+  "run": "api-architecture-tests-20261202-072114-61c26977",
+  "checks": [
+    "Public retrieval from a second process preserved a cancelled job and its one recorded repeat. Concurrent submissions deduplicated and conflicting requests failed.",
+    "Recovered a committed receipt and rejected changed telemetry, missing commit, wrong revision and a runner-owned profile conflict."
+  ]
+}

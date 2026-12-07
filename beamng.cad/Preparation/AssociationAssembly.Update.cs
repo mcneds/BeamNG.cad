@@ -20,7 +20,7 @@ namespace BeamNG.Cad.Preparation
             public bool Replace,Rebind,RepairAssignment;
             public string[] HiddenKeys;
         }
-        private ModelDoc2 OpenAssembly(string path,out bool opened)
+        internal ModelDoc2 OpenAssembly(string path,out bool opened)
         {
             var document=app.GetOpenDocumentByName(path) as ModelDoc2;opened=document==null;
             if(document!=null)return document;

@@ -37,9 +37,8 @@ namespace BeamNG.Cad.Preparation
             {
                 if (!(previous is WindowsFormsSynchronizationContext))
                     SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-                using (var workflow = new ComponentWorkflow(app, model, new ExporterSettings(settingsPath), true, project) { CaptureProgress = progress })
-                    return await workflow.CaptureFromAutomation(assemblyPath, configuration,
-                        Path.GetFullPath(outputDirectory), cancellation);
+                var intake = new VehicleCadIntake(app, model, selection, project, new ExporterSettings(settingsPath), cancellation, progress);
+                return await intake.Publish(assemblyPath, configuration, Path.GetFullPath(outputDirectory));
             }
             finally { SynchronizationContext.SetSynchronizationContext(previous); }
         }

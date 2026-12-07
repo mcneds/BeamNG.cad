@@ -21,6 +21,38 @@ SOURCE_FILES=(Path(__file__),Path(__file__).parent/'session.py',Path(__file__).p
 SOURCE_HASHES={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in SOURCE_FILES}
 
 
+SETTLED_SPEED_LIMIT_M_S = 0.15
+LOAD_TRAVEL_LIMIT_M = 0.15
+DETACHED_TRAVEL_MIN_M = 0.05
+GUARDED_TRAVEL_LIMIT_M = 100
+
+
+def measurement_limits(scenario):
+    if scenario == 'mount_release':
+        return {'every_detached_part_moves': {'operator': '>', 'value': DETACHED_TRAVEL_MIN_M, 'unit': 'm'}}
+    if scenario == 'mount_load_release':
+        return {'release_travel_guard': {'operator': '<=', 'value': GUARDED_TRAVEL_LIMIT_M, 'unit': 'm'}}
+    limits = {'settled': {'operator': '<', 'value': SETTLED_SPEED_LIMIT_M_S, 'unit': 'm/s'}}
+    if scenario == 'component_load':
+        limits['bounded_displacement'] = {'operator': '<', 'value': LOAD_TRAVEL_LIMIT_M, 'unit': 'm'}
+    return limits
+
+
+def matches_spawn(manifest, completion, spawn, job_id, session_id):
+    vehicle = completion.get('vehicleId')
+    if (type(vehicle) is not int or vehicle <= 0 or type(spawn.get('vehicleId')) is not int
+            or spawn['vehicleId'] != vehicle or spawn.get('model') != manifest['model']
+            or any(row.get('job_id') != job_id or row.get('session_id') != session_id for row in (spawn, completion))):
+        return False
+    requested = manifest.get('api_variant')
+    if requested is None:
+        return True
+    observed = completion.get('api_observed') or {}
+    return (observed.get('vehicleId') == vehicle and all(
+        key in requested and requested[key] == observed.get(key)
+        for key in ('revision', 'deviceId', 'runtimeDevice', 'effectiveRatio')))
+
+
 def mount_connections(mount):
     if mount.get('representation')!='point_coupler':
         return mount.get('edges',[])
@@ -187,10 +219,10 @@ def analyze(run,manifest,scenario,completion):
         for child in detachable:
             key='displacement_'+child
             metrics['final_displacement_'+child]=float(data[key][-1]) if key in data else None
-        checks['every_detached_part_moves']=all(metrics['final_displacement_'+c] is not None and metrics['final_displacement_'+c]>.05 for c in detachable)
+        checks['every_detached_part_moves']=all(metrics['final_displacement_'+c] is not None and metrics['final_displacement_'+c]>DETACHED_TRAVEL_MIN_M for c in detachable)
         metrics['detachable_components']=sorted(detachable)
     elif scenario=='mount_load_release':
-        checks['release_travel_guard']=completion.get('travel_guard')=='detached_translation_removed_v1' and 'maximum_guarded_displacement' in data and max(data['maximum_guarded_displacement'])<=100
+        checks['release_travel_guard']=completion.get('travel_guard')=='detached_translation_removed_v1' and 'maximum_guarded_displacement' in data and max(data['maximum_guarded_displacement'])<=GUARDED_TRAVEL_LIMIT_M
         metrics['maximum_guarded_displacement_m']=float(max(data['maximum_guarded_displacement'])) if 'maximum_guarded_displacement' in data else None
         events=record.get('events',{}).get('natural',[])
         checks['force_induced_failure']=bool(events) and all(3<=e.get('time',0)<=SCENARIOS[scenario] and
@@ -221,8 +253,8 @@ def analyze(run,manifest,scenario,completion):
             final=record.get('events',{}).get('final',{}).get('mounts',{})
             checks['native_point_mounts_remain_attached']=all(mount_observation_matches(m,final.get(m['id'],{}),0) for m in points)
         tail=t>t[-1]-2;metrics['settled_relative_speed']=float(np.percentile(data['relative_speed'][tail],95))
-        checks['settled']=metrics['settled_relative_speed']<.15
-        if scenario=='component_load':checks['bounded_displacement']=max(data['maximum_component_displacement'])<.15
+        checks['settled']=metrics['settled_relative_speed']<SETTLED_SPEED_LIMIT_M_S
+        if scenario=='component_load':checks['bounded_displacement']=max(data['maximum_component_displacement'])<LOAD_TRAVEL_LIMIT_M
         if scenario=='rack_sweep':
             record=read_json(run/'rack_motion.json') or {};rack=record.get('samples',[]);native=read_json(run/'rack_compiled.json') or {}
             checks['rack_recording_complete']=bool(completion.get('job_id')) and record.get('job_id')==completion['job_id'] and len(rack)==len(rows)
@@ -330,7 +362,7 @@ def fixture_supports(manifest,scenario):
     return fixed
 
 
-def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_load_application='mass_distributed'):
+def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_load_application='mass_distributed', *, evidence_root=None):
     if scenario not in SCENARIOS:raise ValueError('Unknown component test')
     if gearbox_mode not in ('neutral','park'):raise ValueError('Unsupported fixture gearbox mode')
     if mount_load_application not in ('mass_distributed','mount_sites'):raise ValueError('Unknown mount load application')
@@ -338,7 +370,7 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
     path=Path(manifest_path).resolve();manifest,source=intake(path)
     if 'mounts' not in manifest.get('capabilities',[]):raise ValueError('This build does not declare component mounting capabilities')
     stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+scenario+'-'+uuid.uuid4().hex[:6]
-    run=path.parent/'tests'/stamp;run.mkdir(parents=True)
+    run=(Path(evidence_root) if evidence_root else path.parent/'tests')/stamp;run.mkdir(parents=True)
     session.retire();root=session.root;check_recording_space(root,run)
     mod=root/'mods/unpacked/vehicle_harness';vehicle=mod/'vehicles'/manifest['model']
     if not vehicle.resolve().is_relative_to(mod.resolve()):raise ValueError('Unsafe staging directory')
@@ -351,6 +383,7 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
          'fixture_fixed_nodes':fixed,'expected_beams':expected,'manifest':manifest,'fixture_gearbox_mode':gearbox_mode,
          'output':'/settings/vehicle_harness/results/'+stamp,
          'changed_files':changed,'mount_load_application':mount_load_application,'travel_guard':'detached_translation_removed_v1'}
+    if evidence_root:job['require_instance']=True
     write_json(run/'job.json',job);write_json(run/'build_manifest.json',manifest)
     completion={}
     try:completion=session.execute(job,run,output)
@@ -369,6 +402,10 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
         completion['archive_issues']=archive_issues
     if completion.get('status')=='completed' and (completion.get('job_id')!=stamp or completion.get('session_id')!=session.id):
         completion={'status':'failed','reason':'Recording identity mismatch'}
+    if evidence_root and completion.get('status')=='completed':
+        spawn=read_json(run/'spawn.json') or {}
+        if not matches_spawn(manifest, completion, spawn, stamp, session.id):
+            completion=dict(completion,status='failed',reason='Spawned attachment fixture identity mismatch')
     if (run/'completion.json').is_file():shutil.copy2(run/'completion.json',run/'recorder_completion.json')
     write_json(run/'completion.json',completion)
     try:result=analyze(run,manifest,scenario,completion)
@@ -383,7 +420,7 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
     return result
 
 
-def compact_success(run):
+def compact_success(run, *, retain_trace=False):
     """Retain measurements and images; optional raw/duplicate diagnostics go."""
     run=Path(run).resolve();remove=[];retained={};discarded={}
     previous=run/'compact-evidence.json'
@@ -392,7 +429,9 @@ def compact_success(run):
         if path.resolve()!=path.absolute():raise ValueError('Refusing linked diagnostic path')
         if not path.is_file():continue
         digest=hashlib.sha256(path.read_bytes()).hexdigest()
-        if path.suffix in ('.csv','.log') or path.name in ('job.json','build_manifest.json','motion_diagnostics.json','startup_powertrain.json','release_diagnostics.json','recorder_completion.json'):
+        if retain_trace and (path.suffix=='.csv' or path.name in ('job.json','motion_diagnostics.json','startup_powertrain.json')):
+            retained[path.name]=digest
+        elif path.suffix in ('.csv','.log') or path.name in ('job.json','build_manifest.json','motion_diagnostics.json','startup_powertrain.json','release_diagnostics.json','recorder_completion.json'):
             discarded[path.name]=digest;remove.append(path)
         elif path.name!='compact-evidence.json':retained[path.name]=digest
     locked=[]
@@ -411,10 +450,16 @@ def compact_success(run):
         reason='Successful measurements validated; keep full reports to retain raw replay diagnostics.'))
 
 
-def verify(manifest_path,game,profile,repeats=3,save_report=False):
-    path=Path(manifest_path).resolve();project=HarnessProject(game=Path(game),userpath=Path(profile),runs=path.parent/'tests')
+def verify(manifest_path,game,profile,repeats=3,save_report=False,*,evidence_root=None,scenario=None):
+    path=Path(manifest_path).resolve()
+    root=Path(evidence_root).resolve() if evidence_root else path.parent
+    project=HarnessProject(game=Path(game),userpath=Path(profile),runs=root/'tests',
+                          **({'startup_timeout':300.0} if evidence_root else {}))
     manifest,_=intake(path)
     scenarios=attachment_scenarios(manifest)
+    if scenario:
+        if scenario not in scenarios:raise ValueError('Attachment scenario unavailable for this package: '+scenario)
+        scenarios=[scenario]
     results=[]
     owned=DriveSession(project,'vehicle');owned.visible_for_evidence=True
     with owned as session:
@@ -423,8 +468,9 @@ def verify(manifest_path,game,profile,repeats=3,save_report=False):
                 print(f'Component verification {len(results)+1}/{repeats*len(scenarios)}: {scenario}',flush=True)
                 from .progress import emit
                 emit('Test batch',completed=len(results),total=repeats*len(scenarios),detail=f'{len(results)+1}/{repeats*len(scenarios)}: {scenario}')
-                result=run_components(path,scenario,session);results.append(result)
-                write_json(path.parent/'component-verification.json',{'status':'running','results':results,'manifest_sha256':__import__('hashlib').sha256(path.read_bytes()).hexdigest()})
+                options={'evidence_root':project.runs} if evidence_root else {}
+                result=run_components(path,scenario,session,**options);results.append(result)
+                write_json(root/'component-verification.json',{'status':'running','results':results,'manifest_sha256':__import__('hashlib').sha256(path.read_bytes()).hexdigest()})
                 if result['status']!='passed':break
             if results[-1]['status']!='passed':break
     passed=len(results)==repeats*len(scenarios) and all(r['status']=='passed' for r in results)
@@ -432,7 +478,7 @@ def verify(manifest_path,game,profile,repeats=3,save_report=False):
     passed=passed and unchanged
     result={'status':'passed' if passed else 'failed','results':results,'repeats':repeats,
             'recording_status':'completed' if len(results)==repeats*len(scenarios) and all(r.get('recording_status')=='completed' for r in results) else 'incomplete',
-            'qualification_status':'mounting_verified' if passed and repeats>=3 else 'screening_passed' if passed else 'not_qualified',
+            'qualification_status':'mounting_verified' if passed and repeats>=3 and len(scenarios)==len(attachment_scenarios(manifest)) else 'screening_passed' if passed else 'not_qualified',
             'full_report_saved':save_report or not passed,
             'manifest_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
             'verifier_sha256':SOURCE_HASHES,'verifier_unchanged':unchanged,
@@ -440,5 +486,5 @@ def verify(manifest_path,game,profile,repeats=3,save_report=False):
     if results and results[-1].get('scenario')=='mount_load_release' and results[-1].get('original_reason'):
         result['reason']=results[-1]['reason']
     if passed and not save_report:
-        for record in results:compact_success(record['directory'])
-    write_json(path.parent/'component-verification.json',result);return result
+        for record in results:compact_success(record['directory'],retain_trace=bool(evidence_root))
+    write_json(root/'component-verification.json',result);return result

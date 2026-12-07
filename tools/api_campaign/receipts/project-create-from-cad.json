@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "operation": "project.createFresh",
+  "nativeRun": "fresh-native-picker-parity-20261204-072840-fe26ffc7",
+  "runtime": "31.2.1",
+  "hostProcess": 35632,
+  "addInSha256": "a5c3a2330863d131315a730c81b3cf1b83c1d30ffdf0ab5698ce5aae0ef0bf46",
+  "catalogSha256": "b9b4ea629dd5d646e2a96867cfb713b53df0da9361d09aa86f1c74fd9f3b3b0d",
+  "documentSha256": "5e2949bb6aee07fb85281a2c860c0e5960f7c229afd92838195dafa61248776d",
+  "seedSha256": "19f1e8341b0de8708219d538b1dc3c43163b4ef78f635d2de1a245de818bbd50",
+  "seedProfileSha256": "f3822d93fff77a78412148b46d1a8cbb2128a4fdc5e9181136456c1bf18f27a2",
+  "modes": {
+    "authored": {
+      "roles": [
+        "frame",
+        "fl_upper_wishbone",
+        "fl_lower_wishbone",
+        "fl_upright",
+        "fl_tie_rod",
+        "fr_upper_wishbone",
+        "fr_lower_wishbone",
+        "fr_upright",
+        "fr_tie_rod",
+        "rl_trailing_arm",
+        "rr_trailing_arm",
+        "steering_rack",
+        "fl_spring_damper",
+        "fl_wheel",
+        "fr_spring_damper",
+        "fr_wheel",
+        "rl_spring_damper",
+        "rl_wheel",
+        "rr_spring_damper",
+        "rr_wheel",
+        "panel"
+      ],
+      "choices": {
+        "front_suspension": "double_wishbone",
+        "rear_suspension": "trailing_arm",
+        "drivetrain": "cvt_rear_front_output"
+      },
+      "clients": {
+        "button": {
+          "projectId": "673a481edc5c45de866bc49a4090b751",
+          "receiptSha256": "e547478826b2f1b07aad804df752c00fb5b85f69d38e0ed5470143937978210e",
+          "projectSha256": "030c2d00554c92b59660179e0f347aae38711d7cd882536a6686b0f2844edc0f",
+          "profileSha256": "b14dd0b1ba03b00272644041896e126eaf9aae15f6ac7694829774edd40c92f1",
+          "normalizedProjectSha256": "2503c795586fedc6218133c297c978384cf4fe768430ccb16a7e8dea8181a287"
+        },
+        "api": {
+          "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+          "receiptSha256": "145a18d615b844651c14137a2104dbfb0efefe71dec6e3ce33f17bb67578fdb7",
+          "projectSha256": "1fd93999aa658357c9742c5b8568b76f471861ab72cae307118ef5db49327c5a",
+          "profileSha256": "b14dd0b1ba03b00272644041896e126eaf9aae15f6ac7694829774edd40c92f1",
+          "normalizedProjectSha256": "2503c795586fedc6218133c297c978384cf4fe768430ccb16a7e8dea8181a287"
+        }
+      }
+    },
+    "legacy": {
+      "roles": [
+        "frame",
+        "engine",
+        "cvt",
+        "rear_final_drive",
+        "front_propshaft",
+        "front_diff",
+        "fl_upper_wishbone",
+        "fl_lower_wishbone",
+        "fl_upright",
+        "fl_tie_rod",
+        "fr_upper_wishbone",
+        "fr_lower_wishbone",
+        "fr_upright",
+        "fr_tie_rod",
+        "rl_trailing_arm",
+        "rr_trailing_arm",
+        "steering_rack",
+        "fl_halfshaft",
+        "fl_spring_damper",
+        "fl_wheel",
+        "fr_halfshaft",
+        "fr_spring_damper",
+        "fr_wheel",
+        "rl_halfshaft",
+        "rl_spring_damper",
+        "rl_wheel",
+        "rr_halfshaft",
+        "rr_spring_damper",
+        "rr_wheel",
+        "panel"
+      ],
+      "choices": {
+        "front_suspension": "double_wishbone",
+        "rear_suspension": "trailing_arm",
+        "drivetrain": "cvt_rear_front_output"
+      },
+      "clients": {
+        "button": {
+          "projectId": "f931f5591e634909849c892601b6e61f",
+          "receiptSha256": "01e7e1f964ef0c89fd70d65fdfd3a44cd8b78c915eb2455d0f037ab8fdbb1ef0",
+          "projectSha256": "cb282e7875038e99e7889234ed40b3ee6426bcff712526a2b7c12c6f18740876",
+          "profileSha256": "b14dd0b1ba03b00272644041896e126eaf9aae15f6ac7694829774edd40c92f1",
+          "normalizedProjectSha256": "e6044246770e488ba9c6955acde23a7823c4e1ce1947b306c238b248306d899a"
+        },
+        "api": {
+          "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+          "receiptSha256": "a4c8ff70a010a26aa0508e7c8e6aa34eb225baa95ecf6dd1d1308f4353e6978f",
+          "projectSha256": "ffda595d63cdd58a8c36f86842655fa6355be3b15844bb835107126e92329802",
+          "profileSha256": "b14dd0b1ba03b00272644041896e126eaf9aae15f6ac7694829774edd40c92f1",
+          "normalizedProjectSha256": "e6044246770e488ba9c6955acde23a7823c4e1ce1947b306c238b248306d899a"
+        }
+      }
+    },
+    "layout": {
+      "roles": [
+        "frame",
+        "engine",
+        "cvt",
+        "rear_final_drive",
+        "front_propshaft",
+        "front_diff",
+        "fl_upright",
+        "fl_tie_rod",
+        "fr_upright",
+        "fr_tie_rod",
+        "rl_trailing_arm",
+        "rr_trailing_arm",
+        "steering_rack",
+        "fl_halfshaft",
+        "fl_wheel",
+        "fr_halfshaft",
+        "fr_wheel",
+        "rl_halfshaft",
+        "rl_spring_damper",
+        "rl_wheel",
+        "rr_halfshaft",
+        "rr_spring_damper",
+        "rr_wheel",
+        "panel",
+        "fl_strut",
+        "fl_lower_arm",
+        "fr_strut",
+        "fr_lower_arm"
+      ],
+      "choices": {
+        "front_suspension": "strut",
+        "rear_suspension": "trailing_arm",
+        "drivetrain": "cvt_rear_front_output"
+      },
+      "clients": {
+        "button": {
+          "projectId": "78551a52ff2341239d15cb57d0bfb12b",
+          "receiptSha256": "b7971019f249be4a6999fb7733cee7a129375796f6cd1a782f70b7e38de4b75a",
+          "projectSha256": "2b62d63e64d8c01213b4f88b74c364b258a2e2a42cda2e435d522fb2d1ee8a32",
+          "profileSha256": "76c7439a9fdc7f7bed351ca560186d240f1805ccf7f03ee606b15be5d850f2e8",
+          "normalizedProjectSha256": "66b930e6253ab8252db8a9a86e494efe1299ba952898105c397554f5186de722"
+        },
+        "api": {
+          "projectId": "48b01ff78f674ef5b451e7cbcc545e2a",
+          "receiptSha256": "6aebeb7b707197c58bfaf2fbbed04b53837edff57c60e0c55764830e78c52ee3",
+          "projectSha256": "d731a6649de3d6cdf2ee656dea5a1af047a80b727578a8b6b84bb1f3acf35de5",
+          "profileSha256": "76c7439a9fdc7f7bed351ca560186d240f1805ccf7f03ee606b15be5d850f2e8",
+          "normalizedProjectSha256": "66b930e6253ab8252db8a9a86e494efe1299ba952898105c397554f5186de722"
+        }
+      }
+    }
+  },
+  "guards": {
+    "blockers": [
+      "stale_document",
+      "invalid_mode",
+      "cancelled",
+      "stale_project",
+      "stale_profile",
+      "wrong_document",
+      "invalid_layout"
+    ],
+    "process": 33800
+  },
+  "contention": {
+    "occupiedRejected": true,
+    "partialProject": false,
+    "occupiedProfilePreserved": true,
+    "accepted": 1,
+    "publishedPair": true
+  }
+}

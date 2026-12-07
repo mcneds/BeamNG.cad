@@ -36,22 +36,53 @@ $profile = 'C:\BeamNGCad\harness'
 
 The script accepts your exported vehicle manifest. By default the pilot stops at the first failed scenario and writes `pilot-verification.json` beside the manifest. Inspect wheel orientation at rest, suspension motion and the captures. If the pilot fails, read the failing run's checks and keep its diagnostics before making another revision.
 
+## Test a pinned revision through the API
+
+In **Build → Vehicle test jobs**, choose acceleration or settle and the repeat
+count, then **Submit package** and select the revision's `capture-build.json`.
+Keep the returned job ID to request **Status**, **Results** or **Cancel job**.
+The job store is `automation-jobs` under the configured build output directory.
+
+For a captured build, use `harness_jobs.py test.plan` with its revision, scenario
+and repeat count. The plan records the capture, ZIP, effective reduction,
+protocol implementation and score limits. Submit it with `test.run` and keep the
+returned job ID. Use `job.status` for progress, `job.cancel` to stop the owned run
+and `test.result` for each repeat's observed vehicle, telemetry hash, metrics and
+checks. The registered scenarios are acceleration and settle. Run each comparison
+in an isolated profile.
+
+A completed recording can contain a failed scenario. Result reads require both
+`recordingCompleted: true` and `recordingStatus: "completed"` before returning a
+scenario or named-check score. Interrupted or contradictory receipts are rejected.
+
 ## Full driving acceptance
 
-**Verify scenarios** runs settle, supported drivetrain, articulation, acceleration, braking, reverse, left turn and right turn. Each scenario needs three passing recordings. The batch stops on the first failure. Read `tests/acceptance.json` for the required and completed run counts, individual results and manual review items.
+**Verify scenarios** runs settle, supported drivetrain, articulation, acceleration, braking, reverse, left turn and right turn. Each scenario needs three passing recordings. The batch stops on the first failure. Read `scenario-suite.json` and `acceptance.json` in the returned run directory for the required and completed run counts, individual results and manual review items.
+
+The add-in stores these runs under `scenario-tests` in the configured build output
+directory. Archive-spawn and attachment checks use `archive-spawn` and
+`attachment-tests`. The **Verify** page reopens the latest saved result for
+the selected ZIP and manifest. Each result identifies the tested bytes; the
+completed build receipt keeps its original contents.
 
 ## Read evidence and recover
 
 | Question | Evidence to read |
 | --- | --- |
 | Did generation finish? | In the build receipt, `generation_status` records whether the package was generated. A new vehicle build can show `succeeded` while `recording_status` is still `not_run`. |
-| Did the recorder finish? | Read each run's `recording_status`. A `completed` recording can contain measurements that fail a check. |
-| Did the model pass its numerical checks? | For frame calibration, review the fit to the CAD reference and the geometry checks. For vehicle scenarios, read the run's `status`, `checks` and `metrics` to see which limits it met or missed. |
-| What is qualified? | A passing full vehicle batch sets the build receipt's `qualification_status` to `template_acceptance_passed`. This covers the tested driving scenarios. CAD hardpoint accuracy and clearance through full travel need separate review. Claims about real material rupture or separation need physical evidence. |
+| Did the recorder finish? | Read `recordingStatus` in the API receipt, or `recording_status` in an individual harness result. A `completed` recording can contain measurements that fail a check. |
+| Did the model pass its numerical checks? | For frame calibration, review the fit to the CAD reference and the geometry checks. For vehicle scenarios, read `suiteVerdict`, `numericalAcceptance` and each attempt's `checks` and `metrics` to see which limits it met or missed. |
+| What is qualified? | A passing full suite covers the tested driving scenarios. Its `physicalQualification` remains `not_qualified`. CAD hardpoint accuracy and clearance through full travel need separate review; real material rupture and separation need physical evidence. |
 
-A failed ordinary vehicle check marks the build's qualification as failed. A later passing pilot cannot restore full driving acceptance. Keep the manifest and the failed run together so a later build can be compared against the same scenario.
+The pilot command above records its decision in the build receipt. A failed
+ordinary vehicle check marks that qualification as failed, and a later passing
+pilot cannot restore full driving acceptance. Keep the manifest and failed run
+together when comparing a later build against the same scenario.
 
-Successful runs may compact raw telemetry. For the command above, add `--save-report` before running if you need the raw samples later. Failures retain diagnostics. Once you have reviewed the result and its limits, follow [Package and install](/guides/install-package/).
+The pinned scenario and attachment operations retain their original telemetry.
+The pilot command may compact successful runs; add `--save-report` before running
+if you need those raw samples later. Failures retain diagnostics. Once you have
+reviewed the result and its limits, follow [Package and install](/guides/install-package/).
 
 ## Record a pinned package
 

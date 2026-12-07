@@ -12,6 +12,7 @@ param(
     [Parameter(Mandatory)][string]$GameDirectory,
     [Parameter(Mandatory)][string]$WorkerDirectory,
     [string]$PackageRoot,
+    [ValidateRange(1,86400)][int]$StartupTimeout = 180,
     [string]$Scenario = 'acceleration'
 )
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,6 @@ $root = Join-Path $env:BEAMNG_CAD_RUN_ROOT 'sweep'
 if (Test-Path -LiteralPath $root) { throw "Choose a fresh run. The existing sweep is at $root" }
 if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) { throw 'Close SolidWorks before the offline acceptance run.' }
 $null = New-Item -ItemType Directory -Path $root
-$profile = Join-Path $root 'profile'
 $env:OPENBLAS_NUM_THREADS = '1'
 $env:PYTHONHASHSEED = '0'
 $invariant = [Globalization.CultureInfo]::InvariantCulture
@@ -64,12 +64,28 @@ if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) { throw 'SolidWorks open
 $auditArguments = @('--capture', $Capture, '--snapshot', $Snapshot)
 foreach ($package in $packages) {
     $label = Split-Path $package -Leaf
+    $profile = Join-Path $root "profile-$label"
     $recording = Join-Path $root "recording-$label"
     $receipt = Get-Content (Join-Path $package 'capture-build.json') -Raw | ConvertFrom-Json
-    Invoke-SweepWorker (Join-Path $WorkerDirectory 'runtime_record.py') @(
-        $package, '--revision', $receipt.revision, '--scenario', $Scenario, '--game', $GameDirectory,
-        '--profile', $profile, '--output', $recording
-    ) (Join-Path $root "run-$label.log")
+    if ($Scenario -in @('acceleration', 'settle')) {
+        $cli = Join-Path $WorkerDirectory 'harness_jobs.py'
+        $plan = Join-Path $root "plan-$label.json"
+        & $CalibrationPython -B $cli test.plan $package --revision $receipt.revision --scenario $Scenario | Set-Content -Encoding UTF8 $plan
+        if ($LASTEXITCODE) { throw "Planning failed for $label. See $plan" }
+        $store = Join-Path $root 'jobs'
+        $job = & $CalibrationPython -B $cli test.run --store $store --request-id $label --plan $plan --package $package --game $GameDirectory --profile $profile --startup-timeout $StartupTimeout --wait 2> (Join-Path $root "run-$label.log")
+        if ($LASTEXITCODE) { throw "Recording failed for $label. $job" }
+        $jobId = ($job | ConvertFrom-Json).jobId
+        $result = & $CalibrationPython -B $cli test.result $jobId --store $store
+        if ($LASTEXITCODE) { throw "Evidence verification failed for $label. $result" }
+        $recording = Split-Path -Parent (($result | ConvertFrom-Json).repeats[0].path)
+    } else {
+        # Existing callers can request scenarios outside the current job protocol.
+        Invoke-SweepWorker (Join-Path $WorkerDirectory 'runtime_record.py') @(
+            $package, '--revision', $receipt.revision, '--scenario', $Scenario, '--game', $GameDirectory,
+            '--profile', $profile, '--output', $recording
+        ) (Join-Path $root "run-$label.log")
+    }
     $auditArguments += @('--pair', $package, $recording)
 }
 

@@ -1,0 +1,12 @@
+{
+  "gate": "component-align-appearance",
+  "decision": "passed",
+  "nativeRun": "align-resume-native-20261203-194034-1641d333",
+  "solidWorksRevision": "31.2.1",
+  "checks": [
+    "The normal Align appearance and Apply alignment controls and an external Windows PowerShell client produced identical saved bytes and receipts. Both reopened projects contained the same absolute pose for 120, -35 and 7 millimetres and 30, -45 and 70 degrees. Independent unit-vector rotations verified the matrix and metre conversion.",
+    "Applying six zeros restored identity after the first pose. Both readers preserved every other project field and the four physical hood bodies. The updated visible mesh remained pending packaging.",
+    "The offline operation accepted an unavailable source assembly. A missing appearance, missing component, stale project, cancellation and three malformed requests preserved the saved bytes. Dismissing the real dialog and editing the project while it was open preserved the original or concurrently edited bytes, respectively. The source assembly hash stayed the same.",
+    "The branch add-in passed the native hover and F1 fixtures, and the vehicle template walkthrough fixture compiled against the branch assembly."
+  ]
+}

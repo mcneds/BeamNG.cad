@@ -68,6 +68,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-ProjectWorkspace.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Workspace checks failed.' }
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-ButtonHandbook.ps1 -BuildDirectory beamng.cad/bin/ci
+          if ($LASTEXITCODE -ne 0) { throw 'Button handbook checks failed.' }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-FrameDocumentContext.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Frame workflow checks failed.' }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Export-HandbookWorkspace.ps1 -BuildDirectory beamng.cad/bin/ci -NativeCaptureDirectory (Join-Path $env:RUNNER_TEMP 'handbook-panels/native')
@@ -196,6 +198,7 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
+      - run: node scripts/api-reference.mjs
       - run: node scripts/check-repository-docs.mjs
       - run: node --test scripts/check-repository-docs.test.mjs
       - name: Check changed application workflows

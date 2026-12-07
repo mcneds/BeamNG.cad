@@ -2,14 +2,17 @@
 param([Parameter(Mandatory)]$Application,
       [Parameter(Mandatory)][string]$BuildDirectory,
       [Parameter(Mandatory)][string]$Document,
-      [Parameter(Mandatory)][string]$Configuration)
+      [Parameter(Mandatory)][string]$Configuration, [string]$TaggedCadSwitchDocument, [string]$RunDirectory)
 $ErrorActionPreference = 'Stop'
 if (![Environment]::Is64BitProcess) { throw 'Use 64-bit Windows PowerShell for the native check.' }
-$run = $env:BEAMNG_CAD_RUN_ROOT
+$run = if ($RunDirectory) { (Resolve-Path -LiteralPath $RunDirectory).Path } else { $env:BEAMNG_CAD_RUN_ROOT }
 $bin = (Resolve-Path -LiteralPath $BuildDirectory).Path
 Set-Content -LiteralPath (Join-Path $run 'branch-bin.txt') -Value $bin -Encoding UTF8
 Set-Content -LiteralPath (Join-Path $run 'document.txt') -Value $Document -Encoding UTF8
 
+if ($TaggedCadSwitchDocument) {
+    Set-Content -LiteralPath (Join-Path $run 'switch-document.txt') -Value (Resolve-Path -LiteralPath $TaggedCadSwitchDocument).Path -Encoding UTF8
+}
 $id = [Guid]::NewGuid()
 $guid = $id.ToString('B').ToUpperInvariant()
 $prog = 'BeamNG.CadTest.P' + $id.ToString('N').Substring(0,20)
@@ -19,11 +22,65 @@ $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'NativeCaptureHost
 $template.Replace('RUN_CLASS_ID',$id.ToString()).Replace('RUN_PROG_ID',$prog) |
     Set-Content -LiteralPath (Join-Path $run 'NativeCaptureHost.cs') -Encoding UTF8
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NativeCaptureCheck.cs') -Destination $run
+$checkSources = @('NativeCaptureCheck.cs','NativeCaptureHost.cs')
+$defines = '/define:CAPTURE_WORKER'
+$extraReferences = @()
+if (Test-Path -LiteralPath (Join-Path $run 'assignment-component.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AssignmentInspectionCheck.cs') -Destination $run
+    $checkSources += 'AssignmentInspectionCheck.cs'
+    $defines += ';ASSIGNMENT_CHECK'
+}
+if ((Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) -or (Test-Path -LiteralPath (Join-Path $run 'visual-assignment.txt')) -or (Test-Path -LiteralPath (Join-Path $run 'alignment-offline.json')) -or (Test-Path -LiteralPath (Join-Path $run 'package-appearances.txt')) -or (Test-Path -LiteralPath (Join-Path $run 'reset-api-guards.json'))) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AssignmentFixture.cs') -Destination $run
+    $checkSources += 'AssignmentFixture.cs'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FreshProjectCheck.cs') -Destination $run
+    $checkSources += 'FreshProjectCheck.cs'
+    $defines += ';FRESH_PROJECT_CHECK'
+    $extraReferences = @('UIAutomationClient','UIAutomationTypes','WindowsBase') | ForEach-Object {
+        '/reference:' + (Join-Path $framework ('WPF/'+$_+'.dll'))
+    }
+}
+if (Test-Path -LiteralPath (Join-Path $run 'reset-api-guards.json')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'TemplateResetCheck.cs') -Destination $run
+    $checkSources += 'TemplateResetCheck.cs'
+    $defines += ';TEMPLATE_RESET_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'package-appearances.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AppearancePackageCheck.cs') -Destination $run
+    $checkSources += 'AppearancePackageCheck.cs'
+    $defines += ';APPEARANCE_PACKAGE_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'alignment-offline.json')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AppearanceAlignmentCheck.cs') -Destination $run
+    $checkSources += 'AppearanceAlignmentCheck.cs'
+    $defines += ';ALIGNMENT_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'visual-assignment.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'VisualAssignmentCheck.cs') -Destination $run
+    $checkSources += 'VisualAssignmentCheck.cs'
+    $defines += ';VISUAL_ASSIGNMENT_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PhysicalAssignmentCheck.cs') -Destination $run
+    $checkSources += 'PhysicalAssignmentCheck.cs'
+    $defines += ';PHYSICAL_EDIT_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'group-blockers.json')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ComponentGroupCheck.cs') -Destination $run
+    $checkSources += 'ComponentGroupCheck.cs'
+    $defines += ';GROUP_CREATION_CHECK'
+}
+if (Test-Path -LiteralPath (Join-Path $run 'WorkingAssemblyTest.cs')) {
+    $checkSources += 'WorkingAssemblyTest.cs'
+    $defines += ';COMPANION_EXCLUSION_CHECK'
+}
 Push-Location -LiteralPath $run
 try {
     & (Join-Path $framework 'csc.exe') /nologo /target:library /out:NativeCaptureHost.dll "/reference:$bin\SolidWorks.Interop.sldworks.dll" NativeCaptureHost.cs
     if ($LASTEXITCODE) { throw 'Capture host compilation failed.' }
-    & (Join-Path $framework 'csc.exe') /nologo /target:exe /define:CAPTURE_WORKER /out:NativeCaptureCheck.exe /reference:System.Windows.Forms.dll "/reference:$bin\SolidWorks.Interop.sldworks.dll" "/reference:$bin\beamng.cad.dll" NativeCaptureCheck.cs NativeCaptureHost.cs
+    & (Join-Path $framework 'csc.exe') /nologo /target:exe $defines /out:NativeCaptureCheck.exe "/reference:$bin\SolidWorks.Interop.swconst.dll" /reference:System.Runtime.Serialization.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Drawing.dll "/reference:$bin\SolidWorks.Interop.sldworks.dll" "/reference:$bin\beamng.cad.dll" @extraReferences @checkSources
     if ($LASTEXITCODE) { throw 'Capture host compilation failed.' }
     & (Join-Path $framework 'RegAsm.exe') NativeCaptureHost.dll /codebase /regfile:class.reg /nologo
     if ($LASTEXITCODE) { throw 'Capture host registration export failed.' }
@@ -88,8 +145,9 @@ try {
         $file = Join-Path $run $name
         if (Test-Path -LiteralPath $file) { throw (Get-Content -LiteralPath $file -Raw) }
     }
-    $file=Join-Path $run 'snapshot.txt'
-    if (!(Test-Path -LiteralPath $file)) { throw 'The native macro returned without a published snapshot.' }
+    $resultName = if (Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) { 'fresh-runtime.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'reset-api-guards.json')) { 'reset-button-receipt.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'package-appearances.txt')) { 'package-appearance-guards.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'alignment-offline.json')) { 'alignment-button.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'visual-assignment.txt')) { 'visual-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'group-blockers.json')) { 'group-button-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'WorkingAssemblyTest.cs')) { 'body-removal-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) { 'edit-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'assignment-component.txt')) { 'assignment-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'preview-component.txt')) { 'preview-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'estimate-component.txt')) { 'estimate-blockers.json' } elseif ($TaggedCadSwitchDocument) { 'blockers.json' } else { 'snapshot.txt' }
+    $file=Join-Path $run $resultName
+    if (!(Test-Path -LiteralPath $file)) { throw 'The native macro returned without a terminal result.' }
     Get-Content -LiteralPath $file -Raw
 } finally {
     # These two random, prechecked registry roots are exclusive to this run.

@@ -52,6 +52,26 @@ namespace BeamNG.Cad.Preparation
             return item;
         }
         public FrameAssignment Capture()=>CaptureScope(false);
+        internal void VerifyCurrentSelection(FrameAssignment expected,string[] expectedBodyIds,bool wholeComponents=false)
+        {
+            FrameAssignment live;
+            string[] liveIds;
+            try
+            {
+                live=wholeComponents ? CaptureOwningComponents() : Capture();
+                liveIds=BodyIds(live).OrderBy(id=>id,StringComparer.Ordinal).ToArray();
+            }
+            catch (InvalidOperationException e)
+            {
+                throw new InvalidOperationException("stale_selection: reselect the intended CAD geometry and begin again.",e);
+            }
+            if (!References(expected).SequenceEqual(References(live)) || !expectedBodyIds.SequenceEqual(liveIds))
+                throw new InvalidOperationException("stale_selection: the native selection changed. Review it and begin again.");
+        }
+
+        private static IEnumerable<Tuple<string,string,string>> References(FrameAssignment selection)
+            => selection.Selections.Select(s=>Tuple.Create(s.Kind,s.Reference,s.ComponentReference));
+
         private static double SelectedBodyMass(Component2 component, Body2 body,
             Dictionary<Tuple<ModelDoc2,string>,ILookup<string,Body2>> sourceLookup)
         {

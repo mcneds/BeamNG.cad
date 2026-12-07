@@ -1,0 +1,3360 @@
+{
+  "buttons": [
+    {
+      "id": "open-source-project",
+      "group": "Workspace",
+      "label": "Open source project",
+      "description": "Open the source assembly and project linked to the selected companion.",
+      "coverage": "planned"
+    },
+    {
+      "id": "locate-existing-companion",
+      "group": "Workspace",
+      "label": "Locate existing companion...",
+      "description": "Select an existing companion assembly and restore its source/project link.",
+      "coverage": "planned",
+      "name": "LocateCompanion"
+    },
+    {
+      "id": "open-current-companion",
+      "group": "Workspace",
+      "label": "Open current companion",
+      "description": "Open the companion assembly currently linked to the source project.",
+      "coverage": "planned",
+      "name": "OpenCurrentCompanion"
+    },
+    {
+      "id": "show-project-file-in-folder",
+      "group": "Workspace",
+      "label": "Show project file in folder",
+      "description": "Reveal the selected vehicle project file in its folder.",
+      "coverage": "interface"
+    },
+    {
+      "id": "detect-tools",
+      "group": "Workspace",
+      "label": "Detect tools",
+      "description": "Find compatible installed tools and review the discovered paths before applying settings.",
+      "coverage": "interface",
+      "name": "DetectTools"
+    },
+    {
+      "id": "open-offline-handbook",
+      "group": "Workspace",
+      "label": "Open offline handbook",
+      "description": "Open the handbook installed beside this add-in.",
+      "coverage": "interface"
+    },
+    {
+      "id": "overview",
+      "group": "Workspace",
+      "label": "Overview",
+      "description": "Show the project's current stage and outstanding reviews.",
+      "coverage": "interface"
+    },
+    {
+      "id": "project",
+      "group": "Workspace",
+      "label": "Project",
+      "description": "Open project selection and template setup.",
+      "coverage": "interface"
+    },
+    {
+      "id": "components",
+      "group": "Workspace",
+      "label": "Components",
+      "description": "Edit tagged groups, their roles and build settings.",
+      "coverage": "interface"
+    },
+    {
+      "id": "materials",
+      "group": "Workspace",
+      "label": "Materials",
+      "description": "Review CAD assignments and physical material data.",
+      "coverage": "interface"
+    },
+    {
+      "id": "joints",
+      "group": "Workspace",
+      "label": "Joints",
+      "description": "Review mate-derived joints and bind their vehicle datums.",
+      "coverage": "interface"
+    },
+    {
+      "id": "driveline",
+      "group": "Workspace",
+      "label": "Driveline",
+      "description": "Open the assembly's powertrain device graph.",
+      "coverage": "interface"
+    },
+    {
+      "id": "frame",
+      "group": "Workspace",
+      "label": "Frame",
+      "description": "Review frame assignments, hull preparation and calibration.",
+      "coverage": "interface"
+    },
+    {
+      "id": "build",
+      "group": "Workspace",
+      "label": "Build",
+      "description": "Open the vehicle generation and packaging workflow.",
+      "coverage": "interface"
+    },
+    {
+      "id": "verify",
+      "group": "Workspace",
+      "label": "Verify",
+      "description": "Review verification actions for the selected package.",
+      "coverage": "interface"
+    },
+    {
+      "id": "delivery",
+      "group": "Workspace",
+      "label": "Delivery",
+      "description": "Open the package manager and installation controls.",
+      "coverage": "interface"
+    },
+    {
+      "id": "settings",
+      "group": "Workspace",
+      "label": "Settings",
+      "description": "Edit the workstation paths and worker configuration.",
+      "coverage": "interface"
+    },
+    {
+      "id": "choose-project-location",
+      "group": "Workspace",
+      "label": "Choose project location…",
+      "description": "Choose the filename for a new CAD project and its profile. Existing files are preserved.",
+      "coverage": "public",
+      "operations": [
+        "project.createFresh"
+      ]
+    },
+    {
+      "id": "new-from-cad",
+      "group": "Workspace",
+      "label": "New from CAD…",
+      "description": "Create a separate project and mod profile for the saved assembly. Choose native mates or reviewed template mounting, then choose a new project filename.",
+      "coverage": "public",
+      "operations": [
+        "project.createFresh"
+      ]
+    },
+    {
+      "id": "resume-current-assembly",
+      "group": "Workspace",
+      "label": "Resume current assembly",
+      "description": "Load the saved project bound to the active assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-saved-project",
+      "group": "Workspace",
+      "label": "Open saved project…",
+      "description": "Select an existing project file to work on.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-saved-project-from-template",
+      "group": "Workspace",
+      "label": "Open saved project",
+      "description": "Load the selected saved vehicle project.",
+      "coverage": "planned"
+    },
+    {
+      "id": "review-delivery",
+      "group": "Workspace",
+      "label": "Review delivery",
+      "description": "Open Delivery to inspect the selected package and installation state.",
+      "coverage": "interface"
+    },
+    {
+      "id": "update-saved-appearances",
+      "group": "Workspace",
+      "label": "Update saved appearances",
+      "description": "Open Build to review pending appearance updates and run the export there.",
+      "coverage": "interface"
+    },
+    {
+      "id": "project-setup-start-fresh",
+      "group": "Workspace",
+      "label": "Project setup / start fresh",
+      "description": "Open Project to choose how to start or resume a vehicle project.",
+      "coverage": "interface"
+    },
+    {
+      "id": "vehicle-layout-and-project-tools",
+      "group": "Workspace",
+      "label": "Vehicle layout and project tools...",
+      "description": "Open the project editor for the active CAD context.",
+      "coverage": "interface"
+    },
+    {
+      "id": "task-details",
+      "group": "Workspace",
+      "label": "Task details",
+      "description": "Show progress and diagnostics for the current task.",
+      "coverage": "interface"
+    },
+    {
+      "id": "stop",
+      "group": "Workspace",
+      "label": "Stop",
+      "description": "Request cancellation of the current operation.",
+      "coverage": "planned"
+    },
+    {
+      "id": "stop-task",
+      "group": "Workspace",
+      "label": "Stop task",
+      "description": "Cancel the task running in this workflow.",
+      "coverage": "planned"
+    },
+    {
+      "id": "continue",
+      "group": "Workspace",
+      "label": "Continue",
+      "description": "Open the next available step shown in the workflow.",
+      "coverage": "interface"
+    },
+    {
+      "id": "reset-to-imported-template",
+      "group": "Workspace",
+      "label": "Reset to imported template",
+      "description": "Restore the imported groups, physics and hardpoints. This replaces current assignments and mounts, saves a backup of this project and selects a new build.",
+      "coverage": "public",
+      "operations": [
+        "project.resetImportedTemplate"
+      ]
+    },
+    {
+      "id": "start-fresh-from-cad",
+      "group": "Workspace",
+      "label": "Start fresh from CAD",
+      "description": "Create a separate project for this assembly with unassigned groups. In standalone setup, reuse the selected layout and profile.",
+      "coverage": "public",
+      "operations": [
+        "project.createFresh"
+      ]
+    },
+    {
+      "id": "import-physics-template",
+      "group": "Workspace",
+      "label": "Import physics template",
+      "description": "Choose a completed physics package for an empty project. Import its groups and hardpoints and build a copy under this vehicle's identity.",
+      "coverage": "public",
+      "operations": [
+        "project.importPhysicsTemplate"
+      ]
+    },
+    {
+      "id": "continue-with-imported-template",
+      "group": "Workspace",
+      "label": "Continue with imported template",
+      "description": "Continue editing the project using its imported physics definition.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-settings",
+      "group": "Workspace",
+      "label": "Apply settings",
+      "description": "Save the edited workstation paths and preferences.",
+      "coverage": "planned"
+    },
+    {
+      "id": "discard-changes",
+      "group": "Workspace",
+      "label": "Discard changes",
+      "description": "Restore the saved settings in this editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "browse",
+      "group": "Workspace",
+      "label": "Browse…",
+      "description": "Choose the file or directory required by this setting.",
+      "coverage": "planned"
+    },
+    {
+      "id": "close",
+      "group": "Workspace",
+      "label": "Close",
+      "description": "Close this dialog and return to the owning workflow.",
+      "coverage": "interface"
+    },
+    {
+      "id": "cancel",
+      "group": "Workspace",
+      "label": "Cancel",
+      "description": "Leave the dialog without committing its pending action.",
+      "coverage": "interface"
+    },
+    {
+      "id": "save",
+      "group": "Workspace",
+      "label": "Save",
+      "description": "Commit the values being edited in this dialog.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply",
+      "group": "Workspace",
+      "label": "Apply",
+      "description": "Apply this editor's selected values to its target.",
+      "coverage": "planned"
+    },
+    {
+      "id": "discard",
+      "group": "Workspace",
+      "label": "Discard",
+      "description": "Revert this editor's pending changes.",
+      "coverage": "interface"
+    },
+    {
+      "id": "view",
+      "group": "Workspace",
+      "label": "View",
+      "description": "Show the selected reference in the viewer.",
+      "coverage": "interface"
+    },
+    {
+      "id": "details",
+      "group": "Workspace",
+      "label": "Details",
+      "description": "Inspect details for the selected reference.",
+      "coverage": "interface"
+    },
+    {
+      "id": "recenter",
+      "group": "Workspace",
+      "label": "Recenter",
+      "description": "Center the reference view on its contents.",
+      "coverage": "interface"
+    },
+    {
+      "id": "focus-part",
+      "group": "Workspace",
+      "label": "Focus part",
+      "description": "Frame the selected part in the reference view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "reset-view",
+      "group": "Workspace",
+      "label": "Reset view",
+      "description": "Restore the viewer's initial orientation and framing.",
+      "coverage": "interface"
+    },
+    {
+      "id": "show-in-solidworks",
+      "group": "Components",
+      "name": "ShowAssignedGeometry",
+      "label": "Show in SolidWorks",
+      "description": "Select a component and choose Physical CAD or Appearance CAD. Highlight its saved assignment in the assembly. Enable Zoom to group to bring it into view.",
+      "coverage": "public",
+      "operations": [
+        "component.showAssignment"
+      ]
+    },
+    {
+      "id": "show-material-body-in-solidworks",
+      "group": "Materials and joints",
+      "name": "ShowMaterialBodyInSolidWorks",
+      "label": "Show in SolidWorks",
+      "description": "Select one material audit row to highlight its individual body in the assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "edit",
+      "group": "Components",
+      "label": "Edit…",
+      "description": "Edit the selected mounting point.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove",
+      "group": "Components",
+      "label": "Remove",
+      "description": "Remove the selected item from this editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-to-selected",
+      "group": "Components",
+      "label": "Set to selected",
+      "description": "Replace this group’s physical bodies with the current CAD selection. Other groups keep their assignments.",
+      "coverage": "public",
+      "operations": [
+        "component.editPhysicalAssignment"
+      ]
+    },
+    {
+      "id": "add-to-component",
+      "group": "Components",
+      "label": "Add to component",
+      "description": "Add the selected CAD bodies to this group and keep its existing bodies. Each physical body can belong to one group.",
+      "coverage": "public",
+      "operations": [
+        "component.editPhysicalAssignment"
+      ]
+    },
+    {
+      "id": "remove-selected",
+      "group": "Components",
+      "label": "Remove selected",
+      "description": "Remove selected bodies from this group. In a linked working copy, review the source edit and confirm which copied bodies to hide. Sketches and mates keep their native references.",
+      "coverage": "public",
+      "operations": [
+        "component.editPhysicalAssignment",
+        "component.excludeCopiedBodies"
+      ]
+    },
+    {
+      "id": "clear-bodies",
+      "group": "Components",
+      "label": "Clear bodies",
+      "description": "Clear this group’s saved physical assignment. The bodies remain in the CAD assembly.",
+      "coverage": "public",
+      "operations": [
+        "component.editPhysicalAssignment"
+      ]
+    },
+    {
+      "id": "assign-whole-components",
+      "group": "Components",
+      "label": "Assign whole components",
+      "description": "Assign all available bodies in each selected CAD occurrence to this group. Selecting a face or body includes its whole occurrence.",
+      "coverage": "public",
+      "operations": [
+        "component.editPhysicalAssignment"
+      ]
+    },
+    {
+      "id": "new-component",
+      "group": "Components",
+      "label": "New component",
+      "description": "Choose a name and a role for a new empty component group. Assign its CAD bodies after saving.",
+      "coverage": "public",
+      "operations": [
+        "component.createGroup"
+      ]
+    },
+    {
+      "id": "auto-connect",
+      "group": "Components",
+      "label": "Auto-connect…",
+      "description": "Open connection proposals computed for the selected geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "create-new-group",
+      "group": "Components",
+      "label": "Create new group",
+      "description": "Save the empty group in the source project. A repeatable role supplies its representation. Duplicate names receive a numbered suffix.",
+      "coverage": "public",
+      "operations": [
+        "component.createGroup"
+      ]
+    },
+    {
+      "id": "apply-alignment",
+      "group": "Components",
+      "label": "Apply alignment",
+      "description": "Save the alignment about the assembly origin and queue the visible mesh for packaging. Physical nodes and mounts keep their positions.",
+      "coverage": "public",
+      "operations": [
+        "component.alignAppearance"
+      ]
+    },
+    {
+      "id": "apply-vehicle-setup",
+      "group": "Components",
+      "label": "Apply vehicle setup",
+      "description": "Save the vehicle's selected template roles and layout.",
+      "coverage": "planned"
+    },
+    {
+      "id": "moving-pieces-split-for-mates",
+      "group": "Components",
+      "label": "Moving pieces / split for mates",
+      "description": "Classify independently moving pieces before authoring their mates.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-component",
+      "group": "Components",
+      "label": "Remove component",
+      "description": "Remove the selected project component.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-visual-assignment",
+      "group": "Components",
+      "label": "Save visual assignment",
+      "description": "Use the selected CAD geometry as this component's visible mesh. Physical ownership stays with its assigned group. Run Package saved appearances to update the mod.",
+      "coverage": "public",
+      "operations": [
+        "component.saveVisualAssignment"
+      ]
+    },
+    {
+      "id": "package-saved-appearances",
+      "group": "Components",
+      "label": "Package saved appearances",
+      "description": "Apply pending visual assignments and alignments to the selected physical package. Review the new visible meshes in the resulting mod.",
+      "coverage": "public",
+      "operations": [
+        "component.packageAppearances"
+      ]
+    },
+    {
+      "id": "align-appearance",
+      "group": "Components",
+      "label": "Align appearance",
+      "description": "Enter an absolute offset in millimetres and rotations in degrees for the visible mesh.",
+      "coverage": "public",
+      "operations": [
+        "component.alignAppearance"
+      ]
+    },
+    {
+      "id": "accept-visual-only-with-excluded-mass",
+      "group": "Components",
+      "label": "Accept visual only with excluded mass",
+      "description": "Record approval to exclude this visual group's mass from the physical model.",
+      "coverage": "planned"
+    },
+    {
+      "id": "recalibrate-properties-from-selection",
+      "group": "Components",
+      "label": "Recalibrate properties from selection",
+      "description": "Read physical properties again from the selected CAD geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "generate-component-preview",
+      "group": "Components",
+      "label": "Generate / preview",
+      "description": "Generate the selected component with its saved settings and current mounts. Inspect the shape in Hull preview and open the saved report from the log.",
+      "coverage": "public",
+      "operations": [
+        "component.preview"
+      ]
+    },
+    {
+      "id": "estimate-from-cad",
+      "group": "Components",
+      "label": "Estimate from CAD",
+      "description": "Export this component’s assigned bodies and estimate geometry method, spacing, alpha and offset. Read the values in the log.",
+      "coverage": "public",
+      "operations": [
+        "component.estimateFromCad"
+      ]
+    },
+    {
+      "id": "capture",
+      "group": "Components",
+      "label": "Capture…",
+      "description": "Save the selected CAD mounting points on this component. Two compatible picks can form a midpoint.",
+      "coverage": "public",
+      "operations": [
+        "component.captureMountPoints"
+      ]
+    },
+    {
+      "id": "refresh",
+      "group": "Components",
+      "label": "Refresh",
+      "description": "Reload the current editor's data and selections.",
+      "coverage": "planned"
+    },
+    {
+      "id": "add",
+      "group": "Components",
+      "label": "Add…",
+      "description": "Open the editor for adding an entry to the current list.",
+      "coverage": "planned"
+    },
+    {
+      "id": "frame-attachments",
+      "group": "Components",
+      "label": "Frame attachments…",
+      "description": "Review how components attach to the calibrated frame.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-component-changes",
+      "group": "Components",
+      "label": "Apply component changes",
+      "description": "Commit the current component draft to the project.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-all",
+      "group": "Components",
+      "label": "Save all",
+      "description": "Commit the frame attachment decisions in the checklist.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-welds",
+      "group": "Components",
+      "label": "Open Welds",
+      "description": "Open the weld seam review for this attachment.",
+      "coverage": "interface"
+    },
+    {
+      "id": "generate-preview",
+      "group": "Components",
+      "label": "Generate preview",
+      "description": "Calculate proposed connections for review before applying them.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-checked-proposals",
+      "group": "Components",
+      "label": "Apply checked proposals",
+      "description": "Add the checked connection proposals to the project.",
+      "coverage": "planned"
+    },
+    {
+      "id": "recover-and-hide",
+      "group": "Components",
+      "label": "Recover and hide",
+      "description": "Recover the companion body through its source history and hide its replaced geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-and-hide",
+      "group": "Components",
+      "label": "Remove and hide",
+      "description": "Remove the body from the companion group and hide its geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "create-companion-copy",
+      "group": "Components",
+      "label": "Create companion copy...",
+      "description": "Create a working companion assembly from the source groups.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-companion",
+      "group": "Components",
+      "label": "Open companion",
+      "description": "Open the project's companion assembly in SolidWorks.",
+      "coverage": "planned"
+    },
+    {
+      "id": "update-companion-assembly",
+      "group": "Components",
+      "label": "Update companion assembly",
+      "description": "Update the saved companion from the current assignments.",
+      "coverage": "planned"
+    },
+    {
+      "id": "refresh-selected-appearances-from-source",
+      "group": "Components",
+      "label": "Refresh selected appearances from source",
+      "description": "Restore the selected group's CAD finishes using its copy history.",
+      "coverage": "planned"
+    },
+    {
+      "id": "assign-to-selected-bodies",
+      "group": "Components",
+      "label": "Assign to selected bodies",
+      "description": "Apply the selected moving-piece classification to the selected bodies.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-classifications",
+      "group": "Components",
+      "label": "Save classifications",
+      "description": "Save body membership for the component's moving pieces.",
+      "coverage": "planned"
+    },
+    {
+      "id": "create-moving-companion-revision",
+      "group": "Components",
+      "label": "Create moving companion revision",
+      "description": "Create a companion revision with independently moving members.",
+      "coverage": "planned"
+    },
+    {
+      "id": "zoom-to-selected-bodies",
+      "group": "Components",
+      "label": "Zoom to selected bodies",
+      "description": "Frame the selected physical bodies in SolidWorks.",
+      "coverage": "planned"
+    },
+    {
+      "id": "refresh-colours-from-original-cad",
+      "group": "Components",
+      "label": "Refresh colours from original CAD",
+      "description": "Restore the saved group's appearances from the original assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-material-for-current-cad-selection",
+      "group": "Materials and joints",
+      "label": "Set material for current CAD selection",
+      "description": "Choose a material for the selected CAD bodies.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-material-for-saved-component",
+      "group": "Materials and joints",
+      "label": "Set material for saved component",
+      "description": "Apply a material to the component's saved body selection.",
+      "coverage": "planned"
+    },
+    {
+      "id": "refresh-materials",
+      "group": "Materials and joints",
+      "label": "Refresh materials",
+      "description": "Read current material assignments and update the review.",
+      "coverage": "planned"
+    },
+    {
+      "id": "review-materials",
+      "group": "Materials and joints",
+      "label": "Review Materials",
+      "description": "Open the project's material review.",
+      "coverage": "interface"
+    },
+    {
+      "id": "assign-to-cad-selection",
+      "group": "Materials and joints",
+      "label": "Assign to CAD selection…",
+      "description": "Choose and apply a physical material to the current CAD selection.",
+      "coverage": "planned"
+    },
+    {
+      "id": "select-shown-missing-materials",
+      "group": "Materials and joints",
+      "label": "Select shown missing materials",
+      "description": "Select the displayed bodies with missing material assignments.",
+      "coverage": "planned"
+    },
+    {
+      "id": "assign-material",
+      "group": "Materials and joints",
+      "label": "Assign material…",
+      "description": "Choose a material for the selected review rows.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-sheet-thickness",
+      "group": "Materials and joints",
+      "label": "Set sheet thickness…",
+      "description": "Edit sheet thickness used for the selected physical component.",
+      "coverage": "planned"
+    },
+    {
+      "id": "coilover-mass-material",
+      "group": "Materials and joints",
+      "label": "Coilover mass material…",
+      "description": "Choose the mass material for the selected coilover group.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-thickness",
+      "group": "Materials and joints",
+      "label": "Apply thickness",
+      "description": "Save the edited thickness on the selected sheet component.",
+      "coverage": "planned"
+    },
+    {
+      "id": "check-contact",
+      "group": "Materials and joints",
+      "label": "Check contact",
+      "description": "Evaluate the selected weld seams against their mating geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "add-weld",
+      "group": "Materials and joints",
+      "label": "Add weld",
+      "description": "Capture a weld path for the selected panel.",
+      "coverage": "planned"
+    },
+    {
+      "id": "keep-matched-welds",
+      "group": "Materials and joints",
+      "label": "Keep matched welds",
+      "description": "Keep seam candidates whose contact matched during review.",
+      "coverage": "planned"
+    },
+    {
+      "id": "clear-draft",
+      "group": "Materials and joints",
+      "label": "Clear draft",
+      "description": "Remove unapproved weld paths from the current draft.",
+      "coverage": "planned"
+    },
+    {
+      "id": "approve-welds",
+      "group": "Materials and joints",
+      "label": "Approve welds",
+      "description": "Save the reviewed seams and their geometry fingerprint.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-cad-selection",
+      "group": "Materials and joints",
+      "label": "Use CAD selection",
+      "description": "Bind the current CAD references to the selected fastener field.",
+      "coverage": "planned"
+    },
+    {
+      "id": "fastener-settings",
+      "group": "Materials and joints",
+      "label": "Fastener settings…",
+      "description": "Edit the selected fastener's mechanical parameters.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-selected-cad-point",
+      "group": "Materials and joints",
+      "label": "Capture selected CAD point",
+      "description": "Bind the current CAD point to the selected datum request.",
+      "coverage": "planned"
+    },
+    {
+      "id": "bind-reviewed-joint",
+      "group": "Materials and joints",
+      "label": "Bind reviewed joint",
+      "description": "Use the reviewed mate-derived joint as the selected datum.",
+      "coverage": "planned"
+    },
+    {
+      "id": "bind-joint-centre-and-axis",
+      "group": "Materials and joints",
+      "label": "Bind joint centre and axis",
+      "description": "Bind the selected joint's center and axis to the driveline endpoint.",
+      "coverage": "planned"
+    },
+    {
+      "id": "bind-selected-joint",
+      "group": "Materials and joints",
+      "label": "Bind selected joint",
+      "description": "Use the selected joint for the active binding.",
+      "coverage": "planned"
+    },
+    {
+      "id": "mirror-from-opposite-side",
+      "group": "Materials and joints",
+      "label": "Mirror from opposite side",
+      "description": "Create a datum from the reviewed point on the opposite side.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-mirrored-point",
+      "group": "Materials and joints",
+      "label": "Remove mirrored point",
+      "description": "Remove the derived datum so another reference can be supplied.",
+      "coverage": "planned"
+    },
+    {
+      "id": "approve-joint",
+      "group": "Materials and joints",
+      "label": "Approve joint",
+      "description": "Mark the selected joint as reviewed for physics generation.",
+      "coverage": "planned"
+    },
+    {
+      "id": "positioning-only",
+      "group": "Materials and joints",
+      "label": "Positioning only",
+      "description": "Use this joint for positioning while excluding it from physics generation.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-for-physics",
+      "group": "Materials and joints",
+      "label": "Use for physics",
+      "description": "Include the selected joint in the physical constraint model.",
+      "coverage": "planned"
+    },
+    {
+      "id": "highlight-cad",
+      "group": "Materials and joints",
+      "label": "Highlight CAD",
+      "description": "Show the selected item's source geometry in SolidWorks.",
+      "coverage": "planned"
+    },
+    {
+      "id": "mirror-left-to-right",
+      "group": "Materials and joints",
+      "label": "Mirror left → right",
+      "description": "Generate right-side datums from the reviewed left-side references.",
+      "coverage": "planned"
+    },
+    {
+      "id": "mirror-right-to-left",
+      "group": "Materials and joints",
+      "label": "Mirror right → left",
+      "description": "Generate left-side datums from the reviewed right-side references.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-parameters",
+      "group": "Materials and joints",
+      "label": "Save parameters",
+      "description": "Save the edited joint parameters.",
+      "coverage": "planned"
+    },
+    {
+      "id": "palette",
+      "group": "Driveline and suspension",
+      "label": "Palette",
+      "description": "Show or hide the available driveline devices.",
+      "coverage": "interface"
+    },
+    {
+      "id": "inspector",
+      "group": "Driveline and suspension",
+      "label": "Inspector",
+      "description": "Show or hide the selected device and connection properties.",
+      "coverage": "interface"
+    },
+    {
+      "id": "apply-driveline-changes",
+      "group": "Driveline and suspension",
+      "label": "Apply driveline changes",
+      "description": "Commit the edited powertrain graph to the vehicle project.",
+      "coverage": "planned"
+    },
+    {
+      "id": "fill-missing-4wd-sample-ratios",
+      "group": "Driveline and suspension",
+      "label": "Fill missing 4WD sample ratios",
+      "description": "Fill only missing reduction ratios with the four-wheel-drive example values.",
+      "coverage": "planned"
+    },
+    {
+      "id": "graph",
+      "group": "Driveline and suspension",
+      "label": "Graph",
+      "description": "Open graph creation, conversion and import commands.",
+      "coverage": "interface"
+    },
+    {
+      "id": "new-empty-graph",
+      "group": "Driveline and suspension",
+      "label": "New empty graph",
+      "description": "Start a driveline draft with no devices or connections.",
+      "coverage": "planned"
+    },
+    {
+      "id": "convert-current-layout",
+      "group": "Driveline and suspension",
+      "label": "Convert current layout",
+      "description": "Create an editable device graph from the current driveline layout.",
+      "coverage": "planned"
+    },
+    {
+      "id": "import-reviewed-graph",
+      "group": "Driveline and suspension",
+      "label": "Import reviewed graph",
+      "description": "Import a reviewed driveline definition into the editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "add-device",
+      "group": "Driveline and suspension",
+      "label": "Add device",
+      "description": "Add the selected kind of device to the current graph.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-settings",
+      "group": "Driveline and suspension",
+      "label": "Save settings",
+      "description": "Save the values for the selected driveline device.",
+      "coverage": "planned"
+    },
+    {
+      "id": "add-launch-clutch",
+      "group": "Driveline and suspension",
+      "label": "Add launch clutch…",
+      "description": "Insert a launch clutch in the selected power flow.",
+      "coverage": "planned"
+    },
+    {
+      "id": "name-and-settings",
+      "group": "Driveline and suspension",
+      "label": "Name and settings…",
+      "description": "Open the selected device's name and parameter editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "measure-shaft",
+      "group": "Driveline and suspension",
+      "label": "Measure shaft",
+      "description": "Start capturing the shaft axis and end cap references.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-shaft-axis",
+      "group": "Driveline and suspension",
+      "label": "Capture shaft axis",
+      "description": "Use the selected CAD reference as the shaft axis.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-input-cap",
+      "group": "Driveline and suspension",
+      "label": "Capture input cap",
+      "description": "Bind the selected reference to the shaft's input end.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-output-cap",
+      "group": "Driveline and suspension",
+      "label": "Capture output cap",
+      "description": "Bind the selected reference to the shaft's output end.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-shaft-measurement",
+      "group": "Driveline and suspension",
+      "label": "Save shaft measurement",
+      "description": "Commit the measured shaft endpoints and axis.",
+      "coverage": "planned"
+    },
+    {
+      "id": "cancel-measurement",
+      "group": "Driveline and suspension",
+      "label": "Cancel measurement",
+      "description": "Discard the in-progress shaft measurement.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-a-wheel-halfshaft",
+      "group": "Driveline and suspension",
+      "label": "Use a wheel halfshaft",
+      "description": "Bind the highlighted connection to a wheel halfshaft.",
+      "coverage": "planned"
+    },
+    {
+      "id": "split-section",
+      "group": "Driveline and suspension",
+      "label": "Split section",
+      "description": "Divide the selected driveline section at a new connection.",
+      "coverage": "planned"
+    },
+    {
+      "id": "inspect-device",
+      "group": "Driveline and suspension",
+      "label": "Inspect device",
+      "description": "Show the graph device that owns the selected endpoint.",
+      "coverage": "planned"
+    },
+    {
+      "id": "show-cad",
+      "group": "Driveline and suspension",
+      "label": "Show CAD",
+      "description": "Highlight the selected driveline datum in the assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "clear-axis-point",
+      "group": "Driveline and suspension",
+      "label": "Clear axis point",
+      "description": "Remove the selected endpoint's saved axis reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-up-coilover-parts-and-springs",
+      "group": "Driveline and suspension",
+      "label": "Set up coilover parts and springs",
+      "description": "Open coilover member classification and spring geometry settings.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-selection",
+      "group": "Driveline and suspension",
+      "label": "Capture selection",
+      "description": "Store the current CAD selection for the active spring reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "show-selection",
+      "group": "Driveline and suspension",
+      "label": "Show selection",
+      "description": "Highlight the saved spring reference in the assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "clear-selection",
+      "group": "Driveline and suspension",
+      "label": "Clear selection",
+      "description": "Remove the stored CAD reference for this spring field.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-spring-geometry-settings",
+      "group": "Driveline and suspension",
+      "label": "Save spring geometry settings",
+      "description": "Commit the current spring geometry inputs.",
+      "coverage": "planned"
+    },
+    {
+      "id": "keep-current-values",
+      "group": "Driveline and suspension",
+      "label": "Keep current values",
+      "description": "Keep the existing spring values during measurement review.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-measured-values",
+      "group": "Driveline and suspension",
+      "label": "Use measured values",
+      "description": "Use the CAD measurements as the spring geometry inputs.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-suspension-setup",
+      "group": "Driveline and suspension",
+      "label": "Open Suspension Setup",
+      "description": "Open the selected wheel or spring's suspension setup.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-spring-settings",
+      "group": "Driveline and suspension",
+      "label": "Apply spring settings",
+      "description": "Save the edited parameters on the selected spring.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-to-all-springs",
+      "group": "Driveline and suspension",
+      "label": "Apply to all springs",
+      "description": "Apply the reviewed spring settings to the project's spring groups.",
+      "coverage": "planned"
+    },
+    {
+      "id": "update-generated-springs-in-solidworks",
+      "group": "Driveline and suspension",
+      "label": "Update generated springs in SolidWorks",
+      "description": "Regenerate the reviewed spring geometry in the companion assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "restore-original-springs",
+      "group": "Driveline and suspension",
+      "label": "Restore original springs",
+      "description": "Restore the original CAD springs in the companion assembly.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-reference-axis",
+      "group": "Driveline and suspension",
+      "label": "Capture reference axis",
+      "description": "Bind the current axis selection to the steering wheel.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-two-cad-points",
+      "group": "Driveline and suspension",
+      "label": "Capture two CAD points",
+      "description": "Capture two selected points to define the steering wheel reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "enable-animation",
+      "group": "Driveline and suspension",
+      "label": "Enable animation",
+      "description": "Enable steering wheel animation for the saved reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "disable-animation",
+      "group": "Driveline and suspension",
+      "label": "Disable animation",
+      "description": "Disable steering wheel animation for this component.",
+      "coverage": "planned"
+    },
+    {
+      "id": "classify-steering-rack-parts",
+      "group": "Driveline and suspension",
+      "label": "Classify steering rack parts",
+      "description": "Assign bodies to the fixed and moving rack members.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-rack-settings",
+      "group": "Driveline and suspension",
+      "label": "Save rack settings",
+      "description": "Commit steering rack geometry and classification settings.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-two-selected-points",
+      "group": "Driveline and suspension",
+      "label": "Capture two selected points",
+      "description": "Use the two selected CAD points as the rack reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-saved-frame",
+      "group": "Frame",
+      "label": "Use saved frame",
+      "description": "Use the frame assignment stored for this assembly configuration.",
+      "coverage": "planned"
+    },
+    {
+      "id": "define-edit-frame",
+      "group": "Frame",
+      "label": "Define / edit frame...",
+      "description": "Open the frame assignment editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-current-selection",
+      "group": "Frame",
+      "label": "Use current selection",
+      "description": "Replace the frame body assignment with the current CAD selection.",
+      "coverage": "planned"
+    },
+    {
+      "id": "show-saved-selection",
+      "group": "Frame",
+      "label": "Show saved selection",
+      "description": "Highlight the saved frame assignment in SolidWorks.",
+      "coverage": "planned"
+    },
+    {
+      "id": "move-selection-to-tabs",
+      "group": "Frame",
+      "label": "Move selection to Tabs",
+      "description": "Reassign the selected frame bodies to mounting tabs.",
+      "coverage": "planned"
+    },
+    {
+      "id": "move-selection-to-frame",
+      "group": "Frame",
+      "label": "Move selection to Frame",
+      "description": "Include the selected bodies in the frame assignment.",
+      "coverage": "planned"
+    },
+    {
+      "id": "load-frame-data",
+      "group": "Frame",
+      "label": "Load frame data",
+      "description": "Load saved preparation data for the current frame.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-assignment",
+      "group": "Frame",
+      "label": "Remove assignment",
+      "description": "Remove the frame assignment for this configuration and invalidate its preview.",
+      "coverage": "planned"
+    },
+    {
+      "id": "choose-build-directory",
+      "group": "Frame",
+      "label": "Choose build directory...",
+      "description": "Select where new exports, builds and evidence will be written.",
+      "coverage": "planned"
+    },
+    {
+      "id": "set-material-for-saved-frame",
+      "group": "Frame",
+      "label": "Set material for saved frame",
+      "description": "Choose the CAD material for the saved frame selection.",
+      "coverage": "planned"
+    },
+    {
+      "id": "live-proxy-preview",
+      "group": "Frame",
+      "label": "Live proxy preview",
+      "description": "Open the interactive proxy preview for the assigned geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "prepare-actual-hull",
+      "group": "Frame",
+      "label": "Prepare actual hull",
+      "description": "Run hull preparation on the assigned CAD geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "view-prepared-hull",
+      "group": "Frame",
+      "label": "View prepared hull",
+      "description": "Inspect the saved result of hull preparation.",
+      "coverage": "planned"
+    },
+    {
+      "id": "refit-on-existing-frame-graph",
+      "group": "Frame",
+      "label": "Refit on existing frame graph",
+      "description": "Reuse the saved graph topology and refit it to the current geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "accept-hull-for-vehicle",
+      "group": "Frame",
+      "label": "Accept hull for vehicle",
+      "description": "Accept the reviewed hull for the vehicle-generation workflow.",
+      "coverage": "planned"
+    },
+    {
+      "id": "accept-hull-for-frame-only",
+      "group": "Frame",
+      "label": "Accept hull for frame only",
+      "description": "Accept the reviewed hull for frame-only work.",
+      "coverage": "planned"
+    },
+    {
+      "id": "review-fixtures",
+      "group": "Frame",
+      "label": "Review fixtures",
+      "description": "Review load directions, supports and orientation for the calibration fixtures.",
+      "coverage": "planned"
+    },
+    {
+      "id": "approve-orientation-and-fixtures",
+      "group": "Frame",
+      "label": "Approve orientation and fixtures",
+      "description": "Save the reviewed fixture orientations and support geometry.",
+      "coverage": "planned"
+    },
+    {
+      "id": "calibrate-cad-frame",
+      "group": "Frame",
+      "label": "Calibrate CAD frame",
+      "description": "Run the calibrated frame workflow on the accepted hull and fixtures.",
+      "coverage": "planned"
+    },
+    {
+      "id": "package-calibrated-mod",
+      "group": "Frame",
+      "label": "Package calibrated mod",
+      "description": "Build an installable vehicle package from the calibrated frame.",
+      "coverage": "planned"
+    },
+    {
+      "id": "verify-in-beamng",
+      "group": "Frame",
+      "label": "Verify in BeamNG",
+      "description": "Run the frame verification workflow against the selected build.",
+      "coverage": "planned"
+    },
+    {
+      "id": "run-diagnostics-in-beamng",
+      "group": "Frame",
+      "label": "Run diagnostics in BeamNG",
+      "description": "Record diagnostic frame scenarios in BeamNG.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-generation",
+      "group": "Frame",
+      "label": "Open generation...",
+      "description": "Select and open a saved frame generation.",
+      "coverage": "interface"
+    },
+    {
+      "id": "open-calibration-report",
+      "group": "Frame",
+      "label": "Open calibration report",
+      "description": "Open the selected build's calibration results.",
+      "coverage": "interface"
+    },
+    {
+      "id": "components-mounts",
+      "group": "Frame",
+      "label": "Components / mounts",
+      "description": "Open component and mounting assignments for the vehicle.",
+      "coverage": "planned"
+    },
+    {
+      "id": "reset-hull-defaults",
+      "group": "Frame",
+      "label": "Reset hull defaults",
+      "description": "Restore the hull preparation controls to their default values.",
+      "coverage": "planned"
+    },
+    {
+      "id": "start-preview",
+      "group": "Frame",
+      "label": "Start preview",
+      "description": "Generate a preview using the current hull parameters.",
+      "coverage": "planned"
+    },
+    {
+      "id": "fit-view",
+      "group": "Frame",
+      "label": "Fit view",
+      "description": "Frame the current geometry in the preview.",
+      "coverage": "interface"
+    },
+    {
+      "id": "stop-update",
+      "group": "Frame",
+      "label": "Stop update",
+      "description": "Cancel the running preview update.",
+      "coverage": "planned"
+    },
+    {
+      "id": "find-sparse-hull",
+      "group": "Frame",
+      "label": "Find sparse hull",
+      "description": "Search for a sparser candidate and present it for review.",
+      "coverage": "planned"
+    },
+    {
+      "id": "check-selected",
+      "group": "Frame",
+      "label": "Check selected",
+      "description": "Validate the selected hull candidate.",
+      "coverage": "planned"
+    },
+    {
+      "id": "stop-search-check",
+      "group": "Frame",
+      "label": "Stop search/check",
+      "description": "Cancel the active hull search or validation.",
+      "coverage": "planned"
+    },
+    {
+      "id": "show-current-settings",
+      "group": "Frame",
+      "label": "Show current settings",
+      "description": "Display the settings for the current hull candidate.",
+      "coverage": "planned"
+    },
+    {
+      "id": "start-refresh-preview",
+      "group": "Frame",
+      "label": "Start / refresh preview",
+      "description": "Regenerate the preview with the selected settings.",
+      "coverage": "planned"
+    },
+    {
+      "id": "build-captured-variant",
+      "group": "Build and delivery",
+      "label": "Build",
+      "description": "Build the selected final-drive variant from the pinned capture.",
+      "coverage": "public",
+      "name": "BuildCapturedVariant",
+      "operations": [
+        "variant.build"
+      ]
+    },
+    {
+      "id": "refresh-tagged-cad",
+      "group": "Build and delivery",
+      "label": "Refresh tagged CAD",
+      "description": "Export tagged bodies and resolve mount points in the active assembly configuration. Review the saved inventory for missing inputs.",
+      "coverage": "public",
+      "operations": [
+        "project.refreshTaggedCad"
+      ]
+    },
+    {
+      "id": "regenerate-physics-package",
+      "group": "Build and delivery",
+      "label": "Regenerate physics / package",
+      "description": "Generate a fresh vehicle package from the current project inputs.",
+      "coverage": "planned"
+    },
+    {
+      "id": "build-final-drive-variant-from-capture",
+      "group": "Build and delivery",
+      "label": "Build final-drive variant from capture",
+      "description": "Select a pinned capture, a reduction device and a ratio, then build the child package.",
+      "operations": [
+        "variant.build"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "vehicle-test-jobs",
+      "group": "Build and delivery",
+      "label": "Vehicle test jobs",
+      "description": "Open the job window to submit a pinned package or inspect an existing job.",
+      "coverage": "interface"
+    },
+    {
+      "id": "publish-vehicle-capture",
+      "group": "Build and delivery",
+      "label": "Publish vehicle capture",
+      "description": "Resolve the active assembly configuration and publish a verified portable snapshot.",
+      "operations": [
+        "capture.native"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "choose-vehicle-calibration",
+      "group": "Build and delivery",
+      "label": "Choose vehicle calibration…",
+      "description": "Review and pin a calibration file for subsequent vehicle builds.",
+      "coverage": "public",
+      "operations": [
+        "project.selectVehicleCalibration"
+      ]
+    },
+    {
+      "id": "clear-calibration",
+      "group": "Build and delivery",
+      "label": "Clear calibration",
+      "description": "Restore default vehicle build settings and retain the saved calibration file for earlier builds.",
+      "coverage": "public",
+      "operations": [
+        "project.clearVehicleCalibration"
+      ]
+    },
+    {
+      "id": "check-archive-spawn",
+      "group": "Build and delivery",
+      "label": "Check archive spawn",
+      "description": "Spawn the pinned ZIP in BeamNG.drive, check its nodes and devices, and verify the loaded revision when the package carries one.",
+      "coverage": "public",
+      "operations": [
+        "package.checkSpawn"
+      ]
+    },
+    {
+      "id": "verify-scenarios",
+      "group": "Build and delivery",
+      "label": "Verify scenarios",
+      "description": "Run the selected package in Drive and review the first failed scenario or the completed suite. Component packages run attachment checks.",
+      "coverage": "public",
+      "operations": [
+        "package.checkScenarios",
+        "package.checkAttachments"
+      ]
+    },
+    {
+      "id": "verify-package",
+      "group": "Build and delivery",
+      "label": "Verify package",
+      "description": "Run fastener and attachment checks on the pinned package in Drive and review the recorded loads, release and settling.",
+      "coverage": "public",
+      "operations": [
+        "package.checkAttachments"
+      ]
+    },
+    {
+      "id": "overview-verify-package",
+      "name": "OverviewVerifyPackage",
+      "label": "Verify package",
+      "group": "Workspace",
+      "description": "Open Verify to choose an archive spawn check or a scenario for the current package.",
+      "coverage": "interface"
+    },
+    {
+      "id": "manage-project-mod",
+      "group": "Build and delivery",
+      "label": "Manage project mod",
+      "description": "Open Delivery or the project mod manager to customize or install a package.",
+      "coverage": "interface"
+    },
+    {
+      "id": "manage-mod",
+      "group": "Build and delivery",
+      "label": "Manage Mod",
+      "description": "Open the package manager for the current build.",
+      "coverage": "interface"
+    },
+    {
+      "id": "choose-build",
+      "group": "Build and delivery",
+      "label": "Choose build...",
+      "description": "Select a completed package receipt to inspect or customize.",
+      "coverage": "planned"
+    },
+    {
+      "id": "follow-latest-package",
+      "group": "Build and delivery",
+      "label": "Follow latest package",
+      "description": "Switch the manager to the project's most recently completed package.",
+      "coverage": "planned"
+    },
+    {
+      "id": "create-independent-mod-copy",
+      "group": "Build and delivery",
+      "label": "Create independent mod copy...",
+      "description": "Create a separately named mod from the selected package.",
+      "coverage": "planned"
+    },
+    {
+      "id": "choose-image",
+      "group": "Build and delivery",
+      "label": "Choose image...",
+      "description": "Select an image to use as the vehicle thumbnail.",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-hull-image",
+      "group": "Build and delivery",
+      "label": "Use hull image",
+      "description": "Use the saved hull rendering as the package image.",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-solidworks-viewport",
+      "group": "Build and delivery",
+      "label": "Capture SolidWorks viewport",
+      "description": "Capture the active SolidWorks view for the package thumbnail.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-image",
+      "group": "Build and delivery",
+      "label": "Remove image",
+      "description": "Remove the selected thumbnail override.",
+      "coverage": "planned"
+    },
+    {
+      "id": "save-for-future-builds",
+      "group": "Build and delivery",
+      "label": "Save for future builds",
+      "description": "Save customization choices as defaults for subsequent builds.",
+      "coverage": "planned"
+    },
+    {
+      "id": "apply-to-selected-build",
+      "group": "Build and delivery",
+      "label": "Apply to selected build",
+      "description": "Apply the reviewed customization to the selected package.",
+      "coverage": "planned"
+    },
+    {
+      "id": "install-selected-build",
+      "group": "Build and delivery",
+      "label": "Install selected build",
+      "description": "Install the selected completed package in the configured mods directory.",
+      "coverage": "planned"
+    },
+    {
+      "id": "refresh-status",
+      "group": "Build and delivery",
+      "label": "Refresh status",
+      "description": "Recheck the selected package's build and installation state.",
+      "coverage": "planned"
+    },
+    {
+      "id": "open-build-folder",
+      "group": "Build and delivery",
+      "label": "Open build folder",
+      "description": "Open the selected package's build directory.",
+      "coverage": "interface"
+    },
+    {
+      "id": "open-mods-folder",
+      "group": "Build and delivery",
+      "label": "Open mods folder",
+      "description": "Open the configured BeamNG mods directory.",
+      "coverage": "interface"
+    },
+    {
+      "id": "submit-package",
+      "group": "Build and delivery",
+      "label": "Submit package",
+      "description": "Choose a completed revision and submit the selected scenario and repeat count.",
+      "operations": [
+        "test.plan",
+        "test.run"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "status",
+      "group": "Build and delivery",
+      "label": "Status",
+      "description": "Read the submitted plan, pinned identity and current phase for the entered job ID.",
+      "operations": [
+        "job.status"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "results",
+      "group": "Build and delivery",
+      "label": "Results",
+      "description": "Verify and display the recorded telemetry receipts and scenario verdicts for the test job.",
+      "operations": [
+        "test.result"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "cancel-job",
+      "group": "Build and delivery",
+      "label": "Cancel job",
+      "description": "Request cancellation of the entered job and retain completed evidence.",
+      "operations": [
+        "job.cancel"
+      ],
+      "coverage": "public"
+    },
+    {
+      "id": "next-workflow-action",
+      "group": "Workspace",
+      "label": "Next workflow action",
+      "description": "Perform the next action identified by the current project's readiness check.",
+      "name": "WorkflowNextAction",
+      "coverage": "interface"
+    },
+    {
+      "id": "pick-fastener-reference",
+      "group": "Materials and joints",
+      "label": "Pick fastener reference",
+      "description": "Choose the CAD geometry for the indicated fastener reference.",
+      "coverage": "planned"
+    },
+    {
+      "id": "remove-driveline-selection",
+      "group": "Driveline and suspension",
+      "label": "Remove graph selection",
+      "description": "Remove the selected device or connection from the driveline draft.",
+      "name": "DrivelineRemoveSelected",
+      "coverage": "planned"
+    },
+    {
+      "id": "refresh-companion-geometry",
+      "group": "Components",
+      "label": "Refresh selected geometry from source",
+      "description": "Recopy the selected source bodies and update the companion revision.",
+      "name": "RefreshCompanionGeometry",
+      "coverage": "planned"
+    },
+    {
+      "id": "load-4wd-sample",
+      "group": "Driveline and suspension",
+      "label": "Load 4WD sample",
+      "description": "Load the sample four-wheel-drive graph into the driveline editor.",
+      "coverage": "planned"
+    },
+    {
+      "id": "fit",
+      "group": "Driveline and suspension",
+      "label": "Fit",
+      "description": "Fit the entire device graph in the driveline canvas.",
+      "coverage": "interface"
+    },
+    {
+      "id": "check-graph",
+      "group": "Driveline and suspension",
+      "label": "Check graph",
+      "description": "Resolve pending graph edits and check the driveline for invalid connections.",
+      "coverage": "planned"
+    },
+    {
+      "id": "delete-weld",
+      "group": "Materials and joints",
+      "label": "Delete",
+      "description": "Remove the selected weld from the draft. Approve the welds to commit the reviewed set.",
+      "coverage": "planned"
+    },
+    {
+      "id": "define-frame-command",
+      "group": "SolidWorks command bar",
+      "label": "Define Frame",
+      "description": "Open the Frame page to define the frame selection.",
+      "coverage": "interface"
+    },
+    {
+      "id": "show-frame-selection-command",
+      "group": "SolidWorks command bar",
+      "label": "Show Frame Selection",
+      "description": "Highlight the saved frame selection in the active assembly configuration.",
+      "coverage": "planned"
+    },
+    {
+      "id": "generate-frame-mod-command",
+      "group": "SolidWorks command bar",
+      "label": "Generate Frame Mod",
+      "description": "Open the Build page for the active assembly.",
+      "coverage": "interface"
+    },
+    {
+      "id": "open-build-folder-command",
+      "group": "SolidWorks command bar",
+      "label": "Open Build Folder",
+      "description": "Open the folder containing the selected completed build receipt.",
+      "coverage": "interface"
+    },
+    {
+      "id": "front-three-quarter-view",
+      "group": "Workspace",
+      "label": "Front three-quarter",
+      "description": "Set the reference skeleton camera to the front three-quarter view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "top-forward-up-view",
+      "group": "Workspace",
+      "label": "Top (forward up)",
+      "description": "Set the reference skeleton camera to the top (forward up) view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "front-looking-rearward-view",
+      "group": "Workspace",
+      "label": "Front (looking rearward)",
+      "description": "Set the reference skeleton camera to the front (looking rearward) view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "right-side-view",
+      "group": "Workspace",
+      "label": "Right side",
+      "description": "Set the reference skeleton camera to the right side view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "rear-looking-forward-view",
+      "group": "Workspace",
+      "label": "Rear (looking forward)",
+      "description": "Set the reference skeleton camera to the rear (looking forward) view.",
+      "coverage": "interface"
+    },
+    {
+      "id": "capture-draft-points",
+      "label": "Capture",
+      "description": "Add the selected CAD points to the attachment draft using the chosen point names.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "scan-native-mates",
+      "label": "Scan native mates",
+      "description": "Read assembly mates from the active configuration for joint review.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "native-mate-command",
+      "label": "Native Mate command",
+      "description": "Open the SolidWorks Mate command for the active assembly.",
+      "group": "Materials and joints",
+      "coverage": "interface"
+    },
+    {
+      "id": "load-template-hardpoints",
+      "label": "Load template hardpoints",
+      "description": "Load hardpoint requests from the reviewed vehicle template.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "physical-parameters",
+      "label": "Physical parameters",
+      "description": "Open the physical parameters editor for this joint workspace.",
+      "group": "Materials and joints",
+      "coverage": "interface"
+    },
+    {
+      "id": "check-definition",
+      "label": "Check definition",
+      "description": "Validate the authored joint definition and show any unresolved requirements.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "use-solidworks-material-for-selected-bodies",
+      "label": "Use SolidWorks material for selected bodies",
+      "description": "Use the native material assignment for the selected coilover bodies.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "reset-selected-coilover-groups-to-solidworks-materials",
+      "label": "Reset selected coilover groups to SolidWorks materials",
+      "description": "Clear material overrides on the selected coilover groups.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "sketch-points-view",
+      "label": "Sketch points view",
+      "description": "Show sketch points and circle centres for CAD point capture.",
+      "group": "Materials and joints",
+      "coverage": "interface"
+    },
+    {
+      "id": "select-sketch-points-only",
+      "label": "Select sketch points only",
+      "description": "Restrict CAD picking to sketch points and circle centres.",
+      "group": "Materials and joints",
+      "coverage": "interface"
+    },
+    {
+      "id": "include-line-endpoints",
+      "label": "Include line endpoints",
+      "description": "Include the endpoints of straight sketch lines in point selection.",
+      "group": "Materials and joints",
+      "coverage": "interface"
+    },
+    {
+      "id": "capture-input",
+      "label": "Capture Input",
+      "description": "Bind the input shaft centre to the current CAD point.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-output",
+      "label": "Capture Output",
+      "description": "Bind the output shaft centre to the current CAD point.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-reaction-axis-point",
+      "label": "Capture reaction axis point",
+      "description": "Capture the reaction axis point from CAD for the selected halfshaft.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-port-centre",
+      "label": "Capture port centre",
+      "description": "Save the selected CAD point as this endpoint centre.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-port-centre-as-midpoint",
+      "label": "Capture port centre as midpoint",
+      "description": "Set the endpoint centre to the midpoint of two selected CAD points.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "capture-port-axis-point",
+      "label": "Capture port axis point",
+      "description": "Use a selected CAD point to define the endpoint axis.",
+      "group": "Driveline and suspension",
+      "coverage": "planned"
+    },
+    {
+      "id": "steel-7-850-kg-m",
+      "label": "Steel (7,850 kg/m³)",
+      "description": "Use this density for the selected coilover bodies when calculating mass.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    },
+    {
+      "id": "6061-aluminum-2-700-kg-m",
+      "label": "6061 aluminum (2,700 kg/m³)",
+      "description": "Use this density for the selected coilover bodies when calculating mass.",
+      "group": "Materials and joints",
+      "coverage": "planned"
+    }
+  ],
+  "catalog": {
+    "format": "beamng.cad.automation-operations",
+    "version": 1,
+    "parameters": [
+      {
+        "id": "finalDriveRatio",
+        "target": "captured reduction device ID",
+        "input": "Positive finite ratio magnitude; retain the authored driveline direction",
+        "inspect": "runtime.inspect",
+        "preview": "runtime.previewRatio",
+        "previewRequires": "Stopped revision-marked vehicle with a readable reduction shaft",
+        "build": "variant.build",
+        "saveFromObservation": "variant.saveObserved"
+      }
+    ],
+    "operations": [
+      {
+        "id": "recording.planReduction",
+        "host": "standalone",
+        "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.planReduction",
+        "location": "repository",
+        "dependencies": [
+          "Campaign tooling and NumPy"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Original native maneuver directory, named repeat and plant datum"
+        ],
+        "acceptedProvenance": [
+          "Saved Mochi native trace, matching archived protocol, reference, parameters, completion and course"
+        ],
+        "outputs": [
+          "Maneuver, input hashes, NumPy version and reducer implementation hashes"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Campaign analyst"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned reduction result to caller"
+        }
+      },
+      {
+        "id": "recording.reduce",
+        "host": "standalone",
+        "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.reduce",
+        "location": "repository",
+        "dependencies": [
+          "Campaign tooling and NumPy"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Original native maneuver directory, named repeat and plant datum",
+          "Pinned reduction plan and fresh output directory"
+        ],
+        "acceptedProvenance": [
+          "Saved Mochi native trace, matching archived protocol, reference, parameters, completion and course"
+        ],
+        "outputs": [
+          "Named response channels, quality flags and compressed trace with SHA-256"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Campaign analyst"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned reduction result to caller"
+        }
+      },
+      {
+        "id": "sweep.run",
+        "entryPoint": "harness_jobs.py sweep.run",
+        "host": "standalone",
+        "dependencies": [
+          "Calibration Python and shipped harness"
+        ],
+        "liveContext": [
+          "BeamNG.drive required for each vehicle test"
+        ],
+        "inputs": [
+          "Exact capture and stable reduction ID",
+          "Ordered positive final-drive ratio values, scenario and repeats",
+          "Owned store and profile, request ID"
+        ],
+        "acceptedProvenance": [
+          "Verified portable capture"
+        ],
+        "outputs": [
+          "Durable sweep job ID",
+          "Child job IDs and receipts by parameter value through sweep.result"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "sweep.result",
+        "entryPoint": "harness_jobs.py sweep.result",
+        "host": "standalone",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Sweep job ID and store"
+        ],
+        "acceptedProvenance": [
+          "Job from sweep.run"
+        ],
+        "outputs": [
+          "Ordered points with available child job results and recording evidence"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "campaign.reserveDecision",
+        "entryPoint": "tools/mochi_campaign/campaign.py reserve-decision",
+        "host": "standalone",
+        "dependencies": [
+          "Repository development tooling"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Frozen native reserve batch and pairwise score",
+          "Expected plan and score SHA-256"
+        ],
+        "acceptedProvenance": [
+          "Archived Mochi control and trial recordings bound to the scored cases and frozen protocol"
+        ],
+        "outputs": [
+          "Decision for the native pairwise gate, case, metric, reason and threshold"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        },
+        "location": "repository"
+      },
+      {
+        "id": "scene.runTech",
+        "entryPoint": "tools/api_campaign/tech_scene.py",
+        "host": "standalone",
+        "dependencies": [
+          "Development-only BeamNG.tech and BeamNGpy"
+        ],
+        "liveContext": [
+          "Owned BeamNG.tech native API session"
+        ],
+        "inputs": [
+          "Scene specification, profiles, installed Tech distribution and requested physics rate",
+          "Optional no-GPU and no-UI settings"
+        ],
+        "acceptedProvenance": [
+          "Verified packages from the vehicle builder"
+        ],
+        "outputs": [
+          "Scene receipt with verified vehicle sessions, native API confirmation, actual renderer and physics frequency"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        },
+        "location": "repository"
+      },
+      {
+        "id": "fixture.plan",
+        "host": "standalone",
+        "entryPoint": "fixture_jobs.py fixture.plan",
+        "dependencies": [
+          "Calibration Python and shipped frame harness"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Scenario family and fixture parameters",
+          "Accepted calibration, source files and offline report for flex or torsion"
+        ],
+        "acceptedProvenance": [
+          "Named spring instrument or verified frame calibration"
+        ],
+        "outputs": [
+          "Fixture, implementation and input hashes with load schedule and units"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "fixture.run",
+        "host": "standalone",
+        "entryPoint": "fixture_jobs.py fixture.run",
+        "dependencies": [
+          "Calibration Python and shipped frame harness"
+        ],
+        "liveContext": [
+          "Owned BeamNG.drive profile"
+        ],
+        "inputs": [
+          "Pinned fixture plan, exact source and calibration, game and profile"
+        ],
+        "acceptedProvenance": [
+          "Named spring instrument or verified frame calibration"
+        ],
+        "outputs": [
+          "Per-protocol recording reference, measured screen, reasons and qualification scope"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "capture.inspect",
+        "host": "standalone",
+        "entryPoint": "capture_query.py",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned capture",
+          "project attribute or tagged component ID",
+          "optional body ID and mesh output directory"
+        ],
+        "acceptedProvenance": [
+          "Verified portable capture"
+        ],
+        "outputs": [
+          "Verified attribute value or selected body metadata and hashed STL inventory"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "component.captureMountPoints",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.MountPointCapture.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Bound assembly configuration, owning STA and selected mounting geometry"
+        ],
+        "inputs": [
+          "Saved project, expected assembly and configuration, component ID",
+          "Native point selections in order",
+          "Commit(name, midpoint) on the returned capture"
+        ],
+        "acceptedProvenance": [
+          "Persistent CAD references on the assigned component or assembly datums"
+        ],
+        "outputs": [
+          "Saved mount anchor IDs in selection order, addressable in the project",
+          "Wrong document, configuration, stale project or unresolved selection blocker"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Version 1 receipt with input project SHA-256, native context and saved anchor IDs, or recovery action"
+        }
+      },
+      {
+        "id": "component.createGroup",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
+        "dependencies": [
+          "Shipped .NET assembly and template catalog"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved source project path and SHA-256, cancellation token",
+          "A name and a role ID from the returned choices"
+        ],
+        "acceptedProvenance": [
+          "Source vehicle project and assignable roles from its selected templates"
+        ],
+        "outputs": [
+          "Review available roles, then call Create with the name and role ID",
+          "Version 1 receipt with project pins, catalog hash, new component ID, saved name, requested role, assigned role and representation"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the newly saved group identity and its project revision"
+        }
+      },
+      {
+        "id": "component.excludeCopiedBodies",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Bound working assembly and configuration on the owning STA",
+          "Selected bodies or faces on one tracked copied part"
+        ],
+        "inputs": [
+          "Saved working project path and SHA-256, component ID",
+          "Expected document and configuration, cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Completed companion receipt with a unique mapping between copied bodies and source bodies",
+          "Previous copy eligible for recovery when the later revision only removed the reviewed bodies"
+        ],
+        "outputs": [
+          "Review source body IDs, recovery mode and input pins, then call Commit",
+          "Version 1 receipt with before and after source, working and companion hashes, removed and retained body IDs and recovery backup directory"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the saved linked edit and its source and working revisions"
+        }
+      },
+      {
+        "id": "project.createFresh",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.FreshProjectCreation.Review",
+        "dependencies": [
+          "Shipped .NET assembly and MVP template catalog"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved assembly and optional layout project",
+          "Submit Create with a new destination, authoring mode, cancellation token and reviewed front/rear suspension choices"
+        ],
+        "acceptedProvenance": [
+          "Pinned assembly and catalog; layout creation also pins the source project and its profile"
+        ],
+        "outputs": [
+          "Version 1 receipt with source pins, new project and namespace IDs, project and profile hashes, authoring mode, unassigned component IDs and roles, and effective template choices"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks project workspace",
+            "standalone Components setup",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the newly created project and its profile"
+        }
+      },
+      {
+        "id": "project.importPhysicsTemplate",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.PhysicsTemplateImport.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly and template fork worker"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved empty project path and SHA-256, selected template receipt path and SHA-256, template project.snapshot.json SHA-256, cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Completed template package with a supported component snapshot and a different vehicle namespace"
+        ],
+        "outputs": [
+          "Version 1 receipt with project revisions, template inputs, new build receipt, archive and physical seal, and hardpoint definition hash when supplied"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks vehicle setup workspace",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the imported project revision and selected physics package"
+        }
+      },
+      {
+        "id": "project.resetImportedTemplate",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly and template fork worker"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved project path and SHA-256, imported build receipt and project.snapshot.json SHA-256 values, cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Project with an imported physics template and a supported component snapshot from that build"
+        ],
+        "outputs": [
+          "Version 1 receipt with original and restored project hashes, exact backup, hardpoint definition, template inputs, new build receipt, archive and physical seal"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks vehicle setup workspace",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the restored project revision, backup and newly selected template fork"
+        }
+      },
+      {
+        "id": "component.packageAppearances",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.AppearancePackaging.PackageAsync",
+        "dependencies": [
+          "SolidWorks and installed add-in",
+          "Shipped appearance package worker"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, expected baseline build receipt SHA-256",
+          "Expected assembly and configuration, cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Verified completed physical package belonging to the project",
+          "Pending or failed saved appearance assignments"
+        ],
+        "outputs": [
+          "Version 1 receipt with project, baseline, build receipt, archive, manifest and physics hashes and packaged component IDs"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components and Build workspaces",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the completed package and the saved project revision that selects it"
+        }
+      },
+      {
+        "id": "component.alignAppearance",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.AppearanceAlignment.Apply",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved project path and SHA-256, component ID, cancellation token",
+          "Three X/Y/Z offsets in millimetres and three X/Y/Z rotations in degrees, each between -100000 and 100000"
+        ],
+        "acceptedProvenance": [
+          "Saved component with a visual assignment or active coilover appearance"
+        ],
+        "outputs": [
+          "Version 1 receipt with input and saved project hashes, component ID, submitted offsets and angles, row-major absolute transform in metres and pending package state"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved appearance transform and its project revision"
+        }
+      },
+      {
+        "id": "component.saveVisualAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.VisualAssignmentEdit.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA",
+          "Current selection of native geometry"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, component ID",
+          "Expected document and configuration, cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Selectable native geometry in the bound assembly, including bodies physically owned by another group"
+        ],
+        "outputs": [
+          "Call Commit on the owning STA with the original geometry selected",
+          "Version 1 receipt with input and saved project hashes, visual body IDs and names, saved physical body IDs and pending appearance package state"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the saved appearance assignment and its project revision"
+        }
+      },
+      {
+        "id": "component.editPhysicalAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA",
+          "Current CAD selection except for clear"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, component ID",
+          "Expected document and configuration, edit mode and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Native bodies or owning occurrences from the active configuration of the source assembly"
+        ],
+        "outputs": [
+          "Review the captured body IDs, then call Commit on the owning STA",
+          "Version 1 receipt with input and saved project hashes, selected, previous and resulting body IDs or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the saved physical assignment and its project revision"
+        }
+      },
+      {
+        "id": "component.showAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, component ID",
+          "Expected assembly path and active configuration",
+          "Assignment role (physical or appearance), zoom flag and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Saved native assignment for the selected role. Physical ownership is checked against saved body IDs when available."
+        ],
+        "outputs": [
+          "Version 1 receipt with project pin, document, configuration, component, role, resolved body IDs, selected names and requested zoom",
+          "Native selection in the active assembly or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the highlighted assignment identity and body set to the caller"
+        }
+      },
+      {
+        "id": "component.preview",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.ComponentPreviewApi.GenerateAsync",
+        "dependencies": [
+          "SolidWorks, installed add-in and component preview worker",
+          "Configured CGAL executable for methods that use alpha wrapping"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, component ID",
+          "Expected assembly path and active configuration",
+          "Saved geometry settings and native mount references",
+          "Cancellation token, optional settings path and progress"
+        ],
+        "acceptedProvenance": [
+          "Physical body assignments and native mount references resolved for this project"
+        ],
+        "outputs": [
+          "Version 1 receipt with component and body IDs, resolved anchor IDs, configuration, CAD update stamp and geometry hash",
+          "Worker input snapshot, preview.off, component.jbeam, report.json and hashes of the output files"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Saved preview and engineering report or actionable blocker. The UI renders the result for its selected component"
+        }
+      },
+      {
+        "id": "component.estimateFromCad",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.ComponentEstimateApi.EstimateAsync",
+        "dependencies": [
+          "SolidWorks, installed add-in and component estimator"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256, component ID",
+          "Expected assembly path and active configuration",
+          "Cancellation token, optional settings path and progress"
+        ],
+        "acceptedProvenance": [
+          "Physical body assignments belonging to the selected component"
+        ],
+        "outputs": [
+          "Version 1 receipt with project, component and body IDs, geometry index SHA-256 and estimate JSON path and SHA-256",
+          "Geometry method, spacing, alpha, offset, extents and centre in metres, unit axes, collision triangle count and mass in kg"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Fresh geometry-derived settings or actionable recapture request"
+        }
+      },
+      {
+        "id": "project.refreshTaggedCad",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.TaggedCadApi.RefreshAsync",
+        "dependencies": [
+          "SolidWorks, installed add-in and component inventory worker"
+        ],
+        "liveContext": [
+          "Bound assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Saved project path and SHA-256",
+          "Expected assembly path and configuration",
+          "Cancellation token, optional settings path and progress"
+        ],
+        "acceptedProvenance": [
+          "Project component, moving-member and mount-point CAD references"
+        ],
+        "outputs": [
+          "Version 1 receipt with context, input and result project hashes, retained inventory path and SHA-256, and unresolved groups or points"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks add-in",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Saved geometry, resolved mounts and inventory, or an actionable context blocker"
+        }
+      },
+      {
+        "id": "project.selectVehicleCalibration",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleCalibrationApi.SelectAsync",
+        "dependencies": [
+          "Shipped .NET assembly and calibration parser"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved project path and its SHA-256",
+          "Reviewed calibration file and its SHA-256",
+          "Cancellation token and optional settings path"
+        ],
+        "acceptedProvenance": [
+          "Calibration record accepted by the same parser used for builds"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity, input and resulting project hashes, selected calibration name, sidecar and SHA-256"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Build page",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Pinned selection or stale input blocker"
+        }
+      },
+      {
+        "id": "project.clearVehicleCalibration",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.VehicleCalibrationApi.Clear",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Saved project path and its SHA-256"
+        ],
+        "acceptedProvenance": [
+          "Current saved vehicle project"
+        ],
+        "outputs": [
+          "Version 1 receipt with project identity and both project hashes; empty calibration identifies project defaults"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Build page",
+            "automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Project defaults restored or stale input blocker"
+        }
+      },
+      {
+        "id": "package.checkSpawn",
+        "host": "headless",
+        "entryPoint": "verification_receipts.py",
+        "dependencies": [
+          "BeamNG.drive",
+          "Shipped vehicle harness"
+        ],
+        "liveContext": [
+          "An owned local Drive session"
+        ],
+        "inputs": [
+          "Completed manifest",
+          "--archive-sha256 ZIP_SHA256",
+          "--manifest-sha256 MANIFEST_SHA256",
+          "--game DRIVE_ROOT",
+          "--store EVIDENCE_ROOT"
+        ],
+        "acceptedProvenance": [
+          "Verified completed build and exact ZIP; revision-marked packages must acknowledge the requested revision, stable device and effective ratio"
+        ],
+        "outputs": [
+          "Version 1 archive-spawn receipt with job, session and vehicle ID, pinned hashes, observed revision when available and spawn verdict"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Verify page",
+            "CLI"
+          ],
+          "handledBy": "headless",
+          "reply": "Spawn evidence or an actionable selection error"
+        }
+      },
+      {
+        "id": "package.checkScenarios",
+        "host": "headless",
+        "entryPoint": "scenario_suite.py",
+        "dependencies": [
+          "BeamNG.drive",
+          "Shipped vehicle acceptance harness"
+        ],
+        "liveContext": [
+          "Owned rendered Drive session"
+        ],
+        "inputs": [
+          "Completed vehicle manifest",
+          "--archive-sha256 ZIP_SHA256",
+          "--manifest-sha256 MANIFEST_SHA256",
+          "--game DRIVE_ROOT --store EVIDENCE_ROOT"
+        ],
+        "acceptedProvenance": [
+          "Exact completed archive and manifest. Marked revisions must match the vehicle instance, device and signed effective ratio."
+        ],
+        "outputs": [
+          "Version 1 suite receipt with attempted scenarios, verified instance observations, per-scenario measurements and evidence hashes",
+          "Separate recording, named numerical score, suite verdict and physical qualification"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Verify page",
+            "CLI"
+          ],
+          "handledBy": "headless",
+          "reply": "Suite result or actionable package blocker"
+        }
+      },
+      {
+        "id": "package.checkAttachments",
+        "host": "headless",
+        "entryPoint": "attachment_check.py",
+        "dependencies": [
+          "BeamNG.drive",
+          "Shipped component verification harness"
+        ],
+        "liveContext": [
+          "An owned local Drive session"
+        ],
+        "inputs": [
+          "Completed manifest and saved project",
+          "--archive-sha256 ZIP_SHA256",
+          "--manifest-sha256 MANIFEST_SHA256",
+          "--project PROJECT --project-sha256 PROJECT_SHA256",
+          "--game DRIVE_ROOT --store EVIDENCE_ROOT"
+        ],
+        "acceptedProvenance": [
+          "Exact completed archive and a saved project matching the packaged attachment definition"
+        ],
+        "outputs": [
+          "Version 1 receipt with per-attempt recording status, observed instance, scored checks, units and evidence hashes",
+          "Recovery action for a stale input"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks fastener editor",
+            "CLI"
+          ],
+          "handledBy": "headless",
+          "reply": "Attachment measurements and protocol verdict for the pinned package"
+        }
+      },
+      {
+        "id": "capture.exportStep",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SolidWorksSelectionApi.ExportStep",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Owning STA and bound assembly configuration"
+        ],
+        "inputs": [
+          "Bound project, document and configuration",
+          "component ID and optional body ID",
+          "fresh output directory"
+        ],
+        "acceptedProvenance": [
+          "Live tagged CAD bodies"
+        ],
+        "outputs": [
+          "STEP geometry in assembly coordinates and a hashed selection receipt"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "solidworks",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "build.run",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py build.run",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned capture manifest and snapshot",
+          "reduction ID and ratio",
+          "job store and caller request ID"
+        ],
+        "acceptedProvenance": [
+          "Portable capture with resolved vehicle inputs"
+        ],
+        "outputs": [
+          "Durable job ID and pinned input plan"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "build.result",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py build.result",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "job ID and store"
+        ],
+        "acceptedProvenance": [
+          "Committed build job"
+        ],
+        "outputs": [
+          "Verified package, original build receipt and SHA-256"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "scene.run",
+        "host": "standalone",
+        "entryPoint": "scene_runtime.py scene.run",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [
+          "BeamNG runtime"
+        ],
+        "inputs": [
+          "Scene JSON with map, boxes, positions, pinned vehicle packages and simulation duration",
+          "owned profile and evidence directory",
+          "optional no-UI mode"
+        ],
+        "acceptedProvenance": [
+          "Verified revision-marked vehicle packages"
+        ],
+        "outputs": [
+          "Acknowledged map and instances, observed settings and hashed telemetry per vehicle session"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "scene.inspect",
+        "host": "standalone",
+        "entryPoint": "scene_runtime.py scene.inspect",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Scene receipt and vehicle session ID",
+          "telemetry, JBeam members, raw member text or compiled summary"
+        ],
+        "acceptedProvenance": [
+          "Completed scene receipt and retained evidence"
+        ],
+        "outputs": [
+          "Scoped telemetry, source JBeam or runtime node and beam counts"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "runtime.sceneSetup",
+        "host": "beamng",
+        "entryPoint": "game_ui/lua/ge/extensions/cadScene.lua setup",
+        "dependencies": [
+          "Installed CAD scene UI app"
+        ],
+        "liveContext": [
+          "BeamNG runtime"
+        ],
+        "inputs": [
+          "Map, box sizes and positions, revision-marked vehicles and duration"
+        ],
+        "acceptedProvenance": [
+          "Vehicles installed in the current runtime"
+        ],
+        "outputs": [
+          "GUI receipt with spawned vehicle identities and scene status"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "runtime",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "capture.native",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SolidWorksCaptureApi.PublishAsync",
+        "dependencies": [
+          "SolidWorks",
+          "installed add-in workers",
+          "configured calibration Python"
+        ],
+        "liveContext": [
+          "owning STA with a message loop",
+          "active source assembly",
+          "expected configuration"
+        ],
+        "inputs": [
+          "bound vehicle project",
+          "saved native selections",
+          "compatible calibrated frame receipt"
+        ],
+        "acceptedProvenance": [
+          "native CAD assignments with authored joints",
+          "native CAD assignments with a reviewed template definition"
+        ],
+        "outputs": [
+          "beamng.cad.capture/v1",
+          "snapshot SHA-256"
+        ],
+        "direction": {
+          "requestFrom": [
+            "add-in",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "snapshot to headless"
+        }
+      },
+      {
+        "id": "capture.saved",
+        "host": "standalone",
+        "entryPoint": "vehicle_capture.py capture",
+        "dependencies": [
+          "calibration Python and generator dependencies"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "saved vehicle project",
+          "configuration name",
+          "source geometry exports",
+          "compatible calibrated frame receipt"
+        ],
+        "acceptedProvenance": [
+          "existing CAD exports and resolved definitions referenced by the project"
+        ],
+        "outputs": [
+          "beamng.cad.capture/v1",
+          "snapshot SHA-256"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "capture.verify",
+        "host": "standalone",
+        "entryPoint": "capture_manifest.py verify",
+        "dependencies": [
+          "Python standard library"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "beamng.cad.capture/v1",
+          "expected snapshot SHA-256"
+        ],
+        "acceptedProvenance": [
+          "native or saved capture"
+        ],
+        "outputs": [
+          "verified snapshot SHA-256",
+          "verified artifact count"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "variant.build",
+        "host": "standalone",
+        "entryPoint": "vehicle_capture.py build",
+        "managedEntryPoint": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync",
+        "dependencies": [
+          "calibration Python and generator dependencies",
+          "CGAL worker for inputs using alpha wrapping"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "pinned full vehicle capture",
+          "stable reduction device ID",
+          "positive finite ratio"
+        ],
+        "acceptedProvenance": [
+          "native or saved capture with resolved vehicle inputs and a compatible calibrated frame"
+        ],
+        "outputs": [
+          "completed vehicle package",
+          "capture-build.json/v1",
+          "package revision"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "runtime.record",
+        "host": "beamng",
+        "entryPoint": "runtime_record.py",
+        "dependencies": [
+          "calibration Python and recording harness",
+          "BeamNG.drive",
+          "isolated harness profile"
+        ],
+        "liveContext": [
+          "spawned instance of the selected vehicle"
+        ],
+        "inputs": [
+          "completed API variant package",
+          "expected revision",
+          "scenario"
+        ],
+        "acceptedProvenance": [
+          "verified package containing the per-instance revision controller"
+        ],
+        "outputs": [
+          "run-receipt.json/v1",
+          "observed revision and ratio",
+          "telemetry for completed recordings"
+        ],
+        "direction": {
+          "requestFrom": [
+            "headless"
+          ],
+          "handledBy": "runtime",
+          "reply": "observed instance and recording to headless"
+        }
+      },
+      {
+        "id": "test.plan",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py test.plan",
+        "dependencies": [
+          "Python and shipped harness"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "completed API package",
+          "expected revision",
+          "scenario and repeats"
+        ],
+        "acceptedProvenance": [
+          "revision-marked verified package"
+        ],
+        "outputs": [
+          "vehicle.acceleration/v1 or vehicle.settle/v1 plan with package, implementation and scorer environment pins"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "test.run",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py test.run",
+        "dependencies": [
+          "Python and shipped harness"
+        ],
+        "liveContext": [
+          "BeamNG.drive required for execution"
+        ],
+        "inputs": [
+          "pinned plan",
+          "package",
+          "game and owned profile",
+          "job store",
+          "caller request ID"
+        ],
+        "acceptedProvenance": [
+          "plan from test.plan"
+        ],
+        "outputs": [
+          "durable job ID and phase"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "job.status",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py job.status",
+        "dependencies": [
+          "Python standard library"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "job store",
+          "job ID"
+        ],
+        "acceptedProvenance": [
+          "local harness job store"
+        ],
+        "outputs": [
+          "submitted plan with pinned inputs, phase, cancellation state and recorded repeat count"
+        ],
+        "pythonEntryPoint": "harness_jobs.read_job",
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "job.cancel",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py job.cancel",
+        "dependencies": [
+          "Python standard library"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "job store",
+          "job ID"
+        ],
+        "acceptedProvenance": [
+          "local harness job store"
+        ],
+        "outputs": [
+          "cancellation acknowledgement and phase"
+        ],
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "test.result",
+        "host": "standalone",
+        "entryPoint": "harness_jobs.py test.result",
+        "dependencies": [
+          "Python and shipped harness"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "job store",
+          "job ID"
+        ],
+        "acceptedProvenance": [
+          "local harness job store"
+        ],
+        "outputs": [
+          "verified receipts, observations, metrics and telemetry references per completed repeat"
+        ],
+        "pythonEntryPoint": "harness_jobs.read_job",
+        "direction": {
+          "requestFrom": [
+            "API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "result to requesting client"
+        }
+      },
+      {
+        "id": "variant.saveObserved",
+        "host": "standalone",
+        "entryPoint": "game_variant.py",
+        "dependencies": [
+          "capture and build workers",
+          "calibration Python",
+          "CGAL for alpha wraps"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "observation of a registered player vehicle revision",
+          "verified capture and direct build parent",
+          "owned mailbox and output root"
+        ],
+        "acceptedProvenance": [
+          "revision published by variant.build or variant.saveObserved for the same capture"
+        ],
+        "outputs": [
+          "child revision with parentRevision",
+          "verified package and build progress"
+        ],
+        "direction": {
+          "requestFrom": [
+            "in-game UI"
+          ],
+          "handledBy": "headless",
+          "reply": "built child or blocker to in-game UI"
+        }
+      },
+      {
+        "id": "runtime.inspect",
+        "host": "beamng",
+        "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua inspect",
+        "dependencies": [
+          "BeamNG.drive",
+          "installed CAD variants UI mod"
+        ],
+        "liveContext": [
+          "player vehicle"
+        ],
+        "inputs": [
+          "active player vehicle"
+        ],
+        "acceptedProvenance": [
+          "revision-marked vehicle with a readable reduction shaft"
+        ],
+        "outputs": [
+          "observed revision, device and signed ratio"
+        ],
+        "direction": {
+          "requestFrom": [
+            "in-game UI"
+          ],
+          "handledBy": "runtime",
+          "reply": "observation to in-game UI"
+        }
+      },
+      {
+        "id": "runtime.previewRatio",
+        "host": "beamng",
+        "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua tune",
+        "dependencies": [
+          "BeamNG.drive",
+          "installed CAD variants UI mod"
+        ],
+        "liveContext": [
+          "player vehicle"
+        ],
+        "inputs": [
+          "stopped revision-marked vehicle and positive ratio"
+        ],
+        "acceptedProvenance": [
+          "revision-marked vehicle with a readable reduction shaft"
+        ],
+        "outputs": [
+          "temporary effective ratio on this instance"
+        ],
+        "direction": {
+          "requestFrom": [
+            "in-game UI"
+          ],
+          "handledBy": "runtime",
+          "reply": "observation to in-game UI"
+        }
+      },
+      {
+        "id": "runtime.activate",
+        "host": "beamng",
+        "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua activate",
+        "dependencies": [
+          "BeamNG.drive",
+          "installed CAD variants UI mod"
+        ],
+        "liveContext": [
+          "player vehicle"
+        ],
+        "inputs": [
+          "verified companion build reply and current parent"
+        ],
+        "acceptedProvenance": [
+          "revision-marked vehicle with a readable reduction shaft"
+        ],
+        "outputs": [
+          "child revision and effective value acknowledged by the spawned vehicle"
+        ],
+        "direction": {
+          "requestFrom": [
+            "in-game UI"
+          ],
+          "handledBy": "runtime",
+          "reply": "observation to in-game UI"
+        }
+      }
+    ]
+  }
+}

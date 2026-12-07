@@ -44,7 +44,7 @@ local function finish(state,reason)
   assert(jsonWriteFile(job.output..'/startup_diagnostics.json',{job_id=job.id,samples=startupSamples},false),'Could not publish startup diagnostics')
   -- The controller may shut down an owned headless process as soon as this
   -- marker appears. Publish it last, after every recording has closed.
-  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,status=state,reason=reason,samples=samples,motion_samples=motionSamples,simulated_seconds=t,api_observed=observedRevision,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
+  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,vehicleId=job.require_instance and obj:getId() or nil,status=state,reason=reason,samples=samples,motion_samples=motionSamples,simulated_seconds=t,api_observed=observedRevision,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
   -- FS:renameFile is available in the game-engine VM, not the vehicle VM.
   obj:queueGameEngineLua(string.format([[
     if FS:renameFile(%q,%q)~=0 then
@@ -616,6 +616,14 @@ function M.checkSpawn(test)
     return {node_count=count,devices=devices}
   end)
   local completion=ok and result or {reason=tostring(result)}
+  completion.vehicleId=obj:getId()
+  if test.expected_api_variant then
+    local reader=controller.getController('cadApiRevision')
+    if reader and reader.observe then
+      local observedOk,observed=pcall(reader.observe)
+      if observedOk then completion.api_observed=observed end
+    end
+  end
   completion.job_id=test.id;completion.session_id=test.session_id
   completion.status=ok and 'completed' or 'failed'
   local destination=test.output..'/completion.json'

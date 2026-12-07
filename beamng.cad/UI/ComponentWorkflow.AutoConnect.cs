@@ -1,3 +1,4 @@
+using static BeamNG.Cad.Preparation.VehicleCadIntake;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -87,7 +88,7 @@ namespace BeamNG.Cad.UI
             bool allowMissingSupport;
             string strengthBasis;
             double? releaseExtensionMetres;
-            using(var options=new Form {Text="Auto-connect — starting settings",Width=580,Height=420,StartPosition=FormStartPosition.CenterParent})
+            using(var options=new HandbookForm {Text="Auto-connect — starting settings",Width=580,Height=420,StartPosition=FormStartPosition.CenterParent})
             {
                 var controls=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true};var corner=Number(0,100,10);var distance=Number(1,1000,50);
                 controls.Controls.Add(new Label {AutoSize=true,Text="Corner inset (mm)"});controls.Controls.Add(corner);controls.Controls.Add(new Label {AutoSize=true,Text="Maximum inward support distance (mm)"});controls.Controls.Add(distance);
@@ -158,7 +159,7 @@ namespace BeamNG.Cad.UI
             }
             AutoConnectRow[] rows;
             using(var markers=new FastenerPreviewMarkers(model))
-            using(var dialog=new Form {Text="Auto-connect — preview and apply",Width=520,Height=570,StartPosition=FormStartPosition.Manual,ShowInTaskbar=false})
+            using(var dialog=new HandbookForm {Text="Auto-connect — preview and apply",Width=520,Height=570,StartPosition=FormStartPosition.Manual,ShowInTaskbar=false})
             {
                 const string help="Select a panel name to preview its fastener points. Tick its box to include it when applying. You can orbit, pan and zoom while reviewing.";
                 var search=new TextBox {Dock=DockStyle.Top};
