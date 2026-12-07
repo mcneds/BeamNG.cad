@@ -7,6 +7,8 @@ sidebar:
 
 Application tests and native physics qualification serve different purposes. A unit-test pass is not acceptance of a new generated vehicle.
 
+For vehicle-specific checks, the [Mochi reference](/reference/mochi/) explains the configurations, evidence and fixture access needed to reproduce the project's development tests.
+
 ## Standard local regression
 
 From the project root:

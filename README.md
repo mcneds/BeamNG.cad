@@ -52,7 +52,7 @@ The vehicle data has a separate division of responsibility. The **CAD project** 
 
 ## Handbook and evidence
 
-Use the [capabilities guide](https://beamng-cad.mcneds.dev/start/capabilities/) for supported workflows and qualification limits. For current Mochi verification work, the [campaign checkpoint](tools/mochi_campaign/checkpoint.json) and [engineering findings](tools/mochi_campaign/key-insights.md) connect each decision to its fixture and evidence.
+Use the [capabilities guide](https://beamng-cad.mcneds.dev/start/capabilities/) for supported workflows and qualification limits. Meet [Mochi, the UBC Baja reference vehicle](https://beamng-cad.mcneds.dev/reference/mochi/), and read the [campaign checkpoint](tools/mochi_campaign/checkpoint.json) and [engineering findings](tools/mochi_campaign/key-insights.md) for current verification work.
 
 The handbook in development groups first-vehicle setup into a guided workflow. Its expandable button reference shows the parent WinForms menu and links the underlying API operation where one exists. Reviewed examples pair the compiled 4WD graph with its selected-port inspector, show the front-left hub in the shared 3D viewport, and capture the actual SolidWorks Mate PropertyManager with both selected faces. The documentation campaign tracks source and fixture fingerprints so a changed control or scene can be reviewed again.
 

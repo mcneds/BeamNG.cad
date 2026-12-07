@@ -148,9 +148,9 @@ A model can agree with its mathematical reference and still differ from a real v
 
 ### Reference vehicle: Mochi
 
-Mochi is an older UBC Baja SAE competition vehicle used to test BeamNG.cad's physical modelling. It gives the project a real frame, suspension, steering system and drivetrain to compare against, instead of relying only on synthetic examples.
+[Mochi](https://beamng-cad.mcneds.dev/reference/mochi/) is the UBC Baja SAE vehicle used to develop and test BeamNG.cad's physical modelling. The handbook introduces its history, configurations, CAD references, physical evidence and simulation comparisons.
 
-Much of that work depends on a vehicle model and test data kept outside the public repository. You can read the [verification procedure](tools/mochi_campaign/README.md), [findings](tools/mochi_campaign/key-insights.md) and [open questions](tools/mochi_campaign/open-problems.json), but **most of the Mochi verification campaign cannot yet be reproduced from a fresh clone**. The project is also working on a clearer [handbook introduction to Mochi](https://github.com/mcneds/BeamNG.cad/issues/49), including which measurements belong to which version of the vehicle.
+Much of that work depends on a vehicle model and test data kept outside the public repository. You can read the [verification procedure](tools/mochi_campaign/README.md), [findings](tools/mochi_campaign/key-insights.md) and [open questions](tools/mochi_campaign/open-problems.json), but **most of the Mochi verification campaign cannot yet be reproduced from a fresh clone**.
 
 The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json) has defined numerical tolerances ([#48](https://github.com/mcneds/BeamNG.cad/issues/48)). It checks the generated model against an independent reduced-order simulation; that is useful, but it does not by itself prove agreement with the physical vehicle.
 
