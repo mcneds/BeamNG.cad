@@ -24,10 +24,9 @@ two modes; explicit CAD point capture is part of **Authored CAD joints**.
 | **Authored CAD joints**, using captured points | Your assembly has useful vertices, hole centres, sketch points or datum points for a supported template, including sites that the mate scan cannot locate. | Capture each requested point on its physical owner. A point supplies position, not an arbitrary new joint type. The selected template defines the mechanism; any scanned native constraints must also be accounted for. |
 | **Reviewed template definition** | You already have a reviewed vehicle-definition JSON for this assembly and its selected layout. | Choose **Load template hardpoints**, then check the file's component identities, hardpoints, mounts and physical parameters against the current CAD. This loads a definition; it does not recapture its coordinates from CAD. |
 
-For a first vehicle without a reviewed definition, start with authored inputs.
-Use the [supported-template reference](/reference/templates/) to check whether
-the intended suspension is implemented. An arbitrary SolidWorks mechanism does
-not become a supported vehicle template merely because its mates solve.
+For a first vehicle without a reviewed definition, start with authored inputs
+and choose a [supported suspension template](/reference/templates/) matching
+the CAD mechanism.
 
 Template coordinates use BeamNG metres: +X left, −Y forward and +Z up. Native
 CAD capture performs the coordinate conversion; do not convert its saved points
@@ -64,13 +63,12 @@ site and checks that it lies on the joint's axis or spherical centre. The
 compiler checks required roles, unique owners, current references and whether
 the selected template preserves the reviewed motion. An approved joint that is
 neither used by the definition nor explicitly marked **Positioning only** is
-rejected; approval alone does not export a constraint.
+rejected.
 
 The resulting definition supplies hardpoints and attachment data from which the
 vehicle builder creates the frame mounting plan. The reviewed-template route
-supplies those inputs from the selected file instead. Both need a compatible frame calibration and current
-component inputs before packaging. A complete definition establishes supported
-inputs, not verified suspension travel, attachment strength or driving behaviour.
+supplies those inputs from the selected file instead. Both need a compatible
+frame calibration and current component inputs before packaging.
 
 <CapturedPanel id="scan-native-mates" guide />
 
@@ -84,9 +82,7 @@ arm, and the toe rod retains spherical ends on the upright. The generator,
 spring-load calculation and motion comparison use this same topology.
 
 Auto-inferred hardpoints refresh when native joint geometry changes; manually
-captured points remain user-owned. The current CAD regression recovered all 50
-required suspension points and checked one DOF with ±30 mm analytical travel at
-each corner. This is not a live BeamNG qualification or a hardware travel limit.
+captured points remain user-owned.
 
 ## Preview automatic connections
 
@@ -125,7 +121,7 @@ the wizard saves a project backup beside its report and shows the backup path.
 Changed geometry invalidates generated mounting references until reviewed again.
 The vehicle build checks the frame geometry, project identity and mount plan;
 an outdated frame is prepared for fresh calibration, with the existing fixture
-review before calibration proceeds. Completing inference is not BeamNG qualification.
+review before calibration proceeds.
 
 ## Choose representation and mass ownership
 
@@ -273,9 +269,8 @@ following messages describe different problems:
 
 Native mate travel limits are not automatically physical stops in the suspension
 template. Set the supported physical travel/stops separately, including coilover
-bump and rebound settings, and check the resulting motion. Follow
-[verification](/guides/verification/) for the generated package; a successful
-definition check does not replace those tests.
+bump and rebound settings, and check the resulting motion. Run
+[verification](/guides/verification/) on the generated package.
 
 Implementation references: [native mate capture](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/Preparation/NativeMateScanner.cs),
 [hardpoint and joint compilation](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py),
@@ -284,6 +279,5 @@ and [vehicle definition intake](https://github.com/mcneds/BeamNG.cad/blob/main/b
 
 ![Unified joint request list and native CAD authoring controls](/assets/joints-workspace.png)
 
-Annotated native evidence and release diagram (local source: `docs/joints-and-mounts.html`)
-shows the independent-fastener stages and the rack sweep. These are controlled
-synthetic fixtures, not measured bolt strengths or real-car acceptance.
+Local fixture record: `docs/joints-and-mounts.html` (synthetic fastener-release
+and rack-sweep tests).

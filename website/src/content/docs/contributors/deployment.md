@@ -22,7 +22,7 @@ Confirm the landing page, a guide and search work in the production preview. The
 
 ## Choose your Pages project type
 
-Use a **Git-integrated Pages project** connected to the repository's `main` branch. This lets Cloudflare build the documentation on pushes using the settings below. Keep deployment output out of Git. See [Cloudflare Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/).
+Connect a **Git-integrated Pages project** to `main` to build on pushes. Use the settings below and keep deployment output out of Git. See [Cloudflare Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/).
 
 Direct Upload remains an option for manual deployment. Cloudflare does not support switching a Direct Upload project to Git integration later, so choose it only if you intend to keep uploading builds yourself. See [Cloudflare Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/).
 
@@ -59,7 +59,7 @@ After activation, verify HTTPS, direct loading of a nested guide, search, images
 
 ## GitHub integration
 
-When a repository exists, connect it through Pages with:
+Use these Pages settings:
 
 | Setting | Value |
 | --- | --- |
@@ -71,7 +71,7 @@ When a repository exists, connect it through Pages with:
 
 Keep the framework lockfile committed. Pages manages deployment in this mode; the build command should not run `npm run deploy`.
 
-The repository ignore rules retain the website's saved datasets and public assets. These are the build inputs; local `docs/evidence/`, CAD exports and recordings are unnecessary. Keep the full repository checkout available when running implementation evidence checks. See [what belongs in Git](/contributors/documentation/#what-belongs-in-git) for the aggregation and export workflow.
+Commit saved datasets and selected public assets. Deployment needs no local `docs/evidence/`, CAD exports or recordings; implementation evidence checks need the full repository checkout. See [what belongs in Git](/contributors/documentation/#what-belongs-in-git) for export commands.
 
 ## Release checklist
 

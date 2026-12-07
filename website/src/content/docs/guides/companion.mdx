@@ -38,10 +38,7 @@ for BeamNG.
 ## Preserve colours and moving members
 
 When splitting or reassigning moving pieces, face and feature paint take
-precedence over the body's physical-material finish. Each generated part commits
-its imported geometry before restoring the individual face finishes. The native
-regression uses six differently coloured bodies, including four in one spring
-member, and checks all 36 faces plus the physical materials after a fresh reopen.
+precedence over the body's physical-material finish.
 To restore lost colours without redoing companion work, save the companion and
 its parts, select the coilover group, and open its moving-pieces dialog. Click
 **Refresh colours from original CAD**. The working-assembly controls also expose
@@ -60,27 +57,9 @@ A missing source, ambiguous copy history or changed geometry stops the refresh
 before painting; use the separate geometry-update workflow for geometry changes.
 The tool backs up only the affected part files under `appearance-backups` beside
 that companion. Live paint assets are stored beside the parts, separately from
-those backups. Existing grey copies from before the reader fix can therefore
-recover their individual spring colours from the intact original CAD.
-
-The native refresh regression checks six colours across 36 faces, three components
-inside a user-created folder, an actual SolidWorks mate, retained face references,
-mechanical materials and the physical receipt. A separate fresh-process reopen
-checks that the saved colours, folder membership and mate identities persist.
-The native `appearance_missing` regression additionally removes an owned
-fixture's external paint file and verifies that reconstruction preserves its
-captured RGB through a fresh save/reopen. Run it only in a new owned fixture
-directory using `tools/Test-NativeJoints.ps1`.
+those backups.
 
 ![Refreshed native companion with green frame, carbon textures and coloured coilovers](/assets/companion-native-appearances.png)
-
-The v38 native check refreshed the actual 67-group assembly, then reopened it and
-resolved all 976 assigned bodies. It verified the seven Engine Mount bodies can
-be highlighted, sampled every body's colour/texture in the frame, nose, left seat
-panel and engine-mount groups, and checked source/previous-revision file hashes.
-Separate native fixtures cover colour overrides, texture bytes and mapping size,
-lightweight selections, update/reopen persistence and cancellation. These are CAD
-transfer checks; they do not qualify vehicle physics.
 
 ## Save identity and repair references
 
@@ -89,8 +68,7 @@ are cleared because their hashes/references belong to the original CAD. Re-expor
 and recalibrate before generating new physics. A template definition, when present,
 is copied for review. Existing mount names, IDs, coordinates and connections are
 retained, but native point references are marked **needs_repair**: select matching
-geometry in the copied assembly and use **Repair selected point**. No previous
-qualification is implied by making the snapshot.
+geometry in the copied assembly and use **Repair selected point**.
 
 Save the new assembly/parts normally; its adjacent `.beamng-project.json` and
 `.truemesh-prep.json` preserve the associations and frame definition across restarts.

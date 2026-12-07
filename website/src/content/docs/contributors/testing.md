@@ -37,13 +37,11 @@ This requires SolidWorks and creates owned fixture documents under build output.
 
 Native fixture scripts can create documents, change owned fixture state and launch processes. Read each script's parameters and ownership contract before use.
 
-To establish support for another SolidWorks major version or service pack, complete the [host compatibility verification suite](/reference/solidworks-compatibility/#minimum-verification-suite). The existing CAD smoke test is one input to that review; it does not cover the whole installation, material, mate and generation workflow. Record the exact running host and tested add-in artifact. Only SolidWorks 2023 is currently reported as a tested major version, with no exact service pack recorded.
+For each additional SolidWorks major version or service pack, complete the [host compatibility verification suite](/reference/solidworks-compatibility/#minimum-verification-suite) and record the exact running host and add-in artifact. The CAD smoke test covers only part of that suite. SolidWorks 2023 is the only reported tested major version; its exact service pack is unrecorded.
 
 ## BeamNG acceptance
 
 Use the generated manifest and dedicated profile described in [Verification](/guides/verification/). Preserve the exact build and recorder identities. Rendered review, functional driving acceptance and physical qualification remain separately reported.
-
-The website implementation was checked independently. No fresh SolidWorks or BeamNG acceptance is implied by a documentation build.
 
 ## Speed, bump steer and recovery diagnostics
 

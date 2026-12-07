@@ -21,7 +21,7 @@ Start with the current operation's **Log** and receipt. Keep the exact project, 
 | Native mate cannot be imported | Check supported motion, ownership and requested hardpoints; a solved CAD mate is not automatically a supported physical joint |
 | Appearance remains old | Saving an assignment does not package it; use **Package saved appearances** |
 | `VY node not found` | Inspect mesh/node binding and noncollinear basis; refresh with the appropriate rigid-prop/flexbody representation |
-| Blank/missing capture | Retain diagnostics; a successful image save does not establish usable evidence |
+| Blank/missing capture | Inspect the saved image, camera framing and capture diagnostics |
 | Installed ZIP looks correct but vehicle is old | Check active user mods folder, unpacked conflicts and currently spawned vehicle; reload/restart |
 | Calibration completes but status is limited | Inspect independent qualification fields and rendered-review requirements |
 | Vehicle drifts or alignment changes | Compare native motion to the same CAD linkage before altering physical inputs |
@@ -33,7 +33,7 @@ Start with the current operation's **Log** and receipt. Keep the exact project, 
 3. Refresh/export changed CAD.
 4. Regenerate any affected frame or vehicle artifacts.
 5. Repeat the failed pilot with the same defined scope.
-6. Run complete acceptance before claiming qualification.
+6. Run the full acceptance suite after resolving failed checks.
 
 Never reuse old geometry just because an STL exists. Do not use example hardpoints or an alignment change to conceal a mismatch to captured CAD.
 

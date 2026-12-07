@@ -26,11 +26,11 @@ const max=3.2, x=(value:number)=>205+value/max*380;
     <details>
       <summary>Exact measurements and source provenance</summary>
       <table class="demo-evidence-table"><thead><tr><th>Fixture</th><th>Drift (m)</th><th>Broken beams</th><th>Applied steering</th></tr></thead><tbody>{evidence.cases.map(item=><tr><th>{item.label}</th><td>{item.lateralDriftM.toFixed(6)}</td><td>{item.brokenBeams}</td><td>{item.appliedSteering}</td></tr>)}</tbody></table>
-      <p class="demo-note">Local source: <code>{evidence.source}</code>. SHA-256: <code style="overflow-wrap:anywhere">{evidence.sourceSha256}</code>. The 0.5 m limit is recorded in <code>{evidence.limitSource}</code>. Only selected summary fields are bundled with this chart.</p>
+      <p class="demo-note">Local source: <code>{evidence.source}</code>. SHA-256: <code style="overflow-wrap:anywhere">{evidence.sourceSha256}</code>. The 0.5 m limit is recorded in <code>{evidence.limitSource}</code>.</p>
     </details>
     <noscript>The measured drift graph and source table remain available. Enable JavaScript to switch metrics.</noscript>
   </cad-evidence-demo>
-  <span slot="caption">These are retained synthetic-fixture measurements, not the current vehicle's result. Switch to broken beams to see why one passing metric cannot establish acceptance. Bars summarize recorded peaks; they are not reconstructed time-series traces. See the <a href="/milestones/mvp-checkpoint/">dated checkpoint</a>.</span>
+  <span slot="caption">Recorded peak values from the synthetic fixtures in the <a href="/milestones/mvp-checkpoint/">9 October checkpoint</a>. Both had zero broken beams but failed the lateral-drift limit.</span>
 </Explainer>
 <script>
   class CadEvidenceDemo extends HTMLElement {
@@ -50,7 +50,7 @@ const max=3.2, x=(value:number)=>205+value/max*380;
           const label=this.querySelector(`[data-value="${i}"]`)!;label.setAttribute('x',String(214+width));label.textContent=drift?value.toFixed(3):String(value);
           this.querySelector(`[data-zero="${i}"]`)!.setAttribute('visibility',value===0?'visible':'hidden');
         });
-        this.querySelector('[data-conclusion]')!.textContent=drift?'Both fixtures exceeded the 0.5 m lateral-drift limit. Each suite stopped after 4 of 24 planned recordings; both remained unqualified.':'Both recordings had zero broken beams and zero applied steering. They still failed on lateral drift. This passing damage metric does not change either qualification result.';
+        this.querySelector('[data-conclusion]')!.textContent=drift?'Both fixtures exceeded the 0.5 m lateral-drift limit. Each suite stopped after 4 of 24 planned recordings; both remained unqualified.':'Both recordings had zero broken beams and zero applied steering, but failed the lateral-drift limit.';
       },{signal:this.events!.signal});});
     }
     disconnectedCallback(){this.events?.abort();}

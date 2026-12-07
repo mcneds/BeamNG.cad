@@ -27,8 +27,8 @@ const stages=[['cad','CAD triangles'],['proxy','CGAL proxy'],['grid','Pruned gri
     <button type="button" data-load disabled>Load interactive frame</button>
     <noscript>The static figure and the steps below explain the same pipeline. JavaScript enables the parameter comparisons.</noscript>
   </cad-wrap-explorer>
-  <details><summary>What is computed here?</summary>
-    <p>Each setting selects an actual CGAL and Blender run on the same CAD export. There are nine sampled combinations, with no interpolation. The browser renders the saved outputs; CGAL is not running in your browser.</p>
+  <details><summary>Saved runs</summary>
+    <p>Nine saved CGAL and Blender runs use the same CAD export. The controls select their outputs without interpolation.</p>
     <p>Held fixed: grid {manifest.grid.join(' × ')}, projection offset {manifest.shrinkOffsetM*1000} mm, weld distance {manifest.weldDistanceM*1000} mm, symmetry off. These are example settings, not recommended defaults.</p>
     <p>Source: {manifest.sourceTriangles.toLocaleString('en')} triangles, metres. The extracted model and each computed result are fingerprinted in the <a href="/assets/wrapping/manifest.json">dataset manifest</a>.</p>
   </details>

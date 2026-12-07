@@ -1,6 +1,6 @@
 # beamng.cad documentation
 
-The maintained handbook uses Astro Starlight. Node.js 22.12+ is required; the initial build uses Node 24. Run commands from this directory.
+The handbook uses Astro Starlight and requires Node.js 22.12+; CI uses Node 24. Run commands from this directory.
 
 ```powershell
 npm ci
@@ -23,7 +23,7 @@ Search works against the production build. `build` validates generated links, an
 
 ## Deploy yourself
 
-Production uses `beamng-cad.mcneds.dev` and Pages project `beamng-cad-docs`, with [mcneds/BeamNG.cad](https://github.com/mcneds/BeamNG.cad) as the source repository. Connect its `main` branch using the Git integration settings below. The commands below describe the alternative manual deployment workflow; create a project only if it does not already exist.
+Production uses `beamng-cad.mcneds.dev` and Pages project `beamng-cad-docs`, with [mcneds/BeamNG.cad](https://github.com/mcneds/BeamNG.cad) as the source repository. Connect `main` using the Git integration settings below. For manual deployment, use these commands; create the project only if it does not already exist.
 
 ```powershell
 npx wrangler login
@@ -39,22 +39,22 @@ Attach your hostname in **Cloudflare → Workers & Pages → your project → Cu
 
 For Git integration: root `website`, build `npm ci && npm run check && npm run build`, output `dist`, Node 24, and your `SITE_URL` environment value. Do not run the deploy script during a Pages build.
 
-Commit website source, `package-lock.json`, `src/data/` and the selected `public/` assets. These saved aggregates let a fresh checkout build without raw local evidence or CAD tools. Keep `dist/`, dependencies, caches, test output and `.env` ignored. From the project root, `python tools/prepare-github.py` inventories the candidate files, and `--output artifacts/github-preview` copies them into a new directory for a clean build check. The [maintenance guide](src/content/docs/contributors/documentation.md#what-belongs-in-git) lists every aggregate and its refresh path.
+Commit website source, `package-lock.json`, `src/data/` and selected `public/` assets. Ignore `dist/`, dependencies, caches, test output and `.env`. From the project root, run `python tools/prepare-github.py` to inspect the source inventory, or add `--output artifacts/github-preview` to create a clean build checkout. See the [maintenance guide](src/content/docs/contributors/documentation.md#what-belongs-in-git) for dataset refresh commands.
 
 Full instructions: [Deployment](src/content/docs/contributors/deployment.md) and [Maintenance](src/content/docs/contributors/documentation.md). Official references: [Cloudflare Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) and [custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
 
 ## Content boundaries
 
-The How it works pages include interactive SVG diagrams and graphs built with ordinary Astro scripts and browser custom elements. They need no UI framework or `client:` directive. Astro's development toolbar is disabled in `astro.config.mjs`; its “No islands detected” inspector message only means there are no hydrated framework components.
+Use ordinary Astro scripts and browser custom elements for interactive diagrams; they need no UI framework or `client:` directive.
 
 See `src/components/explainers/` for the visuals. The frame explorer uses Three.js WebGPU/TSL with WebGL2 fallback, on-demand rendering, and nine actual CGAL parameter sweeps from the exported Mochi frame. It follows the proxy, grid boundary, projection, weld, structural graph and bracing. Calibration and mate diagrams use fingerprinted solver outputs. Add new UI screenshots once the generation workflow and its controls are stable.
 
-Numeric claims, settings and figures carry `data-doc-evidence` tags. `npm run docs:check` detects source changes using `src/data/doc-evidence.json`; the maintenance guide lists refresh commands and review responsibilities. Keep historical measurements dated. Record reviewed changes with `npm run docs:review -- --group=<group>` after updating the affected content.
+Keep numeric claims, settings and figures within `data-doc-evidence` scopes. Run `npm run docs:check` to detect source changes, update the affected content, then record the review with `npm run docs:review -- --group=<group>`. Preserve historical measurement dates.
 
 The historical verification chart uses selected fields in `src/data/checkpoint.json`. From the full project checkout, refresh them with `node scripts/extract-explainer-evidence.mjs`; review the dated caption and source hashes together. The normal build needs only the committed extract, never raw recordings.
 
-This site is the maintained handbook. The original README and migrated guides are retained under `../docs/archive/`. Only selected illustrations, one example fragment and four milestone summaries are public. Full local evidence, logs, CAD files and working project data stay outside the build.
+Keep full local evidence, logs, CAD files and working project data outside the build.
 
-The website links to the GitHub repository and offers page editing against `main`. Preserve `package-lock.json` and rerun checks after framework upgrades.
+Preserve `package-lock.json` and rerun checks after framework upgrades.
 
-The `postcss-nested` override to 7.0.2 allows the patched selector parser (7.1.6) to replace the older transitive dependency used by Expressive Code. The production build and browser checks cover this combination. Reassess/remove the override when upstream dependencies include the fix.
+The `postcss-nested` override to 7.0.2 allows the patched selector parser (7.1.6) to replace the older transitive dependency used by Expressive Code. Reassess the override when upstream dependencies include the fix.
