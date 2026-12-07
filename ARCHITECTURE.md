@@ -4,6 +4,8 @@
 
 The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the SolidWorks DLL. Follow the caller for the action you are changing. A script that reproduces an experiment can establish evidence for a change, but the normal add-in action must also reach the verified behavior.
 
+The generated [project map](PROJECT_MAP.md) lists path roles and responsibilities. Its canonical source is [project-map.json](project-map.json); the architecture table below explains workflow ownership and entry points.
+
 ## Architectural philosophy
 
 BeamNG.cad is designed to minimize the amount of implicit project-specific knowledge required to make correct contributions. Wherever practical, implementation requirements are expressed through typed objects, explicit construction contracts, standardized registration mechanisms and defined ownership boundaries, rather than relying on contributors to discover conventions through documentation or retrospective test failures.
