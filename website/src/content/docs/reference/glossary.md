@@ -19,6 +19,7 @@ sidebar:
 | Torsion bar | Four-node angular constraint; not necessarily a visible physical bar |
 | Hull | Generated envelope/graph used by a representation |
 | Fixture | Reviewed support/load sites for calibration or a test |
+| [Mochi](/reference/mochi/) | UBC Baja SAE vehicle used to develop and test BeamNG.cad's generation and modelling methods |
 | COM | Centre of mass |
 | Inertia tensor | Resistance to angular acceleration about specified axes |
 | Prop | Rigid rendered mesh bound to a native node basis |
