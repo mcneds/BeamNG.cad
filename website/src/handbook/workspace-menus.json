@@ -2050,6 +2050,33 @@
                                                                                            },
                                                                                            {
                                                                                                "kind":  "button",
+                                                                                               "id":  "vehicle-test-jobs",
+                                                                                               "text":  "Vehicle test jobs",
+                                                                                               "enabled":  true,
+                                                                                               "padding":  [
+                                                                                                               0,
+                                                                                                               0,
+                                                                                                               0,
+                                                                                                               0
+                                                                                                           ],
+                                                                                               "style":  "Standard",
+                                                                                               "measure":  {
+                                                                                                               "left":  3,
+                                                                                                               "top":  109,
+                                                                                                               "margin":  [
+                                                                                                                              3,
+                                                                                                                              3,
+                                                                                                                              3,
+                                                                                                                              3
+                                                                                                                          ],
+                                                                                                               "width":  97,
+                                                                                                               "height":  24,
+                                                                                                               "font":  "Microsoft Sans Serif",
+                                                                                                               "points":  8.25
+                                                                                                           }
+                                                                                           },
+                                                                                           {
+                                                                                               "kind":  "button",
                                                                                                "id":  "publish-vehicle-capture",
                                                                                                "text":  "Publish vehicle capture",
                                                                                                "enabled":  true,
@@ -2062,7 +2089,7 @@
                                                                                                "style":  "Standard",
                                                                                                "measure":  {
                                                                                                                "left":  3,
-                                                                                                               "top":  109,
+                                                                                                               "top":  139,
                                                                                                                "margin":  [
                                                                                                                               3,
                                                                                                                               3,
@@ -2089,7 +2116,7 @@
                                                                                                "style":  "Standard",
                                                                                                "measure":  {
                                                                                                                "left":  3,
-                                                                                                               "top":  139,
+                                                                                                               "top":  169,
                                                                                                                "margin":  [
                                                                                                                               3,
                                                                                                                               3,
@@ -2108,7 +2135,7 @@
                                                                                                "bold":  false,
                                                                                                "measure":  {
                                                                                                                "left":  4,
-                                                                                                               "top":  174,
+                                                                                                               "top":  204,
                                                                                                                "margin":  [
                                                                                                                               8,
                                                                                                                               4,
@@ -2135,7 +2162,7 @@
                                                                                                "style":  "Standard",
                                                                                                "measure":  {
                                                                                                                "left":  3,
-                                                                                                               "top":  198,
+                                                                                                               "top":  228,
                                                                                                                "margin":  [
                                                                                                                               3,
                                                                                                                               3,
@@ -2162,7 +2189,7 @@
                                                                                                "style":  "Standard",
                                                                                                "measure":  {
                                                                                                                "left":  3,
-                                                                                                               "top":  228,
+                                                                                                               "top":  258,
                                                                                                                "margin":  [
                                                                                                                               3,
                                                                                                                               3,
@@ -2186,7 +2213,7 @@
                                                                                                          3
                                                                                                      ],
                                                                                           "width":  647,
-                                                                                          "height":  255,
+                                                                                          "height":  285,
                                                                                           "font":  "Microsoft Sans Serif",
                                                                                           "points":  8.25
                                                                                       }
@@ -2203,7 +2230,7 @@
                                                                                     0
                                                                                 ],
                                                                      "width":  675,
-                                                                     "height":  288,
+                                                                     "height":  318,
                                                                      "font":  "Microsoft Sans Serif",
                                                                      "points":  8.25
                                                                  }
