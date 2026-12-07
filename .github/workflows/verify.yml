@@ -98,6 +98,13 @@ jobs:
         working-directory: website
         shell: pwsh
         run: npm test
+      - name: Install recording test encoder
+        shell: pwsh
+        run: |
+          choco install ffmpeg --version=9.1.0 --yes --no-progress --limit-output
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ffmpeg -version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check timed recording desk
         shell: pwsh
         run: node tools/content_creation/test_breath_breaks.cjs $env:RUNNER_TEMP
