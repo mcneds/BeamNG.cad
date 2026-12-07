@@ -41,7 +41,7 @@ class ArchitectureTests(unittest.TestCase):
         guide = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
         for destination in re.findall(r"\]\(([^)]+)\)", guide):
             with self.subTest(destination=destination):
-                self.assertTrue((ROOT / destination).exists())
+                self.assertTrue((ROOT / destination.partition("#")[0]).exists())
 
     def test_bundled_python_has_no_static_development_imports(self):
         development_only = {"artifacts", "beamngpy", "docs", "tests", "tools"}
