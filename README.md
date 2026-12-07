@@ -2,7 +2,7 @@
 
 BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into BeamNG.drive, running repeatable tests, and using the results in other programs. Start with a saved assembly and configuration. The pipeline captures the bodies and joints, builds a calibrated frame and vehicle package, and records how that revision behaves in the simulator.
 
-[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx)
+[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx) · [Contact and support](#contact-and-support)
 
 ## Motivation and project objective
 
@@ -70,6 +70,12 @@ The [architecture map](ARCHITECTURE.md) identifies source owners and packaged de
 ## Contributing
 
 Contributions through conventional and AI-assisted development are welcome. See the [Contributor Guide](CONTRIBUTING.md) for development setup, engineering verification, pull requests and optional campaign workflows, and the [architecture map](ARCHITECTURE.md) for implementation boundaries.
+
+## Contact and support
+
+For technical questions, bugs, feature requests and feedback, please use [GitHub Issues](https://github.com/mcneds/BeamNG.cad/issues). Check existing issues first and avoid posting private or restricted engineering data.
+
+For private enquiries, potential collaborations, sponsorship or matters involving non-public engineering data, contact me through the [contact form on my personal website](https://kuemmerle.dev/contact/).
 
 ## License
 
