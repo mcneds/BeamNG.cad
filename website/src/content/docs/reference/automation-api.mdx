@@ -90,7 +90,7 @@ python -B scenario_suite.py MANIFEST --archive-sha256 ZIP_SHA256 --manifest-sha2
 
 The existing vehicle acceptance protocol requests three repeats of eight scenarios and stops on its first failed attempt. Each recorded attempt identifies the spawned vehicle, its metrics, failed checks and raw evidence. A marked package must acknowledge the requested revision, device and signed effective ratio. Read the suite verdict alongside recording completion and the score for named numerical limits. A completed recording can fail a driving check. Physical qualification requires separate evidence.
 
-Pass `--cancel-file PATH` and create that file to cancel the invocation. Earlier recordings stay in the evidence directory. The Verify page reads the last completed decision for the selected ZIP and manifest. For component-only packages, the button runs the packaged fastener checks below.
+Pass `--cancel-file PATH` and create that file to cancel the invocation. Earlier recordings stay in the evidence directory. The Verify page reads the last saved decision for the selected ZIP and manifest. For component-only packages, the button runs the packaged fastener checks below.
 
 ## Check the packaged fasteners
 
@@ -146,14 +146,14 @@ The example rotates the mesh around X, then Y, then Z and translates it by 0.120
 
 Use **New from CAD** in the project workspace. Choose native mates or reviewed template mounting, then **Choose project location** and select an unused filename. The add-in creates a project and a mod profile beside it. Its required component groups start unassigned.
 
-In standalone Components setup, **Start fresh from CAD** uses the saved layout project's profile and the selected template options. When Components is hosted in the project workspace, this button opens the workspace's authoring-method dialog.
+In standalone Components setup, **Start fresh from CAD** keeps the saved layout project's profile and selected front and rear suspension options. It creates unassigned groups with native mate authoring. When Components is hosted in the project workspace, this button opens the workspace's authoring-method dialog.
 
 ```csharp
 var review = FreshProjectCreation.Review(assemblyPath);
 var receipt = review.Create(newProjectPath, "authored", cancellationToken);
 ```
 
-Use `"legacy"` for reviewed template mounting. To start from a saved layout, pass its project path as the second argument to `Review`, then call `Create` with `"layout"` and the selected category-to-option dictionary. The review identifies the source assembly, template catalog and any seed project and profile by SHA-256. A changed input requires a fresh review. The receipt includes the new project ID, namespace, authoring mode, effective choices and hashes of both saved files.
+Use `"legacy"` for reviewed template mounting. To start from a saved layout, pass its project path as the second argument to `Review`, then call `Create` with `"layout"` and the selected suspension category-to-option dictionary. The new project uses native mate authoring and an empty driveline; author its torque path in **Driveline**. The review identifies the source assembly, template catalog and any seed project and profile by SHA-256. A changed input requires a fresh review. The receipt includes the new project ID, namespace, authoring mode, effective choices and hashes of both saved files.
 
 ## Import physics into an empty vehicle project
 

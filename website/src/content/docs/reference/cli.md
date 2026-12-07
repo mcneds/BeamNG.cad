@@ -54,9 +54,15 @@ Multi-car experiments remain disabled by default after memory-growth and equival
 
 ## Build a final-drive variant and record it
 
-In the SolidWorks **Build** page, open the intended assembly and configuration and choose **Publish vehicle capture**. Keep the returned snapshot SHA-256 with the capture directory. SolidWorks can close once publication finishes. Applications can call the same publisher through `SolidWorksCaptureApi.PublishAsync` on the SolidWorks owning thread.
+In the SolidWorks **Build** page, open the intended assembly and configuration and choose **Publish vehicle capture**. Keep the returned snapshot SHA-256 with the capture directory. SolidWorks can close once publication finishes. Applications can await the same publisher through `SolidWorksCaptureApi.PublishAsync` on the SolidWorks owning STA thread with an active message loop. Supply the bound project, assembly path, expected configuration and a fresh output directory.
 
 The following PowerShell example uses the calibration and CGAL interpreters selected in the add-in settings. Set `$snapshot` to the hash returned by the publisher, `$device` to the captured reduction device ID, and `$game` to the BeamNG.drive installation. Use a fresh package directory, recording directory and isolated game profile.
+
+If the captured `project.json` has a `Driveline`, use the `id` of a
+`type: "reduction"` entry in `Driveline.devices`. If the driveline instead comes
+from a reviewed definition, use its reduction ID from `driveline.devices` in
+`definition.json`. The reviewed CVT template without an explicit driveline uses
+`rearReduction`. Supply the saved ID without adding the runtime `drive_` prefix.
 
 ```powershell
 $worker = 'beamng.cad/FramePipeline'
@@ -69,8 +75,9 @@ if ($LASTEXITCODE) { throw 'Variant build failed.' }
 $revision = (Get-Content ratio-7/capture-build.json -Raw | ConvertFrom-Json).revision
 & $calibrationPython "$worker/runtime_record.py" ratio-7 --revision $revision --scenario acceleration --game $game --profile $profile --output run-7
 if ($LASTEXITCODE) { throw 'Recording failed.' }
+Get-Content run-7/run-receipt.json -Raw | ConvertFrom-Json | Select-Object recordingCompleted, scenarioStatus, qualificationStatus
 ```
 
 For a sweep, repeat the build and recording with the same snapshot hash and scenario, choosing a distinct ratio and fresh output directories each time. The runtime verifies the revision and effective reduction ratio on the spawned vehicle. Its receipt links the observed values to telemetry with units, coordinate conventions and simulation time. Scenario scores and physical qualification have their own statuses.
 
-Saved capture checks each geometry index against the requested assembly configuration. If an index is missing its configuration or names another configuration, export that geometry again in SolidWorks. After an appearance edit, read the new `api_variant.revision` from the edited package's `manifest.json` before recording it.
+Capture publication checks each geometry index against the requested assembly configuration. If an index is missing its configuration or names another configuration, export that geometry again in SolidWorks. After an appearance edit, read the new `api_variant.revision` from the edited package's `manifest.json` before recording it.

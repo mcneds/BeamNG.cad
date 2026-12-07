@@ -268,6 +268,10 @@ try {
             }
         }
         if ($changed.Count) {
+            if ($NativeCaptureDirectory) {
+                $all = Join-Path $NativeCaptureDirectory 'workspace-menus.actual.json'
+                [IO.File]::WriteAllText($all, (ConvertTo-Json $result -Depth 50), [Text.UTF8Encoding]::new($false))
+            }
             throw "Handbook panels changed: $($changed -join ', '). Inspect the compiled panels and regenerate the reviewed snapshots."
         }
         Write-Output "Verified $($result.Count) compiled handbook panels."

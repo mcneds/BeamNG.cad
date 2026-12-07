@@ -2,7 +2,7 @@ param(
  [Parameter(Mandatory=$true)][string]$Receipt,
  [Parameter(Mandatory=$true)][string]$Destination,
  [Parameter(Mandatory=$true)][string]$OutputDirectory,
- [string]$PythonExecutable='H:/beamng project programs/BeamNG.cad/.venv/Scripts/python.exe',
+ [string]$PythonExecutable,
  [string]$DebugGate,
  [switch]$ImportOnly,
  [switch]$CompileOnly
@@ -212,6 +212,12 @@ public static class VehicleTemplateUiTest {
 }
 '@
 if($CompileOnly){Write-Output 'COMPILED';return}
+if(-not $PythonExecutable){
+ $pythonCommand=Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+ if(-not $pythonCommand){throw 'Pass -PythonExecutable with the configured calibration Python executable.'}
+ $PythonExecutable=$pythonCommand.Source
+}
+$PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
 if(Test-Path -LiteralPath $Destination){throw 'Use a fresh UI evidence directory'}
 if(Get-Process BeamNG.drive.x64 -ErrorAction SilentlyContinue){throw 'Finish the native game session before starting SolidWorks'}
 [void][IO.Directory]::CreateDirectory($Destination)

@@ -17,6 +17,8 @@ A package is a reproducible artifact with an identity and receipt. Installing it
 | --- | --- |
 | Package calibrated mod | The frame has passed offline calibration checks |
 | Regenerate physics / package | CAD properties, joints, physical parameters or template have changed |
+| Publish vehicle capture | Save current native inputs and a compatible calibrated frame for later builds |
+| Build final-drive variant from capture | Change a supported reduction ratio using a previously published capture |
 | Package saved appearances | Only saved visual assignments/alignment need to change |
 | Apply to selected build | Update selector metadata/image while retaining physical content |
 
@@ -49,4 +51,25 @@ Keep the receipt and referenced build assets for rollback. Select a previous rec
 
 ## Build from a pinned capture
 
-Choose **Publish vehicle capture** on the Build page to save the active assembly configuration and its calibrated inputs. The add-in checks the open document, body ownership and frame compatibility before publication. **Build final-drive variant from capture** accepts the manifest, a stable reduction device ID and the target ratio. A moved mount can require a new calibrated frame. Keep the package receipt with the generated revision. The same operations are available in the [command-line workflow](/reference/cli/#build-a-final-drive-variant-and-record-it).
+1. Open the vehicle project's assembly and intended configuration. Complete the
+   authored joints or reviewed template definition and package its calibrated frame.
+2. On **Build**, choose **Publish vehicle capture**. The add-in refreshes native
+   inputs and checks body ownership, configuration and frame compatibility. Keep
+   the published directory and the snapshot hash shown in the status message.
+3. Choose **Build final-drive variant from capture** and select that directory's
+   `capture.json`. Enter the captured reduction device ID and a positive ratio.
+   The [command-line guide](/reference/cli/#build-a-final-drive-variant-and-record-it)
+   explains which IDs the capture supports.
+4. Open the `capture-build.json` receipt reported after the build and verify the
+   new package before installation. Keep its revision directory with the receipt.
+
+Capture publication requires a current frame. For `stale_frame`, regenerate the
+vehicle with the current mounting plan and complete any required frame review
+and calibration before publishing again. For `attachment_review_required`, run
+**Regenerate physics / package** and review the listed optional attachments first.
+An active-document or configuration error requires returning to the assembly and
+configuration bound to the project.
+
+After publication, the CLI and `CapturedVariantApi.BuildAsync` can build variants
+with SolidWorks closed. Changing the ratio creates a new package; it leaves the
+capture unchanged.
