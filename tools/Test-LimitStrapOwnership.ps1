@@ -8,13 +8,14 @@ $tokens=$null; $parseErrors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile(
     (Join-Path $PSScriptRoot 'Test-LimitStrap.ps1'),[ref]$tokens,[ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
-$ownedTry=$ast.Find({
+$launch=$ast.Find({
     param($node)
-    $node -is [Management.Automation.Language.TryStatementAst] -and $null -ne $node.Body.Find({
-        param($child)
-        $child -is [Management.Automation.Language.CommandAst] -and $child.GetCommandName() -eq 'Start-Process'
-    },$false)
+    $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-OwnedSolidWorks'
 },$true)
+$ownedTry=$launch
+while ($ownedTry -and $ownedTry -isnot [Management.Automation.Language.TryStatementAst]) {
+    $ownedTry=$ownedTry.Parent
+}
 if ($null -eq $ownedTry) { throw 'Cannot find the production owned-process scope.' }
 $operation=[scriptblock]::Create($ownedTry.Extent.Text)
 
@@ -72,10 +73,7 @@ function CheckCase($case) {
     $locked=$false
     $mutex=[Threading.Mutex]::new($false)
     $watch=[Diagnostics.Stopwatch]::StartNew()
-    function Start-Process {
-        param($FilePath,$ArgumentList,$WindowStyle,[switch]$PassThru)
-        $ownedProcess
-    }
+    function Start-OwnedSolidWorks { $ownedProcess }
     function Start-Transcript { param($Path) }
     function Stop-Transcript {}
     function Start-Sleep { throw 'Unexpected startup wait in offline fixture.' }

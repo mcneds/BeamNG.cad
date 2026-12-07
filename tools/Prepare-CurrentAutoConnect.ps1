@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[switch]$MountsOnly,[switch]$ScanOnly,[switch]$GeometryOnly,[switch]$DisplayGeometry)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -59,4 +62,4 @@ $refs=@('System.Core','System.Web.Extensions','System.Windows.Forms','System.Run
 foreach($ref in $refs[4..5]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [AssistedAutoConnect]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),(Resolve-Path -LiteralPath $ProjectPath).Path,$Destination,[bool]$MountsOnly,[bool]$ScanOnly,[bool]$GeometryOnly,[bool]$DisplayGeometry)
-
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

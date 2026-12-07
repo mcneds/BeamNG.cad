@@ -1,5 +1,8 @@
 param([string]$OutputDirectory=(Join-Path $PSScriptRoot '..\beamng.cad\bin\bulk-material'),[switch]$TestPicker,[switch]$PickerOnly,[string]$FixtureDirectory,[string]$Gate,[switch]$CompileOnly)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = if (!$CompileOnly) { Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -AttachSingle }
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
 $root=if($FixtureDirectory){(Resolve-Path -LiteralPath $FixtureDirectory).Path}else{Join-Path $OutputDirectory ('bulk-material-test-'+[Guid]::NewGuid().ToString('N'))}
@@ -752,3 +755,4 @@ if($CompileOnly){Add-Type -ReferencedAssemblies $refs -TypeDefinition $source -O
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 if($Gate){Write-Output "BULK_TEST_PID=$PID";while(-not (Test-Path -LiteralPath $Gate)){Start-Sleep -Milliseconds 250}}
 [BulkMaterialsSmoke]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$root,[int[]]$existing,$TestPicker.IsPresent,$PickerOnly.IsPresent)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

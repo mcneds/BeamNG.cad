@@ -2,6 +2,9 @@ param([Parameter(Mandatory=$true)][int]$SolidWorksProcessId,
  [Parameter(Mandatory=$true)][string]$OutputDirectory,
  [Parameter(Mandatory=$true)][string]$Destination,[string]$Gate,[string]$InspectFeature,[switch]$AppendInspectedBody)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 [void][IO.Directory]::CreateDirectory($Destination)
 $source=Get-Content (Join-Path $PSScriptRoot 'Test-CurrentAssignmentInspection.ps1') -Raw
@@ -53,3 +56,4 @@ foreach($ref in $refs[2..3]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $helper
 if($Gate){Write-Output "GEOMETRY_PROBE_PID=$PID";while(-not (Test-Path -LiteralPath $Gate)){Start-Sleep -Milliseconds 250}}
 [CurrentGeometrySelectionTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),[IO.Path]::GetFullPath($Destination),$InspectFeature,[bool]$AppendInspectedBody)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

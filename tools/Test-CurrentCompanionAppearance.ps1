@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[ValidateRange(1,2147483647)][int]$EngineBodies,[string]$WorkingReceipt)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 if($WorkingReceipt -and -not $EngineBodies){throw 'Specify EngineBodies when verifying a saved working receipt'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -172,7 +175,7 @@ $owned=$null
 try {
  if(-not $SolidWorksProcessId){
   $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
-  $owned=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp/SOLIDWORKS/sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+  $owned=Start-OwnedSolidWorks
   if($existing -contains $owned.Id){$owned=$null;throw 'Refusing an existing process'}
   $SolidWorksProcessId=$owned.Id
   $until=[DateTime]::UtcNow.AddMinutes(2);$app=$null
@@ -184,3 +187,4 @@ try {
 } finally {
  if($owned){try{$app.ExitApp()}catch{};if(-not $owned.WaitForExit(10000)){Stop-Process -Id $owned.Id -Force -ErrorAction SilentlyContinue}}
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

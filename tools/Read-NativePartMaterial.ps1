@@ -1,5 +1,8 @@
 param([Parameter(Mandatory=$true)][string]$Part,[Parameter(Mandatory=$true)][string]$Output)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name
+try {
 if(Get-Process SLDWORKS -ErrorAction SilentlyContinue){throw 'Close SolidWorks before owned material inspection'}
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use PowerShell -STA'}
 if(Test-Path -LiteralPath $Output){throw 'Use a fresh output path'}
@@ -22,3 +25,4 @@ $before=(Get-FileHash -LiteralPath $Part -Algorithm SHA256).Hash
 [PartMaterialReadback]::Run([IO.Path]::GetFullPath($Part),[IO.Path]::GetFullPath($Output))
 if((Get-FileHash -LiteralPath $Part -Algorithm SHA256).Hash -ne $before){throw 'Source changed during read-only inspection'}
 Get-Content -LiteralPath $Output
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

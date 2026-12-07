@@ -81,6 +81,9 @@ jobs:
       - name: Verify native strap session ownership offline
         shell: powershell
         run: ./tools/Test-LimitStrapOwnership.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'limit-strap-ownership')
+      - name: Verify isolated SolidWorks reservation contention
+        shell: powershell
+        run: python -B -m unittest discover -s tests -p test_solidworks_slot.py -v
       - name: Verify saved brake contact measurements
         shell: powershell
         run: ./tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'saved-brake-contact')

@@ -3,6 +3,9 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\Enter-DevelopmentStorage.ps1" -RunName strap-solo-native
 $folder=$env:BEAMNG_CAD_RUN_ROOT
 $Bundle=(Resolve-Path -LiteralPath $Bundle).Path
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $Bundle
+try {
 $refs=@('System.Core','System.Windows.Forms','System.Drawing')
 foreach($name in 'SolidWorks.Interop.sldworks','SolidWorks.Interop.swconst'){
     $ref=Join-Path $Bundle "$name.dll"
@@ -18,7 +21,7 @@ try {
     $watch.Stop()
     $watch.Elapsed.TotalSeconds | Set-Content "$folder\mutex-wait-seconds.txt"
     $app=$null
-    $process=Start-Process -FilePath "$env:ProgramFiles\SOLIDWORKS Corp\SOLIDWORKS\sldworks.exe" -ArgumentList '/r' -WindowStyle Hidden -PassThru
+    $process=Start-OwnedSolidWorks
     try {
         $started=$process.StartTime
         "PID=$($process.Id) start=$($started.ToString('o'))" | Set-Content "$folder\owned-process.txt"
@@ -59,3 +62,4 @@ try {
     if($locked){$mutex.ReleaseMutex()}
     $mutex.Dispose()
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

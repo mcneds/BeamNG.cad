@@ -140,6 +140,7 @@ $source = @"
 using System;
 using SolidWorks.Interop.sldworks;
 public static class NativeMacroDispatch {
+    public static int ProcessId(object application) { return ((ISldWorks)application).GetProcessID(); }
     public static void Run(object application, string path) {
         var app=(ISldWorks)application;
         app.UserControlBackground=true;
@@ -150,6 +151,9 @@ public static class NativeMacroDispatch {
 }
 "@
 Add-Type -ReferencedAssemblies "$bin/SolidWorks.Interop.sldworks.dll" -TypeDefinition $source
+. "$PSScriptRoot/../SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $bin -ExistingProcessId ([NativeMacroDispatch]::ProcessId($Application))
+try {
 try {
     & reg.exe import $userRegistration /reg:64
     if ($LASTEXITCODE) { throw 'Could not register the isolated capture test class.' }
@@ -175,3 +179,4 @@ try {
         if (Test-Path -LiteralPath "Registry::HKEY_CURRENT_USER\Software\Classes\$key") { throw "Test registration remains: $key" }
     }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

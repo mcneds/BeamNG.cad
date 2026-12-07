@@ -83,10 +83,13 @@ This compiles without machine-wide registration. Keep all dependencies and the c
 
 ## Register a developer checkout
 
-A first installation needs the machine-wide SolidWorks add-in entry. From an administrator terminal, build without the registration override:
+A first installation needs the machine-wide SolidWorks add-in entry. Close CAD, then reserve the workstation for the registering build from an administrator PowerShell terminal:
 
 ```powershell
-dotnet build beamng.cad.slnx -c Debug
+& .\tools\Invoke-WithSolidWorksSlot.ps1 -Purpose 'First add-in registration' -Action {
+    dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=true --disable-build-servers
+    if ($LASTEXITCODE) { throw 'Registration build failed.' }
+}
 ```
 
 The add-in GUID is `CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60`. The build's xCAD registration creates the native entry.
@@ -97,7 +100,7 @@ For an existing installation, point this user's COM registration at the current 
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/Register-CurrentUser.ps1
 ```
 
-Use 64-bit Windows PowerShell. The script requires the machine-wide entry to exist and backs up prior per-user registration keys. For a different output directory, pass `-OutputDirectory 'C:\path\to\net472'`.
+Use 64-bit Windows PowerShell. The script reserves the session, requires the machine-wide entry to exist and backs up prior per-user registration keys. For a different output directory, pass `-OutputDirectory 'C:\path\to\net472'`. Ordinary builds keep registration disabled. The Windows installer retains its own installation workflow.
 
 ## Load and confirm
 

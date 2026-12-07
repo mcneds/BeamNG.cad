@@ -1,6 +1,9 @@
 param([int]$SolidWorksProcessId=36872,[string]$OutputDirectory='artifacts/reconciliation',
  [Parameter(Mandatory=$true)][string]$StagingDirectory)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $helper=Get-Content (Join-Path $PSScriptRoot 'Test-CurrentAssignmentInspection.ps1') -Raw
@@ -50,3 +53,4 @@ public static class ReconciledCompanionTest {
 '@
 Add-Type -ReferencedAssemblies $refs -TypeDefinition ($prefix+"`r`n"+$test)
 [ReconciledCompanionTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),[IO.Path]::GetFullPath($StagingDirectory))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

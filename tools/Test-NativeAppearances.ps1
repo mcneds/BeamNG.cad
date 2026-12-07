@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$Destination,[string]$ComponentName)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 [void][IO.Directory]::CreateDirectory($Destination)
 $helper=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Test-CurrentAssignmentInspection.ps1') -Raw
@@ -35,3 +38,4 @@ $refs=@('System.Core','System.Web.Extensions','System.Runtime.Serialization','Sy
 foreach($ref in $refs[4..5]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [NativeAppearanceTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination,$ComponentName)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

@@ -60,6 +60,8 @@ Follow the [first-vehicle guide](website/src/content/docs/start/first-vehicle.md
 
 Build the Windows add-in from the repository root with COM registration disabled. It targets .NET Framework 4.7.2. For native checks, use the fixtures and applications listed in the [testing guide](website/src/content/docs/contributors/testing.md).
 
+Guarded development fixtures reserve the shared SolidWorks session before attaching, launching or changing registration. Follow the [session procedure](tools/solidworks-sessions.md) for build pins, nested calls and explicit handoffs. Ordinary builds keep `XCadRegDll=false`.
+
 ```powershell
 dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
