@@ -228,6 +228,20 @@ class ButtonReferenceTests(unittest.TestCase):
                         missing.append((path.name, match[1]))
         self.assertEqual(sorted(set(missing)), [])
 
+    def test_captured_workspace_buttons_have_handbook_help(self):
+        panels = json.loads((ROOT / "website/src/handbook/workspace-menus.json").read_bytes())
+        missing = set()
+
+        def inspect(panel, context):
+            if panel.get("kind") == "button" and panel["text"].replace("&", "") not in self.labels:
+                missing.add((context, panel["text"]))
+            for child in panel.get("children", []):
+                inspect(child, context)
+
+        for context, capture in panels.items():
+            inspect(capture["panel"], context)
+        self.assertEqual(sorted(missing), [])
+
     def test_native_command_descriptions_match_handbook(self):
         source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")
         for title, description in re.findall(

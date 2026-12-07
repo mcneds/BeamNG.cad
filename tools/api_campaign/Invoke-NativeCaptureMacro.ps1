@@ -25,6 +25,12 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NativeCaptureCheck.cs') -Destin
 $checkSources = @('NativeCaptureCheck.cs','NativeCaptureHost.cs')
 $defines = '/define:CAPTURE_WORKER'
 $extraReferences = @()
+if (Test-Path -LiteralPath (Join-Path $run 'vehicle-configuration-check.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../VehicleConfigurationCheck.cs') -Destination $run
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AssignmentFixture.cs') -Destination $run
+    $checkSources += 'VehicleConfigurationCheck.cs','AssignmentFixture.cs'
+    $defines += ';VEHICLE_CONFIGURATION_CHECK'
+}
 if (Test-Path -LiteralPath (Join-Path $run 'assignment-component.txt')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AssignmentInspectionCheck.cs') -Destination $run
     $checkSources += 'AssignmentInspectionCheck.cs'
@@ -146,6 +152,7 @@ try {
         if (Test-Path -LiteralPath $file) { throw (Get-Content -LiteralPath $file -Raw) }
     }
     $resultName = if (Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) { 'fresh-runtime.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'reset-api-guards.json')) { 'reset-button-receipt.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'package-appearances.txt')) { 'package-appearance-guards.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'alignment-offline.json')) { 'alignment-button.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'visual-assignment.txt')) { 'visual-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'group-blockers.json')) { 'group-button-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'WorkingAssemblyTest.cs')) { 'body-removal-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) { 'edit-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'assignment-component.txt')) { 'assignment-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'preview-component.txt')) { 'preview-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'estimate-component.txt')) { 'estimate-blockers.json' } elseif ($TaggedCadSwitchDocument) { 'blockers.json' } else { 'snapshot.txt' }
+    if (Test-Path -LiteralPath (Join-Path $run 'vehicle-configuration-check.txt')) { $resultName='vehicle-configuration-result.json' }
     $file=Join-Path $run $resultName
     if (!(Test-Path -LiteralPath $file)) { throw 'The native macro returned without a terminal result.' }
     Get-Content -LiteralPath $file -Raw

@@ -10,6 +10,7 @@ sys.path.insert(0, str(PIPELINE))
 import scenario_suite
 from calibration_worker import HARNESS
 from frame_harness import vehicle
+from frame_harness.models import HarnessProject
 
 
 class ScenarioSuiteTests(unittest.TestCase):
@@ -64,7 +65,8 @@ class ScenarioSuiteTests(unittest.TestCase):
             with patch("frame_harness.session.DriveSession", return_value=nullcontext()), \
                  patch.object(vehicle, "run_vehicle", side_effect=finished) as runner, \
                  patch.object(vehicle, "intake"):
-                record = vehicle.run_acceptance(manifest, project=object(), evidence_root=run.parent, cancel=cancel)
+                project = HarnessProject(userpath=root / "profile", runs=root / "runs")
+                record = vehicle.run_acceptance(manifest, project=project, evidence_root=run.parent, cancel=cancel)
             self.assertEqual(record["recording_status"], "cancelled")
             self.assertEqual(record["runs"][0]["status"], "passed")
             self.assertEqual(runner.call_count, 1)

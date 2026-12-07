@@ -235,6 +235,7 @@ namespace BeamNG.Cad.UI
             var removed=new HashSet<string>(anchors.SelectedItems.Cast<MountAnchor>().Select(a=>a.Id));
             if(removed.Count==0)return Task.CompletedTask;
 
+            if(removed.Overlaps(project.StrapAnchors))throw new InvalidOperationException("Remove or edit the limit strap using this mount first.");
             var originalAnchors=project.Anchors;
             var originalConnections=project.Connections;
             project.Anchors=originalAnchors.Where(a=>!removed.Contains(a.Id)).ToList();

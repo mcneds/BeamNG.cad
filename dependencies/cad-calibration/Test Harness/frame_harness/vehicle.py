@@ -13,6 +13,7 @@ import uuid
 import numpy as np
 from .build import sha256,write_json
 from .capture import usable_capture
+from .storage import check_development_paths
 from .models import HarnessProject
 from .runner import exclusive_userpath,prepare_userpath,read_json,check_recording_space
 
@@ -317,6 +318,7 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
     stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:6]
     archive_root = Path(evidence_root).absolute() if evidence_root is not None else manifest_path.parent / 'tests'
     run = archive_root / (stamp + '-' + scenario)
+    check_development_paths(session.root if session is not None else project.userpath, run)
     run.mkdir(parents=True)
     write_json(run/'build_manifest.json',m)
     from .session import DriveSession
@@ -403,7 +405,6 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
 def run_acceptance(manifest_path,*,project=None,progress=print,cancel=None,save_report=False,evidence_root=None):
     results=[]
     directory=Path(evidence_root).resolve() if evidence_root is not None else Path(manifest_path).resolve().parent/'tests'
-    directory.mkdir(parents=True,exist_ok=True)
     def cancelled():
         return bool((cancel and cancel.is_set()) or (os.environ.get('BEAMNG_CAD_CANCEL') and Path(os.environ['BEAMNG_CAD_CANCEL']).exists()))
     if cancelled():
@@ -416,6 +417,7 @@ def run_acceptance(manifest_path,*,project=None,progress=print,cancel=None,save_
     implementation={p.relative_to(Path(__file__).parent).as_posix():sha256(p) for p in sources}
     from .session import DriveSession
     project=project or HarnessProject.load()
+    check_development_paths(project.userpath, directory)
     owner=DriveSession(project,'vehicle',cancel)
     if evidence_root is not None:owner.visible_for_evidence=True
     with owner as active:

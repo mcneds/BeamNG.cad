@@ -64,6 +64,12 @@ jobs:
       - name: Verify project revision and concurrent edits
         shell: powershell
         run: ./tools/campaigns/areas/architecture/Test-ProjectRevision.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'project-revision')
+      - name: Verify native strap session ownership offline
+        shell: powershell
+        run: ./tools/Test-LimitStrapOwnership.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'limit-strap-ownership')
+      - name: Verify saved brake contact measurements
+        shell: powershell
+        run: ./tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'saved-brake-contact')
       - name: Verify project map and packaged runtime files
         run: python tools/check-project-map.py --output beamng.cad/bin/ci
       - name: Check workspace and frame controls

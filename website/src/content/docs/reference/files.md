@@ -9,6 +9,8 @@ sidebar:
 
 Keep the SolidWorks assembly, its referenced parts and the configuration used for the export. Save the preparation and vehicle project files with the export directories and other files they reference. A project JSON file stores references that need their targets when you reopen the project.
 
+If another client changes the seat camera or limit straps, reopen the project before saving an older draft.
+
 | File | What it preserves |
 | --- | --- |
 | `<project filename>.companion.json` | Points to the companion's current working-folder receipt. |

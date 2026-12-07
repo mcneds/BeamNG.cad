@@ -27,6 +27,12 @@ Do not substitute one for the other. Review native geometry and the requested ha
 5. For multi-section shafts, declare supported joints and explicit plunge; see [Shafts and carriers](/guides/shafts/).
 6. Include these mounts in a fresh frame calibration, then regenerate physics.
 
+## Limit straps
+
+Capture a CAD mount on each of the two physical components. In suspension setup choose **Add limit strap**, select the two mounts and enter the pin-to-pin length at which the strap becomes taut (m), tensile stiffness (N/m) and extension damping (N·s/m). The taut length must be at least the installed span. **Edit limit strap** and **Remove limit strap** act on the saved strap ID.
+
+Rebuild the complete vehicle. Each endpoint must resolve to a coincident physics node on its assigned owner. A missing owner, stale CAD mount or ambiguous match blocks the build. The generated bounded beam allows slack before the specified extension limit. In-game engagement remains unverified.
+
 ## Ride pose and preload
 
 An assembly saved in free space may not show the loaded ride position. Automatic preload uses a common left/right hub height per axle by default. It solves the existing linkage there; it does not move hardpoints or change tie-rod lengths.

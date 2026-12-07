@@ -182,10 +182,16 @@ namespace BeamNG.Cad.Preparation
         private MountAnchor ReadPoint(ComponentDefinition owner,SelectionMgr manager,int index,string kind=null)
         {
             var anchor=ReadReferencePoint(owner.Id,manager,index,kind);
+            ValidateOwner(owner,anchor);
+            return anchor;
+        }
+        internal void ValidateOwner(ComponentDefinition owner, MountAnchor anchor)
+        {
+            if(anchor.ComponentId!=owner.Id)throw new InvalidOperationException("Mount owner has changed.");
             if(anchor.CoordinateSpace=="assembly"&&owner.Selections.Count==0)
                 throw new InvalidOperationException("Assign physical CAD to this group before giving it an assembly mounting point.");
             var reference=anchor.ComponentReference;
-            var bodyReference=anchor.BodyReferences[0];
+            foreach(var bodyReference in anchor.BodyReferences)
             if(bodyReference!=null)
             {
                 string id;using(var hash=SHA256.Create())id="body_" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(reference+"|"+bodyReference))).Replace("-", "").ToLowerInvariant().Substring(0,24);
@@ -197,7 +203,6 @@ namespace BeamNG.Cad.Preparation
                 var geometry=JsonFile.Read<GeometryPackage>(System.IO.Path.Combine(owner.GeometryDirectory,"geometry.json"));
                 if(!geometry.Meshes.Any(m=>m.ComponentReference==reference))throw new InvalidOperationException("Selected mounting geometry belongs to a different component.");
             }
-            return anchor;
         }
         private MountAnchor ReadReferencePoint(string componentId,SelectionMgr manager,int index,string kind=null)
         {

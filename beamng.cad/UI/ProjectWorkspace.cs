@@ -216,6 +216,7 @@ namespace BeamNG.Cad.UI
             if(session.Project!=null)
             {
                 Action(panel,"Vehicle layout and project tools...",OpenProjectTools);
+                Action(panel,"Seat camera...",EditSeatCamera);
             }
         }
         private void OpenProjectTools()

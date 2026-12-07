@@ -11,6 +11,13 @@ test('look up an add-in button and follow its public counterpart', async ({ page
 });
 
 for (const [anchor, id, label] of [
+  ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
+  ['brake-component-settings', 'component.setBrakeType', 'Brake component settings...'],
+  ['set-caliper-contact-faces', 'component.measureCaliperFaces', 'Set caliper contact faces'],
+  ['remeasure-caliper-faces', 'component.measureCaliperFaces', 'Remeasure caliper faces'],
+  ['add-limit-strap', 'suspension.setLimitStrap', 'Add limit strap'],
+  ['edit-limit-strap', 'suspension.setLimitStrap', 'Edit limit strap'],
+  ['remove-limit-strap', 'suspension.setLimitStrap', 'Remove limit strap'],
   ['new-from-cad', 'project.createFresh', 'New from CAD…'],
   ['choose-project-location', 'project.createFresh', 'Choose project location…'],
   ['start-fresh-from-cad', 'project.createFresh', 'Start fresh from CAD'],

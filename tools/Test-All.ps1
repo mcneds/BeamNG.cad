@@ -31,6 +31,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     & powershell -NoProfile -File tools/Test-PortableCapture.ps1 -AssemblyPath (Join-Path $root 'beamng.cad/bin/gui-check/beamng.cad.dll') -ScratchRoot $scratch -PythonExecutable $PythonExecutable
     if ($LASTEXITCODE -ne 0) { throw 'Portable capture contract failed.' }
+    & powershell -NoProfile -File tools/campaigns/areas/architecture/Test-ProjectRevision.ps1 -AssemblyPath (Join-Path $root 'beamng.cad/bin/gui-check/beamng.cad.dll') -WorkDirectory (Join-Path $scratch 'project-revision')
+    if ($LASTEXITCODE -ne 0) { throw 'Project revision validation failed.' }
+    & powershell -NoProfile -File tools/Test-LimitStrapOwnership.ps1 -WorkDirectory (Join-Path $scratch 'limit-strap-ownership')
+    if ($LASTEXITCODE -ne 0) { throw 'Native strap session ownership validation failed.' }
+    & powershell -NoProfile -File tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1 -AssemblyPath (Join-Path $root 'beamng.cad/bin/gui-check/beamng.cad.dll') -WorkDirectory (Join-Path $scratch 'saved-brake-contact')
+    if ($LASTEXITCODE -ne 0) { throw 'Saved brake contact validation failed.' }
     & powershell -NoProfile -File tools/Test-CompanionProvenance.ps1 -OutputDirectory (Join-Path $root 'beamng.cad\bin\gui-check')
     if ($LASTEXITCODE -ne 0) { throw 'Companion replacement provenance failed.' }
     & powershell -NoProfile -File tools/Test-AppearanceAsset.ps1 -OutputDirectory (Join-Path $root 'beamng.cad\bin\gui-check') -Destination (Join-Path $root ('beamng.cad\bin\gui-check\appearance-assets-' + [Guid]::NewGuid().ToString('N')))

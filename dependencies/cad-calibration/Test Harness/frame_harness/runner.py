@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .build import SOURCES, build_candidate, sha256, write_json
 from .models import HarnessProject, ParameterSet, RunResult, TestScenario
+from .storage import check_development_paths
 
 PACKAGE = Path(__file__).parent
 
@@ -101,6 +102,7 @@ def doctor(project: HarnessProject):
 
 
 def prepare_userpath(project):
+    check_development_paths(project.userpath)
     root = project.userpath.resolve()
     marker = root / ".frame-harness-owned"
     if root.exists() and any(root.iterdir()) and not marker.exists():
@@ -128,6 +130,7 @@ def prepare_userpath(project):
 
 @contextlib.contextmanager
 def exclusive_userpath(project):
+    check_development_paths(project.userpath)
     project.userpath.mkdir(parents=True, exist_ok=True)
     lock = project.userpath / ".runner.lock"
     with lock.open("a+b") as stream:
@@ -230,6 +233,7 @@ def run_test(project: HarnessProject, scenario: TestScenario, parameters: Parame
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
     run_id = f"{stamp}-{scenario.name}-{uuid.uuid4().hex[:6]}"
     run = project.runs.resolve() / run_id
+    check_development_paths(project.userpath, run)
     run.mkdir(parents=True)
     result = RunResult(run_id, str(run), "preparing", scenario.name, parameters.name)
     write_json(run / "result.json", asdict(result))

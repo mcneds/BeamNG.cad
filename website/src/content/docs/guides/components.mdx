@@ -78,6 +78,18 @@ This command does not refresh SolidWorks. Use the UI refresh after CAD edits.
 You can export an inventory before all groups are assigned.
 Geometry files stay in the configured build directory.
 
+## Set the seat view
+
+Open **Project → Seat camera…**, choose the component containing the seat and enter the eye height in millimetres. Save and rebuild the complete vehicle. The generator places the **Seat** view above the centre of the group's exported bounds. The view follows the frame. **Vehicle Configuration → Tuning → Camera → Seat camera height** adjusts the offset in the packaged vehicle. To remove the view, select **Off**, save and rebuild.
+
+## Configure brake hardware
+
+In **Components**, select a saved group and open **Brake component settings...**. Choose **rotor** or **caliper**, then **hub** or **axle**. Select the wheel corner (FL, FR, RL or RR). An axle-mounted brake can also use **front** or **rear** when the hardware serves that whole axle. These settings describe the hardware. The vehicle template continues to supply the braking torque.
+
+To measure a caliper, first assign its physical CAD bodies in the assembly configuration you intend to use. Select the faces that represent pad contact and click **Set caliper contact faces**. The result is the sum of the selected CAD face areas, displayed in mm². Selecting faces on both pads includes both surfaces in the sum. Select only the contact footprint when a larger face also includes an unloaded region.
+
+**Remeasure caliper faces** resolves those same faces after a CAD edit or reopen. If a face was replaced, select its replacement and capture the set again. **Brake component settings...** shows the last measurement and configuration. Changing the brake type or mounting assignment clears that measurement. If the saved face records are incomplete or inconsistent, capture them again before retaining the measurement.
+
 ## Set mass and physical materials
 
 Every independent **Physical component** needs positive mass and a usable mass

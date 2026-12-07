@@ -9,6 +9,7 @@ import zipfile
 import numpy as np
 import components as c
 import coilover_visuals
+import seat_camera
 from capture_bindings import external_file
 from component_worker import FrameCompatibilityError, read, geometry_inputs, verify_current_frame, validate_project
 from build_static_frame import completed_build, digest
@@ -127,6 +128,9 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     project=read(project_path)
     saved_project=project_record(read(source_project_path) if source_project_path else project)
     definition,template_bytes,source,attachment_fallbacks=template_input(project,packaging=True)
+    camera=project.get('SeatCamera')
+    if camera is not None and not any(comp['Id']==camera.get('ComponentId') for comp in source['Components']):
+        raise ValueError('Selected seat camera component is missing from this build. Review Project > Seat camera.')
     profile=profile_bytes=profile_path=None
     if project.get('VehicleCalibration'):
         from vehicle_calibration import calibrated_definition, load as load_calibration, validate_inputs
@@ -277,7 +281,16 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     contents[prefix+'main.materials.json']=canonical(materials);contents[prefix+jbeam]=canonical({model:part})
     nodes={name:dict(position=v['position'],mass_kg=v['options']['nodeWeight'],component=graph.owners[name]) for name,v in graph.nodes.items()}
     mass=sum(v['mass_kg'] for v in nodes.values())+sum(w['wheel_mass_kg'] for w in wheels.values())
-    expected=sum(c.read_geometry(comp)[1][0] for comp in source['Components'])
+    expected=0.
+    seat_center=None
+    for comp in source['Components']:
+        cad_meshes,moments,_=c.read_geometry(comp)
+        expected+=moments[0]
+        if camera is not None and comp['Id']==camera.get('ComponentId'):
+            if comp.get('_AttachmentAppearanceOnly'):
+                raise ValueError('The seat needs exported physical CAD geometry. Refresh its assignment or choose a different seat.')
+            seat_center=seat_camera.bounds_center(cad_meshes)
+        del cad_meshes
     numerical_mass=graph.numerical_mass
     if abs(mass-expected-numerical_mass['added_mass_kg'])>max(.005,expected*1e-5):raise ValueError(f'Physical component mass accounting differs: {mass:.9g} vs CAD {expected:.9g} plus declared numerical support mass')
     ref=part['refNodes'][1][0];minimum=min(definition['hardpoints'][corner]['hub'][2]-definition.get('parameters',{}).get('tire_radius_m',.28) for corner in wheels)
@@ -341,6 +354,9 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
         from wheel_support_reuse import apply as apply_wheel_support_reuse
         apply_wheel_support_reuse(part,manifest,definition['parameters']['wheel_support_reuse_kg'])
         numerical_mass=manifest['numerical_mass'];wheels=manifest['wheels']
+        contents[prefix+jbeam]=canonical({model:part})
+    if seat_center is not None:
+        seat_camera.attach(part,graph.nodes,seat_center,camera.get('HeightM'))
         contents[prefix+jbeam]=canonical({model:part})
     provenance={'frame-receipt.json':receipt.read_bytes(),'frame-source.jbeam':frame_source,
                 'template.json':template_bytes}

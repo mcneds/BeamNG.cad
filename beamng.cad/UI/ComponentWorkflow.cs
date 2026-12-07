@@ -134,6 +134,9 @@ namespace BeamNG.Cad.UI
             newCadGroup.Click+=(s,e)=>Run(NewTaggedGroup);
             partButtons.Controls.Add(sourceAssignmentHint);
             partButtons.Controls.Add(newCadGroup);
+            Button(partButtons,"Brake component settings...",()=>Run(EditBrakeComponent));
+            Button(partButtons,"Set caliper contact faces",()=>Run(()=>MeasureCaliper(false)));
+            Button(partButtons,"Remeasure caliper faces",()=>Run(()=>MeasureCaliper(true)));
             assignSelection.Click+=(s,e)=>Run(AddComponent);assignComponents.Click+=(s,e)=>Run(()=>AddAssignment(true));
             addToGroup.Click+=(s,e)=>Run(()=>AssignGeometry(false,true));
             removeSelectedBodies.Click+=(s,e)=>Run(()=>RemoveGeometry(false));
@@ -675,6 +678,8 @@ namespace BeamNG.Cad.UI
         private void RemoveComponent()
         {
             var c=Required();var ids=project.Anchors.Where(a=>a.ComponentId==c.Id).Select(a=>a.Id).ToArray();
+            if(project.SeatCamera?.ComponentId==c.Id)throw new InvalidOperationException("Choose another seat camera component or turn off the seat view before removing this group.");
+            if(project.StrapAnchors.Intersect(ids).Any())throw new InvalidOperationException("Remove or edit the limit straps on this component first.");
             project.Connections.RemoveAll(m=>ids.Contains(m.AnchorA)||ids.Contains(m.AnchorB));project.Anchors.RemoveAll(a=>a.ComponentId==c.Id);project.Components.Remove(c);
             InvalidateHullPreview(c);Save();RefreshLists();
         }

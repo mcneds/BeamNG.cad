@@ -171,6 +171,7 @@ def build(project_path,output,cgal=None,source_project_path=None):
     project,attachment_fallbacks=package_source(intake,reviewed,check_physical=True)
     require_fallback_review(intake,attachment_fallbacks)
     validate_project(intake,attachment_source=project);output=Path(output).resolve()
+    if project.get('LimitStraps'):raise ValueError('Use vehicle generation to package suspension limit straps')
     if project.get('Driveline'):raise ValueError('Use vehicle generation for a driveline graph; a component-only package cannot preserve its torque topology')
     if output.exists():raise FileExistsError('Use a fresh component build directory')
     frame=next((v for v in project['Components'] if v['Template']=='calibrated_frame'),None)

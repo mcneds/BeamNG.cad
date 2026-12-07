@@ -14,6 +14,7 @@ from .models import HarnessProject
 from .runner import read_json, check_recording_space
 from .session import DriveSession
 from .capture import usable_capture
+from .storage import check_development_paths
 from .vehicle import intake,rendered_meshes_loaded
 
 SCENARIOS={'component_settle':15.,'component_load':12.,'mount_release':12.,'mount_load_release':14.,'rack_sweep':16.}
@@ -370,7 +371,9 @@ def run_components(manifest_path,scenario,session,gearbox_mode='neutral',mount_l
     path=Path(manifest_path).resolve();manifest,source=intake(path)
     if 'mounts' not in manifest.get('capabilities',[]):raise ValueError('This build does not declare component mounting capabilities')
     stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+scenario+'-'+uuid.uuid4().hex[:6]
-    run=(Path(evidence_root) if evidence_root else path.parent/'tests')/stamp;run.mkdir(parents=True)
+    run=(Path(evidence_root) if evidence_root else path.parent/'tests')/stamp
+    check_development_paths(session.root, run)
+    run.mkdir(parents=True)
     session.retire();root=session.root;check_recording_space(root,run)
     mod=root/'mods/unpacked/vehicle_harness';vehicle=mod/'vehicles'/manifest['model']
     if not vehicle.resolve().is_relative_to(mod.resolve()):raise ValueError('Unsafe staging directory')
