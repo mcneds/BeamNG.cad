@@ -3,20 +3,19 @@ import fnmatch
 import json
 from pathlib import Path, PurePosixPath
 import re
-import subprocess
 from datetime import date
+
+if __package__:
+    from .git_tree import git
+    from .verification_scope import FULL_CHECKS, classify
+else:
+    from git_tree import git
+    from verification_scope import FULL_CHECKS, classify
 
 AREA = "tools/campaigns/areas"
 MINIMUM = {"add-in", "python", "handbook"}
 MANUAL_MERGE = "affected campaign or branch requires manual merge"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-
-
-def git(*args, cwd=None):
-    result = subprocess.run(["git", *map(str, args)], cwd=cwd, capture_output=True)
-    if result.returncode:
-        raise ValueError(result.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
-    return result.stdout.decode("utf-8").rstrip("\n")
 
 
 def slug(value):
@@ -118,10 +117,11 @@ def at_revision(ref):
 
 
 def route(base, head, branch, target="main"):
-    # --no-renames enumerates both the old and new names, including across areas.
-    paths = sorted(filter(None, git("diff", "--no-renames", "--name-only", "-z",
-                                    f"{base}...{head}", "--").split("\0")))
-    areas = at_revision(base if target == "main" else "origin/main")
+    trusted_ref = base if target == "main" else "origin/main"
+    trusted = git("rev-parse", "--verify", "--end-of-options", f"{trusted_ref}^{{commit}}")
+    scope = classify(base, head, policy_ref=trusted)
+    paths = list(scope["paths"])
+    areas = at_revision(trusted)
     proposed = at_revision(head)
     owner, _, name = branch.partition("/")
     # Only a registered topic, one-off fix or matching setup may request local landing.
@@ -143,8 +143,18 @@ def route(base, head, branch, target="main"):
         and date.fromisoformat(a["integration"]["expires"]) >= date.today() for a in affected
     ):
         raise ValueError(f"{target}: use a draft stacked PR or a registered integration target")
+    campaign_checks = {check for area in affected for check in area["checks"]}
+    if campaign_checks:
+        # Campaign-specific evidence can require native or numerical work even
+        # for prose paths or through branch ownership. Never let the lightweight
+        # aggregate aliases satisfy such a requirement without running the work.
+        scope["full"] = True
+        scope["profiles"] = sorted(set(scope["profiles"]) | {"full"})
+        scope["checks"] = sorted(FULL_CHECKS | campaign_checks)
+    scope["campaignChecks"] = sorted(campaign_checks)
     return {"areas": [a["id"] for a in affected], "paths": paths,
-            "checks": sorted(MINIMUM.union(*(a["checks"] for a in affected))),
+            "checks": scope["checks"],
+            "verification": scope,
             "reviewers": sorted({r.lower() for a in affected for r in a["reviewers"]}),
             "autoMerge": local_landing and all(a["autoMerge"] for a in affected),
             "warnings": [f"{a['id']}: consider splitting {len(paths)} changed paths"

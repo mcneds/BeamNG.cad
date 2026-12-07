@@ -57,7 +57,7 @@ python tools/generate-project-map.py
 python tools/check-project-map.py
 ```
 
-The checker uses the Git index, so stage new files before checking their coverage. CI checks the committed reference without rewriting it. The schema also provides verification-profile metadata separately from packaging roles; profiles do not select CI checks or change review requirements yet. Scoped verification remains tracked in [#54](https://github.com/mcneds/BeamNG.cad/issues/54).
+The checker uses the Git index, so stage new files before checking their coverage. CI checks the committed reference without rewriting it. Verification profiles are separate from packaging roles. CI and the trusted policy reporter read the base revision's map; changes to a PR's map cannot reduce that PR's checks. See the [review requirements](#pull-requests-and-review) below.
 
 ## Development environment
 
@@ -191,6 +191,26 @@ Issue reports should describe expected and observed behaviour, application versi
 ## Pull requests and review
 
 Describe the problem or capability, relevant implementation boundaries, verification performed, supporting evidence, known limitations and related issues where applicable. Keep changes focused around an independently reviewable outcome. Conventional and AI-assisted contributions are evaluated against the same applicable engineering, software quality and verification requirements.
+
+### Checks selected by the change
+
+| Change | Required verification |
+| --- | --- |
+| Existing plain Markdown assigned the `prose` profile in the base project map | Project-map coverage and generated reference; repository document links; handbook content, source evidence, production build, internal links, anchors and assets |
+| Engineering implementation, test inputs, executable handbook content, packaging, policy, or any unclassified change | The checks above, plus the full Python regression suite, Windows add-in and native workspace checks, and Windows installer lifecycle verification |
+| Mixed changes | The combined requirements of every affected path and campaign |
+
+The narrow prose route covers existing regular `.md` files in the mapped root guides, website overview and handbook content directory. New, removed or renamed files, file-mode changes, changed frontmatter, MDX, raw HTML and module statements take the full route. Existing frontmatter must remain byte-for-byte unchanged for a body-only Markdown edit to use the prose route. Unknown profile names also take the full route. This conservative boundary can be widened in a separately reviewed policy change. A map or workflow edit cannot use its own proposed rules to avoid verification.
+
+The required `add-in`, `python` and `handbook` check names stay present. For a prose change, `python` confirms the project-map check, the handbook job checks content and links, and `add-in` records the successful scope decision without starting a Windows build. The installer likewise reports the scope decision without packaging. A failed or missing classification blocks the required result. Full verification requires the actual build and numerical jobs as well as their summaries; an omitted job cannot satisfy it. Explicit campaign checks select the full suite and add their own requirements. Feature branches run verification through their pull requests; pushes to main and integration branches also run verification. Release tags and manual installer builds always package the application.
+
+### Independent review
+
+An independent repository owner, member or collaborator can approve the current head through GitHub's ordinary review interface. The author cannot approve their own contribution, bot approvals do not count as human review, and outstanding change requests remain blocking. Bring the branch up to date with its target and obtain another approval after changing the reviewed head. Any additional reviewer or evidence requirement of an affected campaign still applies.
+
+As an alternative, the maintainer may explicitly authorize an independent agent review and publish its evidence receipt for the exact base and head. That receipt records the actual review and checks and attests to the maintainer's authorization. Contributors are not required to use an AI provider, spend review credits, run campaign commands or provide an agent receipt when a qualified human approves. If no independent reviewer is available, review remains pending; exhausted AI quota is neither a code failure nor approval.
+
+Repository automation performs deterministic classification and reporting. PR events, review events and `/campaign-check` refreshes do not launch agents or request paid reviews. Agent execution requires a separate maintainer-authorized request. The reporter runs from trusted main and never checks out or executes candidate code; unprivileged event jobs only wake it. Main remains protected by the existing required checks and PR rules.
 
 ## Optional AI-assisted development
 

@@ -41,7 +41,8 @@ def body(record):
 def current(pr, comments):
     records = {}
     for c in comments:
-        if c.get("author_association") != "OWNER" or not c["body"].startswith(MARKER):
+        if (c.get("author_association") != "OWNER" or c.get("user", {}).get("type") == "Bot"
+                or not c["body"].startswith(MARKER)):
             continue
         try:
             prefix, sep, payload = c["body"].partition("\n```json\n")

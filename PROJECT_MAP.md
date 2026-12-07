@@ -31,57 +31,59 @@ The roles `add-in`, `handbook`, `test` and `build` retain their existing packagi
 A new add-in Python file, template or reference asset must also be registered in
 [RuntimeFiles.props](beamng.cad/RuntimeFiles.props) when required to ship.
 
-| Path | Role | Responsibility |
-| --- | --- | --- |
-| `.agents/skills/` | build | Repository agent procedures |
-| `.codex/` | build | Repository agent settings and campaign hooks |
-| `.gitattributes` | build | Byte-preserving source policy |
-| `.github/` | build | CI and repository automation |
-| `.gitignore` | build | Working data and generated output exclusions |
-| `AGENTS.md` | build | Contributor instructions and file registration |
-| `ARCHITECTURE.md` | build | Workflow owners and entry points |
-| `CONTRIBUTING.md` | build | Human-facing contribution and verification guide |
-| `LICENSE` | build | Software license |
-| `LICENSE-EXCEPTION.txt` | build | Host-linking terms |
-| `PROJECT_MAP.md` | build | Generated human-readable project map |
-| `README.md` | build | Project entry point |
-| `THIRD-PARTY-NOTICES.md` | build | Dependency and asset notices |
-| `assets/architecture/` | build | Maintained repository architecture diagrams |
-| `beamng.cad.slnx` | build | .NET solution |
-| `beamng.cad/FramePipeline/` | add-in | Calibrated frame and vehicle generation, joints, packaging and verification |
-| `beamng.cad/FramePipeline/ballast_optimization.py` | test | Offline ballast studies |
-| `beamng.cad/FramePipeline/clutch_compliance.py` | test | Offline clutch compliance calculations |
-| `beamng.cad/FramePipeline/joint_inference.py` | test | Offline joint proposal investigations |
-| `beamng.cad/FramePipeline/synthetic_clearance.py` | test | Synthetic fixture clearance analysis |
-| `beamng.cad/FramePipeline/synthetic_vehicle.py` | test | Synthetic fixture recipes |
-| `beamng.cad/MainSwAddIn.cs` | add-in | SolidWorks COM entry point and command registration |
-| `beamng.cad/Preparation/` | add-in | CAD ownership, persistent references, material intake and saved project contracts |
-| `beamng.cad/Properties/` | add-in | Assembly metadata and resource source |
-| `beamng.cad/Resources/` | add-in | Embedded command artwork |
-| `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list |
-| `beamng.cad/StlAssemblyExporter.cs` | add-in | CAD tessellation, selected-body STL and appearance export |
-| `beamng.cad/UI/` | add-in | Native workflows and embedded preview shaders |
-| `beamng.cad/beamng.cad.csproj` | build | Add-in compilation, resource embedding and output assembly |
-| `dependencies/cad-calibration/Test Harness/` | test | Other vendored harness source, test fixtures and examples |
-| `dependencies/cad-calibration/Test Harness/examples/4130-reference.json` | add-in | Packaged frame reference material |
-| `dependencies/cad-calibration/Test Harness/frame_harness/` | add-in | Vendored Python calibration, vehicle checks and Lua runtime support |
-| `dependencies/cad-calibration/Test Programs/` | test | Vendored test vehicle and fixture assets |
-| `dependencies/cad-calibration/Vehicle Wizard/` | test | Other vendored wizard source and fixtures |
-| `dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/` | add-in | Vendored vehicle kinematics package |
-| `examples/` | test | Reviewed source examples and fixtures |
-| `installer/` | build | Windows MSI, optional embedded handbook server and installer lifecycle checks |
-| `project-map.json` | build | Canonical repository path responsibilities and packaging roles |
-| `project-map.schema.json` | build | Project map schema and verification-profile metadata contract |
-| `tests/` | test | Offline application and compatibility regressions |
-| `tools/` | test | Source-only checks, fixture tooling and diagnostics |
-| `tools/docs-wrap-blender.py` | handbook | Blender worker for the wrap exporter |
-| `tools/generate-docs-evidence.py` | handbook | Calibration and mate evidence exporter |
-| `tools/generate-docs-graph.py` | handbook | Offline extraction of graph layers |
-| `tools/generate-docs-wrap.py` | handbook | Offline extraction of reviewed wrap presets |
-| `website/` | handbook | Astro Starlight source and reviewed assets |
-| `website/public/` | handbook | Public illustrations, examples and selected downloads |
-| `website/src/` | handbook | Pages, components and reviewed evidence sources |
-| `website/tests/` | test | Browser regressions for the handbook |
+| Path | Role | Responsibility | Verification profiles |
+| --- | --- | --- | --- |
+| `.agents/skills/` | build | Repository agent procedures | `full` |
+| `.codex/` | build | Repository agent settings and campaign hooks | `full` |
+| `.gitattributes` | build | Byte-preserving source policy | `full` |
+| `.github/` | build | CI and repository automation | `full` |
+| `.gitignore` | build | Working data and generated output exclusions | `full` |
+| `AGENTS.md` | build | Contributor instructions and file registration | `full` |
+| `ARCHITECTURE.md` | build | Workflow owners and entry points | `prose` |
+| `CONTRIBUTING.md` | build | Human-facing contribution and verification guide | `prose` |
+| `LICENSE` | build | Software license | `full` |
+| `LICENSE-EXCEPTION.txt` | build | Host-linking terms | `full` |
+| `PROJECT_MAP.md` | build | Generated human-readable project map | `full` |
+| `README.md` | build | Project entry point | `prose` |
+| `THIRD-PARTY-NOTICES.md` | build | Dependency and asset notices | `full` |
+| `assets/architecture/` | build | Maintained repository architecture diagrams | `full` |
+| `beamng.cad.slnx` | build | .NET solution | `full` |
+| `beamng.cad/FramePipeline/` | add-in | Calibrated frame and vehicle generation, joints, packaging and verification | `full` |
+| `beamng.cad/FramePipeline/ballast_optimization.py` | test | Offline ballast studies | `full` |
+| `beamng.cad/FramePipeline/clutch_compliance.py` | test | Offline clutch compliance calculations | `full` |
+| `beamng.cad/FramePipeline/joint_inference.py` | test | Offline joint proposal investigations | `full` |
+| `beamng.cad/FramePipeline/synthetic_clearance.py` | test | Synthetic fixture clearance analysis | `full` |
+| `beamng.cad/FramePipeline/synthetic_vehicle.py` | test | Synthetic fixture recipes | `full` |
+| `beamng.cad/MainSwAddIn.cs` | add-in | SolidWorks COM entry point and command registration | `full` |
+| `beamng.cad/Preparation/` | add-in | CAD ownership, persistent references, material intake and saved project contracts | `full` |
+| `beamng.cad/Properties/` | add-in | Assembly metadata and resource source | `full` |
+| `beamng.cad/Resources/` | add-in | Embedded command artwork | `full` |
+| `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list | `full` |
+| `beamng.cad/StlAssemblyExporter.cs` | add-in | CAD tessellation, selected-body STL and appearance export | `full` |
+| `beamng.cad/UI/` | add-in | Native workflows and embedded preview shaders | `full` |
+| `beamng.cad/beamng.cad.csproj` | build | Add-in compilation, resource embedding and output assembly | `full` |
+| `dependencies/cad-calibration/Test Harness/` | test | Other vendored harness source, test fixtures and examples | `full` |
+| `dependencies/cad-calibration/Test Harness/examples/4130-reference.json` | add-in | Packaged frame reference material | `full` |
+| `dependencies/cad-calibration/Test Harness/frame_harness/` | add-in | Vendored Python calibration, vehicle checks and Lua runtime support | `full` |
+| `dependencies/cad-calibration/Test Programs/` | test | Vendored test vehicle and fixture assets | `full` |
+| `dependencies/cad-calibration/Vehicle Wizard/` | test | Other vendored wizard source and fixtures | `full` |
+| `dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/` | add-in | Vendored vehicle kinematics package | `full` |
+| `examples/` | test | Reviewed source examples and fixtures | `full` |
+| `installer/` | build | Windows MSI, optional embedded handbook server and installer lifecycle checks | `full` |
+| `project-map.json` | build | Canonical repository path responsibilities and packaging roles | `full` |
+| `project-map.schema.json` | build | Project map schema and verification-profile metadata contract | `full` |
+| `tests/` | test | Offline application and compatibility regressions | `full` |
+| `tools/` | test | Source-only checks, fixture tooling and diagnostics | `full` |
+| `tools/docs-wrap-blender.py` | handbook | Blender worker for the wrap exporter | `full` |
+| `tools/generate-docs-evidence.py` | handbook | Calibration and mate evidence exporter | `full` |
+| `tools/generate-docs-graph.py` | handbook | Offline extraction of graph layers | `full` |
+| `tools/generate-docs-wrap.py` | handbook | Offline extraction of reviewed wrap presets | `full` |
+| `website/` | handbook | Astro Starlight source and reviewed assets | `full` |
+| `website/README.md` | handbook | Handbook contribution and maintenance overview | `prose` |
+| `website/public/` | handbook | Public illustrations, examples and selected downloads | `full` |
+| `website/src/` | handbook | Pages, components and reviewed evidence sources | `full` |
+| `website/src/content/docs/` | handbook | Handbook pages; executable MDX retains full verification | `prose` |
+| `website/tests/` | test | Browser regressions for the handbook | `full` |
 
 ## Verification profiles
 
@@ -90,9 +92,15 @@ The optional top-level `verificationProfiles` registry contains named metadata w
 Profile IDs use lowercase letters, digits and hyphens, beginning with a letter.
 Unknown references, repeated references and unknown metadata fields are rejected.
 
-Profiles are an inactive extension point for future verification tooling, separate from
-packaging roles. They do not route CI, select or waive gates, or authorize candidate changes
-to verification policy. Any future policy consumer must define its trusted policy source
-and review requirements before using these annotations.
+[Verification scope](tools/campaigns/verification_scope.py) reads profiles from the trusted
+base revision. Candidate rules cannot waive their own checks. The `prose` profile applies
+only to edits of existing regular `.md` files with unchanged frontmatter and no raw HTML or
+module statements. New, deleted, renamed, executable, unclassified and policy paths stay full.
+Mixed changes combine requirements. Packaging roles remain independent of verification.
+See [contribution requirements](CONTRIBUTING.md#pull-requests-and-review) for the checks
+and the independent human or authorized agent review routes.
 
-No verification profiles are currently registered.
+| Profile | Description |
+| --- | --- |
+| `full` | Engineering, executable content, inputs or policy: require native, numerical, handbook and installer verification. |
+| `prose` | Existing plain Markdown edits with unchanged frontmatter: require project-map, content, links and handbook checks; all other changes fall back to full verification. |

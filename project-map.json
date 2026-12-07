@@ -1,252 +1,422 @@
 {
   "$schema": "./project-map.schema.json",
   "schemaVersion": 1,
-  "verificationProfiles": {},
+  "verificationProfiles": {
+    "full": {
+      "description": "Engineering, executable content, inputs or policy: require native, numerical, handbook and installer verification."
+    },
+    "prose": {
+      "description": "Existing plain Markdown edits with unchanged frontmatter: require project-map, content, links and handbook checks; all other changes fall back to full verification."
+    }
+  },
   "rules": [
     {
       "path": ".agents/skills/",
       "role": "build",
-      "responsibility": "Repository agent procedures"
+      "responsibility": "Repository agent procedures",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": ".codex/",
       "role": "build",
-      "responsibility": "Repository agent settings and campaign hooks"
+      "responsibility": "Repository agent settings and campaign hooks",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": ".gitattributes",
       "role": "build",
-      "responsibility": "Byte-preserving source policy"
+      "responsibility": "Byte-preserving source policy",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": ".github/",
       "role": "build",
-      "responsibility": "CI and repository automation"
+      "responsibility": "CI and repository automation",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": ".gitignore",
       "role": "build",
-      "responsibility": "Working data and generated output exclusions"
+      "responsibility": "Working data and generated output exclusions",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "AGENTS.md",
       "role": "build",
-      "responsibility": "Contributor instructions and file registration"
+      "responsibility": "Contributor instructions and file registration",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "ARCHITECTURE.md",
       "role": "build",
-      "responsibility": "Workflow owners and entry points"
+      "responsibility": "Workflow owners and entry points",
+      "verificationProfiles": [
+        "prose"
+      ]
     },
     {
       "path": "CONTRIBUTING.md",
       "role": "build",
-      "responsibility": "Human-facing contribution and verification guide"
+      "responsibility": "Human-facing contribution and verification guide",
+      "verificationProfiles": [
+        "prose"
+      ]
     },
     {
       "path": "LICENSE",
       "role": "build",
-      "responsibility": "Software license"
+      "responsibility": "Software license",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "LICENSE-EXCEPTION.txt",
       "role": "build",
-      "responsibility": "Host-linking terms"
+      "responsibility": "Host-linking terms",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "PROJECT_MAP.md",
       "role": "build",
-      "responsibility": "Generated human-readable project map"
+      "responsibility": "Generated human-readable project map",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "README.md",
       "role": "build",
-      "responsibility": "Project entry point"
+      "responsibility": "Project entry point",
+      "verificationProfiles": [
+        "prose"
+      ]
     },
     {
       "path": "THIRD-PARTY-NOTICES.md",
       "role": "build",
-      "responsibility": "Dependency and asset notices"
+      "responsibility": "Dependency and asset notices",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "assets/architecture/",
       "role": "build",
-      "responsibility": "Maintained repository architecture diagrams"
+      "responsibility": "Maintained repository architecture diagrams",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad.slnx",
       "role": "build",
-      "responsibility": ".NET solution"
+      "responsibility": ".NET solution",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/",
       "role": "add-in",
-      "responsibility": "Calibrated frame and vehicle generation, joints, packaging and verification"
+      "responsibility": "Calibrated frame and vehicle generation, joints, packaging and verification",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/ballast_optimization.py",
       "role": "test",
-      "responsibility": "Offline ballast studies"
+      "responsibility": "Offline ballast studies",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/clutch_compliance.py",
       "role": "test",
-      "responsibility": "Offline clutch compliance calculations"
+      "responsibility": "Offline clutch compliance calculations",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/joint_inference.py",
       "role": "test",
-      "responsibility": "Offline joint proposal investigations"
+      "responsibility": "Offline joint proposal investigations",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/synthetic_clearance.py",
       "role": "test",
-      "responsibility": "Synthetic fixture clearance analysis"
+      "responsibility": "Synthetic fixture clearance analysis",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/FramePipeline/synthetic_vehicle.py",
       "role": "test",
-      "responsibility": "Synthetic fixture recipes"
+      "responsibility": "Synthetic fixture recipes",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/MainSwAddIn.cs",
       "role": "add-in",
-      "responsibility": "SolidWorks COM entry point and command registration"
+      "responsibility": "SolidWorks COM entry point and command registration",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/Preparation/",
       "role": "add-in",
-      "responsibility": "CAD ownership, persistent references, material intake and saved project contracts"
+      "responsibility": "CAD ownership, persistent references, material intake and saved project contracts",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/Properties/",
       "role": "add-in",
-      "responsibility": "Assembly metadata and resource source"
+      "responsibility": "Assembly metadata and resource source",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/Resources/",
       "role": "add-in",
-      "responsibility": "Embedded command artwork"
+      "responsibility": "Embedded command artwork",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/RuntimeFiles.props",
       "role": "build",
-      "responsibility": "Explicit add-in Python and data copy list"
+      "responsibility": "Explicit add-in Python and data copy list",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/StlAssemblyExporter.cs",
       "role": "add-in",
-      "responsibility": "CAD tessellation, selected-body STL and appearance export"
+      "responsibility": "CAD tessellation, selected-body STL and appearance export",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/UI/",
       "role": "add-in",
-      "responsibility": "Native workflows and embedded preview shaders"
+      "responsibility": "Native workflows and embedded preview shaders",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "beamng.cad/beamng.cad.csproj",
       "role": "build",
-      "responsibility": "Add-in compilation, resource embedding and output assembly"
+      "responsibility": "Add-in compilation, resource embedding and output assembly",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Test Harness/",
       "role": "test",
-      "responsibility": "Other vendored harness source, test fixtures and examples"
+      "responsibility": "Other vendored harness source, test fixtures and examples",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Test Harness/examples/4130-reference.json",
       "role": "add-in",
-      "responsibility": "Packaged frame reference material"
+      "responsibility": "Packaged frame reference material",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Test Harness/frame_harness/",
       "role": "add-in",
-      "responsibility": "Vendored Python calibration, vehicle checks and Lua runtime support"
+      "responsibility": "Vendored Python calibration, vehicle checks and Lua runtime support",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Test Programs/",
       "role": "test",
-      "responsibility": "Vendored test vehicle and fixture assets"
+      "responsibility": "Vendored test vehicle and fixture assets",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Vehicle Wizard/",
       "role": "test",
-      "responsibility": "Other vendored wizard source and fixtures"
+      "responsibility": "Other vendored wizard source and fixtures",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/",
       "role": "add-in",
-      "responsibility": "Vendored vehicle kinematics package"
+      "responsibility": "Vendored vehicle kinematics package",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "examples/",
       "role": "test",
-      "responsibility": "Reviewed source examples and fixtures"
+      "responsibility": "Reviewed source examples and fixtures",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "installer/",
       "role": "build",
-      "responsibility": "Windows MSI, optional embedded handbook server and installer lifecycle checks"
+      "responsibility": "Windows MSI, optional embedded handbook server and installer lifecycle checks",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "project-map.json",
       "role": "build",
-      "responsibility": "Canonical repository path responsibilities and packaging roles"
+      "responsibility": "Canonical repository path responsibilities and packaging roles",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "project-map.schema.json",
       "role": "build",
-      "responsibility": "Project map schema and verification-profile metadata contract"
+      "responsibility": "Project map schema and verification-profile metadata contract",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tests/",
       "role": "test",
-      "responsibility": "Offline application and compatibility regressions"
+      "responsibility": "Offline application and compatibility regressions",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tools/",
       "role": "test",
-      "responsibility": "Source-only checks, fixture tooling and diagnostics"
+      "responsibility": "Source-only checks, fixture tooling and diagnostics",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tools/docs-wrap-blender.py",
       "role": "handbook",
-      "responsibility": "Blender worker for the wrap exporter"
+      "responsibility": "Blender worker for the wrap exporter",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tools/generate-docs-evidence.py",
       "role": "handbook",
-      "responsibility": "Calibration and mate evidence exporter"
+      "responsibility": "Calibration and mate evidence exporter",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tools/generate-docs-graph.py",
       "role": "handbook",
-      "responsibility": "Offline extraction of graph layers"
+      "responsibility": "Offline extraction of graph layers",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "tools/generate-docs-wrap.py",
       "role": "handbook",
-      "responsibility": "Offline extraction of reviewed wrap presets"
+      "responsibility": "Offline extraction of reviewed wrap presets",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "website/",
       "role": "handbook",
-      "responsibility": "Astro Starlight source and reviewed assets"
+      "responsibility": "Astro Starlight source and reviewed assets",
+      "verificationProfiles": [
+        "full"
+      ]
+    },
+    {
+      "path": "website/README.md",
+      "role": "handbook",
+      "responsibility": "Handbook contribution and maintenance overview",
+      "verificationProfiles": [
+        "prose"
+      ]
     },
     {
       "path": "website/public/",
       "role": "handbook",
-      "responsibility": "Public illustrations, examples and selected downloads"
+      "responsibility": "Public illustrations, examples and selected downloads",
+      "verificationProfiles": [
+        "full"
+      ]
     },
     {
       "path": "website/src/",
       "role": "handbook",
-      "responsibility": "Pages, components and reviewed evidence sources"
+      "responsibility": "Pages, components and reviewed evidence sources",
+      "verificationProfiles": [
+        "full"
+      ]
+    },
+    {
+      "path": "website/src/content/docs/",
+      "role": "handbook",
+      "responsibility": "Handbook pages; executable MDX retains full verification",
+      "verificationProfiles": [
+        "prose"
+      ]
     },
     {
       "path": "website/tests/",
       "role": "test",
-      "responsibility": "Browser regressions for the handbook"
+      "responsibility": "Browser regressions for the handbook",
+      "verificationProfiles": [
+        "full"
+      ]
     }
   ]
 }

@@ -79,8 +79,8 @@ def load_project_map(root: Path = ROOT) -> ProjectMap:
     """Validate the map against its local Draft 2020-12 schema and semantic rules.
 
     The registry has no retrieval callback, so schema references cannot fetch
-    network resources. Verification profiles are metadata only: loading this
-    file never selects verification gates or grants candidate policy authority.
+    network resources. Loading validates profile assignments without selecting
+    gates; verification_scope.py consumes only trusted base-revision assignments.
     """
     root = Path(root)
     schema = _read_json(root / "project-map.schema.json")
@@ -184,10 +184,13 @@ def render_markdown(project_map: ProjectMap) -> str:
         "Profile IDs use lowercase letters, digits and hyphens, beginning with a letter.",
         "Unknown references, repeated references and unknown metadata fields are rejected.",
         "",
-        "Profiles are an inactive extension point for future verification tooling, separate from",
-        "packaging roles. They do not route CI, select or waive gates, or authorize candidate changes",
-        "to verification policy. Any future policy consumer must define its trusted policy source",
-        "and review requirements before using these annotations.",
+        "[Verification scope](tools/campaigns/verification_scope.py) reads profiles from the trusted",
+        "base revision. Candidate rules cannot waive their own checks. The `prose` profile applies",
+        "only to edits of existing regular `.md` files with unchanged frontmatter and no raw HTML or",
+        "module statements. New, deleted, renamed, executable, unclassified and policy paths stay full.",
+        "Mixed changes combine requirements. Packaging roles remain independent of verification.",
+        "See [contribution requirements](CONTRIBUTING.md#pull-requests-and-review) for the checks",
+        "and the independent human or authorized agent review routes.",
         "",
     ]
     if project_map.verification_profiles:

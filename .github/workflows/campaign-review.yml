@@ -1,5 +1,7 @@
 name: Campaign review updated
 on:
+  pull_request:
+    types: [opened, reopened, closed, synchronize, ready_for_review, converted_to_draft, edited]
   pull_request_review:
     types: [submitted, dismissed, edited]
 permissions: {}
@@ -7,4 +9,6 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'Review changed. Refresh the trusted campaign status.'
+      # This bridge has no permissions, checkout, artifacts or agent invocation.
+      # workflow_run wakes the reporter, which executes only trusted main code.
+      - run: echo 'PR metadata or review changed. Refresh the trusted campaign status.'
