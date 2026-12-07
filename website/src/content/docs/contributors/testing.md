@@ -7,6 +7,11 @@ sidebar:
 
 Application tests and native physics qualification serve different purposes. A unit-test pass is not acceptance of a new generated vehicle.
 
+For complete vehicle generation without SolidWorks, BeamNG or private vehicle
+inputs, start with the [portable synthetic benchmark](/reference/vehicle-benchmarks/).
+Its capture, analytic expectations and recorded baseline support an independent
+offline comparison.
+
 For vehicle-specific checks, the [Mochi reference](/reference/mochi/) explains the configurations, evidence and fixture access needed to reproduce the project's development tests.
 
 ## Standard local regression

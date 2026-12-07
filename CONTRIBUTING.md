@@ -154,11 +154,20 @@ The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json)
 
 ### Making physical modelling easier to contribute to
 
-Work on physical accuracy often needs your own vehicle model and real reference data.
+Use the [portable synthetic benchmark](tools/benchmarks/README.md) to work on
+capture integrity, geometry, mass properties, calibration and complete vehicle
+generation without SolidWorks, BeamNG or private vehicle inputs. Its pinned
+receipt includes a second build from relocated inputs and keeps the source
+mass separate from the generator's added numerical support mass. The
+[handbook reference](https://beamng-cad.mcneds.dev/reference/vehicle-benchmarks/)
+explains the checks and limits.
 
-[#51](https://github.com/mcneds/BeamNG.cad/issues/51) tracks a downloadable, CAD-independent benchmark that anyone can regenerate and test. [#52](https://github.com/mcneds/BeamNG.cad/issues/52) tracks gaps in Mochi's physical reference data.
-
-Both remain unfinished. Approved exported geometry and engineering data can be shared; the original team's SolidWorks assemblies cannot.
+Physical accuracy still needs configuration-matched measurements.
+[#51](https://github.com/mcneds/BeamNG.cad/issues/51) retains the native and
+physical benchmark qualification work; [#52](https://github.com/mcneds/BeamNG.cad/issues/52)
+tracks Mochi's physical evidence gaps. The synthetic assets have a separate
+distribution grant. Team SolidWorks files and unapproved Mochi records remain
+excluded from public contributions.
 
 ### Physical data and demonstrating an improvement
 

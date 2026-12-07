@@ -304,7 +304,7 @@
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "37c612fab5f217d1c9c40ff780f5fa8dd8a412154e0f71e09d51aa2f71f19378",
+        "website/scripts/doc-evidence.mjs": "887543a2dae90fe0234c7f901ee8a05ef357f3e00e5a845aeabf91948116a3f7",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -545,6 +545,35 @@
         "website/public/assets/coilover-measurement/comparison.png": "df6b9a782907898e0069731515ef6461de8a31e6ebe8c59c58c749ae89e8198a",
         "website/public/assets/coilover-measurement/manifest.json": "a90703b8168250914bba6227fbaff19eccf68ab19db15b1b79bba8473207cf03",
         "website/src/components/CoiloverMeasurement.astro": "ca35c72277221d1d5386a90d2bd5dab1fbae05b0213a60d87d84e37fa7ae9f85"
+      }
+    },
+    "portable-benchmark": {
+      "label": "Portable analytic vehicle benchmark",
+      "sources": [
+        "tools/benchmarks/vehicle_benchmark.py",
+        "tools/benchmarks/requirements.txt",
+        "tools/benchmarks/requirements-rebuild.txt",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt"
+      ],
+      "refresh": "Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.",
+      "reviewed": "2026-12-07",
+      "hashes": {
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt": "51f95c2485e0459499dba4bff5ae281208290215c3cd85de995ef7966cca9343",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json": "a8a5a7c2e7352e51f25c6a6c3ac214c1636bec61aa0c4fc7917c13057d15393a",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip": "9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip": "82df392cce62251dab24fd2b6be71829ab16bdefdd12b8f82db4252f1591b216",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json": "3db7ac5b22cfcd634fa0f4ab6f02a74a3903fc825b3574c0572bcf6ed477974b",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
+        "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
+        "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
+        "tools/benchmarks/vehicle_benchmark.py": "55ac496d5606da87803d5ee8be86142446fdd4f7fc3b0d4d9a2dd923eec15abf"
       }
     }
   }
