@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "gate": "portable-development",
+  "observed": "2026-12-07T21:08:23Z",
+  "decision": "passed_offline",
+  "scope": "Capture inspection, input validation, relocation, configuration derivation and production vehicle generation",
+  "implementationSha256": {
+    "beamng.cad/FramePipeline/capture_bindings.py": "6ee23267c78c10a0588f46a9bbc90c1ac4aad3a4077b899304acf2495ce9ee3b",
+    "beamng.cad/FramePipeline/capture_manifest.py": "190b8a170befe6388e6ef7e14424139e5208b62b4b0673189a2ed3b84bb2ae5f",
+    "beamng.cad/FramePipeline/capture_query.py": "b96ba2c817292eea2a1ff3c5989b24696b39b75598ea1d7c30fd336a43702c42",
+    "beamng.cad/FramePipeline/capture_validation.py": "952ac688002d58940e78a9b8c386159836547201f26238b9c38661671f87e02c",
+    "beamng.cad/FramePipeline/capture_variant.py": "f23d2045fbf63c99b3342162cfcc9124a44e9bd3c830eb9615cf10be2fa50344",
+    "beamng.cad/FramePipeline/vehicle_capture.py": "80243bdb94e5898e4ba77fa2985306978285f88a43dfe30aee26a672ed496788",
+    "beamng.cad/FramePipeline/full_vehicle_worker.py": "2f1a283ca4c226519185ce26409a5155e3a396a3dc86473f43e8a67a1cc973d8",
+    "beamng.cad/FramePipeline/rigid_bracing.py": "e3e19eecd8154aa74f6392c8bc4eb53a48ad9a88a76e9f36e7b2ec4ece9ed5fb",
+    "tests/portable_vehicle_fixture.py": "590e4ff5130a0c2701c6244bf9f00d0d8ef7d5c7b3db5b7322c98e12859be82b",
+    "tests/test_portable_generation.py": "31f6bbdbf2e029a43370f33cdd4ead9be60e9353c733add84925564dfa3db2b0",
+    "beamng.cad/FramePipeline/api_operations.json": "9a7ab4af301f71a2d8f392833be12fb13758c17aaa2b693c4844273ef883ee2d",
+    "beamng.cad/FramePipeline/capture_edits.schema.json": "d2091f4daaef7db539ee07ffa7826811ce6994c8d9390f04e5775d43daaa9481",
+    "beamng.cad/RuntimeFiles.props": "eb7cd0866454ce9ef8023e51ae01183b71a36fc4771762a5fa586e9f342a88bb",
+    "beamng.cad/Preparation/CaptureManifest.cs": "3be0ea950b660c293d13558dfb78cc77d1917d08bd46be79e2b989f62e9dabfc",
+    "tests/test_capture_validation.py": "42e5bec33edcbc2453715f5c67ba0e7b8b6384ba603a44fce161c5956fd044ce",
+    "tests/test_capture_edits.py": "2cc0f24355cafc01b4288bbd38f39cf19c69401231ab41f5657668eb9015eb07",
+    "tests/test_rigid_bracing.py": "7f4973d71fbe8b661669b190044153b003da35cbb89dc559879636e354cf74fe"
+  },
+  "integration": {
+    "pr": 79,
+    "head": "17b964561e88daaeb862c493f03d0091c8228993",
+    "publicMain": "7d86f49db6c90e70405eb5285c3c3c80adaa8da6",
+    "contractAncestor": "671050e",
+    "hold": "Retarget to current public main after the API recovery lands, rerun focused verification and obtain review for the new base/head."
+  },
+  "runtime": {
+    "platform": "Linux",
+    "python": "3.12.16",
+    "dependencies": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "Pillow": "13.0.0"
+    },
+    "buildEnvironment": {
+      "PYTHONHASHSEED": "0",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "solidWorksExecuted": false,
+    "beamNGExecuted": false,
+    "cgalExecuted": false,
+    "dotnetBuildExecuted": false
+  },
+  "fixture": {
+    "source": "tests/portable_vehicle_fixture.py",
+    "type": "synthetic",
+    "components": 31,
+    "captureArtifacts": 76,
+    "baselineNodes": 219,
+    "packageAssets": 40,
+    "qualification": "diagnostic",
+    "recording": "not_run",
+    "limitation": "Synthetic package-integrity calibration input; no native or physical qualification."
+  },
+  "productionChecks": {
+    "builds": 5,
+    "originalWindowsLocatorsUnavailable": true,
+    "originalInputDirectoryDeleted": true,
+    "guardedBuilds": 4,
+    "attemptedOriginalReads": 0,
+    "controlAndRelocated": {
+      "ratio": 8,
+      "allPackageAssetHashesEqual": true,
+      "physicsHashEqual": true,
+      "revisionEqual": true
+    },
+    "variants": {
+      "ratios": [
+        7,
+        8,
+        9
+      ],
+      "compiledJBeamRatiosChecked": true,
+      "distinctRevisions": 3
+    },
+    "derivedCapture": {
+      "repeatSnapshotEqual": true,
+      "compiledRatioWithoutBuildOverride": 7,
+      "runtimeMarkerAdded": false
+    },
+    "workerBytesStableThroughoutVerification": true
+  },
+  "rejections": [
+    "missing or modified artifact",
+    "incorrect snapshot or edit-request pin",
+    "unsupported manifest, geometry, project or edit-request version",
+    "foreign project, frame, component or member owner",
+    "incompatible geometry coordinates or assembly configuration",
+    "unlisted or ambiguous source binding",
+    "changed frame mount plan",
+    "frame or visual-owner mass edit",
+    "invalid or duplicate parameter edit",
+    "undeclared project/definition edit despite updated file hashes",
+    "modified parent provenance",
+    "occupied destination",
+    "undeclared edits hidden in rehashed ancestor manifests",
+    "lineage bypass through selected attribute or body inspection"
+  ],
+  "checks": [
+    {
+      "name": "capture, editing, API jobs, architecture and project map regressions",
+      "tests": 82,
+      "failures": 0,
+      "skipped": 0,
+      "elapsedSeconds": 7.628,
+      "status": "passed",
+      "runner": "One unittest.TestSuite combining discovery for the seven patterns below, run with unittest.TextTestRunner.",
+      "reproduceCommands": [
+        "python -m unittest discover -s tests -p 'test_capture_validation.py'",
+        "python -m unittest discover -s tests -p 'test_capture_edits.py'",
+        "python -m unittest discover -s tests -p 'test_api_workflow.py'",
+        "python -m unittest discover -s tests -p 'test_api_extensions.py'",
+        "python -m unittest discover -s tests -p 'test_harness_jobs.py'",
+        "python -m unittest discover -s tests -p 'test_architecture.py'",
+        "python -m unittest discover -s tests -p 'test_project_map.py'"
+      ]
+    },
+    {
+      "name": "test_portable_generation",
+      "command": "python -m unittest discover -s tests -p 'test_portable_generation.py'",
+      "tests": 1,
+      "failures": 0,
+      "skipped": 0,
+      "elapsedSeconds": 55.283,
+      "status": "passed"
+    },
+    {
+      "name": "test_components",
+      "command": "python -m unittest discover -s tests -p 'test_components.py'",
+      "tests": 16,
+      "failures": 0,
+      "skipped": 0,
+      "elapsedSeconds": 0.292,
+      "status": "passed"
+    },
+    {
+      "name": "test_cad_calibration",
+      "command": "python -m unittest discover -s tests -p 'test_cad_calibration.py'",
+      "tests": 21,
+      "failures": 0,
+      "skipped": 0,
+      "elapsedSeconds": 1.288,
+      "status": "passed"
+    },
+    {
+      "name": "test_rigid_bracing",
+      "command": "python -m unittest discover -s tests -p 'test_rigid_bracing.py'",
+      "tests": 15,
+      "failures": 0,
+      "skipped": 0,
+      "elapsedSeconds": 4.325,
+      "status": "passed"
+    }
+  ],
+  "testsPassed": 135,
+  "testsSkipped": 0,
+  "historicalEvidence": {
+    "portableContract": "evidence/portable-contract.json",
+    "vehicleInputs": "evidence/vehicle-inputs.json",
+    "nativeCapture": "evidence/native-capture.json",
+    "recordedSweep": "evidence/recorded-sweep.json",
+    "treatment": "Original dates and checkpoint hashes retained; not rerun or counted as new offline verification."
+  },
+  "limits": [
+    "The complete historical vehicle capture is absent from the supplied source archives.",
+    "The v1 C# envelope reader is unchanged; native/add-in compilation is left to the integration CI gate.",
+    "Raw ZIP byte determinism is not asserted; package assets, physics and variant identity are compared.",
+    "Benchmark dataset selection, export permissions, redistribution and physical reference qualification remain with issue #51."
+  ],
+  "stagedWorkerParity": {
+    "scope": "Worker-only staged sidecar parity; not a compiled add-in or native qualification",
+    "status": "passed",
+    "snapshot": "26c4ada6c42e37ef8e4b66252a16dc709e57861902bdd679a3be2592990c1a06",
+    "stagedFiles": 178,
+    "allCopiedHashesMatch": true,
+    "matchedAssetCount": 40,
+    "physicsSha256": "bc5b3fed86bf9c420ec43b5fbdb712cc09da14b4092abd24dbfa760d5e0a6a3e",
+    "revision": "25291d411392a4ee0c33b3937a82fb57dbc046787f23717e468545bdce8ef2e0",
+    "builds": {
+      "source": {
+        "elapsedSeconds": 13.978,
+        "imports": 19
+      },
+      "staged": {
+        "elapsedSeconds": 13.017,
+        "imports": 19
+      }
+    },
+    "originalInputsRemoved": true,
+    "stagedRepositoryReadsDenied": true,
+    "pythonPathRemoved": true,
+    "elapsedSeconds": 27.737,
+    "projectMapPassed": true
+  },
+  "documentationChecks": {
+    "buttonReference": {
+      "command": "python -m unittest discover -s tests -p 'test_button_reference.py'",
+      "tests": 19,
+      "failures": 0,
+      "skipped": 0,
+      "status": "passed"
+    },
+    "apiReferenceExtract": "consistent with shipped API catalog",
+    "changedSourceEvidence": {
+      "base": "17b964561e88daaeb862c493f03d0091c8228993",
+      "status": "passed_strict"
+    },
+    "automationReferenceEvidence": "passed_strict",
+    "astroCheck": {
+      "files": 47,
+      "errors": 0,
+      "warnings": 0,
+      "hints": 0
+    },
+    "productionBuild": {
+      "pages": 49,
+      "links": "passed",
+      "assets": "passed",
+      "search": "passed",
+      "publication": "passed"
+    },
+    "historicalStaleSourceGroupsRetained": 12
+  },
+  "reviewCorrections": [
+    "Replay every ancestor before accepting a derived capture, with cycle and depth protection.",
+    "Run the same structural lineage verification before returning selected attributes or body artifacts."
+  ]
+}

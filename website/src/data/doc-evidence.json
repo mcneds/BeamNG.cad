@@ -137,7 +137,7 @@
         "beamng.cad/FramePipeline/fixed_strain_damping.py": "8dab0f34b069f7d591c996a310fcc6bb82a3a7701848a8919c46584c07aa9d3e",
         "beamng.cad/FramePipeline/fixed_structure.py": "5bc8a7dcda26bd25533e4dc684c902f2adf25ad6ce88b804dbbc5aec41f76d8d",
         "beamng.cad/FramePipeline/frame_reference.py": "098d90bb24a64df93fc838519ff7ab2a473e8db1c84f063f6375cb747d39640e",
-        "beamng.cad/FramePipeline/full_vehicle_worker.py": "908c57b9ee77bd60f0b2bd4d56fcb76aab3c754c546015e04e0b61f1be0c1bfc",
+        "beamng.cad/FramePipeline/full_vehicle_worker.py": "2f1a283ca4c226519185ce26409a5155e3a396a3dc86473f43e8a67a1cc973d8",
         "beamng.cad/FramePipeline/generation/AlphaWrap.py": "6632fcd62d82e2c482e6817ecea5fac4c43cc18f63ab33b7a7eb076bf03e562e",
         "beamng.cad/FramePipeline/generation/BeamNGVehicleInfoGenerator.py": "79f4d9140846ddb83086620f6d66d0ca191caf491a86edbe276ea1eaaa1eeb49",
         "beamng.cad/FramePipeline/generation/JBeamShellGenerator.py": "1e198381d019ec1e55712e34fa917441c6e2d87c99cf7ea35ba21997ddae58d9",
@@ -158,7 +158,7 @@
         "beamng.cad/FramePipeline/reference/alternate.json": "d7b42f82eeb12bf7d2983d5a29471aeeee275f3243d5649ca7c69c7f9c8b1b84",
         "beamng.cad/FramePipeline/reference/primary.json": "19c6813771613de9c7f7294444ef4b65cb3f952fe2a1b79ce45c7598a1e23f32",
         "beamng.cad/FramePipeline/reference/radius-toe.json": "a347c0b631f1bf147c3058f145d96e08a4f83db1bc71455bd6a78068043f038a",
-        "beamng.cad/FramePipeline/rigid_bracing.py": "28db6489b1bfd8f41c24f76a486066f75939daced56818d28f0817f563bb585d",
+        "beamng.cad/FramePipeline/rigid_bracing.py": "e3e19eecd8154aa74f6392c8bc4eb53a48ad9a88a76e9f36e7b2ec4ece9ed5fb",
         "beamng.cad/FramePipeline/rigid_point_mass.py": "d904e7aa646c00b8f76a8bc7482f22df69f8c68844e98feaf3eea384980c14b9",
         "beamng.cad/FramePipeline/rigid_revision.py": "49bb192876f26b1c9afbdb887c1cd9927df011d04d13f34b8f063891593bbfeb",
         "beamng.cad/FramePipeline/rigid_visuals.py": "0308e64f57d6a059254f80640d772796eadcf198f4e289b2f4ee222d813f0f5f",
@@ -181,7 +181,14 @@
         "beamng.cad/FramePipeline/wheel_visuals.py": "cc5fac77607e43d283f7ab2967a8d40a7f4f4bc0e451404776400c4d0d17a81a",
         "website/src/components/explainers/SpringExplorer.astro": "31ff53a2cac2a241c900f2123d0943d200806868cc78851310dcd06e1a4de3d2",
         "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2",
-        "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38"
+        "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38",
+        "beamng.cad/FramePipeline/api_operations.json": "9a7ab4af301f71a2d8f392833be12fb13758c17aaa2b693c4844273ef883ee2d",
+        "beamng.cad/FramePipeline/capture_bindings.py": "6ee23267c78c10a0588f46a9bbc90c1ac4aad3a4077b899304acf2495ce9ee3b",
+        "beamng.cad/FramePipeline/capture_edits.schema.json": "d2091f4daaef7db539ee07ffa7826811ce6994c8d9390f04e5775d43daaa9481",
+        "beamng.cad/FramePipeline/capture_query.py": "b96ba2c817292eea2a1ff3c5989b24696b39b75598ea1d7c30fd336a43702c42",
+        "beamng.cad/FramePipeline/capture_validation.py": "952ac688002d58940e78a9b8c386159836547201f26238b9c38661671f87e02c",
+        "beamng.cad/FramePipeline/capture_variant.py": "f23d2045fbf63c99b3342162cfcc9124a44e9bd3c830eb9615cf10be2fa50344",
+        "beamng.cad/FramePipeline/vehicle_capture.py": "80243bdb94e5898e4ba77fa2985306978285f88a43dfe30aee26a672ed496788"
       }
     },
     "verification": {
@@ -243,7 +250,7 @@
         "website/src/data/checkpoint.json": "ba098f45b9304ee06bfaf509074d898ecc430644d95fa4fa2dc0b215fb9a44d7",
         "website/src/data/frame-tuning.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/data/mate-compilation.json": "a2f4fc33d6cefcc474ce47eb6b1d8fb9d337bd8550f948413a5f61703d9b1594",
-        "website/src/data/api-reference.json": "1ad1e6fb9d74e1bea4c26ab968d3bee42c59e544cf02ffe94d18d9fa7da744e0"
+        "website/src/data/api-reference.json": "74a08823149b6d764d3e8be4b10424a1117c119471d4a5c45c9e03eb1697bf5f"
       }
     },
     "application": {
@@ -601,11 +608,11 @@
       "refresh": "Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.",
       "reviewed": "2026-12-07",
       "hashes": {
-        "beamng.cad/FramePipeline/api_operations.json": "c35c6d3aa07affeaa8a445d761803bec00596c15530527bea3d5eb52e62212af",
+        "beamng.cad/FramePipeline/api_operations.json": "9a7ab4af301f71a2d8f392833be12fb13758c17aaa2b693c4844273ef883ee2d",
         "beamng.cad/UI/ButtonHandbook.cs": "3f2ebd6dfbadcc2a2b7a88a22a159fe4d13d1d085897f63f5767effb22ab04ec",
         "beamng.cad/UI/button_help.json": "59f8829ef08313a26e37b53d075a34ec0a02b352da0d4cc06981a6509cd89648",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "1ad1e6fb9d74e1bea4c26ab968d3bee42c59e544cf02ffe94d18d9fa7da744e0"
+        "website/src/data/api-reference.json": "74a08823149b6d764d3e8be4b10424a1117c119471d4a5c45c9e03eb1697bf5f"
       }
     }
   }

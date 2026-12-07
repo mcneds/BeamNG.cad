@@ -10,7 +10,26 @@
       "preview": "runtime.previewRatio",
       "previewRequires": "Stopped revision-marked vehicle with a readable reduction shaft",
       "build": "variant.build",
-      "saveFromObservation": "variant.saveObserved"
+      "saveFromObservation": "variant.saveObserved",
+      "edit": "capture.derive"
+    },
+    {
+      "id": "component.mass",
+      "target": "captured physical component ID excluding calibrated frame",
+      "input": "cad policy or positive finite custom mass in kilograms",
+      "edit": "capture.derive"
+    },
+    {
+      "id": "component.surface",
+      "target": "captured physical component with surface bodies excluding calibrated frame",
+      "input": "thickness mode with positive finite thickness in metres, or ignore surface mass",
+      "edit": "capture.derive"
+    },
+    {
+      "id": "calibration.clear",
+      "target": "captured vehicle calibration selection",
+      "input": "Explicit removal of the selected vehicle calibration when changing physical inputs",
+      "edit": "capture.derive"
     }
   ],
   "operations": [
@@ -234,21 +253,20 @@
     {
       "id": "capture.inspect",
       "host": "standalone",
-      "entryPoint": "capture_query.py",
+      "entryPoint": "vehicle_capture.py inspect",
       "dependencies": [
         "Python and shipped workers"
       ],
       "liveContext": [],
       "inputs": [
-        "Pinned capture",
-        "project attribute or tagged component ID",
-        "optional body ID and mesh output directory"
+        "Pinned capture; optional resolved project attribute or component/body selection"
       ],
       "acceptedProvenance": [
         "Verified portable capture"
       ],
       "outputs": [
-        "Verified attribute value or selected body metadata and hashed STL inventory"
+        "Verified representation coverage and inventory/structure status, or exact selected attribute/body meshes",
+        "Source qualification and native/runtime execution remain separate from offline inspection"
       ],
       "direction": {
         "requestFrom": [
@@ -831,6 +849,82 @@
       "acceptedProvenance": ["revision-marked vehicle with a readable reduction shaft"],
       "outputs": ["child revision and effective value acknowledged by the spawned vehicle"],
       "direction": {"requestFrom": ["in-game UI"], "handledBy": "runtime", "reply": "observation to in-game UI"}
+    },
+    {
+      "id": "capture.validate",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py validate",
+      "dependencies": [
+        "Calibration Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned full-vehicle capture"
+      ],
+      "acceptedProvenance": [
+        "Verified portable capture"
+      ],
+      "outputs": [
+        "Production template, geometry ownership, frame compatibility and calibration intake checks without generation"
+      ],
+      "direction": {
+        "requestFrom": [
+          "CLI and API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "Pinned result or actionable input diagnostic"
+      }
+    },
+    {
+      "id": "capture.relocate",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py relocate",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned capture and fresh destination directory"
+      ],
+      "acceptedProvenance": [
+        "Verified portable capture"
+      ],
+      "outputs": [
+        "Exact inventoried bytes at a new root, retaining the original snapshot identity"
+      ],
+      "direction": {
+        "requestFrom": [
+          "CLI and API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "Pinned result or actionable input diagnostic"
+      }
+    },
+    {
+      "id": "capture.derive",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py derive",
+      "dependencies": [
+        "Calibration Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned full-vehicle capture, version 1 capture-edits request, optional request SHA-256 and fresh destination"
+      ],
+      "acceptedProvenance": [
+        "Verified portable capture"
+      ],
+      "outputs": [
+        "Immutable configuration child with parent manifest, original changed inputs and exact edit request",
+        "Replayed lineage and production input checks; original capture is unchanged"
+      ],
+      "direction": {
+        "requestFrom": [
+          "CLI and API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "Pinned result or actionable input diagnostic"
+      }
     }
   ]
 }
