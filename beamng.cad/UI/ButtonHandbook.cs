@@ -26,12 +26,24 @@ namespace BeamNG.Cad.UI
         }
 
         private const string Page = "https://beamng-cad.mcneds.dev/reference/add-in-buttons/";
-        private const string Hint = "\r\nF1 opens the handbook. Ctrl+F1 copies the link.";
+        private const string Hint = "\r\nFocus the control and press F1 for the handbook.";
         private static readonly Entry[] Catalog = ReadCatalog();
         private static readonly Dictionary<string, Entry> Names = Catalog.Where(e => !string.IsNullOrEmpty(e.name)).ToDictionary(e => e.name);
         private static readonly Dictionary<string, Entry> Labels = Catalog.GroupBy(e => e.label).ToDictionary(g => g.Key, g => g.First());
         private readonly ToolTip hover = new ToolTip { AutoPopDelay = 16000, ShowAlways = true };
+        private readonly ContextMenuStrip buttonMenu = new ContextMenuStrip();
         private Control disabledTarget;
+
+        private ButtonHandbook()
+        {
+            void OpenFromMenu(bool copy)
+            {
+                var source = buttonMenu.SourceControl;
+                if (source != null) Open(Find(source.Name, source.Text), copy);
+            }
+            buttonMenu.Items.Add("Open handbook entry", null, (s,e) => OpenFromMenu(false));
+            buttonMenu.Items.Add("Copy handbook link", null, (s,e) => OpenFromMenu(true));
+        }
         private readonly ConditionalWeakTable<Control, object> bound = new ConditionalWeakTable<Control, object>();
 
         private static Entry[] ReadCatalog()
@@ -60,7 +72,7 @@ namespace BeamNG.Cad.UI
         {
             var handbook = new ButtonHandbook();
             handbook.Bind(root);
-            root.Disposed += (s, e) => handbook.hover.Dispose();
+            root.Disposed += (s, e) => { handbook.hover.Dispose(); handbook.buttonMenu.Dispose(); };
             return handbook;
         }
 
@@ -72,7 +84,10 @@ namespace BeamNG.Cad.UI
             {
                 void Refresh() {
                     var entry = Find(button.Name, button.Text);
-                    hover.SetToolTip(button, entry == null ? null : entry.description + Hint);
+                    if (button.ContextMenuStrip == null || button.ContextMenuStrip == buttonMenu)
+                        button.ContextMenuStrip = entry == null ? null : buttonMenu;
+                    var hint = button.ContextMenuStrip == buttonMenu ? "\r\nRight-click for handbook options." : Hint;
+                    hover.SetToolTip(button, entry == null ? null : entry.description + hint);
                 }
                 Refresh();
                 button.TextChanged += (s, e) => Refresh();

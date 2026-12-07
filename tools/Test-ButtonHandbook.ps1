@@ -13,7 +13,27 @@ try {
     $button.Text = 'Status'
     $root.Controls.Add($button)
     $hint = $tooltip.GetToolTip($button)
-    if (!$hint.Contains('pinned identity') -or !$hint.Contains('Ctrl+F1')) { throw 'First hover lacks job help.' }
+    if (!$hint.Contains('pinned identity') -or !$hint.Contains('Right-click')) { throw 'First hover lacks job help.' }
+    foreach ($case in @(
+        @{Name='WorkflowNextAction';Text='Assign required bodies';Anchor='next-workflow-action'},
+        @{Name='';Text='Project setup / start fresh';Anchor='project-setup-start-fresh'}
+    )) {
+        $control = New-Object System.Windows.Forms.Button
+        $control.Name = $case.Name
+        $control.Text = $case.Text
+        $root.Controls.Add($control)
+        $menu = $control.ContextMenuStrip
+        if (!$menu -or $menu.Items[0].Text -ne 'Open handbook entry' -or
+            $menu.Items[1].Text -ne 'Copy handbook link') { throw "Missing handbook menu on $($case.Text)" }
+        $menu.Show($control,0,0)
+        try {
+            $source = $menu.SourceControl
+            $entry = $type.GetMethod('Find',$static).Invoke($null,@($source.Name,$source.Text))
+            if (!$entry.GetType().GetProperty('Link',$instance).GetValue($entry).EndsWith('/#'+$case.Anchor)) {
+                throw "Incorrect menu target for $($case.Text)"
+            }
+        } finally { $menu.Close() }
+    }
     $button.Text = 'Results'
     if (!$tooltip.GetToolTip($button).Contains('telemetry')) { throw 'Changed button retained stale help.' }
     $button.Text = 'Capture' + [char]0x2026

@@ -270,7 +270,7 @@
         "beamng.cad/UI/SettingsPanel.cs": "3e8e97ddbc1dbff2e04982941f21d7226501b49ca09060b9945f819b0445e486",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "09315d3cb502034c33020e5d723cdd00931fbbb31f3c74dd63bb5d0ef2f7b29d",
         "beamng.cad/UI/ProjectWorkspace.cs": "8b1c83fd5282b469dc5e4719439ff0e847a2288f1ee9ac4c94af499a0f512a41",
-        "beamng.cad/UI/ButtonHandbook.cs": "3f2ebd6dfbadcc2a2b7a88a22a159fe4d13d1d085897f63f5767effb22ab04ec",
+        "beamng.cad/UI/ButtonHandbook.cs": "5207229f51ca42dec3d47873bcc737ea656d33d2d60729c123403bf5e6157f43",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
         "beamng.cad/UI/button_help.json": "59f8829ef08313a26e37b53d075a34ec0a02b352da0d4cc06981a6509cd89648"
       }
@@ -602,7 +602,7 @@
       "reviewed": "2026-12-07",
       "hashes": {
         "beamng.cad/FramePipeline/api_operations.json": "c35c6d3aa07affeaa8a445d761803bec00596c15530527bea3d5eb52e62212af",
-        "beamng.cad/UI/ButtonHandbook.cs": "3f2ebd6dfbadcc2a2b7a88a22a159fe4d13d1d085897f63f5767effb22ab04ec",
+        "beamng.cad/UI/ButtonHandbook.cs": "5207229f51ca42dec3d47873bcc737ea656d33d2d60729c123403bf5e6157f43",
         "beamng.cad/UI/button_help.json": "59f8829ef08313a26e37b53d075a34ec0a02b352da0d4cc06981a6509cd89648",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
         "website/src/data/api-reference.json": "1ad1e6fb9d74e1bea4c26ab968d3bee42c59e544cf02ffe94d18d9fa7da744e0"

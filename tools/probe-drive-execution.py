@@ -31,6 +31,7 @@ from frame_harness.vehicle import intake, SCENARIOS
 from frame_harness.vehicle_motion import reference
 from frame_harness.component_tests import stage_components
 from steady_speed_control import DURATION, settings as speed_settings, instrument as speed_instrument
+import whoops_course
 
 
 class ProbeSession(DriveSession):
@@ -82,14 +83,27 @@ def main():
     p.add_argument('--profile', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--scenario', choices=list(SCENARIOS)+['steady_speed'], default='acceleration')
-    p.add_argument('--target-speed', type=float, choices=[5.,10.,15.], help='Required for the nonqualifying steady_speed diagnostic, m/s')
+    p.add_argument('--target-speed', type=float, help='Required for steady_speed, in m/s (5 mph = 2.2352 m/s; maximum 15 m/s)')
+    p.add_argument('--coast-after',type=float,help='Release both pedals after 20..45 seconds of steady_speed; retain drivetrain gear')
     p.add_argument('--startup-timeout', type=float, default=180)
     p.add_argument('--test-timeout',type=float,default=120,help='Wall-clock allowance; does not change the simulation duration')
     p.add_argument('--physics-only',action='store_true',help='Nonqualifying low-memory fixture without props/flexbodies or DAE assets')
     p.add_argument('--diagnostic-drop', action='store_true', help='Settling diagnostic: spawn the unchanged vehicle 3 m higher')
+    p.add_argument('--powered-turn',action='store_true',
+                   help='For left_turn or right_turn, hold full throttle from 3 s and apply full lock at 7.5 s')
+    p.add_argument('--whoops-speed',type=float,choices=(6.,9.),
+                   help='Drive over eight 120 mm crests at this target speed (m/s), without steering')
+    p.add_argument('--flat-control',action='store_true',
+                   help='Run the same approach, pedal inputs and measured distance on unmodified Small Grid')
+    road_pedals=p.add_mutually_exclusive_group()
+    road_pedals.add_argument('--whoops-coast',action='store_true',
+                   help='Select neutral and release both pedals 3 m before the first crest section')
+    road_pedals.add_argument('--whoops-throttle',type=float,
+                   help='Hold a constant pedal fraction in drive from 3 m before the whoops')
     p.add_argument('--neutral-settle', action='store_true', help='Nonqualifying isolation diagnostic: select Neutral for settle, preserving vehicle settings')
     p.add_argument('--deterministic', action='store_true', help='Explicit fixed 50 ms control cadence; physics remains 2000 Hz')
     p.add_argument('--frequency-window', type=float, nargs=2, metavar=('START','DURATION'), help='Bounded physics-step front suspension positions, diagnostic only')
+    p.add_argument('--frequency-corners',nargs='+',choices=['FL','FR','RL','RR'],default=['FL','FR'],help='Corners included in bounded positions; at most 80 nodes total')
     p.add_argument('--frequency-loads',action='store_true',help='Also record bounded native beam loads and node forces in the frequency window')
     p.add_argument('--frequency-wheels',action='store_true',help='Also record native wheel angular velocities and commanded torques in the bounded window')
     p.add_argument('--frequency-carriers',action='store_true',help='Include every front carrier node in the bounded capture for internal force accounting')
@@ -97,8 +111,20 @@ def main():
     p.add_argument('--frequency-targets',action='store_true',help='Record native equivalent-tie hydro targets at each physics callback')
     p.add_argument('--frequency-routing',action='store_true',help='Aggregate incident axial forces by load source at front chassis hardpoints')
     a = p.parse_args()
+    if a.powered_turn and a.scenario not in ('left_turn','right_turn'):
+        p.error('--powered-turn requires --scenario left_turn or right_turn')
+    if a.whoops_speed is not None and (a.scenario!='acceleration' or not a.deterministic):
+        p.error('--whoops-speed requires the acceleration scenario and --deterministic')
+    if (a.flat_control or a.whoops_coast or a.whoops_throttle is not None) and a.whoops_speed is None:
+        p.error('Road comparison options require --whoops-speed')
+    if a.whoops_throttle is not None and not 0. <= a.whoops_throttle <= 1.:
+        p.error('--whoops-throttle must be a fraction between 0 and 1')
     if (a.scenario=='steady_speed') != (a.target_speed is not None):p.error('Use --target-speed only with --scenario steady_speed')
     if a.scenario=='steady_speed' and not a.deterministic:p.error('Steady speed diagnostics require --deterministic for controller replay')
+    if a.target_speed is not None:
+        try:speed_settings(a.target_speed,a.coast_after)
+        except ValueError as exc:p.error(str(exc))
+    if a.coast_after is not None and a.scenario!='steady_speed':p.error('Coast requires steady_speed')
     duration=DURATION if a.scenario=='steady_speed' else SCENARIOS[a.scenario]
     if not 120<=a.test_timeout<=600:p.error('Test timeout must be between 120 and 600 seconds')
     if a.physics_only and a.mode!='null':p.error('Physics-only fixture requires the null renderer')
@@ -125,11 +151,28 @@ def main():
     cancel = threading.Event()
     with ProbeSession(project, 'vehicle', cancel=cancel) as session:
         session.mode = a.mode
+        if a.whoops_speed is not None:
+            whoops_course.stage(session.root)
+            result['purpose']='Flat-ground driving control' if a.flat_control else 'Unassisted rough-ground driving comparison'
+            result['whoops_target_m_s']=a.whoops_speed
+            result['whoops_coast']=a.whoops_coast
+            if a.whoops_throttle is not None:result['whoops_throttle']=a.whoops_throttle
+            source=session.root/'mods/unpacked/vehicle_harness/lua/vehicle/extensions/vehicleharness/recorder.lua'
+            (a.output/'diagnostic_vehicle_recorder.lua').write_bytes(source.read_bytes())
+        if a.powered_turn:
+            target=session.root/'mods/unpacked/vehicle_harness/lua/vehicle/extensions/vehicleharness/recorder.lua'
+            source=target.read_text(encoding='utf-8')
+            anchor="  input.event('throttle',throttle,'FILTER_AI'"
+            if source.count(anchor)!=1:raise ValueError('Powered turn recorder hook changed')
+            sign=-1 if a.scenario=='left_turn' else 1
+            controls=f"  throttle=t>=3 and 1 or 0\n  steering=t>=7.5 and {sign} or 0\n"
+            target.write_text(source.replace(anchor,controls+anchor),encoding='utf-8')
+            result['powered_turn']=dict(throttle_start_s=3.,steering_start_s=7.5,steering_input=sign)
         if a.scenario=='steady_speed':
             target=session.root/'mods/unpacked/vehicle_harness/lua/vehicle/extensions/vehicleharness/recorder.lua'
             target.write_text(speed_instrument(target.read_text(encoding='utf-8')),encoding='utf-8')
             (a.output/'diagnostic_vehicle_recorder.lua').write_bytes(target.read_bytes())
-            result['steady_speed']=speed_settings(a.target_speed)
+            result['steady_speed']=speed_settings(a.target_speed,a.coast_after)
             result['controller_sha256']=hashlib.sha256((ROOT/'tools/steady_speed_control.py').read_bytes()).hexdigest()
         if a.neutral_settle:
             target=session.root/'mods/unpacked/vehicle_harness/lua/vehicle/extensions/vehicleharness/recorder.lua'
@@ -167,7 +210,8 @@ def main():
             spawn_z=manifest['spawn_z'], output='/settings/vehicle_harness/results/'+identity,
             manifest=manifest, motion_reference=reference(manifest), fixture_fixed_nodes=[],
             expected_beams=expected, changed_files=changed, staging_bytes=written)
-        if a.scenario=='steady_speed':job['steady_speed']=speed_settings(a.target_speed)
+        if a.scenario=='steady_speed':job['steady_speed']=speed_settings(a.target_speed,a.coast_after)
+        if a.powered_turn:job['powered_turn']=result['powered_turn']
         if a.diagnostic_drop:
             job.update(spawn_z=job['spawn_z']+3.,drop_height_m=3.,diagnostic='drop')
             result['drop_height_m']=3.
@@ -182,7 +226,7 @@ def main():
                 indices.append(int(np.argmax(distances)))
             datum=[chassis[i] for i in indices]
             selected=set(datum)
-            for corner in ('FL','FR'):
+            for corner in dict.fromkeys(a.frequency_corners):
                 mapping=job['motion_reference']['corners'][corner]
                 selected.update(mapping['points'].values());selected.update(mapping['axis'])
             if a.frequency_carriers:
@@ -202,6 +246,12 @@ def main():
                 names=sorted({n for c in ('FL','FR') for n in manifest['wheels'][c]['hardpoint_nodes'].values() if n in chassis})
                 if not names or len(names)>16 or not set(names)<=selected:raise ValueError('Invalid bounded routing selection')
                 job['frequency_capture']['routing_nodes']=names
+        if a.whoops_speed is not None:
+            job['steady_speed']=whoops_course.controller(a.whoops_speed)
+            job['whoops_start_y']=32 if a.whoops_speed==6. else 60
+            job['flat_control']=a.flat_control
+            job['whoops_coast']=a.whoops_coast
+            if a.whoops_throttle is not None:job['whoops_throttle']=a.whoops_throttle
         write_json(a.output/'job.json', job)
         write_json(a.output/'build_manifest.json', manifest)
         def monitor():
@@ -249,11 +299,68 @@ def main():
         result['telemetry'] = dict(samples=len(rows), last_simulated_s=times[-1] if times else None,
             finite=all(math.isfinite(float(v)) for r in rows for v in r.values()),
             increasing=all(b>a for a,b in zip(times,times[1:])))
+        if a.powered_turn and rows:
+            entry=min(rows,key=lambda r:abs(float(r['t'])-7.5))
+            moving=float(entry['forward_speed'])
+            breaks=max(int(float(r['broken'])) for r in rows)
+            motion_file=a.output/'motion_diagnostics.json'
+            motion = []
+            if result.get('completion', {}).get('status') == 'completed':
+                try:
+                    motion = powered_turn_samples(json.loads(motion_file.read_bytes()), job)
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    result.setdefault('error', f'Incomplete powered-turn motion recording: {exc}')
+            if (not result['telemetry']['finite'] or not result['telemetry']['increasing']
+                    or times[0] > .6 or abs(times[-1] - duration) > .06):
+                result.setdefault('error', 'Incomplete or nonfinite powered-turn vehicle telemetry')
+            lock=[s for s in motion if s['t']>=9.]
+            applied=bool(lock) and all(s.get('steering_applied',0)*sign>.98 for s in lock)
+            throttle=[float(r['throttle']) for r in rows if float(r['t'])>=7.5]
+            powered=bool(throttle) and all(v>.98 for v in throttle)
+            result['powered_turn'].update(turn_in_speed_m_s=moving,broken_beams=breaks,full_input_held=applied,
+                                         full_throttle_held=powered)
+            torsions = broken_torsion_count(result.get('completion', {}))
+            result['powered_turn']['broken_torsionbars'] = torsions
+            if torsions is None:
+                result.setdefault('error', 'Missing or invalid powered-turn angular damage recording')
+            elif torsions:
+                result.setdefault('error', f'{torsions} torsion bars broke during the powered turn')
+            if not math.isfinite(moving) or moving<=.5 or breaks or not applied or not powered:
+                result.setdefault('error','Powered turn did not complete a moving full-lock run with zero broken beams')
+    if a.powered_turn and 'broken_beams' not in result['powered_turn']:
+        result.setdefault('error','Missing powered-turn telemetry')
+    if a.whoops_speed is not None and result.get('completion',{}).get('status')=='completed':
+        try:
+            result['whoops_result']=whoops_course.summarize(a.output,coast=a.whoops_coast,throttle=a.whoops_throttle,flat=a.flat_control)
+            if result['whoops_result']['broken_beams']:result.setdefault('error','Beams broke during the whoops run')
+        except (ValueError, KeyError, OSError) as exc:
+            result.setdefault('error',str(exc))
     write_json(a.output/'resources.json', samples)
     write_json(a.output/'probe.json', result)
     print(json.dumps({k:v for k,v in result.items() if k not in ('implementation','completion','physics_only')}, indent=2), flush=True)
     if not recording_succeeded(result):
         raise SystemExit(2)
+
+
+def powered_turn_samples(motion, job):
+    samples = motion['samples']
+    times = [row['t'] for row in samples]
+    if (motion.get('job_id') != job['id'] or len(times) < 2
+            or not all(math.isfinite(t) for t in times)
+            or times[0] > .6 or abs(times[-1] - job['duration']) > .6
+            or any(not 0 < b - a <= .6 for a, b in zip(times, times[1:]))):
+        raise ValueError('Powered-turn motion samples must cover the requested job')
+    return samples
+
+
+def broken_torsion_count(completion):
+    cids = completion.get('broken_torsions')
+    # BeamNG's JSON writer encodes an empty Lua table as an object.
+    if cids == {}:
+        return 0
+    if not isinstance(cids, list) or any(type(cid) is not int or cid < 0 for cid in cids):
+        return None
+    return len(cids) if len(set(cids)) == len(cids) else None
 
 
 def recording_succeeded(result):
