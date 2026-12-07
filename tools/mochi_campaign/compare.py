@@ -67,8 +67,15 @@ def main():
     for key in ('protocol','native','predicted','out'):p.add_argument(key,type=Path)
     args=p.parse_args();spec=json.loads(args.protocol.read_bytes());tol=spec['tolerances']
     cases={c['id']:c for c in spec['cases']};idx=json.loads((args.predicted/'index.json').read_bytes())
-    quality=json.loads((args.native/'quality.json').read_bytes())
-    native={k:dict(np.load(args.native/(k+'.npz'))) for k,q in quality.items() if not q['flags']}
+    if args.native.is_file() or (args.native/'batch-plan.json').exists():
+        if __package__:
+            from .recording_batch import scorer_inputs
+        else:
+            from recording_batch import scorer_inputs
+        quality,native=scorer_inputs(args.native if args.native.is_file() else args.native/'batch-index.json',args.protocol)
+    else:
+        quality=json.loads((args.native/'quality.json').read_bytes())
+        native={k:dict(np.load(args.native/(k+'.npz'))) for k,q in quality.items() if not q['flags']}
     event_native={k:events(a,k.rsplit('-',1)[0]) for k,a in native.items()}
     repeat={};bycase={};pred_events={};not_reached=[];numerical={};domain={};demands={}
     for case,c in cases.items():
