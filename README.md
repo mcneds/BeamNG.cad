@@ -4,6 +4,8 @@ BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into B
 
 [Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx) · [Contact and support](#contact-and-support)
 
+**SolidWorks compatibility:** SolidWorks 2023 is the only tested major version. Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour; they are not known to be incompatible simply because they are untested. The exact tested service pack is not recorded. Check the [compatibility matrix and release policy](website/src/content/docs/reference/solidworks-compatibility.md) and the selected release's notes before installing.
+
 ## Motivation and project objective
 
 Student engineering teams such as Baja SAE and Formula Student face high member turnover, limited testing time and difficulty maintaining specialized simulation expertise across competition seasons.
