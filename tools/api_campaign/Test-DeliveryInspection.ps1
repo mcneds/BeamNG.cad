@@ -96,7 +96,7 @@ if($Mode -eq 'api'){
 
     # These actions use the shipped worker and a separate project, profile and
     # mods folder. The game marker is checked by the installer, never executed.
-    if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop).Source}
+    if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
     $PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
     $actionRoot=Join-Path $root 'actions'
     $actionMods=Join-Path $actionRoot 'mods'
