@@ -4,7 +4,7 @@ export const applicationRoots = ['beamng.cad/Preparation', 'beamng.cad/UI', 'bea
 const workflows = {
   'project-companions': {
     label: 'Projects and companion assemblies',
-    files: /^(?:ProjectSession|ProjectWorkspace\.Links|CompanionAssembly|AssociationAssembly|CompanionBody|FreshProjectCreation|PinnedCadProject|VehicleProject|ComponentWorkflow\.Companion)/,
+    files: /^(?:ProjectSession|ProjectWorkspace\.Links|CompanionAssembly|AssociationAssembly|CompanionBody|FreshProjectCreation|SavedProjectOpening|PinnedCadProject|VehicleProject|ComponentWorkflow\.Companion)/,
     pages: ['guides/companion', 'start/first-vehicle', 'reference/files'],
     refresh: 'Check the source and companion file pairs, project creation, navigation and link recovery.'
   },

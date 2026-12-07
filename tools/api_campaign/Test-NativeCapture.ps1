@@ -5,7 +5,7 @@ Exercise the shipped native capture API against a read-only assembly in an owned
 param([Parameter(Mandatory)][string]$BuildDirectory,
       [Parameter(Mandatory)][string]$ProjectPath,
       [Parameter(Mandatory)][string]$Configuration,
-      [string]$TaggedCadSwitchDocument, [string]$ShowAssignmentComponent, [string]$EditAssignmentComponent, [switch]$VisualAssignment, [switch]$AppearanceAlignment, [switch]$PackageAppearances, [switch]$ResetTemplate, [switch]$CreateFreshProject, [switch]$CreateNamedGroups, [string]$GroupWorkingProject, [string]$PickFixture, [string]$EstimateComponent, [string]$PreviewComponent, [switch]$InProcess, [string]$SelectionComponent, [string]$SelectionBody, [string]$JobPackage, [string]$ArchiveSpawnPackage, [string]$AttachmentPackage, [string]$ScenarioPackage, [switch]$ExpectStaleAttachments, [string]$CalibrationRecord)
+      [string]$TaggedCadSwitchDocument, [string]$ShowAssignmentComponent, [string]$EditAssignmentComponent, [switch]$VisualAssignment, [switch]$AppearanceAlignment, [switch]$PackageAppearances, [switch]$ResetTemplate, [switch]$CreateFreshProject, [switch]$OpenSavedProject, [switch]$CreateNamedGroups, [string]$GroupWorkingProject, [string]$PickFixture, [string]$EstimateComponent, [string]$PreviewComponent, [switch]$InProcess, [string]$SelectionComponent, [string]$SelectionBody, [string]$JobPackage, [string]$ArchiveSpawnPackage, [string]$AttachmentPackage, [string]$ScenarioPackage, [switch]$ExpectStaleAttachments, [string]$CalibrationRecord)
 $ErrorActionPreference = 'Stop'
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw 'Use Windows PowerShell -STA.' }
 if (!$env:BEAMNG_CAD_RUN_ROOT) { throw 'Initialize development storage first.' }
@@ -57,6 +57,11 @@ try {
     }
     if (!$app) { throw 'Owned SolidWorks session failed to register.' }
     Write-Output "Owned SolidWorks PID $($process.Id), started $($process.StartTime.ToUniversalTime().ToString('o'))"
+    if ($OpenSavedProject) {
+        Set-Content -LiteralPath (Join-Path $run 'open-project.txt') -Value '1' -Encoding Ascii
+        & (Join-Path $PSScriptRoot 'Invoke-NativeCaptureMacro.ps1') -Application $app -BuildDirectory $bin -Document $document -Configuration $Configuration
+        return
+    }
     if ($CreateFreshProject) {
         Set-Content -LiteralPath (Join-Path $run 'fresh-project.txt') -Value '1' -Encoding Ascii
         & (Join-Path $PSScriptRoot 'Invoke-NativeCaptureMacro.ps1') -Application $app -BuildDirectory $bin -Document $document -Configuration $Configuration

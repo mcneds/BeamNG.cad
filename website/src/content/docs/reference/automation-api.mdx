@@ -65,6 +65,39 @@ A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewin
 the selected files again. Inspection retains the build's generation, recording
 and qualification status.
 
+## Reopen a saved project
+
+`SavedProjectOpening.Open` reads an existing vehicle project and its adjacent
+mod profile with SolidWorks closed. Pin the saved ID, namespace, project hash,
+profile hash or source document when the caller has reviewed those inputs.
+
+```csharp
+var opened = SavedProjectOpening.Open(
+    projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedProfileSha256: profileHash,
+    requiredDocument: assemblyPath, expectedNamespace: vehicleNamespace);
+var resumed = SavedProjectOpening.Resume(assemblyPath, settingsPath);
+```
+
+The receipt identifies the exact loaded project and profile bytes, source
+assembly, selection mode, profile name and configuration. An older project
+without a profile reports `ProfileSource = "defaults"` and a null profile hash;
+opening it does not create a profile. Supplying a profile hash requires that
+saved profile to exist and match.
+
+`Resume` requires an existing source assembly and follows its remembered
+project ID and namespace. A missing or replaced selection fails without
+choosing another project. Older path-only and ID-only selection records remain
+readable. When no per-assembly choice exists, Resume can use the matching
+legacy last-project choice or an existing adjacent project. It never creates a
+project. Omit `settingsPath` to use the current user's settings discovery.
+
+The workspace's **Open saved project…** can inspect a project detached from CAD;
+it binds the active assembly only when that assembly matches the saved source.
+The floating Components window requires its bound source assembly. A
+`wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
+requires reviewing the selected inputs before retrying.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.

@@ -13,6 +13,18 @@ class ButtonReferenceTests(unittest.TestCase):
         self.buttons = json.loads((UI / "button_help.json").read_bytes())
         self.labels = {entry["label"] for entry in self.buttons}
 
+    def test_open_saved_routes_through_public_loader(self):
+        for key in ("open-saved-project", "resume-current-assembly", "open-saved-project-from-template"):
+            button = next(row for row in self.buttons if row["id"] == key)
+            self.assertEqual(button["operations"], ["project.openSaved"])
+        for name in ("ComponentWorkflow", "ProjectWorkspace"):
+            code = (UI / (name + ".cs")).read_text(encoding="utf-8-sig")
+            start = code.index(" OpenProject()")
+            handler = code[start:code.index("private ", start)]
+            self.assertIn("SavedProjectOpening.Open(", handler)
+            self.assertNotIn("VehicleProject.Load(", handler)
+        self.assertIn("SavedProjectOpening.Resume(", code)
+
     def test_links_and_operation_mappings(self):
         catalog = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())
         operations = {op["id"] for op in catalog["operations"]}

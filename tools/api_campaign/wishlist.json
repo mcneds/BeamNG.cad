@@ -452,7 +452,7 @@
     {
       "id": "project-open-saved",
       "title": "Open a saved project",
-      "state": "planned",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Workspace and automation",
       "direction": "client to saved project",

@@ -68,6 +68,10 @@ namespace BeamNG.Cad.Campaign
             VehicleConfigurationCheck.Run(app,root,configuration);
             return;
 #endif
+#if SAVED_PROJECT_CHECK
+            SavedProjectCheck.Run(app,root,configuration);
+            return;
+#endif
 #if FRESH_PROJECT_CHECK
             FreshProjectCheck.Run(app,root,configuration);
             return;

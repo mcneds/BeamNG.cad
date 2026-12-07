@@ -40,10 +40,14 @@ if ((Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) -or (Test-Pa
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AssignmentFixture.cs') -Destination $run
     $checkSources += 'AssignmentFixture.cs'
 }
-if (Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) {
+if ((Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) -or (Test-Path -LiteralPath (Join-Path $run 'open-project.txt'))) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FreshProjectCheck.cs') -Destination $run
     $checkSources += 'FreshProjectCheck.cs'
-    $defines += ';FRESH_PROJECT_CHECK'
+    if(Test-Path -LiteralPath (Join-Path $run 'open-project.txt')){
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'SavedProjectCheck.cs') -Destination $run
+        $checkSources += 'SavedProjectCheck.cs'
+        $defines += ';SAVED_PROJECT_CHECK'
+    }else{ $defines += ';FRESH_PROJECT_CHECK' }
     $extraReferences = @('UIAutomationClient','UIAutomationTypes','WindowsBase') | ForEach-Object {
         '/reference:' + (Join-Path $framework ('WPF/'+$_+'.dll'))
     }
@@ -153,6 +157,7 @@ try {
     }
     $resultName = if (Test-Path -LiteralPath (Join-Path $run 'fresh-project.txt')) { 'fresh-runtime.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'reset-api-guards.json')) { 'reset-button-receipt.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'package-appearances.txt')) { 'package-appearance-guards.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'alignment-offline.json')) { 'alignment-button.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'visual-assignment.txt')) { 'visual-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'group-blockers.json')) { 'group-button-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'WorkingAssemblyTest.cs')) { 'body-removal-result.txt' } elseif (Test-Path -LiteralPath (Join-Path $run 'edit-assignment.txt')) { 'edit-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'assignment-component.txt')) { 'assignment-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'preview-component.txt')) { 'preview-blockers.json' } elseif (Test-Path -LiteralPath (Join-Path $run 'estimate-component.txt')) { 'estimate-blockers.json' } elseif ($TaggedCadSwitchDocument) { 'blockers.json' } else { 'snapshot.txt' }
     if (Test-Path -LiteralPath (Join-Path $run 'vehicle-configuration-check.txt')) { $resultName='vehicle-configuration-result.json' }
+    if(Test-Path -LiteralPath (Join-Path $run 'open-project.txt')){ $resultName='open-native.json' }
     $file=Join-Path $run $resultName
     if (!(Test-Path -LiteralPath $file)) { throw 'The native macro returned without a terminal result.' }
     Get-Content -LiteralPath $file -Raw

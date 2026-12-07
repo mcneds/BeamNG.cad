@@ -208,22 +208,31 @@
       "id": "resume-current-assembly",
       "group": "Workspace",
       "label": "Resume current assembly",
-      "description": "Load the saved project bound to the active assembly.",
-      "coverage": "planned"
+      "description": "Reopen the saved project associated with the active assembly. Locate the saved project if its path or identity has changed.",
+      "coverage": "public",
+      "operations": [
+        "project.openSaved"
+      ]
     },
     {
       "id": "open-saved-project",
       "group": "Workspace",
       "label": "Open saved project…",
-      "description": "Select an existing project file to work on.",
-      "coverage": "planned"
+      "description": "Choose a saved project and open its profile. The workspace attaches CAD only when the active assembly matches the saved source.",
+      "coverage": "public",
+      "operations": [
+        "project.openSaved"
+      ]
     },
     {
       "id": "open-saved-project-from-template",
       "group": "Workspace",
       "label": "Open saved project",
-      "description": "Load the selected saved vehicle project.",
-      "coverage": "planned"
+      "description": "Choose a saved project for the active assembly. The Components log identifies the project and its profile.",
+      "coverage": "public",
+      "operations": [
+        "project.openSaved"
+      ]
     },
     {
       "id": "review-delivery",
@@ -2519,6 +2528,35 @@
           ],
           "handledBy": "solidworks",
           "reply": "Return the saved linked edit and its source and working revisions"
+        }
+      },
+      {
+        "id": "project.openSaved",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Open a selected project path with optional expected ID and namespace, project/profile SHA-256 and source document",
+          "Resume(document, settingsPath) resolves the saved assembly selection"
+        ],
+        "acceptedProvenance": [
+          "Existing vehicle project and its adjacent mod profile; historical projects without a profile report built-in defaults",
+          "Per-assembly selection, compatible legacy selection, or existing adjacent project"
+        ],
+        "outputs": [
+          "Version 1 receipt with selection mode, project ID and namespace, source document, project and profile paths and hashes, profile source, name and configuration"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks workspace",
+            "standalone Components",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the loaded identity and provenance or the input to review"
         }
       },
       {

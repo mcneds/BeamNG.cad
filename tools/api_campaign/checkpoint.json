@@ -1,7 +1,7 @@
 {
   "version": 1,
   "observed": "2026-12-04T07:33:28Z",
-  "next": "On resumption, trace Open saved project and Resume current assembly to the saved-project loader and verify the selected identity.",
+  "next": "Verify the recovered saved-project opening against the current compiled managed fixture. Re-run the two-assembly native picker and independent-client comparison before claiming current native parity; the committed project-open-saved receipts retain their original build and runtime.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -289,7 +289,10 @@
     {
       "id": "project-open-saved",
       "label": "Workspace: open a saved project",
-      "acceptance": "Reopen a specific saved project from the workspace picker and an independent caller. Verify the saved identity, project/profile provenance, active assembly association, cancellation and missing or stale input."
+      "acceptance": "Reopen a specific saved project from the workspace picker and an independent caller. Verify the saved identity, project/profile provenance, active assembly association, cancellation and missing or stale input.",
+      "evidence": "evidence/project-open-saved.json",
+      "evidenceSha256": "d5744a82353e07d3ed650b9bd43a2827809ccc165a6ec18e75a79bc259a1ff20",
+      "receiptSha256": "ce2991e67877d40208357886890dc1e14f6ab19e64cac4301a1a44f68959adbd"
     },
     {
       "id": "package-inspect-delivery",

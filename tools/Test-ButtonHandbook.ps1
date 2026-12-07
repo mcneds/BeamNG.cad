@@ -20,7 +20,10 @@ try {
         @{Name='';Text='Open source project';Anchor='open-source-project'},
         @{Name='';Text='Open current companion';Anchor='open-current-companion'},
         @{Name='';Text='Follow latest package';Anchor='follow-latest-package'},
-        @{Name='';Text='Refresh status';Anchor='refresh-status'}
+        @{Name='';Text='Refresh status';Anchor='refresh-status'},
+        @{Name='';Text=('Open saved project'+[char]0x2026);Anchor='open-saved-project'},
+        @{Name='OpenSavedProject';Text='Open saved project';Anchor='open-saved-project-from-template'},
+        @{Name='';Text='Resume current assembly';Anchor='resume-current-assembly'}
     )) {
         $control = New-Object System.Windows.Forms.Button
         $control.Name = $case.Name

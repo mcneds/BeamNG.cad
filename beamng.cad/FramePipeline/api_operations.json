@@ -405,6 +405,17 @@
       "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the saved linked edit and its source and working revisions"}
     },
     {
+      "id": "project.openSaved",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Open a selected project path with optional expected ID and namespace, project/profile SHA-256 and source document", "Resume(document, settingsPath) resolves the saved assembly selection"],
+      "acceptedProvenance": ["Existing vehicle project and its adjacent mod profile; historical projects without a profile report built-in defaults", "Per-assembly selection, compatible legacy selection, or existing adjacent project"],
+      "outputs": ["Version 1 receipt with selection mode, project ID and namespace, source document, project and profile paths and hashes, profile source, name and configuration"],
+      "direction": {"requestFrom": ["SolidWorks workspace", "standalone Components", "offline automation"], "handledBy": "headless", "reply": "Return the loaded identity and provenance or the input to review"}
+    },
+    {
       "id": "project.createFresh",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.FreshProjectCreation.Review",

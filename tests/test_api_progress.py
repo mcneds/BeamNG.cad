@@ -48,6 +48,23 @@ class ApiProgressTests(unittest.TestCase):
                 checkpoint_path.write_text(json.dumps(checkpoint))
                 self.assertEqual(self.status(gate_id), "failed")
 
+    def test_reopening_requires_the_correct_profile_and_source_on_each_route(self):
+        path = self.root / "receipts/project-open-saved.json"
+        receipt = json.loads(path.read_bytes())
+        checkpoint = self.root / "checkpoint.json"
+        state = json.loads(checkpoint.read_bytes())
+        gate = next(m for m in state["milestones"] if m["id"] == "project-open-saved")
+        self.assertEqual(self.status(gate["id"]), "verified")
+        for client, route, field in (("ui", "resumeB", "document"), ("api", "explicitB", "profileSha256")):
+            with self.subTest(route=route):
+                changed = json.loads(json.dumps(receipt))
+                changed["observations"][client][route][field] = receipt["fixtures"]["A"][field]
+                raw = json.dumps(changed).encode()
+                path.write_bytes(raw)
+                gate["receiptSha256"] = hashlib.sha256(raw).hexdigest()
+                checkpoint.write_bytes(json.dumps(state).encode())
+                self.assertEqual(self.status(gate["id"]), "failed")
+
     def test_fresh_project_requires_native_and_independent_saved_outputs(self):
         # Schema fixture in the test's temporary campaign. No CAD acceptance evidence is published.
         gate_id = "project-create-from-cad"

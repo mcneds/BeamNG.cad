@@ -30,7 +30,7 @@ internal static class FreshProjectCheck
         }
     }
 
-    static void EnterFilename(IntPtr window,string path,string trace)
+    internal static void EnterFilename(IntPtr window,string path,string trace)
     {
         var dialog=AutomationElement.FromHandle(window);
         var field = new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit),

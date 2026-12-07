@@ -78,9 +78,16 @@ The source assembly and working assembly each remember their selected project,
 including projects saved outside the CAD folder. Opening one does not change
 which project opens for the other. To choose another saved set of assignments,
 open **Project → Open saved project…** in the docked workspace. In the floating
-Components window, use **Vehicle setup → Project files → Open saved project**. This switches projects without merging or overwriting their contents.
-If the remembered file is missing or belongs to another document, Components
-asks you to locate it instead of silently opening an older adjacent project.
+Components window, use **Vehicle setup → Project files → Open saved project**.
+This switches projects without merging or overwriting their contents. The docked
+workspace can inspect a saved project while a different assembly is active;
+activate its saved source before editing CAD assignments. The floating
+Components window requires the project to belong to its bound assembly.
+
+**Resume current assembly** opens the active assembly's remembered project.
+If the selected file is missing, its ID or namespace has changed, or it belongs
+to another document, locate the intended project with **Open saved project**.
+Resume preserves the current selection on refusal and never creates a project.
 Choices are stored per Windows user in
 `%LOCALAPPDATA%\beamng.cad\settings.xml.projects.xml`; the assignments themselves
 remain in the chosen `.beamng-project.json` files. Keep those files with the CAD

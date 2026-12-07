@@ -1087,9 +1087,11 @@ namespace BeamNG.Cad.UI
             using(var dialog=new OpenFileDialog {Filter="CAD project (*.json)|*.json",Title="Open saved CAD assignments",InitialDirectory=Path.GetDirectoryName(project.FilePath)})
                 if(dialog.ShowDialog(this)==DialogResult.OK)
                 {
-                    var opened=VehicleProject.Load(dialog.FileName);
-                    if(!ComponentAssignments.SameDocument(opened.SourceDocument,selection.Document))throw new InvalidOperationException("Activate the assembly belonging to this project: "+opened.SourceDocument);
-                    SwitchProject(opened);status.Text="Opened saved project: "+project.FilePath;
+                    selection.ValidateDocument();
+                    var opened=SavedProjectOpening.Open(dialog.FileName,requiredDocument:selection.Document);
+                    SwitchProject(opened.Project);
+                    log.AppendText(new JavaScriptSerializer().Serialize(opened)+Environment.NewLine);
+                    status.Text="Opened saved project: "+project.FilePath;
                 }
             return Task.CompletedTask;
         }

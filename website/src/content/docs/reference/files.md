@@ -17,8 +17,16 @@ If another client changes the seat camera or limit straps, reopen the project be
 | `working-assembly.json` | Records the source assembly and project and the current companion assembly and project. The Project page shows these paths. |
 | `<assembly>.truemesh-prep.json` | Frame selections and preparation settings for the assembly configuration. |
 | `*.beamng-project.json` | Vehicle ownership, CAD references, joint definitions, mounts and physical parameters. Keep a separately imported template if you intend to edit or import it again. |
+| `<project filename>.profile.json` | The saved display name, configuration, brand and preview-image reference. Opening an older project with no profile uses built-in defaults without creating this file. |
 | `<project filename>.inventory.json` | Role, ownership and material inventory from the last refresh. The suffix follows the complete project filename. |
 | `geometry.json` and `material-snapshot.json` | Exported body identities and transforms, and the captured mechanical properties and their source. Keep them with the geometry files they describe. |
+
+Per-assembly project choices live in
+`%LOCALAPPDATA%\beamng.cad\settings.xml.projects.xml`. New choices retain the
+project ID and namespace as well as its path, so a replacement at that path
+requires an explicit selection. Older path-only and ID-only records remain
+readable. Use **Open saved project** to select a moved project; keep its profile
+beside it.
 
 ## Keep the calibration inputs
 

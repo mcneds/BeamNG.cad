@@ -650,6 +650,37 @@ def delivery_inspection(evidence, receipt):
 
 CHECKERS["package-inspect-delivery"] = delivery_inspection
 
+def saved_project_open(evidence, receipt):
+    fixtures = receipt["fixtures"]
+    if (receipt["version"] != 1 or receipt["operation"] != "project.openSaved"
+            or receipt["run"] != evidence["nativeRun"] or receipt["runtime"] != evidence["solidWorksRevision"]
+            or not digest(receipt["addInSha256"]) or evidence["addInSha256"] != receipt["addInSha256"]
+            or not all(type(pid) is int and pid > 0 for pid in (receipt["nativePid"], receipt["clientPid"]))
+            or receipt["nativePid"] == receipt["clientPid"]
+            or not receipt["runtime"] or set(fixtures) != {"A", "B"}
+            or any(fixtures["A"][key] == fixtures["B"][key]
+                   for key in ("projectId", "document", "projectSha256", "profileSha256"))
+            or not all(digest(row[key]) for row in fixtures.values()
+                       for key in ("projectSha256", "profileSha256", "documentSha256"))
+            or set(receipt["uiGuards"]) != {"picker_cancel", "missing_project", "wrong_identity", "wrong_document"}
+            or set(receipt["apiGuards"]) != {"missing_project", "stale_project", "stale_profile", "wrong_identity", "wrong_document"}
+            or receipt["legacyAssociation"] is not True or receipt["defaultProfile"] is not True):
+        return False
+    routes = {"ui": ("explicitA", "detachedB", "resumeB", "resumeA", "standaloneA"),
+              "api": ("explicitA", "explicitB", "resumeA", "resumeB")}
+    for client, names in routes.items():
+        observed = receipt["observations"][client]
+        if set(observed) != set(names):
+            return False
+        for name in names:
+            if (not same_fields(observed[name], fixtures[name[-1]], ("projectId", "projectSha256", "profileSha256", "document"))
+                    or observed[name]["selection"] != ("assembly" if name.startswith("resume") else "explicit")):
+                return False
+    return True
+
+
+CHECKERS["project-open-saved"] = saved_project_open
+
 
 def verdict(root, gate, evidence):
     # A claim of failure always wins over a top-level approval. Existing manual checklists are prose.

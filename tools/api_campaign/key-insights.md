@@ -65,3 +65,5 @@
 - Fresh CAD projects from the workspace, standalone setup and offline caller reopened with matching layouts and profiles. Each caller received a new project identity. [Fresh project evidence](evidence/project-create-from-cad.json)
 
 - Following the latest saved package selected revision B while the installed ZIP still matched revision A. The manager and the independent client compared the installed bytes with the selected archive. [Delivery inspection evidence](evidence/package-inspect-delivery.json)
+
+- The recorded saved-project comparison opened B detached while A was active and resumed each assembly's remembered identity. Missing and replaced selections were refused. Its original build/runtime remain pinned in the [saved-project reopening evidence](evidence/project-open-saved.json); current managed reopening and native picker parity are separate checks.
