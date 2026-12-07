@@ -7,6 +7,49 @@ sidebar:
 
 import CapturedPanel from '../../../components/CapturedPanel.astro';
 
+A **mate** describes the motion allowed between physical owners. A **hardpoint**
+locates a requested pivot, bearing, shock eye or other mechanism site. The
+authored workflow uses these together: a reviewed hinge can supply its axis,
+while two captured points locate the separate bearings along that axis. Scanning
+mates does not, by itself, complete every required hardpoint or create fasteners.
+
+## Choose how to supply the definition
+
+Open **Joints & mounts → Definition** and choose **Definition mode**. There are
+two modes; explicit CAD point capture is part of **Authored CAD joints**.
+
+| Input route | Use it when | What you must review |
+| --- | --- | --- |
+| **Authored CAD joints**, using native mates | Your working assembly describes the intended motion with mates on tagged physical components or classified moving members. | Scan and approve the combined joint proposals, then bind the requested hardpoints. A joint centre can supply a point; separate bearing or hinge sites still need distinct captured points. |
+| **Authored CAD joints**, using captured points | Your assembly has useful vertices, hole centres, sketch points or datum points for a supported template, including sites that the mate scan cannot locate. | Capture each requested point on its physical owner. A point supplies position, not an arbitrary new joint type. The selected template defines the mechanism; any scanned native constraints must also be accounted for. |
+| **Reviewed template definition** | You already have a reviewed vehicle-definition JSON for this assembly and its selected layout. | Choose **Load template hardpoints**, then check the file's component identities, hardpoints, mounts and physical parameters against the current CAD. This loads a definition; it does not recapture its coordinates from CAD. |
+
+For a first vehicle without a reviewed definition, start with authored inputs.
+Use the [supported-template reference](/reference/templates/) to check whether
+the intended suspension is implemented. An arbitrary SolidWorks mechanism does
+not become a supported vehicle template merely because its mates solve.
+
+Template coordinates use BeamNG metres: +X left, −Y forward and +Z up. Native
+CAD capture performs the coordinate conversion; do not convert its saved points
+again. A `hub_axis` is a second point defining the wheel axis, not a direction
+vector. The [reference skeleton](/guides/reference-skeleton/) illustrates the
+requested sites and vehicle sides; its example positions are never assigned
+to your vehicle.
+
+Loading a JSON file does not switch an authored project to the template route:
+select **Reviewed template definition** explicitly. Conversely, capturing a
+hardpoint or binding a reviewed joint selects authored mode. Check the mode
+before building so the intended source supplies the vehicle geometry.
+
+## How authored inputs are compiled
+
+The scan records native geometry and its tagged owners. The compiler combines
+the active constraints between each pair of physical members and proposes the
+remaining motion. For example, concentric axes allow rotation and sliding;
+adding an axial stop can leave a hinge. Individual mates are not converted
+one-for-one into BeamNG beams. The [mate-compilation explanation](/concepts/joints/)
+shows the constraint combinations and their limitations.
+
 The importer follows reference planes, axes, points and sketch dependencies to
 their tagged CAD owners. Assembly mate folders are excluded from that dependency
 walk. Fully constrained assembly datum sketches with no component dependency
@@ -14,6 +57,20 @@ can use the unique fixed frame as assembly ground; ambiguous or untagged
 dependencies remain explicit importer errors. A solved SolidWorks mate and a
 supported BeamNG joint are separate checks: an importer error does not mean you
 must redo the CAD mate.
+
+After review, hardpoint bindings resolve either a captured CAD point or a
+reviewed joint centre. Keeping a captured point on a joint preserves its actual
+site and checks that it lies on the joint's axis or spherical centre. The
+compiler checks required roles, unique owners, current references and whether
+the selected template preserves the reviewed motion. An approved joint that is
+neither used by the definition nor explicitly marked **Positioning only** is
+rejected; approval alone does not export a constraint.
+
+The resulting definition supplies hardpoints and attachment data from which the
+vehicle builder creates the frame mounting plan. The reviewed-template route
+supplies those inputs from the selected file instead. Both need a compatible frame calibration and current
+component inputs before packaging. A complete definition establishes supported
+inputs, not verified suspension travel, attachment strength or driving behaviour.
 
 <CapturedPanel id="scan-native-mates" guide />
 
@@ -147,11 +204,13 @@ remains free. You do not need to draw BeamNG nodes manually.
    permit slide. Combined constraints determine the result. Inspect each proposal
    and **Approve joint**. Use **Positioning only** for a constraint deliberately
    excluded from physics. Unsupported/unsolved/stale constraints block generation.
-4. Select each requested hardpoint and **Capture selected CAD point**, then
-   **Bind reviewed joint**. Keep the captured point for the two hinge pivots or
-   wheel-bearing endpoints; both must lie on the reviewed axis. You can also
-   bind directly to a joint centre without capturing a separate point. Off-axis
-   points and stale joint approvals block generation.
+4. Select each requested hardpoint and **Capture selected CAD point**. If a
+   reviewed native joint governs that site, choose **Bind reviewed joint**.
+   Keep the captured point for the two hinge pivots or wheel-bearing endpoints;
+   both must lie on the reviewed axis. You can also bind directly to a joint
+   centre without capturing a separate point. A captured point without a joint
+   binding can supply the supported template's geometry; it does not create a
+   new native joint. Off-axis bound points and stale joint approvals block generation.
    **Highlight CAD** selects the saved native geometry. The skeleton shows what
    is requested; its example coordinates are never assigned to your car. Changes
    to native mates trigger review again, including at build time.
@@ -187,6 +246,41 @@ consume additional frame nodes. Changing an attachment between permanent and
 breakable requires a fresh frame calibration.
 Legacy component-only packages keep their existing attachment representation;
 switching a project to authored mode is explicit.
+
+## Check inputs and repair reference errors
+
+For authored inputs, use **Definition → Check definition** after completing the
+bindings. It rescans native mates and refreshes saved CAD points before compiling
+the definition. If the scan finds a changed constraint, review the new proposal
+and recheck. This action checks authored inputs; for a reviewed JSON definition,
+the vehicle build validates the selected layout and definition during intake.
+In either route, include the current mounting plan in frame preparation and
+calibration before generating the vehicle.
+
+Use the request or component named in the error to find the affected row. The
+following messages describe different problems:
+
+| Message or symptom | What to check and do |
+| --- | --- |
+| `Bind required CAD hardpoints` | Find each listed request and assign its actual CAD point or reviewed joint centre. A marker on the reference skeleton is only an illustration. |
+| `assign exactly one` or `hardpoint is bound to the wrong component` | Correct the component's role and remove duplicate role assignments. Select the intended physical group, then recapture or rebind the request. |
+| `Importer could not resolve unique tagged ownership` | Check the mate's referenced bodies and datum dependencies. Assign untagged owners, resolve overlaps, or classify independently moving members. A fully constrained assembly datum sketch with no component dependency can use the unique fixed frame as ground; ambiguous dependencies cannot be guessed. The importer leaves the CAD mate unchanged. |
+| `Repair CAD point`, `needs_repair`, or a missing/suppressed mount reference | Restore the intended configuration or pick replacement geometry with **Capture selected CAD point**. Use **Highlight CAD** to inspect a reference that still resolves. Rescan and review affected joints after changing CAD. |
+| `captured CAD point does not lie on the reviewed joint` | Recapture the actual bearing or pivot site on the reviewed axis or centre. Keep separate hinge endpoints distinct; binding both to the same joint centre loses their separation. |
+| Unsupported/unsolved mates or a template motion mismatch | Inspect the owners, mate geometry and selected topology. Repair the input or choose a supported mechanism. Use **Positioning only** only for a constraint intentionally excluded from exported physics, then verify the intended motion separately. |
+| `Unused constraints are not exported` | Bind the approved joint to its applicable hardpoint or supported connection. If it only positions CAD, explicitly mark it **Positioning only**. A fixed fastener pattern cannot substitute for a moving ball joint or hinge. |
+| `Vehicle setup changed` or `Suspension setup changed` | Review the definition against the new layout, update the hardpoints and mounting plan, and prepare/calibrate a fresh frame. |
+
+Native mate travel limits are not automatically physical stops in the suspension
+template. Set the supported physical travel/stops separately, including coilover
+bump and rebound settings, and check the resulting motion. Follow
+[verification](/guides/verification/) for the generated package; a successful
+definition check does not replace those tests.
+
+Implementation references: [native mate capture](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/Preparation/NativeMateScanner.cs),
+[hardpoint and joint compilation](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py),
+[template motion checks](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_contract.py),
+and [vehicle definition intake](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/full_vehicle_worker.py).
 
 ![Unified joint request list and native CAD authoring controls](/assets/joints-workspace.png)
 
