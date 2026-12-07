@@ -16,18 +16,41 @@ namespace BeamNG.Cad.UI
 
     internal sealed class ButtonHandbook
     {
-        internal sealed class Entry
+        private sealed class CatalogRow
         {
             public string id { get; set; }
             public string label { get; set; }
             public string name { get; set; }
             public string description { get; set; }
+        }
+
+        internal sealed class Entry
+        {
+            public string id { get; }
+            public string label { get; }
+            public string name { get; }
+            public string description { get; }
             internal string Link => Page + "#" + id;
+
+            internal Entry(string id, string label, string description, string name)
+            {
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(description))
+                    throw new InvalidDataException("A button needs a handbook ID, caption and description.");
+                this.id = id;
+                this.label = label;
+                this.description = description;
+                this.name = name;
+            }
         }
 
         private const string Page = "https://beamng-cad.mcneds.dev/reference/add-in-buttons/";
         private const string Hint = "\r\nFocus the control and press F1 for the handbook.";
         private static readonly Entry[] Catalog = ReadCatalog();
+        private static readonly Dictionary<string, Entry> Ids = Catalog.ToDictionary(entry => entry.id);
+        internal static Entry ById(string id) => Ids[id];
+        internal static Entry ForControl(Control control) =>
+            control is ComponentWorkflow.RegisteredButton button ? button.Help : Find(control.Name, control.Text);
+
         private static readonly Dictionary<string, Entry> Names = Catalog.Where(e => !string.IsNullOrEmpty(e.name)).ToDictionary(e => e.name);
         private static readonly Dictionary<string, Entry> Labels = Catalog.GroupBy(e => e.label).ToDictionary(g => g.Key, g => g.First());
         private readonly ToolTip hover = new ToolTip { AutoPopDelay = 16000, ShowAlways = true };
@@ -39,7 +62,7 @@ namespace BeamNG.Cad.UI
             void OpenFromMenu(bool copy)
             {
                 var source = buttonMenu.SourceControl;
-                if (source != null) Open(Find(source.Name, source.Text), copy);
+                if (source != null) Open(ForControl(source), copy);
             }
             buttonMenu.Items.Add("Open handbook entry", null, (s,e) => OpenFromMenu(false));
             buttonMenu.Items.Add("Copy handbook link", null, (s,e) => OpenFromMenu(true));
@@ -50,7 +73,8 @@ namespace BeamNG.Cad.UI
         {
             using var stream = typeof(ButtonHandbook).Assembly.GetManifestResourceStream("BeamNG.Cad.ButtonHelp");
             using var reader = new StreamReader(stream);
-            return new JavaScriptSerializer().Deserialize<Entry[]>(reader.ReadToEnd());
+            return new JavaScriptSerializer().Deserialize<CatalogRow[]>(reader.ReadToEnd())
+                .Select(row => new Entry(row.id, row.label, row.description, row.name)).ToArray();
         }
 
         internal static Entry Find(string name, string label)
@@ -83,7 +107,7 @@ namespace BeamNG.Cad.UI
             if (control is ButtonBase button)
             {
                 void Refresh() {
-                    var entry = Find(button.Name, button.Text);
+                    var entry = ForControl(button);
                     if (button.ContextMenuStrip == null || button.ContextMenuStrip == buttonMenu)
                         button.ContextMenuStrip = entry == null ? null : buttonMenu;
                     var hint = button.ContextMenuStrip == buttonMenu ? "\r\nRight-click for handbook options." : Hint;
@@ -93,7 +117,7 @@ namespace BeamNG.Cad.UI
                 button.TextChanged += (s, e) => Refresh();
                 button.Disposed += (s, e) => hover.SetToolTip(button, null);
                 button.KeyDown += (s, e) => {
-                    if (e.KeyCode == Keys.F1 && Open(Find(button.Name, button.Text), e.Control))
+                    if (e.KeyCode == Keys.F1 && Open(ForControl(button), e.Control))
                         e.SuppressKeyPress = true;
                 };
             }
@@ -123,7 +147,7 @@ namespace BeamNG.Cad.UI
             if (target == disabledTarget) return;
             if (disabledTarget != null) hover.Hide(parent);
             disabledTarget = target;
-            if (target != null && Find(target.Name, target.Text) is Entry entry)
+            if (target != null && ForControl(target) is Entry entry)
                 hover.Show(entry.description, parent, point.X + 12, point.Y + 18, hover.AutoPopDelay);
         }
 

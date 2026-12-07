@@ -9,6 +9,23 @@ $root = New-Object System.Windows.Forms.Panel
 try {
     $binding = $type.GetMethod('Attach',$static).Invoke($null,@($root.PSObject.BaseObject))
     $tooltip = $type.GetField('hover',$instance).GetValue($binding)
+    $registeredType = $assembly.GetType('BeamNG.Cad.UI.ComponentWorkflow+RegisteredButton',$true)
+    $constructors = @($registeredType.GetConstructors([Reflection.BindingFlags]'Instance,Public,NonPublic'))
+    if ($constructors.Count -ne 1 -or !$constructors[0].IsPrivate) {
+        throw 'Registered actions must be created by their catalog factory.'
+    }
+    $script:registeredClicks = 0
+    $registered = $constructors[0].Invoke(@('capture',[Action]{$script:registeredClicks++}))
+    $root.Controls.Add($registered)
+    $registered.Text = 'Renamed fixture action'
+    $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($registered))
+    if (!$tooltip.GetToolTip($registered).Contains('mounting points') -or
+        !$entry.GetType().GetProperty('Link',$instance).GetValue($entry).EndsWith('/#capture') -or
+        $entry.GetType().GetProperty('id').CanWrite) {
+        throw 'Registered action lost its immutable handbook identity after its caption changed.'
+    }
+    $registeredType.GetMethod('OnClick',$instance).Invoke($registered,@([EventArgs]::Empty))
+    if ($script:registeredClicks -ne 1) { throw 'Registered action did not dispatch its owner callback once.' }
     $button = New-Object System.Windows.Forms.Button
     $button.Text = 'Status'
     $root.Controls.Add($button)

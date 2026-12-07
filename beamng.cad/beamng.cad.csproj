@@ -53,6 +53,21 @@
     <EmbeddedResource Include="UI\button_help.json" LogicalName="BeamNG.Cad.ButtonHelp" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <ActionGeneratorPython Condition="'$(ActionGeneratorPython)' == ''">python</ActionGeneratorPython>
+  </PropertyGroup>
+  <Target Name="GenerateRegisteredActions" BeforeTargets="CoreCompile">
+    <Exec Command="&quot;$(ActionGeneratorPython)&quot; -B &quot;$(MSBuildProjectDirectory)/../tools/generate-action-buttons.py&quot; &quot;$(IntermediateOutputPath)RegisteredActions.g.cs&quot;" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)RegisteredActions.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)RegisteredActions.g.cs" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CheckEngineeringContracts" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(OS)' == 'Windows_NT'">
+    <Exec Command="&quot;$(ActionGeneratorPython)&quot; -B &quot;$(MSBuildProjectDirectory)/../tools/campaigns/areas/architecture/audit.py&quot; --assembly &quot;$(TargetPath)&quot;" />
+  </Target>
+
   <Target Name="RemoveRetiredFrameStages" AfterTargets="Build">
     <ItemGroup>
       <RetiredFrameStage Include="$(TargetDir)FramePipeline\legacy\*.py" />

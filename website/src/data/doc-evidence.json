@@ -269,14 +269,15 @@
       "hashes": {
         "beamng.cad/MainSwAddIn.cs": "03be937d19b5adaab7a2349631ef3a65c7e26e3ce2bde9d87caf3f43269d9168",
         "beamng.cad/Preparation/MvpCatalog.cs": "53eb3a038b24561781c3435487c63bb2b27c1225f47733db4b00c5761ade692b",
-        "beamng.cad/UI/ComponentWorkflow.cs": "6b57de0c67f718e72c73760f65497b9e1ea1cfe97611109ae7fd861cef375938",
+        "beamng.cad/UI/ComponentWorkflow.cs": "8b538b14485da5b8f2d0aef3ec342775d3f64b833c8a1e549fe384d20ead8faf",
         "beamng.cad/UI/ExporterSettings.cs": "fc426512282417c17011defa11922e66b17b4cabe56b791ebe3a0b0ae0d496db",
         "beamng.cad/UI/SettingsPanel.cs": "3e8e97ddbc1dbff2e04982941f21d7226501b49ca09060b9945f819b0445e486",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "09315d3cb502034c33020e5d723cdd00931fbbb31f3c74dd63bb5d0ef2f7b29d",
         "beamng.cad/UI/ProjectWorkspace.cs": "dfc4a115129a32e5c97aaf660d9704256ab93c64ea2bc83e0f9ea85b5ed662df",
-        "beamng.cad/UI/ButtonHandbook.cs": "5207229f51ca42dec3d47873bcc737ea656d33d2d60729c123403bf5e6157f43",
+        "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
-        "beamng.cad/UI/button_help.json": "afb9eb0f42fbbf9c7076fa3210f72dbef81ecc75f0fe3046c88fd8eae66156ce"
+        "beamng.cad/UI/button_help.json": "d9d3d06af729b2879d1ab58b1ac3f087307d09e997132ea0c689424b74de65b2",
+        "beamng.cad/UI/RegisteredButton.cs": "bb0a2885df6b5b011ae20c1b8b4b95eaaceeb1590234ddbcadfca5f44b19582f"
       }
     },
     "website": {
@@ -485,7 +486,7 @@
         "beamng.cad/Preparation/MountPointCapture.cs": "a957fd0260e4a2d1928efd6b4614f2e22b0004dfcdcc2997fe7ba59e2879fb2b",
         "beamng.cad/UI/CoiloverProcedurePanel.cs": "1745b15b22b4b479a903a93b6275a2092abb3a696048d962bde0e7458a93408d",
         "beamng.cad/UI/ComponentWorkflow.AttachmentChecklist.cs": "4a83d9289f7a07d8799d4ee5797d242b6ca7fb10262fa4b0c300498612fdded2",
-        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "620a04bd29e8213202f0d8b80a3586aafd9c405e027d0cd7432d5493de7fd9ba",
+        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "91449c0cd75eb0f733af55441a9c02d0965e81ef7838cd6deb9cbef71a3d2bbc",
         "beamng.cad/UI/ComponentWorkflow.Driveline.cs": "2b035664b64985992cb49bc777f840437657534c2148fded586495464d4c5ad7",
         "beamng.cad/UI/ComponentWorkflow.SteeringWheelSetup.cs": "a909827af2c1edca4ec6f4438be57ab6fb02fd1796a1909421ddd28227d268bb",
         "beamng.cad/UI/ComponentWorkflow.Welds.cs": "b7c16599a9f7e634c048a9fd70fe27e8061ecd88fc97a74e60575f9d34f8415a",
@@ -498,7 +499,8 @@
         "beamng.cad/UI/ComponentWorkflow.Brakes.cs": "d3a1d57294d145bc9c308e11c597ba3fdfb44f2f545ab607950757eb1a55d316",
         "beamng.cad/UI/ComponentWorkflow.LimitStraps.cs": "d118ee2a2ddc5035c9a0ffb5af9e78ee25b4d7bf2fd99b0b4491a9de03c07819",
         "beamng.cad/UI/ComponentWorkflow.SuspensionSetup.cs": "fffab30de978a388e10bb7462e0bbfdf8505f986ea3e890099788372bdfb9892",
-        "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs": "beb628f481b5ce74f0eae584796c053006afb22c045163d7397dff79beb61fcc"
+        "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs": "beb628f481b5ce74f0eae584796c053006afb22c045163d7397dff79beb61fcc",
+        "beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs": "6bc5ea5625c82cf6c6c2d9f9a44c7714506a3e1ea851f263bcee7ba1ddc5693e"
       }
     },
     "package-delivery": {
@@ -614,10 +616,10 @@
       "reviewed": "2026-12-07",
       "hashes": {
         "beamng.cad/FramePipeline/api_operations.json": "c8e31af5f2957f231cefd43617509a811367b1807bc1187aa26fffe62c904d04",
-        "beamng.cad/UI/ButtonHandbook.cs": "5207229f51ca42dec3d47873bcc737ea656d33d2d60729c123403bf5e6157f43",
-        "beamng.cad/UI/button_help.json": "afb9eb0f42fbbf9c7076fa3210f72dbef81ecc75f0fe3046c88fd8eae66156ce",
+        "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
+        "beamng.cad/UI/button_help.json": "d9d3d06af729b2879d1ab58b1ac3f087307d09e997132ea0c689424b74de65b2",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "33a67b02c613ad305d497a6315c6151af5464896b96eb9cc785607b757b3e1b0"
+        "website/src/data/api-reference.json": "5aeabd00e009244fddda99952aaad4eba334f6b700a893dee8dc5a3ed6c81034"
       }
     }
   }

@@ -620,6 +620,7 @@
       "group": "Components",
       "label": "Capture…",
       "description": "Save the selected CAD mounting points on this component. Two compatible picks can form a midpoint.",
+      "handler": "CaptureMountPoints",
       "coverage": "public",
       "operations": [
         "component.captureMountPoints"

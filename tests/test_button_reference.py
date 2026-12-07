@@ -156,12 +156,38 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_mount_capture_uses_public_operation(self):
         capture = next(button for button in self.buttons if button["id"] == "capture")
         self.assertEqual(capture["operations"], ["component.captureMountPoints"])
-        source = (UI / "ComponentWorkflow.Attachments.cs").read_text(encoding="utf-8-sig")
-        handler = source.split("private void CaptureMountPoints()", 1)[1].split("private static", 1)[0]
-        self.assertIn("MountPointCapture.Begin(", handler)
+        from runpy import run_path
+        render = run_path(str(UI.parents[1] / "tools/generate-action-buttons.py"))["render"]
+        handler = (UI / "ComponentWorkflow.RegisteredActions.cs").read_text(encoding="utf-8-sig")
+        layout = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        operations = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())["operations"]
+        self.assertIn("CaptureMountPoints(global::BeamNG.Cad.Preparation.MountPointCapture.Begin)",
+                      render([capture], operations, handler, layout))
+        for bad in (dict(capture, description=" "), dict(capture, operations=["missing"]),
+                    dict(capture, handler="OtherCapture")):
+            with self.assertRaises(ValueError):
+                render([bad], operations, handler, layout)
+        with self.assertRaises(ValueError):
+            render([capture], operations, handler + "new Button();", layout)
+        self.assertIn("var capture=begin(", handler)
         self.assertIn("capture.Commit(", handler)
         for private_write in ("new MountAnchors(", "PersistProject(", "project.Save("):
             self.assertNotIn(private_write, handler)
+
+    def test_registered_action_rejects_malformed_or_ambiguous_catalogs(self):
+        from runpy import run_path
+        render = run_path(str(UI.parents[1] / "tools/generate-action-buttons.py"))["render"]
+        capture = next(button for button in self.buttons if button["id"] == "capture")
+        operations = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())["operations"]
+        handler = (UI / "ComponentWorkflow.RegisteredActions.cs").read_text(encoding="utf-8-sig")
+        layout = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        for invalid in ({"capture": capture}, [capture, None], [capture, capture]):
+            with self.subTest(catalog=invalid), self.assertRaises(ValueError):
+                render(invalid, operations, handler, layout)
+        for row in (dict(capture, coverage="planned"), dict(capture, label=" "),
+                    dict(capture, handler="Capture;Run"), dict(capture, operations=["capture.saved"])):
+            with self.subTest(entry=row), self.assertRaises(ValueError):
+                render([row], operations, handler, layout)
 
     def test_overview_shortcuts_and_package_check_keep_their_distinct_routes(self):
         workspace = (UI / "ProjectWorkspace.cs").read_text(encoding="utf-8-sig")

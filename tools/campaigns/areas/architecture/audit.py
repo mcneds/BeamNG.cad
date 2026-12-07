@@ -1,0 +1,206 @@
+"""Check architecture coverage and find the owner and refusal case for a workflow."""
+import argparse
+import ast
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+AREA = Path(__file__).resolve().parent
+ROOT = AREA.parents[3]
+PIPELINE = ROOT / "beamng.cad/FramePipeline"
+
+
+def indexed(rows, key, label):
+    result = {}
+    for row in rows:
+        value = row[key]
+        if value in result:
+            raise ValueError(f"Duplicate {label}: {value}")
+        result[value] = row
+    return result
+
+
+def same_inventory(required, declared, label):
+    required, declared = set(required), set(declared)
+    missing = sorted(required - declared)
+    stale = sorted(declared - required)
+    if missing or stale:
+        raise ValueError(f"{label}: register {missing}; remove or correct {stale} in scenarios.json")
+
+
+def owners(families, kind):
+    result = {}
+    for family in families:
+        for name in family.get(kind, []):
+            if name in result:
+                raise ValueError(f"{name} belongs to both {result[name]} and {family['id']}")
+            result[name] = family["id"]
+    return result
+
+
+def mapped_scenarios(guide):
+    _, header, table = guide.partition("| Task | Start here | Follow the boundary |")
+    if not header:
+        raise ValueError("Missing engineering workflow table in ARCHITECTURE.md")
+    routes = []
+    for line in table.splitlines()[2:]:
+        if not line.startswith("|"):
+            break
+        match = re.search(r"<!-- contracts: ([a-z0-9 -]+) -->", line)
+        if not match:
+            raise ValueError(f"Assign a contract scenario to {line.split('|')[1].strip()} in ARCHITECTURE.md")
+        routes.append(match[1].split())
+    return routes
+
+
+def check_job_store_access(tree, path, directory):
+    if path == directory / "harness_jobs.py":
+        for statement in tree.body:
+            if isinstance(statement, ast.FunctionDef) and statement.name in ("submit_vehicle", "submit_prepared_job"):
+                continue
+            if any(isinstance(n, ast.Name) and n.id == "_persist" for n in ast.walk(statement)):
+                raise ValueError(f"{path.name}:{statement.lineno}: submit through the verified job owner")
+        return
+    aliases = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            aliases.update(a.asname or a.name for a in node.names if a.name == "harness_jobs")
+        if isinstance(node, ast.ImportFrom) and node.module == "harness_jobs" and any(a.name == "_persist" for a in node.names):
+            raise ValueError(f"{path.name}:{node.lineno}: submit through the verified job owner")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "_persist" and isinstance(node.value, ast.Name) and node.value.id in aliases:
+            raise ValueError(f"{path.name}:{node.lineno}: submit through the verified job owner")
+
+
+def executable_workers(directory):
+    workers = set()
+    for path in directory.rglob("*.py"):
+        source = path.read_bytes()
+        if b"__main__" not in source and b"_persist" not in source:
+            continue
+        tree = ast.parse(source, filename=str(path))
+        if b"_persist" in source:
+            check_job_store_access(tree, path, directory)
+        for node in tree.body:
+            if not isinstance(node, ast.If) or not isinstance(node.test, ast.Compare):
+                continue
+            test = node.test
+            if len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
+                continue
+            pair = (test.left, test.comparators[0])
+            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
+                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair)):
+                workers.add(path.relative_to(directory).as_posix())
+    return workers
+
+
+def check_sources(families, catalog, guide, root):
+    indexed(families, "id", "scenario")
+    operations = indexed(catalog["operations"], "id", "public operation")
+    operation_owners = owners(families, "operations")
+    same_inventory(operations, operation_owners, "Public API operations")
+    workers = owners(families, "workers")
+    same_inventory(executable_workers(root / "beamng.cad/FramePipeline"), workers, "Executable Python workers")
+    records = owners(families, "records")
+    factories = owners(families, "factories")
+    routes = mapped_scenarios(guide)
+    same_inventory((s for route in routes for s in route), (r["id"] for r in families), "Architecture map routes")
+    for row in families:
+        for key in ("rule", "loophole", "counterexample"):
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                raise ValueError(f"{row['id']}: describe {key}")
+        for key in ("owner", "fixture"):
+            ref = Path(row[key])
+            if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
+                raise ValueError(f"{row['id']}: cannot resolve {key} {ref}")
+    for op in operations.values():
+        for key in ("host", "entryPoint"):
+            if not isinstance(op.get(key), str) or not op[key].strip():
+                raise ValueError(f"{op['id']}: missing {key}")
+        for key in ("dependencies", "liveContext", "inputs", "outputs", "acceptedProvenance"):
+            values = op.get(key)
+            if (not isinstance(values, list) or not all(isinstance(s, str) and s.strip() for s in values)
+                    or (key not in ("dependencies", "liveContext") and not values)):
+                raise ValueError(f"{op['id']}: describe {key} in api_operations.json")
+        direction = op.get("direction")
+        if not isinstance(direction, dict) or not all(isinstance(direction.get(k), str) and direction[k].strip()
+                                                      for k in ("handledBy", "reply")):
+            raise ValueError(f"{op['id']}: declare the responsible host and reply in direction")
+        sources = direction.get("requestFrom")
+        if not isinstance(sources, list) or not sources or not all(isinstance(v, str) and v.strip() for v in sources):
+            raise ValueError(f"{op['id']}: identify the callers in direction.requestFrom")
+    return routes, operations, records, factories, workers
+
+
+def check_assembly(assembly, operations, records, factories):
+    prefix = "BeamNG.Cad."
+    # New namespaces outside the existing prefix must also appear in the inventory.
+    same_inventory((name.removeprefix(prefix) for name in assembly["records"]), records, "Compiled DataContract types")
+    managed = {entry for op in operations.values() for entry in (op["entryPoint"], op.get("managedEntryPoint", ""))
+               if entry.startswith(prefix)}
+    missing = managed - set(assembly["methods"])
+    if missing:
+        raise ValueError(f"Public operations reference missing compiled methods: {sorted(missing)}")
+    compiled = [item for item in assembly["factories"] if item["entry"] in managed]
+    same_inventory((item["entry"].removeprefix(prefix) for item in compiled), factories, "Native operation factories")
+    for item in compiled:
+        if not item["sealed"] or any(item[key] for key in ("openConstructors", "writableFields", "writableProperties")):
+            raise ValueError(f"{item['entry']}: issue a sealed session through the owner; make constructors private and prevent writable members outside the owner")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    view = parser.add_mutually_exclusive_group()
+    view.add_argument("--report", action="store_true", help="Print the complete workflow audit as Markdown")
+    view.add_argument("--list", action="store_true", help="List every audited scenario and its production owner")
+    parser.add_argument("--assembly", type=Path, help="Inspect the compiled add-in on Windows")
+    view.add_argument("--lookup", help="Scenario ID, operation ID, saved type, worker filename or session factory")
+    args = parser.parse_args()
+    families = json.loads((AREA / "scenarios.json").read_bytes())
+    catalog = json.loads((PIPELINE / "api_operations.json").read_bytes())
+    guide = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8-sig")
+    routes, operations, records, factories, workers = check_sources(families, catalog, guide, ROOT)
+    if args.assembly:
+        raw = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                       "-File", str(AREA / "inspect-assembly.ps1"), "-AssemblyPath", str(args.assembly.resolve())])
+        check_assembly(json.loads(raw), operations, records, factories)
+    if args.lookup:
+        name = args.lookup.removeprefix("BeamNG.Cad.")
+        matches = []
+        for family in families:
+            records = family["records"]
+            keys = {family["id"], *records, *family["operations"], *family.get("workers", []), *family.get("factories", [])}
+            if name in keys or any(name == r.rsplit(".", 1)[-1] for r in records):
+                matches.append(family)
+        if not matches:
+            parser.exit(1, f"No registered scenario for {name}. Inspect the owner's architecture map row.\n")
+        if len(matches) > 1:
+            parser.exit(1, "Qualify the lookup using a scenario ID: " + ", ".join(f["id"] for f in matches) + "\n")
+        print(json.dumps(matches[0], indent=2))
+    elif args.report:
+        print("# Engineering workflow audit")
+        for family in families:
+            print(f"\n## {family['id']}\n")
+            for key, title in (("rule", "Required fact"), ("loophole", "Current boundary"), ("counterexample", "Refusal case")):
+                print(f"**{title}**  {family[key]}\n")
+            for key, title in (("owner", "Owner"), ("fixture", "Verification fixture")):
+                print(f"**{title}**  `{family[key]}`\n")
+            for key in ("operations", "workers", "records", "factories"):
+                if family.get(key):
+                    print(f"**{key.title()}**  " + ", ".join(f"`{item}`" for item in family[key]))
+    elif args.list:
+        for family in families:
+            print(f"{family['id']:24} {family['owner']}")
+    else:
+        status = "verified against DLL" if args.assembly else "declared; use --assembly to verify DLL"
+        print(f"{len(routes)} workflow routes | {len(families)} scenarios | {len(operations)} operations | {len(workers)} Python workers | "
+              f"{len(records)} saved types | {len(factories)} native factories ({status})")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"Architecture contract check failed: {exc}")

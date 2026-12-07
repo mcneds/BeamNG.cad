@@ -58,6 +58,8 @@ jobs:
       - name: Build add-in
         id: build_addin
         run: dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false -p:OutputPath=bin/ci/
+      - name: Exercise architecture rules against compiled fixture types
+        run: python -B -m unittest discover -s tests -p test_engineering_contracts.py
       - name: Verify portable capture in C# and Python
         shell: powershell
         run: ./tools/Test-PortableCapture.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -ScratchRoot $env:RUNNER_TEMP

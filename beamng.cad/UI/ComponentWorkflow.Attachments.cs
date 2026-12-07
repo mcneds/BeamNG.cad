@@ -201,13 +201,8 @@ namespace BeamNG.Cad.UI
             }
         }
 
-        private Task EditMountPoint(bool edit)
+        private Task EditMountPoint()
         {
-            if(!edit)
-            {
-                CaptureMountPoints();
-                return Task.CompletedTask;
-            }
             var point=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
             anchorName.Text=point.Name;
             for(var i=0;i<3;i++)offsets[i].Value=Clamp(offsets[i],point.Offset[i]*1000);
@@ -252,33 +247,6 @@ namespace BeamNG.Cad.UI
             ProjectChanged?.Invoke();
             status.Text="Removed "+removed.Count+" CAD point"+(removed.Count==1?".":"s.");
             return Task.CompletedTask;
-        }
-
-        private void CaptureMountPoints()
-        {
-            var owner=Required();
-            selection.ValidateDocument();
-            var capture=MountPointCapture.Begin(app,project.FilePath,project.SourceDocument,selection.Configuration,owner.Id);
-            anchorName.Text="Mount";
-            string[] ids;
-            using(var captureMode=new ComboBox {Name="CadPointCaptureMode",DropDownStyle=ComboBoxStyle.DropDownList})
-            {
-                var title=capture.Count==1?"Capture CAD point":"Capture CAD points";
-                if(capture.CanUseMidpoint)
-                {
-                    captureMode.Items.AddRange(new object[]{"Midpoint","Separate points"});
-                    captureMode.SelectedIndex=0;
-                    if(!EditAttachmentFields(title,"Capture",("Capture as",captureMode),("Name or prefix",anchorName)))return;
-                }
-                else if(!EditAttachmentFields(title,"Capture",(capture.Count==1?"Name":"Name prefix",anchorName)))return;
-                ids=capture.Commit(anchorName.Text,capture.CanUseMidpoint&&captureMode.SelectedIndex==0).AnchorIds;
-            }
-            project.Anchors=VehicleProject.Load(project.FilePath).Anchors;
-            ProjectChanged?.Invoke();
-            RefreshLists();
-            anchors.ClearSelected();
-            anchors.SelectedItem=project.Anchors.Single(point=>point.Id==ids[0]);
-            status.Text=owner.Name+" · captured "+ids.Length+" CAD point"+(ids.Length==1?".":"s.");
         }
 
         private static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&

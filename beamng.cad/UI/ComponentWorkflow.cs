@@ -204,8 +204,8 @@ namespace BeamNG.Cad.UI
                 componentActions.AddRange(panel.Controls.OfType<Button>());
             var mountButtons=Flow();mountButtons.Controls.Add(mountOwner);mountButtons.SetFlowBreak(mountOwner,true);
             mountOwner.OwnerChanged+=SelectMountOwner;
-            Button(mountButtons,"Capture…",()=>Run(()=>EditMountPoint(false)));
-            editMountPoint.Click+=(s,e)=>Run(()=>EditMountPoint(true));
+            mountButtons.Controls.Add(RegisteredButton.CaptureMountPoints(this));
+            editMountPoint.Click+=(s,e)=>Run(EditMountPoint);
             mountButtons.Controls.Add(editMountPoint);
             Button(mountButtons,"Refresh",()=>Run(()=>{ResolveAnchors();Save();RefreshLists();return Task.CompletedTask;}));
             removeMountPoints.Click+=(s,e)=>Run(RemoveMountPoints);
