@@ -2,8 +2,9 @@ param(
  [Parameter(Mandatory=$true)][string]$Receipt,
  [Parameter(Mandatory=$true)][string]$Destination,
  [Parameter(Mandatory=$true)][string]$OutputDirectory,
- [string]$PythonExecutable='H:/beamng project programs/BeamNG.cad/.venv/Scripts/python.exe',
+ [string]$PythonExecutable,
  [string]$DebugGate,
+ [switch]$ImportOnly,
  [switch]$CompileOnly
 )
 $ErrorActionPreference='Stop'
@@ -66,19 +67,20 @@ public static class VehicleTemplateUiTest {
  static Control ControlNamed(Control parent,string text){foreach(Control child in parent.Controls){if(child.Name==text || child.Text==text)return child;var found=ControlNamed(child,text);if(found!=null)return found;}return null;}
  static object Project(Form form){return form.GetType().GetField("project",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(form);}
  static string SelectedReceipt(Form form){return (string)Get(Project(form),"LastBuildReceipt");}
- static void Click(Form form,string text){
+ static void Click(Form form,string text,bool expectBlocker=false){
+  var log=ControlNamed(form,"ComponentLog");var before=log.Text.Length;
   var button=ControlNamed(form,text) as Button;Check(button!=null && button.Enabled,"action available: "+text);
   for(Control parent=button.Parent;parent!=null;parent=parent.Parent)if(parent is TabPage)((TabControl)parent.Parent).SelectedTab=(TabPage)parent;
   button.PerformClick();var busy=form.GetType().GetField("cancel",BindingFlags.NonPublic|BindingFlags.Instance);var until=DateTime.UtcNow.AddMinutes(4);
   do{Application.DoEvents();Thread.Sleep(10);}while(busy.GetValue(form)!=null && DateTime.UtcNow<until);
   Check(busy.GetValue(form)==null,"action completed: "+text);
   Console.WriteLine(ControlNamed(form,"ComponentStatus").Text);
-  Check(!ControlNamed(form,"ComponentLog").Text.Contains("System.InvalidOperationException"),"no worker/UI exception: "+text);
+  if(!expectBlocker)Check(!log.Text.Substring(Math.Min(before,log.Text.Length)).Contains("System.InvalidOperationException"),"no worker/UI exception: "+text);
   Check(!form.Controls.OfType<ProgressBar>().Single().Visible,"terminal progress hidden: "+text);
  }
  static void Save(ModelDoc2 doc,string path){int e=0,w=0;Check(doc.Extension.SaveAs(path,0,1,null,ref e,ref w),"saved owned CAD fixture");}
  static void Screenshot(Form form,string path){using(var image=new System.Drawing.Bitmap(form.Width,form.Height)){form.DrawToBitmap(image,new System.Drawing.Rectangle(0,0,form.Width,form.Height));image.Save(path);}}
- static void Import(Form form,string receipt){
+ static void Import(Form form,string receipt,Action beforeSelection=null){
   bool handled=false;Exception error=null;var deadline=DateTime.UtcNow.AddSeconds(20);
   using(var timer=new System.Windows.Forms.Timer {Interval=100}){
    timer.Tick+=(s,e)=>{
@@ -87,17 +89,19 @@ public static class VehicleTemplateUiTest {
      var title=new System.Text.StringBuilder(256);GetWindowText(window,title,256);
      if(title.ToString()!="Choose the completed template vehicle")return true;
      if(DateTime.UtcNow>deadline){PostMessage(window,0x111,new IntPtr(2),IntPtr.Zero);throw new Exception("Owned file picker timeout");}
+     if(receipt==null){PostMessage(window,0x111,new IntPtr(2),IntPtr.Zero);handled=true;timer.Stop();return false;}
      var entry=GetDlgItem(window,1148);if(entry==IntPtr.Zero)entry=GetDlgItem(window,1152);
      if(entry==IntPtr.Zero)EnumChildWindows(window,(child,q)=>{var id=GetDlgCtrlID(child);if(id==1148 || id==1152){entry=child;return false;}return true;},IntPtr.Zero);
      if(entry==IntPtr.Zero)return true;
+     if(beforeSelection!=null)beforeSelection();
      SendMessage(entry,0xC,IntPtr.Zero,receipt);PostMessage(window,0x111,new IntPtr(1),IntPtr.Zero);handled=true;timer.Stop();return false;
     },IntPtr.Zero);}catch(Exception ex){error=ex;timer.Stop();}
    };
-   timer.Start();Click(form,"Import physics template");timer.Stop();
+   timer.Start();Click(form,"Import physics template",beforeSelection!=null);timer.Stop();
   }
   if(error!=null)throw error;Check(handled,"native template file picker exercised");
  }
- public static void Run(object application,string dll,string receipt,string folder,string python){
+ public static void Run(object application,string dll,string receipt,string folder,string python,bool importOnly){
   var app=(ISldWorks)application;
   var code=Assembly.LoadFrom(dll);app.UserControl=true;app.Visible=true;Control.CheckForIllegalCrossThreadCalls=true;
   var part=(ModelDoc2)app.NewDocument(app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplatePart),0,0,0);
@@ -117,6 +121,26 @@ public static class VehicleTemplateUiTest {
   var receipts=new Dictionary<string,string>{{"baseline",receipt}};
   using(var form=(Form)Create(code,"UI.ComponentWorkflow",app,model,settings)){
    form.Show();Application.DoEvents();SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+   if(importOnly){
+    var current=Project(form);
+    var importPath=(string)current.GetType().GetProperty("FilePath").GetValue(current,null);
+    var before=File.ReadAllBytes(importPath);
+    Import(form,null);
+    Check(File.ReadAllBytes(importPath).SequenceEqual(before),"dismissing the native picker preserves the project");
+    byte[] edited=null;
+    Import(form,receipt,()=>{File.AppendAllText(importPath," ");edited=File.ReadAllBytes(importPath);});
+    Check(edited!=null && File.ReadAllBytes(importPath).SequenceEqual(edited) &&
+     ControlNamed(form,"ComponentStatus").Text.Contains("stale_project"),"project edit during selection blocks the import");
+    File.WriteAllBytes(Path.Combine(folder,"import-input.json"),edited);
+    Import(form,receipt);
+    var wire=ControlNamed(form,"ComponentLog").Text.Split(new[]{System.Environment.NewLine},StringSplitOptions.RemoveEmptyEntries)
+     .SingleOrDefault(s=>s.StartsWith("{") && s.Contains("project.importPhysicsTemplate"));
+    Check(wire!=null,"real picker import returned its public receipt: "+ControlNamed(form,"ComponentStatus").Text);
+    File.WriteAllText(Path.Combine(folder,"import-button-receipt.json"),wire);
+    File.Copy(importPath,Path.Combine(folder,"import-button-project.json"));
+    File.WriteAllText(Path.Combine(folder,"import-runtime.txt"),app.RevisionNumber());
+    return;
+   }
    var pages=(TabControl)ControlNamed(form,"WorkflowPages");
    Check(pages.SelectedTab.Text=="Vehicle setup","setup is the first workflow page");
    Check(pages.TabPages.Cast<TabPage>().Any(p=>p.Text=="Log"),"log has its own page");
@@ -131,6 +155,8 @@ public static class VehicleTemplateUiTest {
    var list=(ListBox)form.Controls.Find("Components",true).Single();Check(list.Items.Count>20,"imported template component inventory");
    Check(list.Items.Cast<object>().All(c=>list.GetItemText(c)==(string)c.GetType().GetProperty("AssignmentLabel").GetValue(c,null)),"component list displays names, roles and assignment status after import");
    list.SelectedItem=list.Items.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="engine");var selected=list.SelectedItem;
+   var selectedId=(string)Get(selected,"Id");
+   Func<object> savedComponent=()=>((IEnumerable)Get(Project(form),"Components")).Cast<object>().Single(c=>(string)Get(c,"Id")==selectedId);
    var requests=(TreeView)ControlNamed(form,"ReferenceRequests");
    Check(requests.SelectedNode.Name=="engine","CAD group selection follows reference mesh");
    var projectBefore=Json.Serialize(Project(form));
@@ -141,11 +167,11 @@ public static class VehicleTemplateUiTest {
    Screenshot(form,Path.Combine(folder,"reference-skeleton.png"));
    var geometry=(string)Get(selected,"GeometryDirectory");var selections=Json.Serialize(Get(selected,"Selections"));
    Check(component.Select4(false,null,false),"replacement geometry selected");Click(form,"Save visual assignment");
-   Check(SelectedReceipt(form)==imported && ((IList)Get(selected,"AppearanceSelections")).Count==1,"visual assignment persists without changing the selected package");
+   Check(SelectedReceipt(form)==imported && ((IList)Get(savedComponent(),"AppearanceSelections")).Count==1,"visual assignment persists without changing the selected package");
    Click(form,"Package saved appearances");
    var replaced=SelectedReceipt(form);Check(replaced!=imported && File.Exists(replaced),"appearance revision produced");receipts["appearance"]=replaced;
    Check((string)Read(replaced)["physics_sha256"]==(string)Read(imported)["physics_sha256"],"appearance preserved physical hash");
-   Check((string)Get(selected,"GeometryDirectory")==geometry && Json.Serialize(Get(selected,"Selections"))==selections,"physical CAD ownership unchanged");
+   Check((string)Get(savedComponent(),"GeometryDirectory")==geometry && Json.Serialize(Get(savedComponent(),"Selections"))==selections,"physical CAD ownership unchanged");
    var beforeInspection=Snapshot(Project(form));model.ClearSelection2(true);
    Check(((ComboBox)ControlNamed(form,"AssignmentSource")).SelectedIndex==0,"appearance replacement becomes the default inspection source");
    Click(form,"Show in SolidWorks");
@@ -165,9 +191,10 @@ public static class VehicleTemplateUiTest {
    Check((string)Read(alignment)["physics_sha256"]==(string)Read(imported)["physics_sha256"],"alignment preserved physical hash");
    Screenshot(form,Path.Combine(folder,"component-workflow.png"));
    // Reproduce accidental use of CAD assignment while testing appearance.
-   SetFixtureMistake(selected);
+   SetFixtureMistake(savedComponent());
    Project(form).GetType().GetMethod("Save").Invoke(Project(form),null);
    var beforeReset=File.ReadAllBytes((string)Project(form).GetType().GetProperty("FilePath").GetValue(Project(form),null));
+   Check((string)Get(savedComponent(),"Name")=="Accidental CAD edit","reset fixture targets the component in the current project");
    Click(form,"Reset to imported template");
    var resetReceipt=SelectedReceipt(form);receipts["reset"]=resetReceipt;
    Check(resetReceipt!=alignment&&File.Exists(resetReceipt),"reset produces a fresh baseline package");
@@ -185,6 +212,12 @@ public static class VehicleTemplateUiTest {
 }
 '@
 if($CompileOnly){Write-Output 'COMPILED';return}
+if(-not $PythonExecutable){
+ $pythonCommand=Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+ if(-not $pythonCommand){throw 'Pass -PythonExecutable with the configured calibration Python executable.'}
+ $PythonExecutable=$pythonCommand.Source
+}
+$PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
 if(Test-Path -LiteralPath $Destination){throw 'Use a fresh UI evidence directory'}
 if(Get-Process BeamNG.drive.x64 -ErrorAction SilentlyContinue){throw 'Finish the native game session before starting SolidWorks'}
 [void][IO.Directory]::CreateDirectory($Destination)
@@ -202,7 +235,7 @@ try{
   $deadline=(Get-Date).AddMinutes(3)
   while(Test-Path -LiteralPath $DebugGate){if((Get-Date) -gt $deadline){throw 'Debugger gate timed out'};Start-Sleep -Milliseconds 100}
  }
- [VehicleTemplateUiTest]::Run($app,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Receipt,$Destination,$PythonExecutable)
+ [VehicleTemplateUiTest]::Run($app,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Receipt,$Destination,$PythonExecutable,[bool]$ImportOnly)
 }finally{
  if($ownedPid){
   if($app){try{$app.ExitApp()}catch{}}

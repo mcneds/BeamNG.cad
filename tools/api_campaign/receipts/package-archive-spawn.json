@@ -1,0 +1,105 @@
+{
+  "cli": {
+    "version": 1,
+    "operation": "package.checkSpawn",
+    "kind": "exact_archive_spawn",
+    "status": "passed",
+    "jobId": "280f9c34054a",
+    "sessionId": "8e460f61d7fa4565b164ea5827d7abda",
+    "runtime": "BeamNG.drive",
+    "requestedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "identityMatched": true,
+    "qualificationStatus": "not_qualified",
+    "recordingStatus": "not_requested",
+    "numericalAcceptance": "not_requested",
+    "archive_sha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d",
+    "manifest_sha256": "c3e73110fb296f41c2689a5d9afb418d0a4bf4e494eb173f10e8cbe71274eb82",
+    "completion": {
+      "job_id": "280f9c34054a",
+      "vehicleId": 2381,
+      "session_id": "8e460f61d7fa4565b164ea5827d7abda",
+      "api_observed": {
+        "effectiveRatio": 7,
+        "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 2381
+      },
+      "status": "completed"
+    },
+    "archive_issues": [],
+    "receiptSha256": "02192c39911b0b2a17c13ced2e559e0cec66b5618ac75daf948f0928993b6745",
+    "run": "archive-spawn-20261202-154814-d0d76517",
+    "profileDisposed": true
+  },
+  "solidworks": {
+    "version": 1,
+    "operation": "package.checkSpawn",
+    "kind": "exact_archive_spawn",
+    "status": "passed",
+    "jobId": "2680d5465b1e",
+    "sessionId": "2a17db41629f4477a011dcb7a2237220",
+    "runtime": "BeamNG.drive",
+    "requestedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "identityMatched": true,
+    "qualificationStatus": "not_qualified",
+    "recordingStatus": "not_requested",
+    "numericalAcceptance": "not_requested",
+    "archive_sha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d",
+    "manifest_sha256": "c3e73110fb296f41c2689a5d9afb418d0a4bf4e494eb173f10e8cbe71274eb82",
+    "completion": {
+      "job_id": "2680d5465b1e",
+      "vehicleId": 2381,
+      "session_id": "2a17db41629f4477a011dcb7a2237220",
+      "api_observed": {
+        "effectiveRatio": 7,
+        "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 2381
+      },
+      "status": "completed"
+    },
+    "archive_issues": [],
+    "receiptSha256": "c9ce3b09d6ce6a2eb24398b7b612732fd8002f3606e84ca7ece8cb82e0be6b49",
+    "run": "archive-sw-20261202-155220-b667ec6c",
+    "profileDisposed": true
+  },
+  "mismatch": {
+    "version": 1,
+    "operation": "package.checkSpawn",
+    "kind": "exact_archive_spawn",
+    "status": "failed",
+    "jobId": "acd24db12685",
+    "sessionId": "b19102ba410b4b39aaf5558d219ec884",
+    "runtime": "BeamNG.drive",
+    "requestedRevision": "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684",
+    "identityMatched": false,
+    "qualificationStatus": "not_qualified",
+    "recordingStatus": "not_requested",
+    "numericalAcceptance": "not_requested",
+    "archive_sha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d",
+    "manifest_sha256": "6791793ac88d3f4d92def89207dfd1be2c1fe64e0a853e3e7b5f6f30e4edbe19",
+    "completion": {
+      "job_id": "acd24db12685",
+      "vehicleId": 2381,
+      "session_id": "b19102ba410b4b39aaf5558d219ec884",
+      "api_observed": {
+        "effectiveRatio": 7,
+        "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 2381
+      },
+      "status": "completed"
+    },
+    "archive_issues": [
+      "wrong_instance: spawned vehicle identity differs from the requested package"
+    ],
+    "receiptSha256": "aa9b0fce65f87929e46ef41d87898de559b54adcbff23538e5a4c945c2ff1364",
+    "run": "spawn-rejection-20261202-160253-d4c53f45",
+    "profileDisposed": true
+  },
+  "buildReceiptBefore": "ce6247b06e42df7df8c56400b8fba6f16df1e38ca0e86e1f414afa9d6e7b009d",
+  "buildReceiptAfter": "ce6247b06e42df7df8c56400b8fba6f16df1e38ca0e86e1f414afa9d6e7b009d"
+}

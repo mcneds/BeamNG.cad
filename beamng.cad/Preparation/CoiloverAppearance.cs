@@ -128,6 +128,33 @@ namespace BeamNG.Cad.Preparation
             value.Pieces.Add(new CoiloverMeshAssignment {Kind=kind,Configuration=selection.Configuration,SourceDocument=source,Selections=selection.Selections.Select(s=>new SelectionReference {Kind=s.Kind,Name=s.Name,Reference=s.Reference,ComponentReference=s.ComponentReference}).ToList(),BodyIds=ids.ToList()});
             c.AppearanceCoilover=value;Pending(c);
         }
+        // Older project files retained the context on the geometry index only.
+        internal static void RestoreCaptureContext(ComponentDefinition owner, CoiloverMeshAssignment piece)
+        {
+            if (!string.IsNullOrWhiteSpace(piece.SourceDocument) && !string.IsNullOrWhiteSpace(piece.Configuration)) return;
+            var index = System.IO.Path.Combine(piece.GeometryDirectory ?? "", "geometry.json");
+            var hint = owner.Name + " / " + piece.Kind + ": repair the saved coilover assignment in its assembly.";
+            if (string.IsNullOrWhiteSpace(piece.GeometryDirectory) || !System.IO.File.Exists(index))
+                throw new InvalidOperationException(hint);
+            var prior = JsonFile.Read<GeometryPackage>(index);
+            var selections = prior.Assignment?.Selections;
+            if (prior.Format != "beamng-cad-frame-geometry" || prior.Version != 1 ||
+                !ComponentAssignments.SameDocument(prior.SourceDocument, owner.CadSourceDocument) ||
+                string.IsNullOrWhiteSpace(prior.Configuration) || prior.Configuration != owner.Configuration ||
+                prior.Assignment?.Configuration != prior.Configuration ||
+                piece.Selections == null || selections == null || !piece.Selections.Any() ||
+                piece.Selections.Count != selections.Count ||
+                !new HashSet<Tuple<string,string,string>>(piece.Selections.Select(SelectionKey)).SetEquals(selections.Select(SelectionKey)) ||
+                piece.BodyIds == null || prior.Meshes == null || !piece.BodyIds.Any() ||
+                !piece.BodyIds.OrderBy(id => id).SequenceEqual(prior.Meshes.Select(m => m.Id).OrderBy(id => id)))
+                throw new InvalidOperationException(hint);
+            if (string.IsNullOrWhiteSpace(piece.SourceDocument)) piece.SourceDocument = prior.SourceDocument;
+            if (string.IsNullOrWhiteSpace(piece.Configuration)) piece.Configuration = prior.Configuration;
+        }
+
+        private static Tuple<string,string,string> SelectionKey(SelectionReference value) =>
+            Tuple.Create(value.Kind, value.ComponentReference, value.Reference);
+
         public static void Validate(ComponentDefinition c,string document)
         {
             var value=c?.AppearanceCoilover;

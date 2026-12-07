@@ -5,12 +5,18 @@ $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
 if(Test-Path -LiteralPath $Destination){throw 'Use a new test directory'}
 [void][IO.Directory]::CreateDirectory($Destination)
+$interop=(Resolve-Path (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll')).Path
+[void][Reflection.Assembly]::LoadFrom($interop)
+Add-Type -Path (Join-Path $PSScriptRoot 'HandbookAssemblyFixture.cs') -ReferencedAssemblies $interop
 Add-Type -ReferencedAssemblies 'System.Core','System.Windows.Forms','System.Drawing','System.Runtime.Serialization' -TypeDefinition @'
 using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Collections;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Drawing;
 public static class CompanionStateTest {
@@ -18,7 +24,34 @@ public static class CompanionStateTest {
  static void Set(object o,string n,object v){o.GetType().GetField(n).SetValue(o,v);}
  static void Check(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("PASS "+label);}
  static object New(Assembly code,string n){return Activator.CreateInstance(code.GetType("BeamNG.Cad.Preparation."+n),true);}
- public static void Run(string dll,string folder,string guide){
+ static object Member(object value,string name){return value.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(value);}
+ static string Hash(string path){using(var stream=File.OpenRead(path))using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();}
+ static Dictionary<string,string> Snapshot(string folder){return Directory.GetFiles(folder,"*",SearchOption.AllDirectories).ToDictionary(path=>path,Hash);}
+ static void Preserved(string folder,Dictionary<string,string> before){Check(before.Count==Directory.GetFiles(folder,"*",SearchOption.AllDirectories).Length&&before.All(item=>Hash(item.Key)==item.Value),"linked opening preserves all saved fixture bytes");}
+ static IDisposable Pin(Assembly code,object project,string hash,string receiptHash,string id,string space){
+  var path=(string)project.GetType().GetProperty("FilePath").GetValue(project,null);
+  return (IDisposable)Activator.CreateInstance(code.GetType("BeamNG.Cad.Preparation.CompanionOpening+PinnedLink"),BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{path,hash,receiptHash,id,space},null);
+ }
+ static void OpenSaved(Assembly code,string folder,object project,string association,object working,string receipt){
+  var before=Snapshot(folder);var path=(string)project.GetType().GetProperty("FilePath").GetValue(project,null);var identity=Get(project,"Identity");
+  using(var pinned=Pin(code,project,Hash(path),Hash(receipt),(string)Get(identity,"Id"),(string)Get(identity,"Namespace"))){
+   Check((string)Member(pinned,"Association")==association&&String.Equals((string)Member(pinned,"Path"),receipt,StringComparison.OrdinalIgnoreCase),"linked saved-input association "+association);
+   var actual=Member(pinned,"Working");var expected=(string)working.GetType().GetProperty("FilePath").GetValue(working,null);
+   Check((string)actual.GetType().GetProperty("ProjectPath").GetValue(actual,null)==expected&&
+    (string)actual.GetType().GetProperty("ProjectSha256").GetValue(actual,null)==Hash(expected),"linked opening returns the actual loaded working revision");
+   foreach(var locked in new[]{path,receipt,expected}.Distinct()){
+    bool refused=false;try{using(var write=File.Open(locked,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){} }catch(IOException){refused=true;}
+    Check(refused,"linked input stays read-locked until activation: "+Path.GetFileName(locked));
+   }
+  }
+  Preserved(folder,before);
+ }
+ static void RejectSaved(string folder,Action attempt,string error){
+  var before=Snapshot(folder);bool refused=false;
+  try{attempt();}catch(TargetInvocationException ex){refused=ex.InnerException.Message.Contains(error);}
+  Check(refused,"linked saved-input refusal "+error);Preserved(folder,before);
+ }
+ public static void Run(string dll,string folder,string guide,Type appFixture){
   var code=Assembly.LoadFrom(dll);var projectType=code.GetType("BeamNG.Cad.Preparation.VehicleProject");var link=code.GetType("BeamNG.Cad.Preparation.CompanionAssemblyLink");
   Func<string,object> make=name=>{var path=Path.Combine(folder,name+".SLDASM");File.WriteAllText(path,"Test placeholder; never opened in CAD");return projectType.GetMethod("Open").Invoke(null,new object[]{path});};
   Func<object,string> pathOf=p=>(string)projectType.GetProperty("FilePath").GetValue(p,null);
@@ -33,6 +66,18 @@ public static class CompanionStateTest {
   Action pending=()=>{save(source);Check(status(source).Contains("updates pending"),"saved assignment change is pending");baseline();Check(status(source).StartsWith("Saved assignments are synchronized"),"updated baseline clears pending state");};
   Check((string)link.GetMethod("Find").Invoke(null,new[]{load(pathOf(source))})==receiptPath&&(string)link.GetMethod("Find").Invoke(null,new[]{load(pathOf(companion))})==receiptPath,"links survive independent project reload");
   Check(status(source).StartsWith("Saved assignments are synchronized"),"unchanged source starts synchronized");
+  OpenSaved(code,folder,source,"source",companion,receiptPath);OpenSaved(code,folder,companion,"current",companion,receiptPath);
+  var sourceIdentity=Get(source,"Identity");var sourceId=(string)Get(sourceIdentity,"Id");var sourceSpace=(string)Get(sourceIdentity,"Namespace");
+  Action<string,string,string,string> rejectPin=(projectHash,receiptHash,id,space)=>{using(var pin=Pin(code,source,projectHash,receiptHash,id,space)){} };
+  RejectSaved(folder,()=>rejectPin(null,Hash(receiptPath),sourceId,sourceSpace),"missing_project_pin");
+  RejectSaved(folder,()=>rejectPin(new string('0',64),Hash(receiptPath),sourceId,sourceSpace),"stale_project");
+  RejectSaved(folder,()=>rejectPin(Hash(pathOf(source)),new string('0',64),sourceId,sourceSpace),"stale_receipt");
+  RejectSaved(folder,()=>rejectPin(Hash(pathOf(source)),Hash(receiptPath),new string('0',32),sourceSpace),"wrong_identity");
+  RejectSaved(folder,()=>rejectPin(Hash(pathOf(source)),Hash(receiptPath),sourceId,sourceSpace+"_replaced"),"wrong_identity");
+  foreach(var path in new[]{pathOf(source),pathOf(companion),receiptPath})using(var released=File.Open(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){}
+  var companionBytes=File.ReadAllBytes(pathOf(companion));Set(companion,"SourceDocument",Get(source,"SourceDocument"));save(companion);
+  RejectSaved(folder,()=>rejectPin(Hash(pathOf(source)),Hash(receiptPath),sourceId,sourceSpace),"wrong_document");
+  File.WriteAllBytes(pathOf(companion),companionBytes);companion=load(pathOf(companion));
   Set(group,"Name","Renamed");pending();
   Set(group,"Thickness",.003);pending();
   var reference=New(code,"SelectionReference");Set(reference,"Kind","body");Set(reference,"Reference","durable body reference");((IList)Get(group,"Selections")).Add(reference);
@@ -48,6 +93,10 @@ public static class CompanionStateTest {
   var choices=(IList)Get(source,"MvpTemplates");var choice=New(code,"MvpTemplateChoice");Set(choice,"Category","rear_suspension");Set(choice,"Template","trailing_radius_toe");choices.Add(choice);save(source);Check(status(source).Contains("vehicle layout changed"),"template configuration changes are pending");baseline();
   Set(group,"GeometryDirectory","generated-cache");Set(group,"AppearanceDirectory","generated-appearance");Set(group,"AppearancePackageState","failed");Set(group,"AppearancePackageError","worker diagnostic");save(source);Check(status(source).StartsWith("Saved assignments are synchronized"),"export cache and packaging statuses do not trigger geometry changes");
   var older=make("older");save(older);Check(status(older).Contains("earlier companion revision"),"older revisions direct the user to the latest companion");
+  Action openOlder=()=>{using(var pin=Pin(code,older,Hash(pathOf(older)),Hash(receiptPath),null,null)){} };
+  RejectSaved(folder,openOlder,"missing_link");
+  File.Copy(pathOf(source)+".companion.json",pathOf(older)+".companion.json");
+  RejectSaved(folder,openOlder,"unrelated_link");File.Delete(pathOf(older)+".companion.json");
   bool refused=false;try{link.GetMethod("Attach").Invoke(null,new[]{older,(object)receiptPath});}catch(TargetInvocationException e){refused=e.InnerException is InvalidOperationException;}Check(refused,"unrelated project cannot claim a companion link");
   Set(receipt,"SourceComponents",null);code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)receiptPath,receipt});Check(status(source).Contains("First update"),"legacy receipt offers tracking upgrade");baseline();
   var original=File.ReadAllBytes(receiptPath);var next=make("next");save(next);Set(receipt,"Project",pathOf(next));Set(receipt,"Assembly",Get(next,"SourceDocument"));
@@ -57,6 +106,7 @@ public static class CompanionStateTest {
   var session=Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ProjectSession"),true);
   Func<object,string> edition=p=>{session.GetType().GetMethod("Select").Invoke(session,new object[]{p,null});return (string)session.GetType().GetProperty("Edition").GetValue(session,null);};
   Check(edition(source)=="Editing Source"&&edition(companion)=="Editing current companion","source and current copy have separate persistent header labels");
+  File.WriteAllBytes(Path.Combine(folder,"previous-working-assembly.json"),original);
   Set(receipt,"PreviousAssembly",Get(companion,"SourceDocument"));
   link.GetMethod("Promote",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new[]{(object)receiptPath,receipt});
   Check(edition(companion).Contains("earlier companion revision")&&edition(next)=="Editing current companion","opening a superseded project identifies the historical revision");
@@ -71,6 +121,10 @@ public static class CompanionStateTest {
   var inactiveReceipt=link.GetMethod("Read").Invoke(null,new object[]{receiptPath});
   link.GetMethod("Promote",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{receiptPath,inactiveReceipt});
   Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"editing an alternate companion revision preserves the source's explicit choice");
+  OpenSaved(code,folder,source,"source",alternate,alternatePath);OpenSaved(code,folder,next,"current",next,receiptPath);
+  var priorLink=File.ReadAllBytes(pathOf(next)+".companion.json");File.Copy(pathOf(source)+".companion.json",pathOf(next)+".companion.json",true);
+  RejectSaved(folder,()=>{using(var pin=Pin(code,next,Hash(pathOf(next)),Hash(alternatePath),null,null)){} },"unrelated_link");
+  File.WriteAllBytes(pathOf(next)+".companion.json",priorLink);
   var rev=Directory.CreateDirectory(Path.Combine(otherFolder,"r-example")).FullName;
   var historic=make(Path.Combine("alternative","r-example","snapshot"));save(historic);
   Set(receipt,"PreviousAssembly",Get(alternate,"SourceDocument"));Set(receipt,"Project",pathOf(historic));Set(receipt,"Assembly",Get(historic,"SourceDocument"));
@@ -94,6 +148,8 @@ public static class CompanionStateTest {
   Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"Locate restores the original working folder after an update and nested coilover edit");
   refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,nestedPath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
   Check(refused,"nested revision snapshot points back to the original root");
+  OpenSaved(code,folder,historic,"previous",nested,alternatePath);OpenSaved(code,folder,nested,"current",nested,alternatePath);
+  object earlierSplit=nested;
   // Historical SplitMembers created siblings under the original working folder and left no previous receipt file.
   foreach(var name in new[]{"members-first","members-again"}){
    var splitDir=Directory.CreateDirectory(Path.Combine(otherFolder,name)).FullName;
@@ -105,6 +161,7 @@ public static class CompanionStateTest {
    Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"legacy split restores the original receipt: "+name);
    refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,splitSnapshot});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
    Check(refused,"legacy split cannot attach its per-revision snapshot: "+name);
+   OpenSaved(code,folder,earlierSplit,"previous",split,alternatePath);OpenSaved(code,folder,split,"current",split,alternatePath);earlierSplit=split;
   }
   var freshFolder=Directory.CreateDirectory(Path.Combine(otherFolder,"members-new")).FullName;
   var fresh=make(Path.Combine("alternative","members-new","new-split"));save(fresh);
@@ -156,9 +213,32 @@ public static class CompanionStateTest {
     Check(guideText.Contains(button.Text),"companion guide includes compiled action "+button.Text);
    }
   }
-  File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS companion state, promotion and UI checks");
+  // A failed readonly open must neither reload another identity nor notify a
+  // docked owner that would reload the saved path from its ProjectChanged event.
+  var uiProject=make("ui-open-source");save(uiProject);var replacementProject=make("ui-open-other");save(replacementProject);
+  var uiBytes=File.ReadAllBytes(pathOf(uiProject));
+  var preferences=Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ExporterSettings"),new object[]{Path.Combine(folder,"ui-open-settings.xml")});
+  preferences.GetType().GetMethod("SelectProject").Invoke(preferences,new[]{uiProject});preferences.GetType().GetMethod("Save").Invoke(preferences,null);
+  var factory=appFixture.GetMethod("Create");var native=factory.Invoke(null,new object[]{Get(uiProject,"SourceDocument")});
+  var model=factory.ReturnType.GetProperty("ActiveDoc").GetValue(native,null);
+  var workflow=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");var flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
+  using(var form=(Form)Activator.CreateInstance(workflow,flags,null,new object[]{native,model,preferences,true},null)){
+   form.Show();Application.DoEvents();var selected=workflow.GetField("project",flags).GetValue(form);int changes=0;
+   workflow.GetEvent("ProjectChanged",flags).GetAddMethod(true).Invoke(form,new object[]{new Action(()=>changes++)});
+   File.WriteAllBytes(pathOf(uiProject),File.ReadAllBytes(pathOf(replacementProject)));var beforeFailure=Snapshot(folder);
+   var run=workflow.GetMethod("Run",flags,null,new[]{typeof(Func<Task>),typeof(bool),typeof(bool)},null);
+   Func<Task> refusal=()=>{throw new InvalidDataException("wrong_identity: synthetic replacement refusal");};
+   run.Invoke(form,new object[]{refusal,false,false});Application.DoEvents();
+   Check(ReferenceEquals(workflow.GetField("project",flags).GetValue(form),selected)&&changes==0,"failed open preserves selected identity and suppresses owner reload");
+   Check(((Label)workflow.GetField("status",flags).GetValue(form)).Text.Contains("wrong_identity"),"failed open retains its refusal diagnosis");
+   Preserved(folder,beforeFailure);
+   run.Invoke(form,new object[]{new Func<Task>(()=>Task.CompletedTask),false,false});Application.DoEvents();
+   Check(changes==1,"successful readonly action still notifies the owning workspace");
+  }
+  File.WriteAllBytes(pathOf(uiProject),uiBytes);
+  File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS companion state, promotion, pinned opening and UI checks");
  }
 }
 '@
 $guide=(Get-Item (Join-Path $PSScriptRoot '../website/src/content/docs/guides/companion.md*')).FullName
-[CompanionStateTest]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination,$guide)
+[CompanionStateTest]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination,$guide,[HandbookAssemblyFixture])

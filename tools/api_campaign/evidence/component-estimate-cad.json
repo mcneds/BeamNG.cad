@@ -1,0 +1,12 @@
+{
+  "gate": "component-estimate-cad",
+  "decision": "passed",
+  "checks": [
+    "On the owning STA of the isolated SolidWorks process, the Hull preview button and the native client used byte-identical input projects and the same four-body hood assignment in Default. Both receipts identify their original project, assembly, configuration, selected component, body IDs and geometry index. The resulting mesh files and estimate JSON were byte-identical. Offline replay reproduced the saved estimates.",
+    "The estimate was bulk / alpha_wrap with spacing 0.1227213021 m, alpha 0.2895620675 m, offset 0.0008686862 m, mass 1.0294100105 kg and 43 estimated collision triangles. Neither the estimate nor the count is a simulation recording, numerical scenario acceptance or physical qualification.",
+    "The private worker rejected a hood request with halfshaft geometry and an unknown component before publishing output. In SolidWorks, the wrong configuration, a missing component, cancellation after CAD export and a concurrent project edit returned blockers. Failed attempts disposed their exports and preserved the input or concurrent edit. The historical build remained selected and readable.",
+    "An external STA was rejected. The normal button logged the operation and retained receipt, and the tooltip and bidirectional handbook links resolve to the public operation. The launcher retired the owned SolidWorks process after exercising the hull viewport.",
+    "A separate refresh regression matched meshes, anchors and blockers. Its native hood surface area differed by two binary64 steps and failed the archived one-step limit. An independent 128-read SolidWorks probe returned both client values. See the linked native measurements."
+  ],
+  "relatedRefreshRegression": "evidence/tagged-cad-area-repeatability.json"
+}

@@ -1,0 +1,15 @@
+{
+  "originalPin": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+  "changedPin": "33f6077fb4fb6275a945adab17a1f2888a0bb4b2bbfbc49f4de153cc3f54b274",
+  "corner": "FL",
+  "change": "shock_top.Z +0.010 m",
+  "diagnostic": {
+    "code": "stale_frame",
+    "target": "Mount moved: FL_shock_top",
+    "action": "Regenerate the calibrated frame with the current mounting plan and publish a fresh capture"
+  },
+  "outputPublished": false,
+  "gate": "variant-sweep",
+  "decision": "stale_frame_rejected",
+  "run": "api-frame-compatibility-20261202-000758-e9981c51"
+}

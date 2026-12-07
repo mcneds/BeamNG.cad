@@ -170,7 +170,7 @@ namespace BeamNG.Cad.UI
 
         private bool EditAttachmentFields(string title, string action, params (string Label, Control Value)[] fields)
         {
-            using(var dialog=new Form {Text=title,Width=540,Height=Math.Min(420,145+fields.Length*32),StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false})
+            using(var dialog=new HandbookForm {Text=title,Width=540,Height=Math.Min(420,145+fields.Length*32),StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false})
             {
                 var scroll=new Panel {AutoScroll=true,Dock=DockStyle.Fill};
                 var table=new TableLayoutPanel {AutoSize=true,Dock=DockStyle.Top,ColumnCount=2,Padding=new Padding(8)};
@@ -201,13 +201,8 @@ namespace BeamNG.Cad.UI
             }
         }
 
-        private Task EditMountPoint(bool edit)
+        private Task EditMountPoint()
         {
-            if(!edit)
-            {
-                CaptureMountPoints();
-                return Task.CompletedTask;
-            }
             var point=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
             anchorName.Text=point.Name;
             for(var i=0;i<3;i++)offsets[i].Value=Clamp(offsets[i],point.Offset[i]*1000);
@@ -235,6 +230,7 @@ namespace BeamNG.Cad.UI
             var removed=new HashSet<string>(anchors.SelectedItems.Cast<MountAnchor>().Select(a=>a.Id));
             if(removed.Count==0)return Task.CompletedTask;
 
+            if(removed.Overlaps(project.StrapAnchors))throw new InvalidOperationException("Remove or edit the limit strap using this mount first.");
             var originalAnchors=project.Anchors;
             var originalConnections=project.Connections;
             project.Anchors=originalAnchors.Where(a=>!removed.Contains(a.Id)).ToList();
@@ -251,60 +247,6 @@ namespace BeamNG.Cad.UI
             ProjectChanged?.Invoke();
             status.Text="Removed "+removed.Count+" CAD point"+(removed.Count==1?".":"s.");
             return Task.CompletedTask;
-        }
-
-        private void CaptureMountPoints()
-        {
-            var owner=Required();
-            var configuration=selection.Configuration;
-            var service=new MountAnchors(app,model);
-            // Resolve and retain the picks before opening the naming dialog.
-            var points=service.CapturePoints(owner);
-            var canUseMidpoint=points.Length==2&&MountAnchors.CanCreateMidpoint(points[0],points[1]);
-            anchorName.Text="Mount";
-            using(var captureMode=new ComboBox {Name="CadPointCaptureMode",DropDownStyle=ComboBoxStyle.DropDownList})
-            {
-                var title=points.Length==1?"Capture CAD point":"Capture CAD points";
-                if(canUseMidpoint)
-                {
-                    captureMode.Items.AddRange(new object[]{"Midpoint","Separate points"});
-                    captureMode.SelectedIndex=0;
-                    if(!EditAttachmentFields(title,"Capture",("Capture as",captureMode),("Name or prefix",anchorName)))return;
-                }
-                else if(!EditAttachmentFields(title,"Capture",(points.Length==1?"Name":"Name prefix",anchorName)))return;
-
-                selection.ValidateDocument();
-                if(selection.Configuration!=configuration)
-                    throw new InvalidOperationException("The CAD configuration changed. Select the mounting points again.");
-                if(canUseMidpoint&&captureMode.SelectedIndex==0)
-                    points=new[]{service.CreateMidpoint(points[0],points[1])};
-                else foreach(var point in points)service.Update(point);
-            }
-
-            var prefix=anchorName.Text.Trim();
-            if(prefix.Length==0)prefix="Mount";
-            if(points.Length==1)points[0].Name=prefix;
-            else
-            {
-                var names=new HashSet<string>(project.Anchors.Where(a=>a.ComponentId==owner.Id).Select(a=>a.Name),StringComparer.CurrentCultureIgnoreCase);
-                var number=1;
-                foreach(var point in points)
-                {
-                    do {point.Name=prefix+" "+number++;} while(!names.Add(point.Name));
-                }
-            }
-            project.Anchors.AddRange(points);
-            try {PersistProject();}
-            catch
-            {
-                foreach(var point in points)project.Anchors.Remove(point);
-                throw;
-            }
-            ProjectChanged?.Invoke();
-            RefreshLists();
-            anchors.ClearSelected();
-            anchors.SelectedItem=points[0];
-            status.Text=owner.Name+" · captured "+points.Length+" CAD point"+(points.Length==1?".":"s.");
         }
 
         private static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&

@@ -162,7 +162,7 @@ namespace BeamNG.Cad.UI
 
         private static bool ConfirmMeasurement(IWin32Window parent, string stage, string[] current, string[] measured, string appearanceNote)
         {
-            using var dialog = new Form
+            using var dialog = new HandbookForm
             {
                 Name = "ReviewCoiloverMeasurement", Text = "Replace " + stage + " geometry?",
                 StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,

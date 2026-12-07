@@ -2,6 +2,7 @@
 import io
 from pathlib import Path
 import numpy as np
+from capture_bindings import external_file
 
 
 def ensure(contents,project):
@@ -23,7 +24,7 @@ def ensure(contents,project):
                 # Preview the source image's mean colour, not fabricated weave UVs.
                 if appearance.get('TextureFile'):
                     from PIL import Image,ImageStat
-                    with Image.open(appearance['TextureFile']) as image:color=[v/255 for v in ImageStat.Stat(image.convert('RGB')).mean]+[color[3]]
+                    with Image.open(external_file(appearance['TextureFile'])) as image:color=[v/255 for v in ImageStat.Stat(image.convert('RGB')).mean]+[color[3]]
                 at=group['StartTriangle'];facecolors[at:at+group['TriangleCount']]=color
             faces.append(triangles);colors.append(facecolors)
     triangles=np.concatenate(faces);colors=np.concatenate(colors)

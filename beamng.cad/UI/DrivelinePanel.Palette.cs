@@ -139,7 +139,7 @@ namespace BeamNG.Cad.UI
             string role = group.MvpRole ?? "";
             string preferred = role.EndsWith("_wheel",StringComparison.Ordinal) ? "wheel" :
                 role=="front_diff" || role=="rear_diff" ? "differential" : role=="rear_final_drive" ? "reduction" : role;
-            using (var dialog = new Form { Text="Device type for "+group.Name, Width=310,Height=150,
+            using (var dialog = new HandbookForm { Text="Device type for "+group.Name, Width=310,Height=150,
                 StartPosition=FormStartPosition.CenterParent, MinimizeBox=false,MaximizeBox=false })
             {
                 var type = new ComboBox { Name="DrivelineDropType", Dock=DockStyle.Top, DropDownStyle=ComboBoxStyle.DropDownList };

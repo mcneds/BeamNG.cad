@@ -1,0 +1,11 @@
+{
+  "gate": "runtime-ui",
+  "decision": "passed",
+  "run": "api-ingame-probe-20261202-082213-707fa46a",
+  "parent": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+  "child": "9b6c3c78075299cc40f79e264d500a3949e791e31ce81196deb22b2244dd1f55",
+  "checks": [
+    "Drive observed 7:1 on the parent, applied 8:1 on that same vehicle, and confirmed the saved 8:1 child after a respawn. The 9:1 alternate parent was registered first.",
+    "The game-side run used the actual Drive runtime with browser UI disabled. In api-variant-angular-20261202-081618-bb156ed6, the app used the installed Drive AngularJS in Chromium and issued inspect, tune, save and activate from its controls."
+  ]
+}

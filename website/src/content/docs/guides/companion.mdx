@@ -78,9 +78,16 @@ The source assembly and working assembly each remember their selected project,
 including projects saved outside the CAD folder. Opening one does not change
 which project opens for the other. To choose another saved set of assignments,
 open **Project → Open saved project…** in the docked workspace. In the floating
-Components window, use **Vehicle setup → Project files → Open saved project**. This switches projects without merging or overwriting their contents.
-If the remembered file is missing or belongs to another document, Components
-asks you to locate it instead of silently opening an older adjacent project.
+Components window, use **Vehicle setup → Project files → Open saved project**.
+This switches projects without merging or overwriting their contents. The docked
+workspace can inspect a saved project while a different assembly is active;
+activate its saved source before editing CAD assignments. The floating
+Components window requires the project to belong to its bound assembly.
+
+**Resume current assembly** opens the active assembly's remembered project.
+If the selected file is missing, its ID or namespace has changed, or it belongs
+to another document, locate the intended project with **Open saved project**.
+Resume preserves the current selection on refusal and never creates a project.
 Choices are stored per Windows user in
 `%LOCALAPPDATA%\beamng.cad\settings.xml.projects.xml`; the assignments themselves
 remain in the chosen `.beamng-project.json` files. Keep those files with the CAD
@@ -117,6 +124,15 @@ project in `.companion.json`. Use **Locate existing companion...** and select it
 
 When viewing an older revision, use **Open companion** to return to the current
 one before editing or updating; older-revision edits remain separate.
+
+**Open companion** follows the working-folder link of the project being edited.
+If the source has selected another working folder, **Open current companion** on
+the Project page follows that separate source selection. A changed project
+revision or identity requires reopening the saved project before retrying.
+The shared [native opening operation](/reference/automation-api/#open-a-linked-companion)
+checks the project and receipt before activating CAD. Earlier member-split copies
+remain readable when their saved snapshot resolves to the same original working
+folder.
 
 ![Companion update controls showing pending assignment changes](/assets/companion-assembly-controls.png)
 

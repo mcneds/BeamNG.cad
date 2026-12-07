@@ -16,6 +16,7 @@ Start with the current operation's **Log** and receipt. Keep the exact project, 
 | Component has no bodies | Reference-only planes/sketches cannot be assigned as a physical mesh |
 | Duplicate ownership | Separate independently moving owners and remove overlapping assignments |
 | Missing material or surface mass | Assign real material data and sheet thickness, or explicitly choose appropriate visual-only treatment |
+| `stale_project` while saving an edit | Another window or client changed the saved project. Preserve any unsaved values, reopen the current project, review the changed inputs and reapply the edit. |
 | Hull acceptance is disabled | Selection, parameters or source changed; prepare a fresh preview |
 | Stale frame or mount-plan hash | Prepare/calibrate again with the reviewed current mounting plan |
 | Native mate cannot be imported | Check supported motion, ownership and requested hardpoints; a solved CAD mate is not automatically a supported physical joint |

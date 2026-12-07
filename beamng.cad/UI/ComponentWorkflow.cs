@@ -1,3 +1,4 @@
+using static BeamNG.Cad.Preparation.VehicleCadIntake;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -14,7 +15,7 @@ using Environment=System.Environment;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed partial class ComponentWorkflow : Form
+    internal sealed partial class ComponentWorkflow : HandbookForm
     {
         private const string RetiredFrontShaftRole = "front_propshaft";
         private readonly ISldWorks app;
@@ -85,7 +86,7 @@ namespace BeamNG.Cad.UI
         private string lastSearch="";
         private string lastNewGroupRoleId="";
         private ComponentDefinition Selected=>components.SelectedItem as ComponentDefinition;
-        private static string Worker=>Path.Combine(Path.GetDirectoryName(typeof(ComponentWorkflow).Assembly.Location),"FramePipeline","component_worker.py");
+
         private sealed class AnchorItem {public string Id;public string Label {get;set;}}
 
         public ComponentWorkflow(ISldWorks app,ModelDoc2 model):this(app,model,new ExporterSettings(null)){}
@@ -133,6 +134,9 @@ namespace BeamNG.Cad.UI
             newCadGroup.Click+=(s,e)=>Run(NewTaggedGroup);
             partButtons.Controls.Add(sourceAssignmentHint);
             partButtons.Controls.Add(newCadGroup);
+            Button(partButtons,"Brake component settings...",()=>Run(EditBrakeComponent));
+            Button(partButtons,"Set caliper contact faces",()=>Run(()=>MeasureCaliper(false)));
+            Button(partButtons,"Remeasure caliper faces",()=>Run(()=>MeasureCaliper(true)));
             assignSelection.Click+=(s,e)=>Run(AddComponent);assignComponents.Click+=(s,e)=>Run(()=>AddAssignment(true));
             addToGroup.Click+=(s,e)=>Run(()=>AssignGeometry(false,true));
             removeSelectedBodies.Click+=(s,e)=>Run(()=>RemoveGeometry(false));
@@ -200,8 +204,8 @@ namespace BeamNG.Cad.UI
                 componentActions.AddRange(panel.Controls.OfType<Button>());
             var mountButtons=Flow();mountButtons.Controls.Add(mountOwner);mountButtons.SetFlowBreak(mountOwner,true);
             mountOwner.OwnerChanged+=SelectMountOwner;
-            Button(mountButtons,"Capture…",()=>Run(()=>EditMountPoint(false)));
-            editMountPoint.Click+=(s,e)=>Run(()=>EditMountPoint(true));
+            mountButtons.Controls.Add(RegisteredButton.CaptureMountPoints(this));
+            editMountPoint.Click+=(s,e)=>Run(EditMountPoint);
             mountButtons.Controls.Add(editMountPoint);
             Button(mountButtons,"Refresh",()=>Run(()=>{ResolveAnchors();Save();RefreshLists();return Task.CompletedTask;}));
             removeMountPoints.Click+=(s,e)=>Run(RemoveMountPoints);
@@ -218,7 +222,7 @@ namespace BeamNG.Cad.UI
             componentActions.Add(flipAutoNormal);
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
             Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
-            Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments));
+            Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false));
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
             connections.FormattingEnabled=true;
             connections.Format+=(s,e)=>{
@@ -284,6 +288,13 @@ namespace BeamNG.Cad.UI
             Button(refresh,"Refresh tagged CAD",()=>Run(RefreshTaggedCad));
             var generation=Section(buildStack,"2. Generate a fresh package","Load reviewed real hardpoints, then prepare, calibrate and package the frame with that mounting plan. This step refreshes physical CAD and builds the full vehicle.");
             Button(generation,"Regenerate physics / package",()=>Run(Build));
+            Button(generation,"Build final-drive variant from capture",()=>Run(BuildCapturedVariant,false));
+            Button(generation,"Vehicle test jobs",()=>new VehicleTestJobsForm(settings).Show());
+            Button(generation,"Publish vehicle capture",()=>Run(async()=>{
+                var output=NewFolder("vehicle-capture");
+                var capture=await PublishVehicleCapture(project.SourceDocument,selection.Configuration,output);
+                status.Text="Published vehicle capture "+capture+" at "+output;
+            }));
             Button(generation,"Package saved appearances",()=>Run(PackageAppearances));
             generation.Controls.Add(vehicleCalibrationState);
             Button(generation,"Choose vehicle calibration…",()=>Run(ChooseVehicleCalibration));
@@ -291,8 +302,8 @@ namespace BeamNG.Cad.UI
             var verifyPage=new TabPage("Verify") {AutoScroll=true};var verifyStack=Sections();verifyPage.Controls.Add(verifyStack);tabs.TabPages.Add(verifyPage);
             var verification=Section(verifyStack,"Review the generated package","Check archive spawn to confirm the completed ZIP loads in BeamNG. Verify scenarios runs the full suite for vehicle behavior and records separate evidence.");
             verification.Controls.Add(verificationState);
-            Button(verification,"Check archive spawn",()=>Run(()=>Verify(spawnOnly:true)));
-            Button(verification,"Verify scenarios",()=>Run(()=>Verify()));
+            Button(verification,"Check archive spawn",()=>Run(CheckArchiveSpawn,false));
+            Button(verification,"Verify scenarios",()=>Run(()=>RunPackageChecks(attachmentsOnly:false),false));
             Button(verification,"Manage project mod",()=>Run(()=>{if(NavigationRequested!=null)NavigationRequested("Delivery");else new ModManager(settings.Reload(),null,VehicleProject.Load(project.FilePath)) {SolidWorksApplication=app}.Show(this);return Task.CompletedTask;}));
             var logPage=new TabPage("Log");logPage.Controls.Add(log);tabs.TabPages.Add(logPage);
             editor.Controls.Add(tabs);Controls.Add(editor);Controls.Add(progress);Controls.Add(status);Controls.Add(activeProject);
@@ -351,20 +362,18 @@ namespace BeamNG.Cad.UI
         private FrameAssignment Assignment(ComponentDefinition c)=>new FrameAssignment {Id=c.Id,Role=c.Template,Configuration=c.Configuration,Selections=c.Selections,Hull=c.Hull};
         private Task ShowAssignedGeometry()
         {
-            var component=Required();var appearance=assignmentInspection.Appearance;
-            var assignment=AssignmentInspection.Capture(component,appearance);
-            AssignmentInspection.CheckDocument(component,appearance,selection.Document);
-            if(assignment.Configuration!=selection.Configuration)
-                throw new InvalidOperationException("Activate SolidWorks configuration '"+assignment.Configuration+"' to inspect this saved assignment.");
-            selection.Show(assignment);
-            if(assignmentInspection.Zoom)model.ViewZoomToSelection();
-            model.GraphicsRedraw2();
-            status.Text="Highlighted "+component.Name+" — "+(appearance?"appearance CAD":"physical CAD")+" ("+assignment.Selections.Count+" saved selections).";
-            log.AppendText(status.Text+Environment.NewLine+string.Join(Environment.NewLine,assignment.Selections.Select(s=>s.Name))+Environment.NewLine);
+            var component = Required();
+            selection.ValidateDocument();
+            var receipt = ComponentAssignmentApi.Show(app, project.FilePath, ModPackage.Hash(project.FilePath), selection.Document,
+                selection.Configuration, component.Id, assignmentInspection.Appearance ? "appearance" : "physical",
+                assignmentInspection.Zoom, cancel.Token);
+            status.Text = "Highlighted " + component.Name + " (" + receipt.Role + " CAD, " + receipt.BodyIds.Length + " bodies).";
+            log.AppendText(status.Text + Environment.NewLine + string.Join(Environment.NewLine, receipt.SelectionNames) + Environment.NewLine
+                + new JavaScriptSerializer().Serialize(receipt) + Environment.NewLine);
             return Task.CompletedTask;
         }
         private string NewFolder(string prefix)=>NewOutputPath(settings,prefix);
-        private static string NewOutputPath(ExporterSettings settings,string prefix)=>Path.Combine(BuildStorage.EnsureDirectory(settings.FrameOutput),prefix+"-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
+
         private void Save()
         {
             PersistProject();
@@ -441,23 +450,26 @@ namespace BeamNG.Cad.UI
         private Task NewTaggedGroup()
         {
             RequireSourceAssignment();
-            ComponentDefinition created;
-            MvpRole chosenRole;
-            using(var dialog=new Form {Text="New CAD group",Width=480,Height=230,StartPosition=FormStartPosition.CenterParent})
+            var creation=ComponentGroupCreation.Begin(project.FilePath,ModPackage.Hash(project.FilePath),cancel.Token);
+            ComponentGroupReceipt receipt;
+            using(var dialog=new HandbookForm {Text="New CAD group",Width=480,Height=230,StartPosition=FormStartPosition.CenterParent})
             {
                 var fields=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(12)};
                 var role=new ComboBox {Name="NewGroupRole",DropDownStyle=ComboBoxStyle.DropDownList,Width=400,DisplayMember="Label"};
-                role.Items.AddRange(new[]{new MvpRole {Id="",Label="Unassigned role",Representation="auto"}}.Concat(mvpCatalog.AssignableRoles(project)).Cast<object>().ToArray());
-                role.SelectedItem=role.Items.Cast<MvpRole>().FirstOrDefault(item=>item.Id==lastNewGroupRoleId)??role.Items[0];
+                role.Items.AddRange(creation.Roles.Cast<object>().ToArray());
+                role.SelectedItem=role.Items.Cast<ComponentGroupRole>().FirstOrDefault(item=>item.Id==lastNewGroupRoleId)??role.Items[0];
                 var name=new TextBox {Name="NewGroupName",Width=400,Text="New component"};
                 fields.Controls.Add(new Label {Text="Choose this new group's role and name.",AutoSize=true});fields.Controls.Add(role);fields.Controls.Add(name);
                 var add=new Button {Text="Create new group",DialogResult=DialogResult.OK,AutoSize=true};fields.Controls.Add(add);dialog.Controls.Add(fields);dialog.AcceptButton=add;
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;
-                chosenRole=(MvpRole)role.SelectedItem;
-                created=ComponentAssignments.CreateNamedGroup(project,chosenRole,name.Text);
+                selection.ValidateDocument();
+                receipt=creation.Create(name.Text,((ComponentGroupRole)role.SelectedItem).Id);
             }
-            Save();
-            lastNewGroupRoleId=chosenRole.Id;
+            project=VehicleProject.Load(project.FilePath);
+            var created=project.Components.Single(c=>c.Id==receipt.ComponentId);
+            lastNewGroupRoleId=receipt.RequestedRoleId;
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+            ProjectChanged?.Invoke();
             refreshingComponents=true;
             try {componentSearch.Clear();} finally {refreshingComponents=false;}
             RefreshLists();components.SelectedItem=created;componentName.Focus();componentName.SelectAll();
@@ -547,59 +559,59 @@ namespace BeamNG.Cad.UI
 
         private void SaveParameters()
         {
+            WriteParameters(draftOwner??Required());
+            Save();RefreshLists();
+        }
+        private void WriteParameters(ComponentDefinition c)
+        {
             if(ComponentDraftIssue is string issue)throw new InvalidOperationException(issue);
-            var c=draftOwner??Required();var nextName=componentName.Text.Trim();if(nextName.Length==0)throw new InvalidOperationException("Name the component.");c.Name=nextName;
+            var nextName=componentName.Text.Trim();if(nextName.Length==0)throw new InvalidOperationException("Name the component.");c.Name=nextName;
             c.MvpRole=c.Template=="calibrated_frame"?"frame":RoleFor(c);
             if(c.Template!="calibrated_frame"){c.Template=(string)template.SelectedItem??"auto";c.Method=(string)method.SelectedItem??"auto";c.Spacing=(double)spacing.Value/1000;c.Alpha=(double)alpha.Value/1000;c.WrapOffset=(double)wrapOffset.Value/1000;}
             physicalProperties?.WriteTo(c);
             c.AutoConnectNormalFlip=flipAutoNormal.Checked;
-            Save();RefreshLists();
         }
         private Task AddComponent()=>AddAssignment(false);
         private Task AddAssignment(bool wholeComponents)=>AssignGeometry(wholeComponents,false);
         private Task AssignGeometry(bool wholeComponents,bool append)
         {
             RequireSourceAssignment();
-            var component=Selected??new ComponentDefinition();
-            var role=RoleFor(component);
-            if(component.Template=="calibrated_frame"||role=="frame")throw new InvalidOperationException("Frame assignment uses Define / edit frame > Use current selection, then Use saved frame here. The definition and project assignment persist between restarts.");
-            var captured=wholeComponents?selection.CaptureOwningComponents():selection.Capture();
-            if(append)captured=ComponentAssignments.CombinedPhysical(component,captured,selection.Document);
-            var ids=PhysicalBodyIds(captured);
-            ComponentAssignments.Physical(project,component,captured,ids,selection.Document);
-            InvalidateHullPreview(component);
-            component.Name=componentName.Text.Trim();component.Template=(string)template.SelectedItem??"auto";component.Method=(string)method.SelectedItem??"auto";
-            component.Spacing=(double)spacing.Value/1000;component.Alpha=(double)alpha.Value/1000;component.WrapOffset=(double)wrapOffset.Value/1000;
-            physicalProperties?.WriteAllTo(component);
-            component.AutoConnectNormalFlip=flipAutoNormal.Checked;
-            if(component.Name.Length==0)component.Name="Component "+(project.Components.Count+1);
-            component.MvpRole=role;
-            if(!project.Components.Contains(component))project.Components.Add(component);
-            Save();RefreshLists();components.SelectedItem=component;assignmentInspection.Appearance=false;
-            status.Text="CAD assignment saved: "+component.Name+" ("+(append?ids.Count+" unique bodies in group":captured.CaptureSummary(ids.Count))+"). Use Show in SolidWorks to inspect it. Refresh tagged CAD exports it when needed.";
+            var role=RoleFor(Selected);
+            if(role=="frame")throw new InvalidOperationException("Frame assignment uses the Frame workflow.");
+            var edit=BeginPhysicalEdit(wholeComponents?"wholeComponents":append?"append":"replace",Selected);
+            var receipt=edit.Commit();
+            var changed=DisplayAssignmentEdit(receipt);
+            status.Text="CAD assignment saved: "+changed.Name+" ("+receipt.BodyIds.Length+" unique bodies in group). Use Show in SolidWorks to inspect it. Refresh tagged CAD exports it when needed.";
             return Task.CompletedTask;
         }
-        private List<string> PhysicalBodyIds(FrameAssignment assignment)
+
+        private PhysicalAssignmentEdit BeginPhysicalEdit(string mode,ComponentDefinition component)
         {
-            var generated=new HashSet<string>(project.Components.Select(c=>c.AppearanceCoilover?.Procedure?.NativeState)
-                .Where(state=>state!=null&&ComponentAssignments.SameDocument(state.SourceDocument,selection.Document))
-                .SelectMany(state=>state.Bodies).Select(body=>body.GeneratedBody).Where(body=>body!=null)
-                .Select(body=>body.ComponentReference+"|"+body.Reference));
-            if(generated.Count==0)return selection.BodyIds(assignment);
-            var bodies=selection.BodyReferences(assignment);
-            var original=bodies.Where(body=>!generated.Contains(body.Value.ComponentReference+"|"+body.Value.Reference)).ToArray();
-            if(original.Length==0)
-                throw new InvalidOperationException("Select original CAD bodies. Generated springs are linked as appearance.");
-            if(original.Length!=bodies.Count)assignment.Selections=original.Select(body=>body.Value).ToList();
-            return original.Select(body=>body.Key).ToList();
+            selection.ValidateDocument();
+            return PhysicalAssignmentEdit.Begin(app,project.FilePath,ModPackage.Hash(project.FilePath),selection.Document,
+                selection.Configuration,component?.Id,mode,cancel.Token);
         }
+
+        private ComponentDefinition DisplayAssignmentEdit(PhysicalAssignmentReceipt receipt)
+        {
+            InvalidateHullPreview(Selected);
+            project=VehicleProject.Load(project.FilePath);
+            RefreshLists();
+            var changed=project.Components.Single(c=>c.Id==receipt.ComponentId);
+            components.SelectedItem=changed;
+            assignmentInspection.Appearance=false;
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+            ProjectChanged?.Invoke();
+            return changed;
+        }
+
         private Task AddFrame()
         {
             RequireSourceAssignment();
             var saved=PreparationFile.Load(selection.Document).Frame(selection.Configuration);
             if(saved==null)throw new InvalidOperationException("Define the frame selection in the Frame workflow first.");
             var c=project.Components.SingleOrDefault(item=>item.Template=="calibrated_frame")??new ComponentDefinition {Id=saved.Id,Name="Calibrated frame",Template="calibrated_frame"};
-            var ids=PhysicalBodyIds(saved);ComponentAssignments.Physical(project,c,saved,ids,selection.Document);c.Hull=saved.Hull;
+            var ids=ComponentAssignments.PhysicalBodyIds(project,selection,saved);ComponentAssignments.Physical(project,c,saved,ids,selection.Document);c.Hull=saved.Hull;
             c.MvpRole="frame";
             if(!project.Components.Contains(c))project.Components.Add(c);Save();RefreshLists();components.SelectedItem=c;assignmentInspection.Appearance=false;
             RefreshFrameDefinition();status.Text="Frame CAD assignment saved in this project; it will reload after restarting SolidWorks. Fresh calibration is required before a physical package is generated.";return Task.CompletedTask;
@@ -610,35 +622,17 @@ namespace BeamNG.Cad.UI
             if(component.Template=="calibrated_frame"||component.MvpRole=="frame")
                 throw new InvalidOperationException("Edit the saved frame selection in the Frame workflow.");
 
-            if(clear)
+            if(!clear && CompanionAssemblyLink.TrySourceBodyRemoval(project,component,out var receiptPath,out _,out _))
             {
-                if(workingCopyCad&&copiedBodyRemovalGroups.Contains(component.Id))
-                    throw new InvalidOperationException("Use Remove selected to hide and exclude the source bodies in this working copy.");
-                ComponentAssignments.ClearPhysical(component);
-                status.Text="Cleared saved CAD bodies from "+component.Name+".";
+                RemoveCopiedBodies(component,receiptPath);
+                return Task.CompletedTask;
             }
-            else
-            {
-                if(TrySourceBodyRemoval(component,out var receiptPath,out var receipt,out var recoveringFrom))
-                {
-                    RemoveCopiedBodies(component,receiptPath,receipt,recoveringFrom);
-                    return Task.CompletedTask;
-                }
-                AssignmentInspection.CheckDocument(component,false,selection.Document);
-                var saved=AssignmentInspection.Capture(component,false);
-                var selected=selection.BodyIds(selection.Capture());
-                var removed=ComponentAssignments.RemovePhysical(project,component,selection.BodyReferences(saved),selected,selection.Document);
-                if(removed==0)
-                {
-                    status.Text="Select bodies assigned to "+component.Name+" to remove them.";
-                    return Task.CompletedTask;
-                }
-                status.Text="Removed "+removed+(removed==1?" body from ":" bodies from ")+component.Name+".";
-            }
-            Save();
-            InvalidateHullPreview(component);
-            RefreshLists();
-            assignmentInspection.Appearance=false;
+            var receipt=BeginPhysicalEdit(clear?"clear":"remove",component).Commit();
+            DisplayAssignmentEdit(receipt);
+            var removed=receipt.PreviousBodyIds.Length-receipt.BodyIds.Length;
+            status.Text=clear?"Cleared saved CAD bodies from "+component.Name+".":
+                removed==0?"Select bodies assigned to "+component.Name+" to remove them.":
+                "Removed "+removed+(removed==1?" body from ":" bodies from ")+component.Name+".";
             return Task.CompletedTask;
         }
         private void RequireSourceAssignment()
@@ -684,6 +678,8 @@ namespace BeamNG.Cad.UI
         private void RemoveComponent()
         {
             var c=Required();var ids=project.Anchors.Where(a=>a.ComponentId==c.Id).Select(a=>a.Id).ToArray();
+            if(project.SeatCamera?.ComponentId==c.Id)throw new InvalidOperationException("Choose another seat camera component or turn off the seat view before removing this group.");
+            if(project.StrapAnchors.Intersect(ids).Any())throw new InvalidOperationException("Remove or edit the limit straps on this component first.");
             project.Connections.RemoveAll(m=>ids.Contains(m.AnchorA)||ids.Contains(m.AnchorB));project.Anchors.RemoveAll(a=>a.ComponentId==c.Id);project.Components.Remove(c);
             InvalidateHullPreview(c);Save();RefreshLists();
         }
@@ -696,21 +692,7 @@ namespace BeamNG.Cad.UI
         private Task ExportSnapshot(ComponentDefinition c,VehicleProject input)=>
             ExportComponentGeometryAsync(selection,c,input,settings,cancel.Token,Report);
 
-        private static async Task ExportComponentGeometryAsync(FrameSelection selection,ComponentDefinition c,
-            VehicleProject input,ExporterSettings settings,CancellationToken token,Action<string> report)
-        {
-            var members=input.JointWorkspace.Members.Where(m=>m.ComponentId==c.Id).ToArray();
-            if(members.Any(m=>m.BodyIds.Except(c.BodyIds).Any()))
-                throw new InvalidOperationException(c.Name+": reclassify moving pieces to match the current CAD assignment before exporting.");
-            await AttachmentBuildIntake.ExportGeometryAsync(selection,c,NewOutputPath(settings,"component-cad"),token,report);
-            foreach(var member in members)
-            {
-                var memberPath=NewOutputPath(settings,"member-cad");
-                var memberGeometry=await selection.ExportComponentPhysicalAsync(new FrameAssignment {Id=member.Id,Configuration=c.Configuration,Selections=member.Selections},c,memberPath,token,report);
-                if(!memberGeometry.Meshes.Select(m=>m.Id).OrderBy(id=>id).SequenceEqual(member.BodyIds.OrderBy(id=>id)))throw new InvalidOperationException(member.Name+": moving-member ownership changed. Reclassify its bodies.");
-                member.GeometryDirectory=memberPath;
-            }
-        }
+
         private void ResolveAnchors(bool includeDormant=true)
         {
             var service=new MountAnchors(app,model);var errors=new List<string>();
@@ -792,20 +774,7 @@ namespace BeamNG.Cad.UI
             return RunWorkerAsync(action,output,component,input,project.FilePath,settings,cancel.Token,new Progress<string>(Report));
         }
 
-        private static async Task RunWorkerAsync(string action,string output,string component,VehicleProject input,
-            string sourceProjectPath,ExporterSettings settings,CancellationToken token,IProgress<string> progress)
-        {
-            var snapshot=Path.Combine(BuildStorage.EnsureDirectory(settings.FrameOutput),"project-job-"+Guid.NewGuid().ToString("N")+".json");
-            try
-            {
-                JsonFile.Write(snapshot,input);
-                await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Worker,
-                    action+" --project "+OwnedWorker.Quote(snapshot)+" --source-project "+OwnedWorker.Quote(sourceProjectPath)+" --output "+OwnedWorker.Quote(output)+
-                    (component==null?"":" --component "+OwnedWorker.Quote(component))+" --cgal "+OwnedWorker.Quote(settings.CgalPythonExecutable)+
-                    (settings.SaveBuildReports=="true"?" --save-report":""),progress,token,null,settings.FrameOutput);
-            }
-            finally{File.Delete(snapshot);}
-        }
+
         private void Report(string value)
         {
             if(IsDisposed)return;
@@ -822,57 +791,29 @@ namespace BeamNG.Cad.UI
         }
         private async Task Suggest()
         {
-            var c=Required();if(c.Template=="calibrated_frame")throw new InvalidOperationException("Use the frame workflow for its calibrated representation.");
-            SaveParameters();
-            await Export(c);Save();var path=NewFolder("component-estimate")+".json";await WorkerRun("suggest",path,c.Id);
-            log.AppendText(File.ReadAllText(path)+Environment.NewLine);status.Text="Geometry estimates are shown in the log. Zero-valued parameters use these estimates automatically.";
+            var component = Required();
+            var path = project.FilePath;
+            var receipt = await ComponentEstimateApi.EstimateAsync(app, path, ModPackage.Hash(path), selection.Document,
+                selection.Configuration, component.Id, cancel.Token, settings, new Progress<string>(Report),
+                HasComponentDraft ? (Action<ComponentDefinition>)WriteParameters : null);
+            project = VehicleProject.Load(path);
+            RefreshLists();
+            ProjectChanged?.Invoke();
+            log.AppendText(receipt.Operation + " / " + component.Name + " / " + receipt.Configuration + Environment.NewLine +
+                receipt.ReceiptPath + Environment.NewLine + File.ReadAllText(receipt.Estimate) + Environment.NewLine);
+            status.Text = "Geometry estimates for " + component.Name + " are in the log. Zero-valued parameters use these estimates automatically.";
         }
+        private VehicleCadIntake CadIntake() => new VehicleCadIntake(app,model,selection,project,settings,cancel.Token,
+            new Progress<string>(Report), () => { ProjectChanged?.Invoke(); RefreshLists(); });
+
         private async Task Build()
         {
             if(Selected!=null)SaveParameters();
             var vehicle=project.Driveline!=null||project.JointWorkspace.Mode=="authored"||!string.IsNullOrWhiteSpace(project.TemplateDefinitionPath);
             if(!vehicle&&project.VehicleCalibration!=null)
                 throw new InvalidOperationException("Vehicle calibration requires a full vehicle definition. Review Joints or clear the selected calibration in Build.");
-            if(project.JointWorkspace.Mode=="authored")
-                await ScanJoints();
-            var missing=project.Components.Where(c=>!AttachmentBuildIntake.CanUseOptionalIntake(c)&&ComponentAssignments.State(project,c,false)!="saved").ToList();
-            if(missing.Count>0)throw new InvalidOperationException("Assign this assembly's physical CAD before building: "+string.Join(", ",missing.Select(c=>c.Name))+". Visual assignments do not define physical ownership.");
-            var snapshot=project.Snapshot();
-            snapshot.FrameBuildReceipt=VehicleProject.Load(project.FilePath).FrameBuildReceipt;
             var configuration=selection.Configuration;
-            ValidateSteeringWheelBuildInputs(snapshot,configuration);
-            var stamp=model.GetUpdateStamp();
-            var repair=AttachmentBuildIntake.RefreshPoints(app,model,snapshot,cancel.Token,Report);
-            var points=snapshot.Anchors.ToDictionary(a=>a.Id);
-            foreach(var point in project.Anchors)point.StoreResolvedGeometry(points[point.Id]);
-            if(repair.Count>0)
-            {
-                Save();RefreshLists();
-                throw new InvalidOperationException(AttachmentBuildIntake.RepairMessage(repair));
-            }
-            var steeringAppearances=new List<ComponentDefinition>();
-            foreach(var c in snapshot.Components)
-            {
-                cancel.Token.ThrowIfCancellationRequested();
-                var authoredSteering=c.SteeringAppearance?.AxisBinding!=null;
-                var enabledSteering=authoredSteering&&c.SteeringAppearance.Enabled;
-                if(!enabledSteering&&AttachmentBuildIntake.CanUseOptionalIntake(c))
-                    await AttachmentBuildIntake.ExportOptionalAsync(snapshot,c,selection,()=>ExportSnapshot(c,snapshot),
-                        ()=>NewFolder("optional-appearance"),cancel.Token,Report);
-                else await ExportSnapshot(c,snapshot);
-                await ExportCoilover(c,snapshot.JointWorkspace);
-                if(authoredSteering&&SuitableSteeringWheel(snapshot,c)&&c.GeometryDirectory!=null)
-                {
-                    await CaptureSteeringAppearance(c,true);
-                    steeringAppearances.Add(c);
-                }
-            }
-            selection.ValidateDocument();
-            if(model.GetUpdateStamp()!=stamp||selection.Configuration!=configuration)
-                throw new InvalidOperationException("CAD changed between component exports. Regenerate the package.");
-            StoreBuildIntake(snapshot);
-            Save();
-            RefreshLists();
+            var (snapshot,stamp,steeringAppearances)=await CadIntake().Prepare();
             await ReviewAttachmentFallbacks(snapshot);
             if(vehicle)await EnsureCurrentFrame(snapshot);
             else if(!File.Exists(snapshot.FrameBuildReceipt))throw new InvalidOperationException("Package the calibrated frame for this project before packaging components.");
@@ -892,7 +833,7 @@ namespace BeamNG.Cad.UI
                 (fallbackCount==0?"":fallbackCount+" attachment fallbacks are listed in the log. ")+"Open Manage project mod to customize or install.";
         }
 
-        private async Task ReviewAttachmentFallbacks(VehicleProject snapshot)
+        private async Task ReviewAttachmentFallbacks(VehicleProject snapshot,bool interactive=true)
         {
             var output=NewFolder("attachment-review")+".json";
             await WorkerRun("attachment-review",output,input:snapshot);
@@ -901,6 +842,7 @@ namespace BeamNG.Cad.UI
             if(pending.Count>0)
             {
                 AttachmentBuildReport.WriteToLog(output,Report);
+                if(!interactive)throw new InvalidOperationException("attachment_review_required: review optional attachments in the add-in before capture.");
                 var groups=pending.GroupBy(row=>row.Treatment).Select(group=>
                     (group.Key=="omitted"?"Omitted from the package":"Appearance only (no mass, collision or breakaway)")+Environment.NewLine+
                     string.Join(", ",group.Select(row=>row.Name)));
@@ -919,18 +861,7 @@ namespace BeamNG.Cad.UI
             catch{project.AttachmentFallbackApprovals=previous;throw;}
             snapshot.AttachmentFallbackApprovals=project.AttachmentFallbackApprovals;
         }
-        private void StoreBuildIntake(VehicleProject snapshot)
-        {
-            var exported=snapshot.Components.ToDictionary(c=>c.Id);
-            foreach(var component in project.Components)
-            {
-                var captured=exported[component.Id];
-                if(captured.GeometryDirectory!=null)component.GeometryDirectory=captured.GeometryDirectory;
-                StoreCoiloverIntake(component,captured);
-            }
-            var members=snapshot.JointWorkspace.Members.ToDictionary(m=>m.Id);
-            foreach(var member in project.JointWorkspace.Members)member.GeometryDirectory=members[member.Id].GeometryDirectory;
-        }
+
 
         private Task RemoveConnection()
         {
@@ -946,108 +877,46 @@ namespace BeamNG.Cad.UI
             RefreshLists();
             return Task.CompletedTask;
         }
-        private static void StoreCoiloverIntake(ComponentDefinition component,ComponentDefinition captured)
-        {
-            if(!CoiloverAppearance.Active(component)||CoiloverAppearance.IsProcedural(component))return;
-            foreach(var piece in CoiloverAppearance.ActivePieces(component))
-                piece.GeometryDirectory=captured.AppearanceCoilover.Pieces.Single(p=>p.Kind==piece.Kind).GeometryDirectory;
-        }
+
         private Task ReplaceAppearance()
         {
             var component=Required();
-            if(CoiloverAppearance.IsConfigured(component))
-                throw new InvalidOperationException("Turn off Generate spring geometry in Coilover appearance before replacing the whole shock appearance.");
-            if(project.Driveline?.Shafts.Any(s=>s.Component==component.Id&&!string.IsNullOrEmpty(s.Member))==true)throw new InvalidOperationException("This shaft uses independently moving members. Keep their physical CAD meshes, or use separate section groups for independent appearance replacement.");
-            var assignment=selection.Capture();
-            if(CoiloverAppearance.Supported(component))component.AppearanceCoilover?.Pieces?.Clear();
-            ComponentAssignments.Appearance(component,assignment,selection.Document);Save();RefreshLists();components.SelectedItem=component;assignmentInspection.Appearance=true;
-            status.Text="Visual assignment saved: "+component.Name+" ("+assignment.Selections.Count+" selections). You can inspect/zoom now. Package saved appearances updates the mod separately.";
-            log.AppendText(status.Text+Environment.NewLine+string.Join(Environment.NewLine,assignment.Selections.Select(s=>s.Name))+Environment.NewLine);
+            selection.ValidateDocument();
+            var receipt=VisualAssignmentEdit.Begin(app,project.FilePath,ModPackage.Hash(project.FilePath),
+                selection.Document,selection.Configuration,component.Id,cancel.Token).Commit();
+            project=VehicleProject.Load(project.FilePath);
+            RefreshLists();
+            component=project.Components.Single(c=>c.Id==receipt.ComponentId);
+            components.SelectedItem=component;
+            assignmentInspection.Appearance=true;
+            status.Text="Visual assignment saved: "+component.Name+" ("+receipt.SelectionNames.Length+" selections). You can inspect/zoom now. Package saved appearances updates the mod separately.";
+            log.AppendText(status.Text+Environment.NewLine+string.Join(Environment.NewLine,receipt.SelectionNames)+Environment.NewLine);
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+            ProjectChanged?.Invoke();
             return Task.CompletedTask;
         }
         private async Task PackageAppearances()
         {
-            var targets=project.Components.Where(c=>c.AppearancePackageState=="pending"||c.AppearancePackageState=="failed").ToList();
-            if(targets.Count==0)throw new InvalidOperationException("No pending visual assignments. Save a visual assignment or alignment first.");
+            selection.ValidateDocument();
+            var path=project.FilePath;
+            var pin=ModPackage.Hash(path);
+            var baseline=VehicleProject.Load(path).LastBuildReceipt;
+            AppearancePackageReceipt receipt;
             try
             {
-                project.LastBuildReceipt=VehicleProject.Load(project.FilePath).LastBuildReceipt;
-                if(string.IsNullOrWhiteSpace(project.LastBuildReceipt))throw new InvalidOperationException("Generate a physical package or import physics before packaging visuals. Your visual selections are already saved.");
-                ModPackage.ArchivePath(project.LastBuildReceipt);
-                var snapshot=project.Snapshot();
-                var intake=snapshot.Components.ToDictionary(c=>c.Id);
-                var stamp=model.GetUpdateStamp();
-                var configuration=selection.Configuration;
-                foreach(var component in targets)
-                {
-                    cancel.Token.ThrowIfCancellationRequested();
-                    status.Text="Exporting saved visual "+(targets.IndexOf(component)+1)+" / "+targets.Count+": "+component.Name;
-                    var captured=intake[component.Id];
-                    if(CoiloverAppearance.Active(component))
-                    {
-                        await ExportCoilover(captured,snapshot.JointWorkspace);
-                        StoreCoiloverIntake(component,captured);
-                    }
-                    else if(component.SteeringAppearance!=null)
-                        await CaptureSteeringAppearance(captured,false);
-                    else
-                    {
-                        CoiloverAppearance.UseCadInWorker(captured);
-                        var useAppearance=!CoiloverAppearance.Supported(component)||component.AppearanceSelections?.Count>0;
-                        var assignment=AssignmentInspection.Capture(component,useAppearance);
-                        AssignmentInspection.CheckDocument(component,useAppearance,selection.Document);
-                        var geometryPath=NewFolder("appearance-cad");await selection.ExportAsync(assignment,geometryPath,cancel.Token);
-                        component.AppearanceDirectory=captured.AppearanceDirectory=geometryPath;
-                    }
-                }
-                Save();snapshot.LastBuildReceipt=project.LastBuildReceipt;
-                var output=NewFolder("appearance");await WorkerRun("appearance",output,input:snapshot);
-                selection.ValidateDocument();
-                if(model.GetUpdateStamp()!=stamp||selection.Configuration!=configuration)
-                    throw new InvalidOperationException("CAD changed while packaging appearance. Retry the package update; saved selections are retained.");
-                var receipt=Path.Combine(output,"static_frame_build.json");project.SelectBuild(receipt);
-                foreach(var component in targets)
-                {
-                    if(component.SteeringAppearance!=null)StorePackagedSteeringAppearance(component,intake[component.Id]);
-                    else {component.AppearancePackageState="current";component.AppearancePackageError=null;}
-                }
-                Save();settings.LastBuildReceipt=receipt;settings.Save();RefreshLists();
-                status.Text="Packaged "+targets.Count+" saved visual groups. Physical nodes, mass and hardpoints are unchanged. Review the rendered result.";
+                receipt=await AppearancePackaging.PackageAsync(app,path,pin,File.Exists(baseline)?ModPackage.Hash(baseline):null,
+                    selection.Document,selection.Configuration,cancel.Token,settings,new Progress<string>(Report));
             }
-            catch(Exception error)
+            catch(Exception error) when (!(error is OperationCanceledException))
             {
-                foreach(var component in targets){component.AppearancePackageState=error is OperationCanceledException?"pending":"failed";component.AppearancePackageError=error.Message;}
-                Save();RefreshLists();
-                if(error is OperationCanceledException)throw;
                 throw new InvalidOperationException("Visual assignments are saved, but the package was not updated: "+error.Message,error);
             }
-        }
-        private async Task ExportCoilover(ComponentDefinition component,JointWorkspace workspace)
-        {
-            CoiloverAppearance.UseCadInWorker(component);
-            if(!CoiloverAppearance.Active(component))return;
-            CoiloverMeshAssignment[] pieces;
-            if(CoiloverAppearance.IsConfigured(component))
-            {
-                var package=CoiloverSeatGeometry.Package(app,model,component,workspace);
-                var directory=NewFolder("coilover-fit");
-                JsonFile.Write(Path.Combine(directory,"spring-fit.json"),package.Fit);
-                component.AppearanceCoilover.FitGeometryDirectory=directory;
-                component.AppearanceCoilover.Pieces=package.Pieces.ToList();
-                pieces=package.Pieces;
-            }
-            else
-            {
-                CoiloverAppearance.Validate(component,selection.Document);
-                pieces=CoiloverAppearance.ActivePieces(component).ToArray();
-            }
-            foreach(var piece in pieces)
-            {
-                cancel.Token.ThrowIfCancellationRequested();
-                var assignment=CoiloverAppearance.Assignment(piece);
-                if(!selection.BodyIds(assignment).OrderBy(v=>v).SequenceEqual(piece.BodyIds.OrderBy(v=>v)))throw new InvalidOperationException(component.Name+" / "+piece.Kind+": body ownership changed. Reassign this piece.");
-                var path=NewFolder("coilover-"+piece.Kind);await selection.ExportAsync(assignment,path,cancel.Token);piece.GeometryDirectory=path;
-            }
+            project=VehicleProject.Load(path);
+            settings.LastBuildReceipt=receipt.BuildReceipt;
+            settings.Save();
+            RefreshLists();
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+            status.Text="Packaged "+receipt.ComponentIds.Length+" saved visual groups. Physical nodes, mass and hardpoints are unchanged. Review the rendered result.";
         }
 
         private Task UpdateGeneratedSprings(ComponentDefinition owner,bool restore)
@@ -1099,17 +968,23 @@ namespace BeamNG.Cad.UI
         }
         private Task StartFreshProject()
         {
+            selection.ValidateDocument();
+            var creation=FreshProjectCreation.Review(selection.Document,project.FilePath);
+            var choices=templateChoices.ToDictionary(p=>p.Key,p=>((MvpTemplateOption)p.Value.SelectedItem).Id);
             using(var dialog=new SaveFileDialog {Filter="CAD project (*.beamng-project.json)|*.beamng-project.json",Title="Save a new CAD project; current assignments will be kept separately",FileName=Path.GetFileNameWithoutExtension(selection.Document)+"-cad-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".beamng-project.json",InitialDirectory=Path.GetDirectoryName(project.FilePath)})
                 if(dialog.ShowDialog(this)==DialogResult.OK)
                 {
-                    var seed=VehicleProject.Load(project.FilePath);
-                    SetSuspensionChoices(seed);
-                    SwitchProject(seed.StartFresh(dialog.FileName,mvpCatalog,true));status.Text="Fresh CAD project saved: "+project.FilePath+". Required groups are unassigned; no physics, meshes or hardpoints were imported.";
+                    selection.ValidateDocument();
+                    var receipt=creation.Create(dialog.FileName,"layout",cancel.Token,choices);
+                    SwitchProject(VehicleProject.Load(receipt.ProjectPath));
+                    log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+                    status.Text="Fresh CAD project saved: "+project.FilePath+". Required groups are unassigned; no physics, meshes or hardpoints were imported.";
                 }
             return Task.CompletedTask;
         }
         internal void RequestCompanionCopy()=>Run(CreateWorkingAssembly);
-        internal void RequestOpenCompanion()=>Run(OpenCompanion,false);
+        // A refused open must retain the selected project, including a replaced-path failure.
+        internal void RequestOpenCompanion()=>Run(OpenCompanion,false,false);
         private async Task CreateWorkingAssembly()
         {
             selection.ValidateDocument();
@@ -1153,14 +1028,13 @@ namespace BeamNG.Cad.UI
             if (ProjectLinkDialog.Locate(this, project)) RefreshLists();
             return Task.CompletedTask;
         }
-        private ModelDoc2 OpenCadAssembly(string path,bool rebuildOnActivation=true)
+        private ModelDoc2 OpenCadAssembly(string path)
         {
             var document=app.GetOpenDocumentByName(path) as ModelDoc2;
             int error=0,warning=0;
             document=document??app.OpenDoc6(path,2,1,"",ref error,ref warning) as ModelDoc2;
             if(document==null)throw new IOException("Could not open "+path+" ("+error+").");
-            if(rebuildOnActivation)app.ActivateDoc3(document.GetTitle(),false,0,ref error);
-            else ActivateRemovalDocument(document);
+            app.ActivateDoc3(document.GetTitle(),false,0,ref error);
             return document;
         }
         private void ShowCompanion(AssociationAssembly.Result result,string message)
@@ -1175,10 +1049,11 @@ namespace BeamNG.Cad.UI
         }
         private Task OpenCompanion()
         {
-            var path=CompanionReceipt();var receipt=CompanionAssemblyLink.Read(path);
-            var companion=VehicleProject.Load(receipt.Project);
-            ShowCompanion(new AssociationAssembly.Result {Document=OpenCadAssembly(receipt.Assembly),Project=companion,ReceiptPath=path},
-                "Opened saved companion revision. "+CompanionAssemblyLink.Status(companion,path));
+            var pin=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant();
+            var receipt=CompanionOpening.Open(app,project.FilePath,pin,
+                expectedProjectId:project.Identity.Id,expectedNamespace:project.Identity.Namespace);
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+            ShowCompanion(receipt.NativeResult,"Opened saved companion revision. "+CompanionAssemblyLink.Status(receipt.NativeResult.Project,receipt.ReceiptPath));
             return Task.CompletedTask;
         }
         private Task RefreshCompanionAppearances()=>RefreshCompanionAppearances(Required());
@@ -1214,9 +1089,11 @@ namespace BeamNG.Cad.UI
             using(var dialog=new OpenFileDialog {Filter="CAD project (*.json)|*.json",Title="Open saved CAD assignments",InitialDirectory=Path.GetDirectoryName(project.FilePath)})
                 if(dialog.ShowDialog(this)==DialogResult.OK)
                 {
-                    var opened=VehicleProject.Load(dialog.FileName);
-                    if(!ComponentAssignments.SameDocument(opened.SourceDocument,selection.Document))throw new InvalidOperationException("Activate the assembly belonging to this project: "+opened.SourceDocument);
-                    SwitchProject(opened);status.Text="Opened saved project: "+project.FilePath;
+                    selection.ValidateDocument();
+                    var opened=SavedProjectOpening.Open(dialog.FileName,requiredDocument:selection.Document);
+                    SwitchProject(opened.Project);
+                    log.AppendText(new JavaScriptSerializer().Serialize(opened)+Environment.NewLine);
+                    status.Text="Opened saved project: "+project.FilePath;
                 }
             return Task.CompletedTask;
         }
@@ -1248,31 +1125,18 @@ namespace BeamNG.Cad.UI
         {
             if(project.Components.Count>0&&!string.IsNullOrWhiteSpace(project.PhysicsTemplateReceipt)){continueTemplate();return;}
             if(project.Components.Count>0)throw new InvalidOperationException("Import a physics template into an empty project so existing CAD assignments are preserved.");
+            var path=project.FilePath;
+            var projectPin=ModPackage.Hash(path);
             using(var dialog=new OpenFileDialog {Filter="Completed build receipt (static_frame_build.json)|static_frame_build.json",Title="Choose the completed template vehicle"})
             {
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                ModPackage.ArchivePath(dialog.FileName);
-                var baseline=JsonFile.Read<VehicleProject>(Path.Combine(Path.GetDirectoryName(dialog.FileName),"project.snapshot.json"));
-                var previous=File.ReadAllBytes(project.FilePath);string receipt;
-                try
-                {
-                    project.PhysicsTemplateReceipt=dialog.FileName;project.Components=baseline.Components;project.MvpTemplates=baseline.MvpTemplates;
-                    project.TemplateDefinitionPath=baseline.TemplateDefinitionPath;
-                    project.Anchors=new List<MountAnchor>();project.Connections=new List<MountConnection>();Save();
-                    var output=NewFolder("template-fork");await WorkerRun("fork-template",output);
-                    var definition=Path.Combine(output,"provenance","template-definition.json");
-                    if(File.Exists(definition))
-                    {
-                        var local=project.FilePath+".template-"+Guid.NewGuid().ToString("N").Substring(0,8)+".json";
-                        File.Copy(definition,local);project.TemplateDefinitionPath=local;
-                    }
-                    receipt=Path.Combine(output,"static_frame_build.json");project.SelectBuild(receipt);project.PhysicsBuildReceipt=receipt;Save();
-                }
-                catch
-                {
-                    File.WriteAllBytes(project.FilePath,previous);project=VehicleProject.Load(project.FilePath);RefreshLists();throw;
-                }
-                settings.LastBuildReceipt=receipt;settings.Save();RefreshLists();RefreshRoles(Selected);
+                var template=dialog.FileName;
+                var snapshot=Path.Combine(Path.GetDirectoryName(template),"project.snapshot.json");
+                var receipt=await PhysicsTemplateImport.ApplyAsync(path,projectPin,template,ModPackage.Hash(template),
+                    File.Exists(snapshot)?ModPackage.Hash(snapshot):null,cancel.Token,settings,new Progress<string>(Report));
+                project=VehicleProject.Load(path);
+                settings.LastBuildReceipt=receipt.BuildReceipt;settings.Save();RefreshLists();RefreshRoles(Selected);
+                log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
                 RefreshSuspensionChoices();
                 continueTemplate();
                 status.Text="Template physics imported. Each row distinguishes its imported CAD from your saved visual selection. Select a group and Save visual assignment.";
@@ -1280,15 +1144,17 @@ namespace BeamNG.Cad.UI
         }
         private async Task ResetPhysicsTemplate()
         {
-            var reset=new TemplateProjectReset(project.FilePath);
-            var output=NewFolder("template-reset");
+            var path=project.FilePath;
+            var projectPin=ModPackage.Hash(path);
+            var template=VehicleProject.Load(path).PhysicsTemplateReceipt;
+            var snapshot=string.IsNullOrWhiteSpace(template)?null:Path.Combine(Path.GetDirectoryName(Path.GetFullPath(template)),"project.snapshot.json");
             try
             {
-                project=reset.Candidate;
-                await WorkerRun("fork-template",output);
-                cancel.Token.ThrowIfCancellationRequested();
-                reset.Commit(output);
-                settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();
+                var reset=await ImportedTemplateReset.ApplyAsync(path,projectPin,File.Exists(template)?ModPackage.Hash(template):null,
+                    File.Exists(snapshot)?ModPackage.Hash(snapshot):null,cancel.Token,settings,new Progress<string>(Report));
+                project=VehicleProject.Load(path);
+                settings.LastBuildReceipt=reset.BuildReceipt;settings.Save();
+                log.AppendText(new JavaScriptSerializer().Serialize(reset)+Environment.NewLine);
                 InvalidateHullPreview(hullPreviewOwner);
                 RefreshLists();RefreshRoles(Selected);
                 RefreshSuspensionChoices();
@@ -1304,10 +1170,12 @@ namespace BeamNG.Cad.UI
         private Task AlignAppearance()
         {
             var component=Required();
-            project.LastBuildReceipt=VehicleProject.Load(project.FilePath).LastBuildReceipt;
-            using(var dialog=new Form {Text="Appearance alignment in BeamNG coordinates",Width=650,Height=250,StartPosition=FormStartPosition.CenterParent})
+            var path=project.FilePath;
+            var pin=ModPackage.Hash(path);
+            using(var dialog=new HandbookForm {Text="Appearance alignment in BeamNG coordinates",Width=650,Height=250,StartPosition=FormStartPosition.CenterParent})
             {
                 var fields=Flow();var values=Enumerable.Range(0,6).Select(i=>Number(-100000,100000,0)).ToArray();
+                for(var i=0;i<values.Length;i++)values[i].Name=(i<3?"AppearanceOffset":"AppearanceRotation")+"XYZ"[i%3];
                 for(var i=0;i<3;i++)Field(fields,"XYZ"[i]+" offset mm",values[i]);
                 for(var i=0;i<3;i++)Field(fields,"XYZ"[i]+" rotation degrees",values[i+3]);
                 fields.Controls.Add(new Label {AutoSize=true,Text="A fresh absolute transform about the assembly origin. X left, Y rear, Z up. Physics stays unchanged."});
@@ -1317,11 +1185,13 @@ namespace BeamNG.Cad.UI
                 // restores a generic context. Reestablish UI dispatch before
                 // creating progress callbacks or awaiting the package worker.
                 SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-                var a=(double)values[3].Value*Math.PI/180;var b=(double)values[4].Value*Math.PI/180;var c=(double)values[5].Value*Math.PI/180;
-                var ca=Math.Cos(a);var sa=Math.Sin(a);var cb=Math.Cos(b);var sb=Math.Sin(b);var cc=Math.Cos(c);var sc=Math.Sin(c);
-                if(!CoiloverAppearance.Active(component)&&(component.AppearanceSelections==null||component.AppearanceSelections.Count==0))throw new InvalidOperationException("Save this group's visual assignment before aligning it.");
-                component.AppearanceTransform=new[]{cc*cb,cc*sb*sa-sc*ca,cc*sb*ca+sc*sa,(double)values[0].Value/1000,sc*cb,sc*sb*sa+cc*ca,sc*sb*ca-cc*sa,(double)values[1].Value/1000,-sb,cb*sa,cb*ca,(double)values[2].Value/1000,0,0,0,1};
-                component.AppearancePackageState="pending";component.AppearancePackageError=null;Save();RefreshLists();
+                var receipt=AppearanceAlignment.Apply(path,pin,component.Id,values.Take(3).Select(v=>(double)v.Value).ToArray(),
+                    values.Skip(3).Select(v=>(double)v.Value).ToArray(),cancel.Token);
+                project=VehicleProject.Load(path);
+                RefreshLists();
+                components.SelectedItem=project.Components.Single(c=>c.Id==receipt.ComponentId);
+                log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
+                ProjectChanged?.Invoke();
                 status.Text="Appearance alignment saved. Package saved appearances applies it; physical nodes and mounts are unchanged.";
             }
             return Task.CompletedTask;
@@ -1345,45 +1215,68 @@ namespace BeamNG.Cad.UI
         }
         private async Task RefreshTaggedCad()
         {
-            if(Selected!=null)SaveParameters();
-            var stamp=model.GetUpdateStamp();var errors=new List<string>();
-            for(var i=0;i<project.Components.Count;i++)
-            {
-                var component=project.Components[i];cancel.Token.ThrowIfCancellationRequested();
-                status.Text="Refresh CAD "+(i+1)+" / "+project.Components.Count+": "+component.Name;
-                try{await Export(component);}
-                catch(OperationCanceledException){throw;}
-                catch(Exception e){component.GeometryDirectory="";errors.Add(component.Name+": "+e.Message);}
-            }
-            try{ResolveAnchors();}catch(Exception e){errors.Add(e.Message);}
-            Save();RefreshLists();
-            if(model.GetUpdateStamp()!=stamp)throw new InvalidOperationException("CAD changed during refresh; refresh again before using this inventory.");
-            var inventory=project.FilePath+".inventory.json";await WorkerRun("inventory",inventory);
-            log.AppendText("Reusable project: "+project.FilePath+Environment.NewLine+"Inventory: "+inventory+Environment.NewLine+string.Join(Environment.NewLine,errors)+Environment.NewLine);
-            status.Text=errors.Count==0?"Tagged CAD refreshed. MVP checklist and inventory show missing roles and pending associations.":"Refresh finished with "+errors.Count+" unresolved groups/points. See the log and inventory.";
+            var path = project.FilePath;
+            var draft = HasComponentDraft ? draftOwner.Id : null;
+            var receipt = await TaggedCadApi.RefreshAsync(app, path, ModPackage.Hash(path), selection.Document,
+                selection.Configuration, cancel.Token, settings, new Progress<string>(Report), input =>
+                {
+                    if (draft != null) WriteParameters(input.Components.Single(c => c.Id == draft));
+                });
+            project = VehicleProject.Load(path);
+            RefreshLists();
+            ProjectChanged?.Invoke();
+            log.AppendText("Inventory: " + receipt.Inventory + Environment.NewLine);
+            foreach (var issue in receipt.Issues) log.AppendText(issue + Environment.NewLine);
+            status.Text = receipt.Issues.Length == 0 ? "Tagged CAD refreshed. Review the inventory for missing roles." :
+                "Tagged CAD refreshed with " + receipt.Issues.Length + " unresolved groups or points. See the inventory and log.";
         }
-        private async Task Verify(bool spawnOnly=false)
+        private string ArchiveSpawnStore=>Path.Combine(settings.FrameOutput,"archive-spawn");
+
+        private async Task CheckArchiveSpawn()
         {
-            var current=VehicleProject.Load(project.FilePath);
-            var receipt=current.LastBuildReceipt;ModPackage.ArchivePath(receipt);
+            var receipt=VehicleProject.Load(project.FilePath).LastBuildReceipt;
+            ModPackage.ArchivePath(receipt);
+            var build=JsonFile.Read<ModBuildRecord>(receipt);
             var manifest=Path.Combine(Path.GetDirectoryName(receipt),"manifest.json");
-            if(!File.Exists(manifest))throw new InvalidOperationException("Generate a package before verification.");
-            var exported=new JavaScriptSerializer {MaxJsonLength=int.MaxValue}.Deserialize<Dictionary<string,object>>(File.ReadAllText(manifest));
-            var vehicle=((System.Collections.IEnumerable)exported["capabilities"]).Cast<object>().Any(v=>Convert.ToString(v)=="vehicle");
-            var arguments="verify --manifest "+OwnedWorker.Quote(manifest)+" --project "+OwnedWorker.Quote(project.FilePath)
-                +" --game "+OwnedWorker.Quote(settings.GameDirectory)+(spawnOnly?" --spawn-only":" --profile "+OwnedWorker.Quote(settings.HarnessProfile))
-                +(settings.SaveBuildReports=="true"?" --save-report":"");
-            try{await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Worker,arguments,new Progress<string>(Report),cancel.Token,null,settings.FrameOutput);}
-            finally{UpdateVerificationState(receipt);}
-            status.Text=spawnOnly?"Exact archive spawn passed. Scenario verification is available separately.":vehicle?
-                "Vehicle acceptance passed. Review the captures; native scenario checks do not establish real vehicle performance or material rupture.":
-                "Component mounting checks passed. Component stiffness and real material rupture remain unqualified.";
+            var cancelFile=NewFolder("spawn-cancel")+".flag";
+            var arguments=OwnedWorker.Quote(manifest)+" --archive-sha256 "+build.zip_sha256+
+                " --manifest-sha256 "+build.component_manifest_sha256+" --game "+OwnedWorker.Quote(settings.GameDirectory)+
+                " --store "+OwnedWorker.Quote(ArchiveSpawnStore)+" --cancel-file "+OwnedWorker.Quote(cancelFile);
+            var script=Path.Combine(Path.GetDirectoryName(Worker),"verification_receipts.py");
+            try { await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,script,arguments,
+                new Progress<string>(Report),cancel.Token,cancelFile,settings.FrameOutput); }
+            finally { File.Delete(cancelFile); UpdateVerificationState(receipt); }
+            status.Text="Exact archive spawn passed for "+build.zip_sha256+".";
+        }
+
+        private static string ReadArchiveSpawn(string store,string archive,string manifest)
+            =>ReadPackageCheck(store,archive,manifest,"latest-","archive_sha256","manifest_sha256","status");
+
+        private static string ReadPackageCheck(string store,string archive,string manifest,string prefix,string zipKey,string manifestKey,string statusKey)
+        {
+            if(string.IsNullOrEmpty(archive)||string.IsNullOrEmpty(manifest))return null;
+            using var sha=System.Security.Cryptography.SHA256.Create();
+            var index=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.ASCII.GetBytes(archive+manifest))).Replace("-","").ToLowerInvariant();
+            var pointer=Path.Combine(store,prefix+index+".json");
+            if(!File.Exists(pointer))return null;
+            var json=new JavaScriptSerializer {MaxJsonLength=int.MaxValue};
+            var latest=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(pointer));
+            if(!latest.TryGetValue("path",out var path)||!(path is string location)||!latest.TryGetValue("sha256",out var hash))
+                return "Evidence unavailable";
+            var file=Path.GetFullPath(Path.Combine(store,location));
+            if(!file.StartsWith(Path.GetFullPath(store).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||
+                !File.Exists(file)||!Equals(hash,ModPackage.Hash(file)))return "Evidence unavailable";
+            var evidence=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file));
+            return evidence.TryGetValue(zipKey,out var zip)&&Equals(zip,archive)&&
+                evidence.TryGetValue(manifestKey,out var pin)&&Equals(pin,manifest)&&
+                evidence.TryGetValue(statusKey,out var outcome)?Convert.ToString(outcome):"Evidence unavailable";
         }
 
         private void UpdateVerificationState(string receipt)
         {
             var spawn="Pending";
             var scenarios="Pending";
+            string attachments=null;
             try
             {
                 if(File.Exists(receipt))
@@ -1395,16 +1288,26 @@ namespace BeamNG.Cad.UI
                     if(record.TryGetValue("latest_native_verification",out var v)&&v is Dictionary<string,object> verification&&
                         verification.TryGetValue("kind",out var kind)&&Equals(kind,"acceptance")&&verification.TryGetValue("status",out var outcome))
                         scenarios=Convert.ToString(outcome);
-                    else if(record.TryGetValue("mounting_qualification_status",out var mounting))
-                        scenarios=Convert.ToString(mounting).Replace('_',' ')+" (mounting)";
+                    if(record.TryGetValue("mounting_qualification_status",out var mounting))
+                        attachments=attachments??Convert.ToString(mounting);
+                    if(record.TryGetValue("zip_sha256",out var zip)&&record.TryGetValue("component_manifest_sha256",out var pin))
+                    {
+                        spawn=ReadArchiveSpawn(ArchiveSpawnStore,zip as string,pin as string)??
+                            ReadArchiveSpawn(Path.Combine(Path.GetDirectoryName(receipt),"tests"),zip as string,pin as string)??spawn;
+                        scenarios=ReadPackageCheck(Path.Combine(settings.FrameOutput,"scenario-tests"),zip as string,pin as string,
+                            "latest-scenarios-","zipSha256","manifestSha256","suiteVerdict")??scenarios;
+                        attachments=ReadPackageCheck(Path.Combine(settings.FrameOutput,"attachment-tests"),zip as string,pin as string,
+                            "latest-attachments-","zipSha256","manifestSha256","protocolQualification")??attachments;
+                    }
                 }
             }
             catch(Exception error) when(error is InvalidOperationException||error is ArgumentException||error is IOException||error is UnauthorizedAccessException)
             {verificationState.Text="Package verification records are unavailable.";return;}
-            verificationState.Text="Archive spawn  "+spawn+Environment.NewLine+"Scenario verification  "+scenarios;
+            verificationState.Text="Archive spawn  "+spawn+Environment.NewLine+"Scenario verification  "+scenarios+
+                (attachments==null?"":Environment.NewLine+"Attachment verification  "+attachments.Replace('_',' '));
         }
         private void Run(Func<Task> action)=>Run(action,true);
-        private async void Run(Func<Task> action,bool requireActiveDocument)
+        private async void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure=true)
         {
             if(cancel!=null||!ResolveDraft())return;cancel=new CancellationTokenSource();batchDetail="";status.ForeColor=System.Drawing.SystemColors.ControlText;editor.Enabled=false;stop.Visible=true;progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;
             UpdateFastenerEditorBusy();
@@ -1412,10 +1315,11 @@ namespace BeamNG.Cad.UI
             // SolidWorks owns the message loop. Establish the WinForms context
             // explicitly so CAD calls and control updates stay on this UI thread.
             if(!(previous is WindowsFormsSynchronizationContext))SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-            try{if(requireActiveDocument)selection.ValidateDocument();settings=settings.Reload();await action();}
+            var notifyProjectChanged=reloadProjectOnFailure;
+            try{if(requireActiveDocument)selection.ValidateDocument();settings=settings.Reload();await action();notifyProjectChanged=true;}
             catch(OperationCanceledException){status.Text="Cancelled. Completed evidence retained.";}
-            catch(Exception e){status.ForeColor=System.Drawing.Color.DarkRed;status.Text="Failed: "+e.Message;log.AppendText(e+Environment.NewLine);if(!HasPendingChanges){project=VehicleProject.Load(project.FilePath);RefreshLists();}}
-            finally{cancel.Dispose();cancel=null;progress.Visible=false;stop.Visible=false;editor.Enabled=true;UpdateFastenerEditorBusy();ProjectChanged?.Invoke();if(closing)Close();SynchronizationContext.SetSynchronizationContext(previous);}
+            catch(Exception e){status.ForeColor=System.Drawing.Color.DarkRed;status.Text="Failed: "+e.Message;log.AppendText(e+Environment.NewLine);if(reloadProjectOnFailure&&!HasPendingChanges){project=VehicleProject.Load(project.FilePath);RefreshLists();}}
+            finally{cancel.Dispose();cancel=null;progress.Visible=false;stop.Visible=false;editor.Enabled=true;UpdateFastenerEditorBusy();if(notifyProjectChanged)ProjectChanged?.Invoke();if(closing)Close();SynchronizationContext.SetSynchronizationContext(previous);}
         }
     }
 }

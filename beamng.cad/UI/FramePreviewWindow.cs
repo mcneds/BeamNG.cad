@@ -12,7 +12,7 @@ using Input=System.Windows.Input;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed partial class FramePreviewWindow : Form
+    internal sealed partial class FramePreviewWindow : HandbookForm
     {
         private readonly ElementHost host=new ElementHost {Dock=DockStyle.Fill};
         private readonly GpuFramePreview gpu=new GpuFramePreview {Visible=false};

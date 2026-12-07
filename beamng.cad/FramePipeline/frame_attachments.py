@@ -84,6 +84,7 @@ def active_points(project):
     owners = {a['Id']: a['ComponentId'] for a in anchors}
     active = [c for c in connections if owners.get(c['AnchorB']) not in attached]
     active_ids = {c[k] for c in active for k in ('AnchorA', 'AnchorB')}
+    active_ids.update(s[key] for s in (project.get('LimitStraps') or []) for key in ('AnchorA', 'AnchorB'))
     active_ids.update(b.get('AnchorId') for b in workspace.get('Bindings', []))
     active_ids.update(a for joint in workspace.get('Joints', []) for a in joint.get('AnchorIds', []))
     from driveline import required_port_datums
@@ -191,6 +192,7 @@ def package_source(project, reviewed=None, *, check_physical=False):
     explicitly_attached = {c['Id'] for c in project['Components'] if mode(c)}
     mounted = set(reviewed.get('fixed_mounts', {})) | {child for _, child in relationships} | explicitly_attached
     protected = {parent for parent, child in relationships if child not in explicitly_attached}
+    protected.update(s[key] for s in (project.get('LimitStraps') or []) for key in ('OwnerA', 'OwnerB'))
     protected.update(m['ComponentId'] for m in workspace.get('Members', []))
     protected.update(b['ComponentId'] for b in workspace.get('Bindings', []))
     for joint in workspace.get('Joints', []):

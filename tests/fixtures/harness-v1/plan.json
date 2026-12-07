@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "protocol": "vehicle.acceleration/v1",
+  "runtime": "BeamNG.drive",
+  "scenario": "acceleration",
+  "implementation": "1111111111111111111111111111111111111111111111111111111111111111",
+  "repeats": 2,
+  "snapshot": "2222222222222222222222222222222222222222222222222222222222222222",
+  "revision": "3333333333333333333333333333333333333333333333333333333333333333",
+  "zipSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+  "deviceId": "rear",
+  "runtimeDevice": "drive_rear",
+  "effectiveRatio": -7,
+  "scoreLimits": {
+    "20kmh_within_20s": {
+      "channel": "forward_speed",
+      "unit": "km/h",
+      "minimum": 20,
+      "startSeconds": 4,
+      "endSeconds": 24
+    },
+    "straight_lateral_drift": {
+      "metric": "peak_uncommanded_lateral_m",
+      "unit": "m",
+      "maximum": 0.5
+    },
+    "straight_heading": {
+      "metric": "peak_uncommanded_yaw_deg",
+      "unit": "deg",
+      "maximum": 5.0
+    }
+  }
+}

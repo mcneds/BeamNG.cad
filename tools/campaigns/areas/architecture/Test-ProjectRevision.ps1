@@ -1,0 +1,120 @@
+param([Parameter(Mandatory)][string]$AssemblyPath,[Parameter(Mandatory)][string]$WorkDirectory)
+$ErrorActionPreference='Stop'
+$root=(New-Item -ItemType Directory -Path $WorkDirectory).FullName
+$assembly=[Reflection.Assembly]::LoadFrom((Resolve-Path $AssemblyPath).Path)
+$projectType=$assembly.GetType('BeamNG.Cad.Preparation.VehicleProject',$true)
+$seed='{"Version":2,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Anchors":[],"Components":[{"Id":"pad","Name":"original"}],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
+function Fixture($name) {
+    $file=Join-Path $root "$name.json"
+    [IO.File]::WriteAllText($file,$seed)
+    $file
+}
+function Refuses($message,[scriptblock]$action) {
+    try { & $action }
+    catch { if ($_.Exception.GetBaseException().Message -notlike "*$message*"){throw}; return }
+    throw "Accepted $message"
+}
+$path=Fixture 'replace'
+$stale=$projectType::Load($path)
+[IO.File]::WriteAllText($path,$seed.Replace('aaaaaaaa','bbbbbbbb'))
+$pin=(Get-FileHash $path).Hash
+Refuses 'stale_project' { $stale.Save() }
+if ((Get-FileHash $path).Hash -ne $pin -or $stale.Identity.Id -ne ('a'*32)){throw 'Replaced project changed'}
+Refuses 'stale_project' { $stale.SelectBuild('from old project') }
+if ((Get-FileHash $path).Hash -ne $pin){throw 'Receipt applied to replacement project'}
+Write-Output 'PASS stale object cannot save or select build on replacement project'
+$path=Fixture 'concurrent'
+$first=$projectType::Load($path)
+$second=$projectType::Load($path)
+$first.Components[0].Name='first edit'; $first.Save()
+$pin=(Get-FileHash $path).Hash
+$second.Components[0].Name='second edit'
+Refuses 'stale_project' { $second.Save() }
+if ((Get-FileHash $path).Hash -ne $pin -or $second.Components[0].Name -ne 'second edit'){throw 'Conflict changed file or draft'}
+Write-Output 'PASS conflict after legacy migration preserves saved bytes and pending edit'
+$path=Fixture 'merge'
+$first=$projectType::Load($path); $second=$projectType::Load($path)
+$first.Components[0].CustomMassKg=12; $first.Save()
+$second.Components[0].Name='concurrent name'; $second.Save()
+$result=$projectType::Load($path)
+if ($result.Components[0].Name -ne 'concurrent name' -or $result.Components[0].CustomMassKg -ne 12){throw 'Lost independent physical edit'}
+Write-Output 'PASS independent physical edits still merge'
+$destination=Join-Path $root 'fork.json'
+[IO.File]::WriteAllText("$destination.profile.json",'existing')
+Refuses 'profile' { $result.Fork($destination) }
+if ([IO.File]::Exists($destination) -or [IO.File]::ReadAllText("$destination.profile.json") -ne 'existing'){throw 'Fork overwrote occupied destination'}
+Write-Output 'PASS fork preserves an occupied profile'
+$copy=$result.Fork((Join-Path $root 'independent.json'))
+if ($copy.Identity.Id -eq $result.Identity.Id -or !(Test-Path $copy.ProfilePath)){throw 'Fork lacks its own identity or profile'}
+$copy.Components[0].Name='fork edit'
+$copy.Save()
+if ($projectType::Load($path).Components[0].Name -ne 'concurrent name'){throw 'Fork edited the source'}
+Write-Output 'PASS independent fork saves to its published destination'
+$removed=Fixture 'deleted'
+$draft=$projectType::Load($removed)
+[IO.File]::Delete($removed)
+Refuses 'stale_project' { $draft.Save() }
+if ([IO.File]::Exists($removed)){throw 'Draft recreated a deleted project'}
+Write-Output 'PASS deleted project stays deleted'
+# Reference-bearing settings written after a draft opens must not bypass its
+# component/mount deletion guards. These checks use the compiled serializer and
+# save path; the saved mount references are synthetic and need no CAD host.
+$configurationType=$assembly.GetType('BeamNG.Cad.Preparation.VehicleConfiguration',$true)
+$path=Fixture 'seat-component-delete'
+$draft=$projectType::Load($path)
+$receipt=$configurationType::SetSeatCamera($path,(Get-FileHash $path).Hash.ToLowerInvariant(),'pad',0.65)
+$pin=(Get-FileHash $path).Hash
+$draft.Components.Clear()
+Refuses 'stale_project' { $draft.Save() }
+if ((Get-FileHash $path).Hash -ne $pin -or $draft.Components.Count -ne 0 -or $null -ne $draft.SeatCamera) {
+    throw 'Stale component deletion changed the saved seat camera or pending draft'
+}
+Write-Output 'PASS stale component deletion preserves a newly saved seat camera and the pending draft'
+
+$bindingSeed='{"Version":3,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Components":[{"Id":"ownerA","Name":"Left"},{"Id":"ownerB","Name":"Right"}],"Anchors":[{"Id":"pinA","ComponentId":"ownerA","CoordinateSpace":"component","Position":[0,0,0],"References":["AQ=="],"BodyReferences":["body-a"]},{"Id":"pinB","ComponentId":"ownerB","CoordinateSpace":"component","Position":[0.4,0,0],"References":["Ag=="],"BodyReferences":["body-b"]}],"LimitStraps":[],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
+function BindingFixture($name) {
+    $file=Join-Path $root "$name.json"
+    [IO.File]::WriteAllText($file,$bindingSeed)
+    $file
+}
+function AddFixtureStrap($project) {
+    $strap=[Activator]::CreateInstance($assembly.GetType('BeamNG.Cad.Preparation.LimitStrap',$true),$true)
+    $strap.Id='stale-save-strap'; $strap.AnchorA='pinA'; $strap.AnchorB='pinB'
+    $strap.OwnerA='ownerA'; $strap.OwnerB='ownerB'
+    $strap.TautLengthM=0.5; $strap.StiffnessNPerM=20000; $strap.ExtensionDampingNsPerM=10
+    $project.LimitStraps.Add($strap)
+}
+foreach ($kind in 'mount','component') {
+    $path=BindingFixture "strap-$kind-delete"
+    $draft=$projectType::Load($path)
+    $writer=$projectType::Load($path)
+    AddFixtureStrap $writer
+    $writer.Save()
+    $pin=(Get-FileHash $path).Hash
+    $draft.Anchors.RemoveAt(0)
+    if ($kind -eq 'component') { $draft.Components.RemoveAt(0) }
+    $remaining=$draft.Components.Count
+    Refuses 'stale_project' { $draft.Save() }
+    if ((Get-FileHash $path).Hash -ne $pin -or $draft.Anchors.Count -ne 1 -or
+        $draft.Components.Count -ne $remaining -or $draft.LimitStraps.Count -ne 0) {
+        throw "Stale $kind deletion changed the saved strap or pending draft"
+    }
+    Write-Output "PASS stale $kind deletion preserves a newly saved strap and the pending draft"
+}
+
+$path=BindingFixture 'physical-merge-with-bindings'
+$initial=$projectType::Load($path)
+AddFixtureStrap $initial
+$initial.Save()
+$receipt=$configurationType::SetSeatCamera($path,(Get-FileHash $path).Hash.ToLowerInvariant(),'ownerA',0.65)
+$first=$projectType::Load($path); $second=$projectType::Load($path)
+$first.Components[0].CustomMassKg=12; $first.Save()
+$second.Components[1].Name='concurrent name'; $second.Save()
+$result=$projectType::Load($path)
+if ($result.Components[0].CustomMassKg -ne 12 -or $result.Components[1].Name -ne 'concurrent name' -or
+    $result.SeatCamera.ComponentId -ne 'ownerA' -or $result.SeatCamera.HeightM -ne 0.65 -or
+    $result.LimitStraps.Count -ne 1 -or $result.LimitStraps[0].AnchorA -ne 'pinA' -or
+    $result.LimitStraps[0].AnchorB -ne 'pinB' -or $result.Anchors.Count -ne 2) {
+    throw 'Lost independent physical edit or unchanged camera/strap bindings'
+}
+Write-Output 'PASS independent physical inputs merge with unchanged camera and strap bindings'

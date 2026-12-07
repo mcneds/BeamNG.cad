@@ -34,42 +34,52 @@ namespace BeamNG.Cad
         {
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Settings")]
+            [Description("Edit the workstation paths and worker configuration.")]
             [CommandItemInfo(true, true, WorkspaceTypes_e.All, true)]
             Settings = 20,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Project")]
+            [Description("Open project selection and template setup.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.All,true)]
             Project = 21,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Components")]
+            [Description("Edit tagged groups, their roles and build settings.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Components = 22,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Materials")]
+            [Description("Review CAD assignments and physical material data.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Materials = 29,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Joints")]
+            [Description("Review mate-derived joints and bind their vehicle datums.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Joints = 23,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Driveline")]
+            [Description("Open the assembly's powertrain device graph.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Driveline = 28,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Frame")]
+            [Description("Review frame assignments, hull preparation and calibration.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Frame = 24,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Build")]
+            [Description("Open the vehicle generation and packaging workflow.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Build = 25,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Verify")]
+            [Description("Review verification actions for the selected package.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Verify = 26,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Delivery")]
+            [Description("Open the package manager and installation controls.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.All,true)]
             Delivery = 27
         }
@@ -80,14 +90,17 @@ namespace BeamNG.Cad
         {
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Define Frame")]
+            [Description("Open the Frame page to define the frame selection.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Define = 10,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Show Frame Selection")]
+            [Description("Highlight the saved frame selection in the active assembly configuration.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Show = 11,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Generate Frame Mod")]
+            [Description("Open the Build page for the active assembly.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.Assembly,true)]
             Generate = 12
         }
@@ -98,10 +111,12 @@ namespace BeamNG.Cad
         {
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Manage Mod")]
+            [Description("Open the package manager for the current build.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.All,true)]
             Install = 30,
             [Icon(typeof(CommandIcons), nameof(CommandIcons.Export))]
             [Title("Open Build Folder")]
+            [Description("Open the folder containing the selected completed build receipt.")]
             [CommandItemInfo(true,true,WorkspaceTypes_e.All,true)]
             Open = 31
         }
@@ -122,11 +137,14 @@ namespace BeamNG.Cad
             return spec;
         }
 
+        private static bool CommandHelp(string label) =>
+            (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(ButtonHandbook.Find(null, label), false);
         public override void OnConnect()
         {
             CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
                 OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
+                if (CommandHelp(cmd == FrameCommands.Define ? "Define Frame" : cmd == FrameCommands.Show ? "Show Frame Selection" : "Generate Frame Mod")) return;
                 var model = Application.Documents.Active?.Model as ModelDoc2;
                 if(model == null) throw new InvalidOperationException("Open an assembly first.");
                 if(cmd == FrameCommands.Show) {
@@ -137,6 +155,7 @@ namespace BeamNG.Cad
                 }
             });
             CommandManager.AddCommandGroup<ModCommands>().CommandClick += cmd => Guard(() => {
+                if (CommandHelp(cmd == ModCommands.Install ? "Manage Mod" : "Open Build Folder")) return;
                 if(cmd == ModCommands.Install) {
                     OpenWorkspace("Delivery");
                 }
@@ -148,7 +167,9 @@ namespace BeamNG.Cad
             });
         }
         private void Guard(Action action) { try { action(); } catch(Exception e) { Application.ShowMessageBox(e.Message, MessageBoxIcon_e.Error); } }
-        private void OnButtonClick(Commands_e cmd)=>Guard(()=>OpenWorkspace(cmd==Commands_e.Project?"Overview":cmd.ToString()));
+        private void OnButtonClick(Commands_e cmd) => Guard(() => {
+            if (!CommandHelp(cmd.ToString())) OpenWorkspace(cmd == Commands_e.Project ? "Overview" : cmd.ToString());
+        });
         private void OpenWorkspace(string stage)
         {
             if(workspace==null||workspace.IsDisposed)

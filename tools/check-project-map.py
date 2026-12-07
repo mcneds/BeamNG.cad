@@ -24,7 +24,8 @@ def runtime_inventory(roles, root=ROOT):
 
     expected = {
         path for path, role in roles.items()
-        if role == "add-in" and path.startswith(PIPELINE) and path.endswith((".py", ".json", ".lua"))
+        if role == "add-in" and path.startswith(PIPELINE) and (path.endswith((".py", ".json", ".lua"))
+                or (path.startswith(PIPELINE + "game_ui/") and path.endswith(".js")))
     }
     errors += [f"Add this file to RuntimeFiles.props: {path}" for path in sorted(expected - registered)]
     errors += [f"Remove this untracked or source-only entry from RuntimeFiles.props: {path}"

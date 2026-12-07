@@ -1,0 +1,7 @@
+{
+  "Version": 3,
+  "Identity": {"id": "cccccccccccccccccccccccccccccccc", "namespace": "capture_cccccccc"},
+  "Components": [
+    {"Id": "panel", "Template": "bulk", "GeometryDirectory": "panel", "Configuration": "Fixture", "BodyIds": ["panel-body"]}
+  ]
+}

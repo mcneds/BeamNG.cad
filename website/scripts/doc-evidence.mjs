@@ -7,7 +7,17 @@ import { fileURLToPath } from 'node:url';
 export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
+  'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/FramePipeline/ModPackage.cs','beamng.cad/FramePipeline/PackageDeliveryInspection.cs','beamng.cad/Preparation/SavedProjectOpening.cs','beamng.cad/Preparation/CompanionOpening.cs','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
+  'hull-comparison': {
+    label: 'CPU fallback and saved prepared frame hull',
+    sources: ['beamng.cad/Preparation/PreviewGeometry.cs','beamng.cad/Preparation/PreviewSurface.cs',
+      'beamng.cad/UI/FramePreviewWindow.cs','tools/documentation_campaign/Export-HullComparison.ps1',
+      'tools/generate-docs-hull-comparison.py','website/public/assets/hull-comparison/scene.json',
+      'website/public/assets/hull-comparison/proxy.png','website/public/assets/hull-comparison/prepared.png',
+      'website/src/components/HullComparison.astro','website/src/lib/hull-comparison.ts','website/src/lib/cad-viewport.ts'],
+    refresh: 'Re-export both views at the same camera and compare the prepared vertices against the saved OFF.'
+  },
   'fixture-review': {
     label: 'Synthetic frame fixture review',
     sources: ['beamng.cad/UI/FixtureReview.cs', 'tools/documentation_campaign/Export-FixtureReview.ps1',
@@ -33,6 +43,7 @@ export const definitions={
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
 };
 export function groupFor(slug){
+  if(/reference\/(add-in-buttons|automation-api)|contributors\/api-reference/.test(slug))return 'automation-reference';
   if(/wrapping/.test(slug))return 'frame-generation';
   if(/calibration/.test(slug))return 'frame-calibration';
   if(/joints/.test(slug))return 'mate-compilation';

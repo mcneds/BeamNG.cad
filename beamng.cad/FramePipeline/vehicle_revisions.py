@@ -12,6 +12,7 @@ import shutil
 import zipfile
 
 import numpy as np
+from capture_bindings import external_file
 import components as c
 import coilover_visuals
 from steering_visuals import uses_cad_axis
@@ -32,6 +33,8 @@ def canonical(value):
 
 
 def physical_snapshot(contents, manifest):
+    version = manifest.get('physics_snapshot_version', 1)
+    legacy_marker = manifest.get('legacy_physics_marker') if version == 2 else None
     parts = {}
     runtime = {}
     for name, data in sorted(contents.items()):
@@ -39,12 +42,21 @@ def physical_snapshot(contents, manifest):
             for part_id, part in json.loads(data).items():
                 if part_id in parts:
                     raise ValueError('Duplicate physical part: ' + part_id)
+                if version == 2 and part_id == manifest.get('main_part', manifest['model']):
+                    # The observation token changes for visual edits. Keep the controller,
+                    # its implementation, device bindings and every other field in the seal.
+                    for row in part.get('controller', [])[1:]:
+                        if row[0] == 'cadApiRevision':
+                            if row[1].pop('revision') != manifest['api_variant']['revision']:
+                                raise ValueError('Package controller revision differs from the manifest')
+                            if legacy_marker:
+                                row[1]['revision'] = legacy_marker
                 parts[part_id] = {key: value for key, value in part.items() if key not in VISUAL_SECTIONS}
         elif name.endswith('.lua') or name.endswith('.pc'):
             runtime[name] = hashlib.sha256(data).hexdigest()
     if not parts:
         raise ValueError('Vehicle has no physical graph')
-    value = dict(version=1, parts=parts, runtime=runtime,
+    value = dict(version=1 if legacy_marker else version, parts=parts, runtime=runtime,
                  contract={key: copy.deepcopy(manifest[key]) for key in PHYSICAL_MANIFEST if key in manifest})
     return dict(value=value, sha256=hashlib.sha256(canonical(value)).hexdigest())
 
@@ -96,7 +108,7 @@ def appearance_meshes(component, *, preview=False):
             for group in item.get('AppearanceGroups', []):
                 texture = group['Appearance'].get('TextureFile')
                 if texture:
-                    hashes['texture:'+texture] = digest(Path(texture))
+                    hashes['texture:'+texture] = digest(external_file(texture))
         triangles = triangles @ transform[:3, :3].T + transform[:3, 3]
         if reverse:
             triangles = triangles[:, ::-1]
@@ -145,7 +157,17 @@ def package_revision(output, project, manifest, contents, provenance, parent_rec
         owners={name:n['component'] for name,n in manifest['nodes'].items()}
         manifest['release_audit']=audit_release(native,manifest['mounts'],owners)
     from vehicle_thumbnail import ensure
+    manifest = copy.deepcopy(manifest)
+    contents = dict(contents)
     ensure(contents,project)
+    if manifest.get('api_variant'):
+        from capture_variant import mark_revision
+        if manifest.get('physics_snapshot_version', 1) == 1 and 'revision' in manifest['api_variant']:
+            # Historical physics fingerprints include the original observer token.
+            # Keep their byte representation across appearance-only edits.
+            manifest['legacy_physics_marker'] = manifest['api_variant']['revision']
+        mark_revision(contents, manifest)
+        manifest['physics_snapshot_version'] = 2
     # Reserve the unpacked assets plus a worst-case archive, provenance and
     # metadata. NTFS compression may need uncompressed space while a file is
     # open; its final allocation is not a safe packaging-space estimate.
@@ -169,7 +191,6 @@ def package_revision(output, project, manifest, contents, provenance, parent_rec
             raise ValueError('Invalid provenance path')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    manifest = copy.deepcopy(manifest)
     manifest['files'] = {name: digest(output / name) for name in contents}
     manifest['provenance_files'] = {p.relative_to(output).as_posix(): digest(p) for p in (output / 'provenance').rglob('*') if p.is_file()}
     snapshot = physical_snapshot(contents, manifest)
@@ -183,8 +204,16 @@ def package_revision(output, project, manifest, contents, provenance, parent_rec
     target = output / 'work' / 'dist' / (project['Identity']['namespace'] + '.zip')
     target.parent.mkdir(parents=True)
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
-        for name in contents:
-            archive.write(output / name, name)
+        if manifest.get("api_variant"):
+            # ZIP entry timestamps otherwise inherit job-local file creation times.
+            for name in sorted(contents):
+                entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                archive.writestr(entry, contents[name], compress_type=zipfile.ZIP_DEFLATED)
+        else:
+            for name in contents:
+                archive.write(output / name, name)
     result = dict(format='truemesh-static-frame-build', version=2, status='succeeded', identity=project['Identity'],
                   zip_file=target.relative_to(output).as_posix(), zip_sha256=digest(target),
                   component_files=manifest['files'], component_manifest_sha256=digest(output / 'manifest.json'),

@@ -81,6 +81,20 @@ namespace BeamNG.Cad.Preparation
             return new FrameAssignment {Configuration=selection.Configuration,Selections=Copy(existing.Concat(selection.Selections)
                 .GroupBy(s=>new {s.Kind,s.Reference,s.ComponentReference}).Select(g=>g.First()).ToList())};
         }
+        internal static List<string> PhysicalBodyIds(VehicleProject project,FrameSelection selection,FrameAssignment assignment)
+        {
+            var generated=new HashSet<string>(project.Components.Select(c=>c.AppearanceCoilover?.Procedure?.NativeState)
+                .Where(state=>state!=null&&ComponentAssignments.SameDocument(state.SourceDocument,selection.Document))
+                .SelectMany(state=>state.Bodies).Select(body=>body.GeneratedBody).Where(body=>body!=null)
+                .Select(body=>body.ComponentReference+"|"+body.Reference));
+            if(generated.Count==0)return selection.BodyIds(assignment);
+            var bodies=selection.BodyReferences(assignment);
+            var original=bodies.Where(body=>!generated.Contains(body.Value.ComponentReference+"|"+body.Value.Reference)).ToArray();
+            if(original.Length==0)
+                throw new InvalidOperationException("Select original CAD bodies. Generated springs are linked as appearance.");
+            if(original.Length!=bodies.Count)assignment.Selections=original.Select(body=>body.Value).ToList();
+            return original.Select(body=>body.Key).ToList();
+        }
         public static void Physical(VehicleProject project,ComponentDefinition component,FrameAssignment selection,List<string> bodyIds,string document)
         {
             RequireSelection(selection);

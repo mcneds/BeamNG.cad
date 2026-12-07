@@ -1,0 +1,11 @@
+{
+  "gate": "package-scenario-suite",
+  "decision": "passed",
+  "checks": [
+    "The SolidWorks Verify scenarios button and CLI launched the three-repeat, eight-scenario protocol on the same pinned 7:1 ZIP and manifest. Independent Drive sessions reported the requested revision, rearReduction device and signed ratio. Both stopped after the first settling attempt.",
+    "The first recording completed on each route. Both exceeded the 0.25 m/s drift limit and failed numerical acceptance. Both completed receipts remained readable after disposal. The original build receipt retained its SHA-256.",
+    "Of 180 per-attempt checks, settled differed. The CLI measured 0.14546439795 m/s and the SolidWorks run measured 0.1537604675 m/s against the 0.15 m/s limit. Each retained trace reproduced all its own checks, metrics and assessments exactly in offline replay. Pairwise live repeatability and physical qualification remain unestablished.",
+    "A stale ZIP or manifest was rejected before staging. Cancellation before launch and cancellation of an owned live attempt returned unscored receipts. The live cancellation disposed its profile and preserved the prior terminal index. A between-attempt fixture retained an earlier completed score.",
+    "The Verify page displayed the failed suite and rejected a correctly hashed result for a different manifest. Native hover help and both handbook link directions were checked. Component-only packages dispatch to package.checkAttachments."
+  ]
+}
