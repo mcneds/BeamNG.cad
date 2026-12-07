@@ -1,6 +1,6 @@
 ---
 title: "Components and materials"
-description: "Choose templates, tag CAD owners, assign sheet thickness and review component generation."
+description: "Tag CAD owners, check mass and physical materials, assign sheet thickness and review component generation."
 sidebar:
   order: 1
 ---
@@ -79,29 +79,200 @@ This command does not refresh SolidWorks. Use the UI refresh after CAD edits.
 Missing groups are valid partial preparation, not vehicle qualification.
 Geometry files stay in the configured build directory.
 
+## Set mass and physical materials
+
+Every independent **Physical component** needs positive mass and a usable mass
+distribution. Mass determines its translational response; the center of mass
+(COM) and inertia tensor describe where that mass acts and how it resists
+rotation. Review the intended part configuration and its position in the
+assembly before refreshing these inputs.
+
+In the docked workspace, open **Materials**. Use **Material audit** to inspect
+native assignments and **Physical properties** to choose a **Group**, edit its
+mass policy and click **Apply**. The floating Components window keeps these
+controls in its **Physical properties** tab.
+
+Physical materials and [appearance](/guides/appearance/) have separate jobs.
+Paint, textures and **Save visual assignment** change the visible mesh. They do
+not set density, elastic properties, component mass or inertia.
+
+### Review the native material assignments
+
+1. In **Materials → Material audit**, set **Scope** to **All groups** and click
+   **Refresh materials**. The initial **Frame and welded panels** scope covers
+   only those groups. Use **Needs attention** to find problems and **All** to
+   inspect the complete assignment.
+2. Select a body row. Read its configuration, material, **Source** and details;
+   **Body** means a body assignment and **Part** means an inherited part material.
+   Body assignments take precedence. Use **Show in SolidWorks** to inspect the
+   actual owner.
+3. Use **Assign material…** for selected audit rows, or **Assign to CAD
+   selection…** for the current CAD selection. Choose the material that describes
+   the real part. Assigning a surface changes its owning part configuration;
+   other bodies and instances using that configuration can share the change.
+4. Use SolidWorks **Save All**, then **Refresh materials**. A **Live / save part**
+   row still describes unsaved CAD. After material, mass or thickness changes,
+   also run **Refresh tagged CAD** to replace the physical exports.
+
+The captured material model is linear isotropic. Its required fields are:
+
+| Physical input | Units and checks | How the input is used |
+| --- | --- | --- |
+| Density | Positive, finite kg/m³ | Supplies material mass, including sheet area × thickness × density. Check that the selected material and resulting mass represent the real part. |
+| Young's modulus, **E** | Positive, finite Pa; the audit displays GPa | Supplies the elastic reference for frame calibration and material-based panel bending. |
+| Poisson ratio | Dimensionless, strictly between −1 and 0.5 | Completes the isotropic elastic model. |
+| Shear modulus, **G** | Positive, finite Pa; the audit displays GPa | Read from the material when present; otherwise derived from E and Poisson ratio. |
+| Yield and tensile strengths | Positive, finite Pa; the audit displays MPa; tensile strength must be at least yield strength | Required by the captured material contract. Their presence does not qualify the generated part's plasticity or rupture. |
+
+Missing or ambiguous properties, orthotropic entries and temperature-dependent
+property curves are rejected by this reader. Correct the reported material
+entry or choose an appropriate supported entry. A positive mass alone does not
+prove that a complete elastic material was captured. Frame and welded-panel
+calibration require the matching material snapshot for every selected body;
+follow [Frame calibration](/guides/calibration/) after repairing those inputs.
+
+### Choose the mass contribution
+
+In **Physical properties**, use **Mass contribution** deliberately:
+
+| Choice | Effect |
+| --- | --- |
+| **Use CAD / material mass** | Solid bodies normally use their explicit SolidWorks body mass. Surface bodies use the sheet policy below. The group combines the contributions of its assigned bodies. |
+| **Custom mass** | Enter a positive **Custom mass kg** for the whole group. The generator derives a distribution from the selected geometry and scales it and its inertia to this total. This project setting leaves CAD unchanged and provides no independent COM/inertia override or physical material assignment. |
+| **Exclude mass** | Removes both solid and surface mass from the group. A zero-mass group must be an eligible **Visual only** part with a physical parent and an accepted excluded-mass review. Required mechanical roles cannot be made visual-only. |
+
+Custom mass is useful when the selected geometry should represent a known total
+mass, but it does not recreate an unknown internal mass distribution. Review
+that assumption for assemblies such as an engine or a simplified housing.
+Reviewed wheel-body roles and welded panels require **Use CAD / material mass**;
+keep that policy for those groups.
+
+The export uses SI units: mass in kg, COM in m and inertia in kg·m². **Thickness
+mm** is converted to metres internally. Native COM/inertia are used when the
+export contains native moments. Other component exports integrate the exported
+solid or surface mesh and scale its moments to the chosen mass. Solid mesh
+integration requires a closed, consistently oriented volume. Thus a native mass
+value does not imply that the component's COM and inertia came directly from
+SolidWorks. There are no separate COM/inertia entry fields in this editor.
+
 ## Surface weight
 
-For an assigned component, choose:
+With **Mass contribution → Use CAD / material mass**, choose **Surface weight**:
 
-- **Use thickness + SolidWorks material**: enter **Surface thickness mm**. Mass
+- **Use thickness + SolidWorks material**: enter **Thickness mm**. Mass
   uses native surface area, entered thickness and SolidWorks material density.
   Mass, center and inertia are fitted to positive node masses. Thickness
   contributes to inertia without modifying or thickening the CAD body.
 - **Exclude surface mass**: surfaces add zero mass; solid bodies retain their
-  native mass. A group with no positive mass cannot be a physical component.
+  native mass. This differs from the group-wide **Exclude mass** option.
+  A group with no positive mass cannot be a physical component.
   Select **Visual only**, choose its physical parent (and moving member when
   applicable), then choose **Exclude mass** and **Accept visual only with excluded mass**.
   It follows its parent's nodes with no independent collision or breakaway.
   Put mounts on the physical parent, or supply thickness for separate physics.
 
 Thickness and density must be positive for weighted sheets. They may remain unset
-while tagging; preview reports missing inputs. Export does not assign materials.
-Component assignment permits sheets; frame calibration still requires solids.
+while tagging; inventory and preview report missing inputs. Thickness applies to
+every sheet in the group, so separate sheets that need different thicknesses.
+**Set sheet thickness…** in the audit opens the same setting or applies it to the
+selected groups. Export does not assign materials. Component assignment permits
+sheets; the main frame selection still requires solids. Welded sheet groups have
+their own thickness and material checks.
+
+For eligible groups, **Unassigned sheet material** can explicitly use
+**4130 steel (7,850 kg/m³)** when no native material is assigned. It supplies a
+project mass assumption, leaves the CAD unchanged and appears as **Project mass**
+in the audit. It does not replace an invalid material or supply a qualified
+elastic/failure model, and is unavailable for the calibrated frame and welded
+panels. Review any project mass override shown in the audit before accepting it.
+
+A custom-mass sheet uses its geometry to distribute the entered total; it does
+not need a material density to calculate that total. Enter its real thickness
+when the chosen representation needs it. In particular, **Stiff detachable
+panel** requires positive physical thickness. An unmeasured thickness must not
+be inferred from the custom mass or a numerical locator's depth.
 
 Representation and mass policy are separate. A **Visual only** group can also carry
 CAD or custom positive mass: that mass, COM and inertia are fitted into its physical
-parent's nodes once. An infeasible fit is rejected. Excluded mass stays explicitly
+parent's nodes once. Use a rigid physical host for positive visual mass; endpoint
+representations such as shafts and coilovers cannot carry an arbitrary added
+inertia tensor. An infeasible fit is rejected. Excluded mass stays explicitly
 labelled, and changed geometry/mass settings require renewed acknowledgement.
+
+## Check mass and material inputs
+
+Before **Generate / preview** or **Regenerate physics / package**:
+
+- Confirm the intended assembly and referenced part configurations, body
+  ownership and material assignments. Save changed CAD; resolve **Unavailable**,
+  **Missing material**, **Invalid material** and **Needs thickness** where the
+  chosen mass or calibration policy requires those inputs.
+- Check each group's mass policy and plausible total mass against the CAD mass
+  properties or the known mass you intend to use. Compare COM/inertia with matching
+  [coordinate axes](/concepts/geometry/) and units. Review every custom or project
+  mass assumption.
+- For surfaces, supply physical thickness and density, or deliberately use the
+  supported custom/excluded policy. For zero-mass visuals, select their physical
+  parent and any moving member, then accept the current excluded-mass review.
+- Run **Refresh tagged CAD** after the last edit. Open the inventory path printed
+  in the **Log** and inspect each component's `mass_status`, `mass_kg` and any
+  `mass_issue`. Resolve `needs_input` before generation. `tagging_complete` can
+  still be true when a component has a mass-input problem; it describes tagging,
+  and the inventory remains unqualified.
+- Prepare and calibrate a fresh frame when frame geometry, physical materials,
+  welded panels or its mounting plan changed. A previous frame receipt describes
+  its captured inputs.
+
+After generation, inspect the component mass-fit reports and the **Package
+mass** summary. The full-vehicle manifest records the input total as
+`cad_dry_mass_kg`, any added support mass in `numerical_mass`, and the simulated
+dry total as `expected_dry_mass_kg`. The input total already reflects any allowed
+custom or excluded mass policies; compare it with the mass you intended.
+
+## How generation uses the mass inputs
+
+Panel and bulk representations fit positive node masses to the input mass, COM
+and inertia. Their reports show the fit errors; an unsupported fit is rejected
+instead of silently qualifying the representation. A component preview is not
+the final full-vehicle mass distribution. Suspension arms default to mass at
+mechanical hardpoints with reported COM/inertia errors; slender links, coilovers
+and articulated shafts use endpoint approximations. Reviewed wheel bodies keep
+their tire and rotating-metal masses in generated rings, which approximate CAD
+inertia. Read the resulting component reports before treating rotational
+behavior as representative of the CAD part.
+
+The full-vehicle generator can also add **numerical support mass** at loaded
+nodes. This mass is simulated and included in suspension loads. The **Package
+mass** summary separates it from the input mass, and generation checks that the
+final dry mass equals the input total plus the declared addition. Added support
+mass changes mass, COM/inertia and suspension loading; a correct accounting total
+does not establish equivalence to the CAD vehicle.
+
+Material data does not turn every generated beam into a calibrated material
+model. Generic component stiffness and rupture remain provisional. Panel bending
+can use elasticity and thickness while still being an uncalibrated response;
+stiff detachable panels use numerical bracing and authored mount strengths for
+release. Even the calibrated frame's ultimate thresholds are elastic capacity
+proxies with unvalidated ductile rupture. Use the generated limitations and
+[verification guide](/guides/verification/) to distinguish a successful build
+from tested behavior.
+
+## Resolve input problems
+
+| Report or symptom | What to check |
+| --- | --- |
+| **Unavailable**, or a referenced configuration is not active | Resolve the named CAD component, activate the referenced configuration, repair its assignment if needed and refresh. Material refresh does not silently change configurations. |
+| **Missing material** or **Invalid material** | Inspect the named body and inherited part assignment, material database and reported physical property. Assign/correct the material, save the owning part and refresh both materials and tagged CAD. |
+| `needs_input`, zero mass or missing sheet thickness | Check **Mass contribution**, **Surface weight** and **Thickness mm**. Use a positive physical mass or the explicit visual-only workflow; a completed role checklist does not repair mass inputs. |
+| Mesh volume or native COM coordinate error | Check the selected bodies and assembly placement, then export again. A solid needs a valid closed volume when its moments come from the mesh. Do not repair a coordinate or geometry error by changing mass. |
+| Graph cannot fit CAD mass/COM/inertia | Review the representation, assigned geometry and mount locations. A custom total mass does not provide missing spatial support. Adjust the representation or choose a suitable rigid host for visual mass, then regenerate. |
+| Simulated dry mass exceeds the expected CAD total | Read **Package mass**, `numerical_mass` and the component reports. Account for declared support mass and intentional custom/visual contributions before judging the result. |
+
+Implementation references: [native capture and units](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/Preparation/FrameSelection.cs),
+[material validation](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/Preparation/SolidWorksMaterials.cs),
+[component mass policies and fits](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/components.py),
+[inventory status](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/mvp_inventory.py)
+and [vehicle mass accounting and limitations](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/full_vehicle_worker.py).
 
 ## Generation and mounting
 

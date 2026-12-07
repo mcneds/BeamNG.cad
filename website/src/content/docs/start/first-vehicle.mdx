@@ -21,11 +21,27 @@ Choose **New from CAD…** and save the vehicle project. Open **Vehicle layout a
 
 Select the bodies that move together, pick their group, and choose **Set to selected**. Assign the [components and materials](/guides/components/), then run **Refresh tagged CAD** on **Build**. Resolve missing owners or materials in the saved inventory before preparing the frame.
 
+Check each physical group's mass, centre of mass and inertia for the intended
+CAD configuration, together with the material properties needed by its
+representation. Surface bodies need an explicit thickness/mass policy. A visual
+appearance is separate from the physical material. Use the
+[mass and material input checklist](/guides/components/#check-mass-and-material-inputs)
+before treating an exported mesh as a ready physical component.
+
 ## Confirm joints and mounts
 
 <CapturedPanel id="scan-native-mates" guide />
 
 Scan the assembly's mates. Check each [joint](/guides/joints/) against its two physical owners and its permitted motion. Use the [reference skeleton](/guides/reference-skeleton/) to locate hardpoints and [capture the mounts](/guides/mounts/) on the bodies they connect. If you imported a template, review its bindings against this assembly.
+
+Choose the [definition input route](/guides/joints/#choose-how-to-supply-the-definition)
+deliberately. **Authored CAD joints** combines reviewed mates and actual captured
+hardpoints; **Reviewed template definition** uses a selected definition file.
+Mates describe allowed motion, while hardpoints locate its pivots and supports.
+For authored inputs, run **Definition → Check definition**, then resolve any
+[missing, ambiguous or stale references](/guides/joints/#check-inputs-and-repair-reference-errors).
+Loading a template does not recapture its hardpoints from your CAD; review its
+coordinates, component identities and mounting plan before frame calibration.
 
 ## Prepare and calibrate the frame
 
