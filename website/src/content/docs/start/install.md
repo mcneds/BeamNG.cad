@@ -11,6 +11,10 @@ sidebar:
 
 The installer registers the add-in for **64-bit SolidWorks on Windows**. The download points to the latest published release. To install a specific version, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**.
 
+:::caution[Check your SolidWorks version before installing]
+**SolidWorks 2023 is the only tested major version.** Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Untested does not mean known-incompatible. The exact tested service pack is not recorded; this is not a claim that every 2023 service pack has passed verification. Read the selected release's compatibility notes and the [version matrix and support policy](/reference/solidworks-compatibility/).
+:::
+
 1. Save your work and close SolidWorks.
 2. Run **BeamNG.cad-x64.msi** and approve the installation for all users. To include a searchable local copy of this handbook, select **Offline handbook and local web server** in the feature list.
 3. Start SolidWorks and open **Tools > Add-Ins**. Enable **beamng.cad** and select its **Start Up** checkbox if you want it to load each time.
@@ -20,7 +24,7 @@ If you installed the offline handbook, open **BeamNG.cad Handbook** from the Win
 
 ### Update, change features, or uninstall
 
-Close SolidWorks and the handbook server before making changes. To update, download and run the latest MSI. To add or remove the offline handbook, open the installer for your installed version and choose **Change**. To uninstall, open **Settings > Apps > Installed apps** in Windows, find **BeamNG.cad**, and choose **Uninstall**. Your saved settings, CAD projects, mods and separately installed tools are kept.
+Close SolidWorks and the handbook server before making changes. To update, check the new release's tested hosts, dependency changes and project migration notes, then download and run its MSI. Keep a backup of the complete CAD/project pair before opening it with a new host or add-in version. To add or remove the offline handbook, open the installer for your installed version and choose **Change**. To uninstall, open **Settings > Apps > Installed apps** in Windows, find **BeamNG.cad**, and choose **Uninstall**. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
 The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
 
@@ -28,7 +32,7 @@ The MSI checks for an existing developer COM registration. If setup reports one,
 
 | Tool | Purpose |
 | --- | --- |
-| SolidWorks | Native body selection, persistent references, materials and mates |
+| 64-bit SolidWorks on Windows | Native body selection, persistent references, materials and mates. Only the 2023 major version has been tested; see the [compatibility matrix](/reference/solidworks-compatibility/#current-compatibility-matrix). |
 | .NET Framework 4.7.2 or compatible later 4.x runtime | Load the installed add-in |
 | .NET SDK with solution-format support and .NET Framework 4.7.2 targeting support | Build from source |
 | Python 3.10+ | Basic generation workers |

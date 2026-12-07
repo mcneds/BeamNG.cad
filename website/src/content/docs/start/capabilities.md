@@ -8,6 +8,12 @@ sidebar:
 The implementation snapshot at the top of each handbook article gives its review date. Dated test results
 apply to the specific vehicle package and conditions recorded in that test.
 
+## SolidWorks host compatibility
+
+**SolidWorks 2023 is the only tested major version.** Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Untested versions are not automatically known-incompatible. The exact tested service pack is not recorded, and there is no claim of verification across every 2023 service pack.
+
+The [compatibility matrix and support policy](/reference/solidworks-compatibility/) describe the evidence needed to add a tested host. A successful installation or add-in load does not establish that CAD capture, saved references, materials, mates and generation work on that host. Host compatibility also does not qualify a generated vehicle's physical behaviour.
+
 ## Available workflows
 
 | Capability | Current boundary |
