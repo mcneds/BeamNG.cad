@@ -292,7 +292,7 @@
         "tools/HandbookAssemblyFixture.cs"
       ],
       "refresh": "Review runtime versions, build commands and Cloudflare deployment instructions.",
-      "reviewed": "2026-12-04",
+      "reviewed": "2026-12-07",
       "hashes": {
         "tools/Export-HandbookWorkspace.ps1": "0899fd5e056c2c5822e0641a2130785bfb4afc59e422f92ff7c8405940dfcf7a",
         "tools/HandbookAssemblyFixture.cs": "11f0c8e464cdf47256cb4fcbeac5a354ec01dfd7b7a7f3c90e8645f26ad45c56",
@@ -302,7 +302,7 @@
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "886fce6291408d82139e6cc7abb00417a5d8d3713437005fd4ae1990b6e2ea3f",
+        "website/scripts/doc-evidence.mjs": "0713aa8e85ff93daf2ae650928250310ff42aed9d951e53439e48ace29c9394a",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -491,6 +491,35 @@
         "website/public/assets/expo/wishbone-travel.mp4": "efc87fbf12c6956bbdde9cbe9362922bbf8a86f4bdd1fea920b1ffd7034ff47b",
         "website/public/assets/expo/wrap-shell.webp": "1260bed319896ce8fd48872cada703713a6a1260e560522c2436169a25507d96",
         "website/src/components/explainers/ExpoFigures.astro": "1376d2873e1c05e0e6ef5d52fbe1eebdb39e16c613ddbfdecbba4728fe5486e1"
+      }
+    },
+    "coilover-measurement": {
+      "label": "Main spring selection and measured dimensions in the compiled add-in",
+      "sources": [
+        "beamng.cad/Preparation/CoiloverAppearance.cs",
+        "beamng.cad/UI/CoiloverAppearancePanel.cs",
+        "beamng.cad/UI/CoiloverPanel.cs",
+        "beamng.cad/UI/CoiloverProcedurePanel.cs",
+        "beamng.cad/UI/CoiloverReferenceGuide.cs",
+        "beamng.cad/UI/ComponentWorkflow.Joints.cs",
+        "tools/documentation_campaign/Export-CoiloverMeasurement.ps1",
+        "website/public/assets/coilover-measurement",
+        "website/src/components/CoiloverMeasurement.astro"
+      ],
+      "refresh": "Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "beamng.cad/Preparation/CoiloverAppearance.cs": "ccae3c1862cf609416440ebf75085096ce5682dcb9c6708e5a758bbad705c3e8",
+        "beamng.cad/UI/CoiloverAppearancePanel.cs": "87c9923e9dcd130fad7c285e517ab09458c742c65fb1bf6057706f9312840596",
+        "beamng.cad/UI/CoiloverPanel.cs": "8df6303de64413c4dabe5d0f8c677d26cc2e76bdf6e64557cf7a31a335654ec7",
+        "beamng.cad/UI/CoiloverProcedurePanel.cs": "a0bea5da59bf1947e3177d6cc70909f619bf66c4016c9dcda4d731765b2e649c",
+        "beamng.cad/UI/CoiloverReferenceGuide.cs": "c4a58043e2eece77ecdd465e95526ba634f2766e7d6f1159185c1512dc84fe60",
+        "beamng.cad/UI/ComponentWorkflow.Joints.cs": "540004b46a847551bc60173328a3b4f1601308eb9843f24e2104b690b30126d7",
+        "tools/documentation_campaign/Export-CoiloverMeasurement.ps1": "8fa9db9f3227d4c40de28ffff672e0db47a1a1d3c1e9f64ce0db8398aed9e262",
+        "website/public/assets/coilover-measurement/callout.png": "97ce05b05c9fddd5d50a1886eb8cd8f9326b1b8953eec41b7b29bca738050f03",
+        "website/public/assets/coilover-measurement/comparison.png": "df6b9a782907898e0069731515ef6461de8a31e6ebe8c59c58c749ae89e8198a",
+        "website/public/assets/coilover-measurement/manifest.json": "a90703b8168250914bba6227fbaff19eccf68ab19db15b1b79bba8473207cf03",
+        "website/src/components/CoiloverMeasurement.astro": "ca35c72277221d1d5386a90d2bd5dab1fbae05b0213a60d87d84e37fa7ae9f85"
       }
     }
   }

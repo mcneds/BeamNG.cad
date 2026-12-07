@@ -16,6 +16,11 @@ export const definitions={
     sources: ['website/public/assets/expo','tools/generate-docs-expo.py','website/src/components/explainers/ExpoFigures.astro'],
     refresh: 'Re-extract the reviewed shots, inspect the crops and playback, and compare the source and output digests with the shot manifest.'
   },
+  'coilover-measurement': {
+    label: 'Main spring selection and measured dimensions in the compiled add-in',
+    sources: ['beamng.cad/Preparation/CoiloverAppearance.cs','beamng.cad/UI/CoiloverAppearancePanel.cs','beamng.cad/UI/CoiloverPanel.cs','beamng.cad/UI/CoiloverProcedurePanel.cs','beamng.cad/UI/CoiloverReferenceGuide.cs','beamng.cad/UI/ComponentWorkflow.Joints.cs','tools/documentation_campaign/Export-CoiloverMeasurement.ps1','website/public/assets/coilover-measurement','website/src/components/CoiloverMeasurement.astro'],
+    refresh: 'Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.'
+  },
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
   ...applicationDefinitions,
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
@@ -40,7 +45,7 @@ definitions.website.sources.push('website/scripts/application-evidence.mjs','web
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/CapturedPanel.astro','website/src/handbook/panels.ts','website/src/handbook/reference-navigation.ts','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
-  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|webp|mp4)$/.test(file);
+  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|png|webp|mp4)$/.test(file);
   function walk(dir) {
     return readdirSync(dir,{withFileTypes:true}).flatMap(entry => {
       const file = resolve(dir,entry.name);
