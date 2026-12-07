@@ -1,0 +1,14 @@
+{
+  "gate": "component-physical-assignment",
+  "decision": "passed",
+  "component": "26ecfbb6cd714a50a73292a605624bee",
+  "nativeRun": "source-assignment-native-20261202-202620-a9122eeb",
+  "assemblySha256": "ef3653f8c31862abb7fb76be21f1ae897f47e1a04ed4b7fdf91e2251ec036c5b",
+  "companionRegressionRun": "companion-assignment-regression-20261202-202158-dc832dc8",
+  "checks": [
+    "On the owning SolidWorks STA, the Components buttons and native automation edited separate copies of the same saved group. Each of six edits produced identical receipt bytes and identical full project bytes across both clients. Reopening the saves yielded 1, 2, 1, 0, 13 and 1 physical bodies. Native occurrence enumeration independently identified the 13 bodies.",
+    "The data outside the assignment matched the input, allowing the historical reader to materialize its empty legacy joint workspace. The first run exposed Set to selected changing stiff_panel to auto through the form. The corrected build preserved stiff_panel on every save.",
+    "Changing the native selection, selecting a body owned by a different group, requesting the wrong configuration, submitting a stale project digest, omitting the target group, cancelling, and writing a new revision between Begin and Commit each preserved the project bytes present at rejection.",
+    "The native companion fixtures passed focused removal, reference preservation, source restoration and recovery of an earlier working copy. These GUI fixtures cover linked hiding and exclusion. The public source edit returns a recovery action for tracked working-copy removals."
+  ]
+}

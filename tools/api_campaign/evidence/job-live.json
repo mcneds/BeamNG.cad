@@ -1,0 +1,9 @@
+{
+  "gate": "job-live",
+  "decision": "passed",
+  "run": "api-job-parity-20261202-072402-6ebeb08e",
+  "checks": [
+    "Rendered Drive observed the requested 7:1 revision. Its receipt matched the historical revision, ZIP, coordinate conventions, units, clock and scenario verdict.",
+    "Independent offline replay reproduced all 151 metrics and 182 checks exactly. The recording completed and failed lateral drift and heading."
+  ]
+}

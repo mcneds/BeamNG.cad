@@ -105,8 +105,9 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public string ComponentId,ComponentReference,MemberId;
         [DataMember] public bool Fixed;
     }
-    [DataContract] internal sealed class JointDefinition
+    [DataContract] internal sealed class JointDefinition : IExtensibleDataObject
     {
+        public ExtensionDataObject ExtensionData { get; set; }
         [DataMember] public string Id=Guid.NewGuid().ToString("N");
         [DataMember] public string Name="Joint",Kind="unresolved",Parent,Child,ParentMember,ChildMember;
         [DataMember] public string Status="review",Issue,Source="manual",SourceHash;

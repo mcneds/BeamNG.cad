@@ -15,6 +15,29 @@ class ComponentVerificationTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
     def tearDown(self):self.temp.cleanup()
 
+    def test_attachment_evidence_requires_the_spawned_fixture(self):
+        variant = dict(revision="A", deviceId="axle", runtimeDevice="rearDiff", effectiveRatio=-7)
+        manifest = dict(model="fixture", api_variant=variant)
+        spawn = dict(vehicleId=42, job_id="job", session_id="session", model="fixture")
+        completion = dict(spawn, api_observed=dict(variant, vehicleId=42))
+        def matches(report, spawned):
+            return module.matches_spawn(manifest, report, spawned, "job", "session")
+        self.assertTrue(matches(completion, spawn))
+        for key, wrong in (("job_id", "other"), ("session_id", "old"), ("vehicleId", 43), ("model", "other")):
+            self.assertFalse(matches(completion, dict(spawn, **{key: wrong})))
+        for key, wrong in (("revision", "B"), ("effectiveRatio", 7), ("runtimeDevice", "front"), ("vehicleId", 43)):
+            self.assertFalse(matches(dict(completion, api_observed=dict(completion["api_observed"], **{key: wrong})), spawn))
+
+    def test_compact_api_evidence_retains_replay_trace(self):
+        trace = self.root / "component.csv"
+        trace.write_bytes(b"t,relative_speed\n0,0\n")
+        diagnostic = self.root / "beamng.log"
+        diagnostic.write_text("finished")
+        module.compact_success(self.root, retain_trace=True)
+        inventory = json.loads((self.root / "compact-evidence.json").read_bytes())
+        self.assertEqual(inventory["retained_sha256"][trace.name], module.hashlib.sha256(trace.read_bytes()).hexdigest())
+        self.assertFalse(diagnostic.exists())
+
     def test_rejected_sample_survives_failed_recording(self):
         failure=dict(time=11.9,rejected_nodes=[dict(node='panel_n2',component='panel',displacement_m=100.1)],
                      applied_force_n=0,natural_release_complete=True)

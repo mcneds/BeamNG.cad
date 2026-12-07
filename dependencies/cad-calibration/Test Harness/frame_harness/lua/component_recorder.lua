@@ -25,7 +25,12 @@ local function finish(status,reason)
       energy_scope='Axial spring energy relative to initial lengths; excludes torsion, contact and aerodynamic energy'},true)
   end
   if rackSpec then jsonWriteFile(job.output..'/rack_motion.json',{job_id=job.id,samples=rackSamples},true) end
-  jsonWriteFile(job.output..'/completion.json',{job_id=job.id,session_id=job.session_id,status=status,reason=reason,samples=samples,simulated_seconds=t,telemetry_failure=telemetryFailure,travel_guard='detached_translation_removed_v1'},true)
+  local observed
+  if job.require_instance and job.manifest.api_variant then
+    local reader=controller.getController('cadApiRevision')
+    if reader and reader.observe then local ok,value=pcall(reader.observe);if ok then observed=value end end
+  end
+  jsonWriteFile(job.output..'/completion.json',{job_id=job.id,session_id=job.session_id,vehicleId=obj:getId(),api_observed=observed,status=status,reason=reason,samples=samples,simulated_seconds=t,telemetry_failure=telemetryFailure,travel_guard='detached_translation_removed_v1'},true)
   capture('final')
   obj:queueGameEngineLua(string.format('vehicleharness_bridge.completed(%q,%q,%q)',status,reason or '',job.id))
 end

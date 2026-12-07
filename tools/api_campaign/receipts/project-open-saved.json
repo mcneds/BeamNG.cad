@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "operation": "project.openSaved",
+  "run": "api-open-saved-native-20261204-104528-262450b7",
+  "runtime": "31.2.1",
+  "nativePid": 2912,
+  "clientPid": 22368,
+  "addInSha256": "034492976503789c30ff915b57f9ee8b20e10db1b7da5fc13c36c37bcd6beefa",
+  "fixtures": {
+    "A": {
+      "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+      "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+      "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+      "documentSha256": "5e2949bb6aee07fb85281a2c860c0e5960f7c229afd92838195dafa61248776d",
+      "document": "assembly-A.SLDASM",
+      "profile": "A.json.profile.json",
+      "project": "A.json"
+    },
+    "B": {
+      "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+      "projectSha256": "9b46775678f94602bf7e98cb985041e5a405686a768f52076f7993b015dc7cc3",
+      "profileSha256": "722b23528f33fa4fed9b9b884a63399e86378fc154593a92ab50c2d024469541",
+      "documentSha256": "5e2949bb6aee07fb85281a2c860c0e5960f7c229afd92838195dafa61248776d",
+      "document": "assembly-B.SLDASM",
+      "profile": "B.json.profile.json",
+      "project": "B.json"
+    }
+  },
+  "observations": {
+    "ui": {
+      "explicitA": {
+        "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+        "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+        "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+        "document": "assembly-A.SLDASM",
+        "selection": "explicit"
+      },
+      "detachedB": {
+        "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+        "projectSha256": "9b46775678f94602bf7e98cb985041e5a405686a768f52076f7993b015dc7cc3",
+        "profileSha256": "722b23528f33fa4fed9b9b884a63399e86378fc154593a92ab50c2d024469541",
+        "document": "assembly-B.SLDASM",
+        "selection": "explicit"
+      },
+      "resumeB": {
+        "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+        "projectSha256": "9b46775678f94602bf7e98cb985041e5a405686a768f52076f7993b015dc7cc3",
+        "profileSha256": "722b23528f33fa4fed9b9b884a63399e86378fc154593a92ab50c2d024469541",
+        "document": "assembly-B.SLDASM",
+        "selection": "assembly"
+      },
+      "resumeA": {
+        "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+        "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+        "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+        "document": "assembly-A.SLDASM",
+        "selection": "assembly"
+      },
+      "standaloneA": {
+        "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+        "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+        "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+        "document": "assembly-A.SLDASM",
+        "selection": "explicit"
+      }
+    },
+    "api": {
+      "explicitB": {
+        "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+        "projectSha256": "9b46775678f94602bf7e98cb985041e5a405686a768f52076f7993b015dc7cc3",
+        "profileSha256": "722b23528f33fa4fed9b9b884a63399e86378fc154593a92ab50c2d024469541",
+        "document": "assembly-B.SLDASM",
+        "selection": "explicit"
+      },
+      "explicitA": {
+        "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+        "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+        "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+        "document": "assembly-A.SLDASM",
+        "selection": "explicit"
+      },
+      "resumeA": {
+        "projectId": "2231fcffbd214beb9fab8cf0b5cdec23",
+        "projectSha256": "049993da3e1f4f2334ed8800a0c1d403d05f0ab20f20b8a2f54a30a6e0e2a032",
+        "profileSha256": "9085dca42d5f9981eaca31716a7ab6dcfdf256153e36ab20540d67acd97bac65",
+        "document": "assembly-A.SLDASM",
+        "selection": "assembly"
+      },
+      "resumeB": {
+        "projectId": "4f7f33c7da2e46509fa8b721d6629438",
+        "projectSha256": "9b46775678f94602bf7e98cb985041e5a405686a768f52076f7993b015dc7cc3",
+        "profileSha256": "722b23528f33fa4fed9b9b884a63399e86378fc154593a92ab50c2d024469541",
+        "document": "assembly-B.SLDASM",
+        "selection": "assembly"
+      }
+    }
+  },
+  "uiGuards": [
+    "picker_cancel",
+    "missing_project",
+    "wrong_identity",
+    "wrong_document"
+  ],
+  "apiGuards": [
+    "wrong_identity",
+    "wrong_document",
+    "stale_project",
+    "stale_profile",
+    "missing_project",
+    "missing_project"
+  ],
+  "legacyAssociation": true,
+  "defaultProfile": true
+}

@@ -1,0 +1,144 @@
+"""Exercise the saved-file comparison for companion-opening observations.
+
+These are synthetic reducer inputs. Actual SolidWorks activation remains the
+separate CompanionOpeningCheck native fixture; compiled saved-link checks run
+in Test-CompanionState.ps1 on Windows.
+"""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.api_campaign.check_companion_open import check, pin, read
+from tools.api_campaign.prepare_companion_open import prepare
+
+
+def save(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value), encoding="utf-8")
+
+
+class CompanionOpeningEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="linked companion ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        archive = self.root / "archive"
+        projects = {}
+        for role, name in (("source", "source"), ("previous", "working/previous/copy"),
+                           ("current", "working/current/copy")):
+            document = archive / (name + ".SLDASM")
+            document.parent.mkdir(parents=True, exist_ok=True)
+            document.write_text("Synthetic " + role + " CAD placeholder; never opened")
+            project = Path(str(document) + ".beamng-project.json")
+            save(project, dict(Version=3, SourceDocument=str(document),
+                               Identity=dict(id=("a" if role == "source" else "b") * 32,
+                                             namespace="fixture_vehicle")))
+            save(Path(str(project) + ".profile.json"), dict(Name=role, Configuration="Default"))
+            projects[role] = project
+        receipt = archive / "working/working-assembly.json"
+        previous = dict(Format="beamng-association-assembly", Version=5, Status="completed",
+                        SourceProject=str(projects["source"]),
+                        SourceDocument=read(projects["source"])["SourceDocument"],
+                        Assembly=read(projects["previous"])["SourceDocument"],
+                        Project=str(projects["previous"]), PreviousAssembly=None)
+        current = dict(previous, Assembly=read(projects["current"])["SourceDocument"],
+                       Project=str(projects["current"]), PreviousAssembly=previous["Assembly"])
+        save(receipt, current)
+        save(Path(current["Assembly"]).parent / "previous-working-assembly.json", previous)
+        for project in projects.values():
+            save(Path(str(project) + ".companion.json"),
+                 dict(Format="beamng-companion-link", Receipt=str(receipt), SourceProject=str(projects["source"])))
+        self.archive = archive
+        self.archive_receipt = receipt
+        self.before = {path: pin(path) for path in archive.rglob("*") if path.is_file()}
+        self.fixture_root = self.root / "relocated"
+        prepare(receipt, self.fixture_root)
+        self.fixture = read(self.fixture_root / "fixture.json")
+        current = read(Path(self.fixture["receipt"]))
+        target = Path(self.fixture["target"])
+        saved = read(target)
+        binary = self.root / "bin"
+        binary.mkdir()
+        (binary / "beamng.cad.dll").write_text("Synthetic build identity, never executed")
+        self.runs = []
+        for mode, roles in (("source-button", ("source",)), ("previous-button", ("previous",)),
+                            ("api", ("source", "previous"))):
+            run = self.root / mode
+            run.mkdir()
+            save(run / "fixture.json", self.fixture)
+            (run / "branch-bin.txt").write_text(str(binary), encoding="utf-8")
+            results = {}
+            for role in roles:
+                requested = Path(self.fixture["source" if role == "source" else "earlier"])
+                results[role] = dict(
+                    Version=1, Operation="companion.openLinked", Association=role,
+                    RequestProject=str(requested), RequestProjectSha256=pin(requested),
+                    ReceiptPath=self.fixture["receipt"], ReceiptSha256=pin(Path(self.fixture["receipt"])),
+                    SourceProject=current["SourceProject"], SourceDocument=current["SourceDocument"],
+                    ActiveAssembly=saved["SourceDocument"], ActiveConfiguration="Default",
+                    WorkingProject=dict(ProjectPath=str(target), ProjectId=saved["Identity"]["id"],
+                                        ProjectSha256=pin(target), ProfileSha256=pin(Path(str(target)+".profile.json"))))
+            save(run / "opened-companion.json", dict(
+                mode=mode, runtime="synthetic reducer fixture", results=results,
+                native={role: saved["SourceDocument"] for role in roles},
+                addInSha256=pin(binary / "beamng.cad.dll"), archiveSha256=self.fixture["archiveSha256"],
+                preserved=7, guards=["stale_receipt", "unrelated_link"] if mode == "api" else []))
+            self.runs.append(run)
+
+    def test_comparison_resolves_relocated_files_and_preserves_the_archive(self):
+        result = check(*self.runs)
+        self.assertEqual(result["observations"]["api"]["previous"]["assembly"],
+                         pin(Path(read(Path(self.fixture["target"]))["SourceDocument"])))
+        self.assertEqual(self.before, {path: pin(path) for path in self.archive.rglob("*") if path.is_file()})
+
+    def test_previous_button_cannot_report_its_old_assembly_as_current(self):
+        path = self.runs[1] / "opened-companion.json"
+        data = read(path)
+        earlier = read(Path(self.fixture["earlier"]))["SourceDocument"]
+        data["results"]["previous"]["ActiveAssembly"] = earlier
+        data["native"]["previous"] = earlier
+        save(path, data)
+        with self.assertRaisesRegex(ValueError, "activated CAD"):
+            check(*self.runs)
+
+    def test_changed_profile_invalidates_the_observation(self):
+        profile = Path(self.fixture["target"] + ".profile.json")
+        data = read(profile)
+        data["Name"] = "Changed after observation"
+        save(profile, data)
+        with self.assertRaisesRegex(ValueError, "profile differs"):
+            check(*self.runs)
+
+    def test_callers_must_use_the_same_actual_build(self):
+        different = self.root / "other-bin"
+        different.mkdir()
+        (different / "beamng.cad.dll").write_text("A different synthetic build identity")
+        run = self.runs[1]
+        (run / "branch-bin.txt").write_text(str(different), encoding="utf-8")
+        path = run / "opened-companion.json"
+        data = read(path)
+        data["addInSha256"] = pin(different / "beamng.cad.dll")
+        save(path, data)
+        with self.assertRaisesRegex(ValueError, "unexpected caller"):
+            check(*self.runs)
+
+    def test_relocation_rejects_an_existing_destination(self):
+        with self.assertRaises(FileExistsError):
+            prepare(self.archive_receipt, self.fixture_root)
+        self.assertEqual(self.before, {path: pin(path) for path in self.archive.rglob("*") if path.is_file()})
+
+    def test_relocation_rejects_a_mismatched_previous_revision_before_creating_output(self):
+        data = read(self.archive_receipt)
+        data["PreviousAssembly"] = data["Assembly"]
+        save(self.archive_receipt, data)
+        destination = self.root / "refused"
+        with self.assertRaisesRegex(ValueError, "genuine archived previous revision"):
+            prepare(self.archive_receipt, destination)
+        self.assertFalse(destination.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

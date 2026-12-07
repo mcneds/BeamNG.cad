@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "operation": "component.createGroup",
+  "nativeRun": "named-group-clean-parity-20261203-105558-8a09f180",
+  "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+  "catalogSha256": "b9b4ea629dd5d646e2a96867cfb713b53df0da9361d09aa86f1c74fd9f3b3b0d",
+  "addInSha256": "df9aa447964e7e639ef2c68d9ce794a2dfabf8f3ac4ee746ce506d9428318a30",
+  "hostProcess": 8260,
+  "blockers": [
+    "invalid_role",
+    "cancelled",
+    "stale_project"
+  ],
+  "offline": {
+    "workingProjectSha256": "7f35a7f570ebcffb498dcbe726f6f1f2d1b892bbd2a5f41fc82e726ec88dbbd1",
+    "workingBlocker": "source_project",
+    "unavailableSource": true,
+    "offlineInputSha256": "b9333f52e7c7fd52f7cca3fa1e5560fc65161d0daf52a6ee17cede72a0695b51",
+    "offlineSavedSha256": "c7bf9085cc6c524f906b8dcb166b494c7917f89b77be8b546832b4f590ac526d",
+    "group": "17d8b01e3cf44336a0ba78acae1bfc15"
+  },
+  "steps": [
+    {
+      "name": "Door panel",
+      "requested": "panel",
+      "assigned": "panel",
+      "representation": "panel",
+      "clients": {
+        "api": {
+          "component": "a373cfc9283048f7b59d1316c95818c3",
+          "previousPin": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+          "projectPin": "4a6c8fa12674798fd1d656f7e24799135317d67e7f1e5eaca6faa0c9b5f9129c",
+          "receiptSha256": "6d78599448d9f92e461178a98a7ddfddabfabb28fa21b1be65eacffa7b9f800e"
+        },
+        "button": {
+          "component": "b75f7e72d2464c8794298fcee31adf7a",
+          "previousPin": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+          "projectPin": "ad8f9ec814a63c6d7155ab0ea6865061d050ac533e1db5e7d7d62eb599f0afd8",
+          "receiptSha256": "d117408c4723fdfa1b19996f571f83b6c79bfd20a1988cfa2345646d99159bcd"
+        }
+      }
+    },
+    {
+      "name": "Door panel 2",
+      "requested": "panel",
+      "assigned": "panel",
+      "representation": "panel",
+      "clients": {
+        "api": {
+          "component": "e61507bb6a154d20bfdc8ef921269a8f",
+          "previousPin": "4a6c8fa12674798fd1d656f7e24799135317d67e7f1e5eaca6faa0c9b5f9129c",
+          "projectPin": "f371405af0da1a931fef178696fb2ee202be32c63230284a4fee58ba187a4822",
+          "receiptSha256": "07bfe9e84cbd21950b367e93a4fb6b19bc653f2d6e77612a8e6b1505147fcf11"
+        },
+        "button": {
+          "component": "844abb35fd4b46d98f34aa4f079efdef",
+          "previousPin": "ad8f9ec814a63c6d7155ab0ea6865061d050ac533e1db5e7d7d62eb599f0afd8",
+          "projectPin": "659fb61a35ce4451269880ecc901ee5a5f20c4173bb95bcd733d5aed2ce4fa8a",
+          "receiptSha256": "607b9e1d6753ebbe36a7f00b542d0a13443603be5d2dbe428242b22cdfb81c04"
+        }
+      }
+    },
+    {
+      "name": "Unassigned trim",
+      "requested": "",
+      "assigned": "",
+      "representation": "auto",
+      "clients": {
+        "api": {
+          "component": "a645727379d24dc8a5c8232c3bd78715",
+          "previousPin": "f371405af0da1a931fef178696fb2ee202be32c63230284a4fee58ba187a4822",
+          "projectPin": "5c771186b8a681e1ad6cc9aa62f4e328b0b35411739abbafb0d99c060d651808",
+          "receiptSha256": "e232ebf94a37bd5adc2c3500b6a530fba06de652282461f4e9c804b816e655c7"
+        },
+        "button": {
+          "component": "3ac0fd7a4f9646cdbd02e09a829b84ec",
+          "previousPin": "659fb61a35ce4451269880ecc901ee5a5f20c4173bb95bcd733d5aed2ce4fa8a",
+          "projectPin": "1bcf41056d929a25dfbf943f9176cc4e05cf389ae19ccd56b3e6845351adce11",
+          "receiptSha256": "182f7286631c71bf3a8fbd8b676bcd49018a1134a1458dc50f85ecf46a4519ac"
+        }
+      }
+    },
+    {
+      "name": "Frame candidate",
+      "requested": "frame",
+      "assigned": "",
+      "representation": "auto",
+      "clients": {
+        "api": {
+          "component": "566fab105d9f4794a9279d980b27e543",
+          "previousPin": "5c771186b8a681e1ad6cc9aa62f4e328b0b35411739abbafb0d99c060d651808",
+          "projectPin": "5d776c02fa0ff8973209cde7943ebb6f515499529acba6b12cdef04e1b30c32c",
+          "receiptSha256": "687a90254e148e92e7b882d9826ddd319d6d61ba17683a8ce5faf0490e39dc14"
+        },
+        "button": {
+          "component": "f45da4f3312947118356d5d9a5560c11",
+          "previousPin": "1bcf41056d929a25dfbf943f9176cc4e05cf389ae19ccd56b3e6845351adce11",
+          "projectPin": "c42d56d64bd4a3d932f9b803b5c44ea77f433d514761ff6701f2d8626717b6ec",
+          "receiptSha256": "a147128cf6baf9f9ab794d1208caaeae1d3a61323f54d675f72c55ca9926ac63"
+        }
+      }
+    }
+  ]
+}

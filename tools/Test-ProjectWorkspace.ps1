@@ -350,7 +350,81 @@ public static class ProjectWorkspaceTest {
   }
  }
  public static void Init(string dll,string folder){code=Assembly.LoadFrom(dll);output=folder;Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);Application.ThreadException+=(sender,args)=>{uiErrors.Add(args.Exception.ToString());Console.WriteLine("UI EXCEPTION: "+args.Exception);};Application.EnableVisualStyles();Control.CheckForIllegalCrossThreadCalls=true;}
+ static void CheckArchiveEvidenceReader(){
+  var read=code.GetType("BeamNG.Cad.UI.ComponentWorkflow").GetMethod("ReadArchiveSpawn",BindingFlags.Static|BindingFlags.NonPublic);
+  var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+  var store=Path.Combine(output,"archive-evidence");var job=Path.Combine(store,"spawn-test");
+  Directory.CreateDirectory(job);var file=Path.Combine(job,"archive-spawn.json");
+  var archive=new string('a',64);var manifest=new string('b',64);
+  Func<byte[],string> hash=bytes=>{using(var sha=System.Security.Cryptography.SHA256.Create()){
+   return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+  }};
+  File.WriteAllText(file,serializer.Serialize(new {archive_sha256=archive,manifest_sha256=manifest,status="passed"}));
+  var latest=Path.Combine(store,"latest-"+hash(System.Text.Encoding.ASCII.GetBytes(archive+manifest))+".json");
+  File.WriteAllText(latest,serializer.Serialize(new {path="spawn-test/archive-spawn.json",sha256=hash(File.ReadAllBytes(file))}));
+  Func<string,string> status=pin=>(string)read.Invoke(null,new object[]{store,archive,pin});
+  Check(status(manifest)=="passed"&&status(new string('c',64))==null,"Verify opens the matching relocated archive-spawn receipt");
+  File.AppendAllText(file," ");
+  Check(status(manifest)=="Evidence unavailable","Verify rejects modified archive evidence");
+  var attachmentFile=Path.Combine(store,"spawn-test","attachment-check.json");
+  File.WriteAllText(attachmentFile,serializer.Serialize(new {zipSha256=archive,manifestSha256=manifest,protocolQualification="mounting_verified"}));
+  var attachmentPointer=Path.Combine(store,"latest-attachments-"+hash(System.Text.Encoding.ASCII.GetBytes(archive+manifest))+".json");
+  File.WriteAllText(attachmentPointer,serializer.Serialize(new {path="spawn-test/attachment-check.json",sha256=hash(File.ReadAllBytes(attachmentFile))}));
+  var readAttachment=code.GetType("BeamNG.Cad.UI.ComponentWorkflow").GetMethod("ReadPackageCheck",BindingFlags.Static|BindingFlags.NonPublic);
+  Func<string,string> mounting=pin=>(string)readAttachment.Invoke(null,new object[]{store,archive,pin,"latest-attachments-","zipSha256","manifestSha256","protocolQualification"});
+  Check(mounting(manifest)=="mounting_verified"&&mounting(new string('c',64))==null,"Verify displays the matching relocated attachment result");
+  File.AppendAllText(attachmentFile," ");
+  Check(mounting(manifest)=="Evidence unavailable","Verify rejects modified attachment evidence");
+  var suiteFile=Path.Combine(store,"spawn-test","scenario-suite.json");
+  var suiteIndex=Path.Combine(store,"latest-scenarios-"+hash(System.Text.Encoding.ASCII.GetBytes(archive+manifest))+".json");
+  Func<string,string> suite=pin=>(string)readAttachment.Invoke(null,new object[]{store,archive,pin,"latest-scenarios-","zipSha256","manifestSha256","suiteVerdict"});
+  Action<string> publish=pin=>{
+   File.WriteAllText(suiteFile,serializer.Serialize(new {zipSha256=archive,manifestSha256=pin,suiteVerdict="failed"}));
+   File.WriteAllText(suiteIndex,serializer.Serialize(new {path="spawn-test/scenario-suite.json",sha256=hash(File.ReadAllBytes(suiteFile))}));
+  };
+  publish(manifest);
+  Check(suite(manifest)=="failed","Verify reopens the scored failure for the selected package");
+  publish(new string('e',64));
+  Check(suite(manifest)=="Evidence unavailable","Verify rejects a correctly hashed result for a different manifest");
+ }
+ static void CheckFreshProjectApi(string document,object seed){
+  var api=code.GetType("BeamNG.Cad.Preparation.FreshProjectCreation");
+  var catalog=Catalog();
+  var sets=((IEnumerable)Prop(catalog,"SuspensionSets")).Cast<object>().ToArray();
+  var choices=sets.ToDictionary(s=>(string)Prop(s,"Id"),s=>
+   (string)Prop(((IEnumerable)Prop(s,"Options")).Cast<object>().Last(),"Id"));
+  var seedPath=(string)Prop(seed,"FilePath");var seedBytes=File.ReadAllBytes(seedPath);
+  var review=api.GetMethod("Review").Invoke(null,new object[]{document,seedPath});
+  var destination=Path.Combine(output,"fresh-api-layout.json");
+  var receipt=Call(review,"Create",destination,"layout",System.Threading.CancellationToken.None,choices);
+  var created=code.GetType("BeamNG.Cad.Preparation.VehicleProject").GetMethod("Load").Invoke(null,new object[]{destination});
+  var reported=(IDictionary<string,string>)Prop(receipt,"TemplateChoices");
+  var saved=((IEnumerable)Field(created,"MvpTemplates")).Cast<object>()
+   .ToDictionary(c=>(string)Field(c,"Category"),c=>(string)Field(c,"Template"));
+  Check(reported.Count==choices.Count&&saved.Count==choices.Count&&choices.All(c=>
+   reported.ContainsKey(c.Key)&&reported[c.Key]==c.Value&&saved.ContainsKey(c.Key)&&saved[c.Key]==c.Value),
+   "fresh-project API persists and reports only the selected suspension layouts");
+  Check((string)Prop(receipt,"AuthoringMode")=="authored"&&
+   (string)Field(Field(created,"JointWorkspace"),"Mode")=="authored"&&
+   (int)Prop(Field(created,"Driveline"),"Version")==3&&
+   (string)Field(Field(Field(created,"JointWorkspace"),"RackMotion"),"AxisSource")=="unconfigured",
+   "fresh layout uses the public native graph and unconfigured rack defaults");
+  var retired=((IEnumerable)Prop(catalog,"TemplateSets")).Cast<object>().First(s=>!choices.ContainsKey((string)Prop(s,"Id")));
+  var bad=new Dictionary<string,string>(choices);
+  bad[(string)Prop(retired,"Id")]=(string)Prop(((IEnumerable)Prop(retired,"Options")).Cast<object>().First(),"Id");
+  var rejected=Path.Combine(output,"fresh-api-rejected.json");string failure=null;
+  try{Call(review,"Create",rejected,"layout",System.Threading.CancellationToken.None,bad);}
+  catch(TargetInvocationException error){failure=error.InnerException.Message;}
+  Check(failure!=null&&failure.StartsWith("invalid_layout:")&&!File.Exists(rejected)&&
+   !File.Exists(rejected+".profile.json")&&File.ReadAllBytes(seedPath).SequenceEqual(seedBytes),
+   "fresh-project API rejects retired drivetrain presets without changing the seed or publishing a pair");
+  var group=((IList)Field(created,"Components"))[0];SetField(group,"Name","saved after publication");Call(created,"Save");
+  var reopened=code.GetType("BeamNG.Cad.Preparation.VehicleProject").GetMethod("Load").Invoke(null,new object[]{destination});
+  Check((string)Field(((IList)Field(reopened,"Components"))[0],"Name")=="saved after publication",
+   "fresh pair remains editable after atomic publication from staging");
+ }
  public static void Offline(){
+  CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
   CheckMaterialsPage();
   CheckMaterialPickerScope();
@@ -372,6 +446,7 @@ public static class ProjectWorkspaceTest {
   }
   var document=Path.Combine(output,"persistence-only.SLDASM");File.WriteAllText(document,"Never opened in CAD");var project=Fresh(document,"offline-project");
   Check((string)Field(Field(project,"JointWorkspace"),"Mode")=="authored"&&((IList)Field(project,"Components")).Count>0,"fresh CAD project has unassigned groups and explicit native authoring");
+  CheckFreshProjectApi(document,project);
   var graph=Field(project,"Driveline");var catalog=Catalog();
   var groups=((IList)Field(project,"Components")).Cast<object>().Select(c=>(string)Field(c,"MvpRole")).ToList();
   Check((int)Prop(graph,"Version")==3&&LegacyShaftRoles.All(role=>!groups.Contains(role)),
@@ -1393,12 +1468,65 @@ public static class ProjectWorkspaceTest {
    Call(workflow,"Save");Call(workflow,"RefreshLists");inspector.SelectedTab=cadPoints;Call(workflow,"SelectMountOwner",tank);Pump(40);
    select(points);
    Check(manager.GetSelectedObjectCount2(-1)==4,"four assembly sketch points are selected for the Fuel Tank");
+   var clone=Path.Combine(output,"mount-api-project.json");File.Copy(path,clone);
+   var pin=File.ReadAllBytes(clone);
+   var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+   var pickFixture=serializer.Serialize(points.Select(position).ToArray());
    Check(submit("Capture CAD points","Tank mounts",null),"four mounting sites open one capture prompt");
    var batch=saved();
    Check(batch.Length==4&&batch.Select(a=>(string)Field(a,"Id")).Distinct().Count()==4&&batch.Zip(points,(anchor,point)=>
     (string)Field(anchor,"Kind")=="point"&&((IList)Field(anchor,"References")).Count==1&&at(anchor,position(point))).All(match=>match),
     "the Fuel Tank receives four separate persistent points at the selected positions");
 
+   var api=code.GetType("BeamNG.Cad.Preparation.MountPointCapture",true);
+   var begin=api.GetMethod("Begin");
+   var config=model.ConfigurationManager.ActiveConfiguration.Name;
+   Func<string,object> prepare=configuration=>begin.Invoke(null,new object[]{app,clone,model.GetPathName(),configuration,tankId});
+   Action<Action,string> blocked=(action,codePrefix)=>{
+    try{action();}catch(TargetInvocationException ex){
+     Check(ex.InnerException.Message.StartsWith(codePrefix),"mount capture returns actionable "+codePrefix);return;
+    }
+    throw new Exception("Expected mount capture to block with "+codePrefix);
+   };
+   select(points);
+   blocked(()=>prepare(config+"-wrong"),"wrong_configuration:");
+   var stale=prepare(config);
+   var secondDoc=(ModelDoc2)app.NewDocument(app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplatePart),0,0,0);
+   if(secondDoc==null)throw new Exception("Could not open disposable second document");
+   try{
+    blocked(()=>Call(stale,"Commit","Wrong document",false),"wrong_document:");
+    Check(File.ReadAllBytes(clone).SequenceEqual(pin)&&!secondDoc.GetSaveFlag(),"switched document and pinned project receive no mount result");
+   }finally{app.CloseDoc(secondDoc.GetTitle());}
+   int activation=0;app.ActivateDoc3(model.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref activation);
+   select(points);
+   var staleProject=prepare(config);
+   var other=ReadAttachmentProject(project,clone);
+   SetField(((IList)Field(other,"Components"))[0],"CustomMassKg",17d);
+   Call(other,"Save");
+   var changed=File.ReadAllBytes(clone);
+   blocked(()=>Call(staleProject,"Commit","Stale mount",false),"stale_project:");
+   Check(File.ReadAllBytes(clone).SequenceEqual(changed),"refused capture preserves a concurrent physical input");
+   File.WriteAllBytes(clone,pin);
+   var plan=prepare(config);var receipt=Call(plan,"Commit","Tank mounts",false);
+   var ids=(string[])Prop(receipt,"AnchorIds");
+   ((string[])Prop(receipt,"AnchorIds"))[0]="changed-by-client";
+   Check(((string[])Prop(receipt,"AnchorIds"))[0]==ids[0],"returned mount receipt retains its anchor identities");
+   blocked(()=>Call(plan,"Commit","Duplicate",false),"already_saved:");
+   var apiBatch=((IList)Field(ReadAttachmentProject(project,clone),"Anchors")).Cast<object>().Where(a=>ids.Contains((string)Field(a,"Id"))).ToArray();
+   Func<object,string> facts=a=>serializer.Serialize(a.GetType().GetFields().Where(f=>f.Name!="Id").OrderBy(f=>f.Name)
+    .ToDictionary(f=>f.Name,f=>f.GetValue(a)));
+   Check(apiBatch.Length==4&&batch.Select(facts).SequenceEqual(apiBatch.Select(facts)),
+    "component.captureMountPoints and the Capture button save the same names, owner, references, positions and units");
+   using(var hash=System.Security.Cryptography.SHA256.Create()){
+    Func<byte[],string> digest=b=>BitConverter.ToString(hash.ComputeHash(b)).Replace("-","").ToLowerInvariant();
+    File.WriteAllText(Path.Combine(output,"mount-capture-receipt.json"),serializer.Serialize(new {version=1,
+     operation="component.captureMountPoints",button="capture",configuration=config,component=tankId,
+     fixtureSha256=digest(pin),selectionSha256=digest(System.Text.Encoding.UTF8.GetBytes(pickFixture)),apiReceipt=receipt,
+     uiAnchorIds=batch.Select(a=>(string)Field(a,"Id")).ToArray(),apiAnchorIds=ids,
+     uiFactsSha256=digest(System.Text.Encoding.UTF8.GetBytes(serializer.Serialize(batch.Select(facts).ToArray()))),
+     apiFactsSha256=digest(System.Text.Encoding.UTF8.GetBytes(serializer.Serialize(apiBatch.Select(facts).ToArray()))),
+     wrongDocument=true,wrongConfiguration=true}));
+   }
    select(points.Take(2).ToArray());
    Check(submit("Capture CAD points","Tank midpoint","Midpoint"),"two selected points open the capture mode prompt");
    var midpoint=saved().Last();

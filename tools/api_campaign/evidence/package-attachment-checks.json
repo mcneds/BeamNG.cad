@@ -1,0 +1,11 @@
+{
+  "gate": "package-attachment-checks",
+  "decision": "passed",
+  "checks": [
+    "The fastener editor and the independent CLI pinned the same saved project, component manifest and ZIP. Each ran three repeats of settling, loading, commanded release and release under load on the 78-mount Drive fixture.",
+    "All 24 attempts had a matching vehicle instance, job and session and passed the same checks. Commanded release observed 13 detached components. The checker replayed each retained trace and reproduced its exact metrics and verdict.",
+    "Both clients disposed their private profiles and temporary packages. Compact mode kept all 12 raw traces from the add-in. The original build receipt retained its SHA-256. Changing one saved fastener returned the same actionable stale-project blocker from SolidWorks and Python before staging.",
+    "The repeat comparison preserves maximum absolute differences for each scalar. The protocol declares per-run acceptance limits and no pairwise tolerance. These results verify the simulated mounting protocol. Physical strength and rupture remain unqualified.",
+    "The managed reader accepted a relocated result and rejected a modified receipt. The button help and both handbook link directions were exercised."
+  ]
+}

@@ -99,13 +99,16 @@ class DriveSession:
     def launch_options(self):
         return ['-noui'] if self.no_ui else []
 
+    def extension_command(self):
+        return "extensions.addModulePath('/mods/unpacked/"+self.namespace+"/lua/ge/extensions/');extensions.load('"+self.kind+"harness/bridge')"
+
     def start(self, run):
         if self.process is not None: return
         for name in ('status.json','heartbeat.json','control.json'):
             (self.control/name).unlink(missing_ok=True)
         write_json(self.control/'session.json',{'session_id':self.id})
         argv=[str(self.project.executable),*self.launch_options(),'-userpath',str(self.project.userpath.resolve()),'-lua',
-              "extensions.addModulePath('/mods/unpacked/"+self.namespace+"/lua/ge/extensions/');extensions.load('"+self.kind+"harness/bridge')"]
+              self.extension_command()]
         temporary=self.project.userpath.resolve()/'temp'; temporary.mkdir(exist_ok=True)
         options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary),'TMPDIR':str(temporary)}}
         if os.name=='nt':

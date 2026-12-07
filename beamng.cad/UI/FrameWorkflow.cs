@@ -14,7 +14,7 @@ using BeamNG.Cad.FramePipeline;
 using SolidWorks.Interop.sldworks;
 namespace BeamNG.Cad.UI
 {
-    internal sealed class FrameWorkflow : Form
+    internal sealed class FrameWorkflow : HandbookForm
     {
         private FrameSelection selection;
         private ModelDoc2 model;

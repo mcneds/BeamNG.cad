@@ -52,50 +52,58 @@ namespace BeamNG.Cad
         internal static List<Preparation.AppearanceRange> ExportSelectedBodyWithAppearance(ISldWorks app,Component2 component,Body2 body,string path,MathTransform transform,Preparation.SolidWorksAppearances.Scene scene,bool allowAmbiguousAppearance=false)
         {
             var copy=(Body2)body.Copy();
-            // Resolve copied faces in part coordinates before transforming the temporary
-            // body. Never assume Copy preserves face enumeration order.
-            var copiedFaces=new Dictionary<Face2,Face2>();
-            var sourceFaces=(body.GetFaces() as object[]??Array.Empty<object>()).Cast<Face2>().GroupBy(AppearanceFaceKey).ToDictionary(g=>g.Key,g=>g.ToArray());
-            foreach(Face2 face in copy.GetFaces() as object[]??Array.Empty<object>())
+            Tessellation tess=null;
+            try
             {
-                if(!sourceFaces.TryGetValue(AppearanceFaceKey(face),out var matches)||matches.Length!=1)
+                // Resolve copied faces in part coordinates before transforming the temporary
+                // body. Never assume Copy preserves face enumeration order.
+                var appearance=new Preparation.SolidWorksAppearances(app,component,body,scene);
+                var sourceFaces=(body.GetFaces() as object[]??Array.Empty<object>()).Cast<Face2>().GroupBy(AppearanceFaceKey).ToDictionary(g=>g.Key,g=>g.ToArray());
+                var copiedAppearances=new Dictionary<Face2,Preparation.VisualAppearance>();
+                foreach(Face2 face in copy.GetFaces() as object[]??Array.Empty<object>())
                 {
-                    if(allowAmbiguousAppearance)
+                    // Repeated face signatures can be indistinguishable after a body copy.
+                    // A finish is still determined if every possible source agrees.
+                    if (!sourceFaces.TryGetValue(AppearanceFaceKey(face), out var matches))
+                        matches = sourceFaces.Values.SelectMany(group => group).ToArray();
+                    var finish = matches.Length > 0 ? appearance.Read(matches[0]) : null;
+                    if (matches.Length == 0 || matches.Skip(1).Any(candidate => !Preparation.SolidWorksAppearances.Same(finish, appearance.Read(candidate))))
                     {
-                        copiedFaces=null;
+                        if (!allowAmbiguousAppearance)
+                            throw new InvalidOperationException("Copied face has ambiguous source appearance: " + body.Name);
+                        copiedAppearances = null;
                         break;
                     }
-                    throw new InvalidOperationException("Cannot uniquely map a copied CAD face to its appearance: "+body.Name);
+                    copiedAppearances.Add(face, finish);
                 }
-                copiedFaces.Add(face,matches[0]);
+                if(transform!=null&&!copy.ApplyTransform(transform))throw new InvalidOperationException("Body appearance transform failed.");
+                tess=(Tessellation)copy.GetTessellation(null);
+                tess.NeedFaceFacetMap=true;tess.NeedVertexNormal=false;tess.NeedVertexParams=false;tess.ImprovedQuality=true;
+                tess.MatchType=(int)swTesselationMatchType_e.swTesselationMatchFacetTopology;
+                if(!tess.Tessellate())throw new InvalidOperationException("Appearance mesh tessellation failed.");
+                if (copiedAppearances == null)
+                {
+                    WriteBinaryStlFromTessellation(copy,tess,path);
+                    return null;
+                }
+                var ranges=new List<Preparation.AppearanceRange>();
+                uint start=0;
+                WriteBinaryStlFromTessellation(copy,tess,path,(face,end)=>{
+                    if(end==start)return;
+                    if(!copiedAppearances.TryGetValue(face,out var value))value=copiedAppearances.Single(p=>app.IsSame(p.Key,face)==(int)swObjectEquality.swObjectSame).Value;
+                    var previous=ranges.LastOrDefault();
+                    if(previous!=null&&Preparation.SolidWorksAppearances.Same(previous.Appearance,value))previous.TriangleCount+=end-start;
+                    else ranges.Add(new Preparation.AppearanceRange {StartTriangle=start,TriangleCount=end-start,Appearance=value});
+                    start=end;
+                });
+                return ranges;
             }
-            Dictionary<Face2,Preparation.VisualAppearance> copiedAppearances=null;
-            if(copiedFaces!=null)
+            finally
             {
-                var appearance=new Preparation.SolidWorksAppearances(app,component,body,scene);
-                copiedAppearances=copiedFaces.ToDictionary(p=>p.Key,p=>appearance.Read(p.Value));
+                // Both objects belong to this temporary body. Live document bodies remain owned by SolidWorks.
+                if(tess!=null && Marshal.IsComObject(tess)) Marshal.ReleaseComObject(tess);
+                if(copy!=null && Marshal.IsComObject(copy)) Marshal.ReleaseComObject(copy);
             }
-            if(transform!=null&&!copy.ApplyTransform(transform))throw new InvalidOperationException("Body appearance transform failed.");
-            var tess=(Tessellation)copy.GetTessellation(null);
-            tess.NeedFaceFacetMap=true;tess.NeedVertexNormal=false;tess.NeedVertexParams=false;tess.ImprovedQuality=true;
-            tess.MatchType=(int)swTesselationMatchType_e.swTesselationMatchFacetTopology;
-            if(!tess.Tessellate())throw new InvalidOperationException("Appearance mesh tessellation failed.");
-            if(copiedAppearances==null)
-            {
-                WriteBinaryStlFromTessellation(copy,tess,path);
-                return null;
-            }
-            var ranges=new List<Preparation.AppearanceRange>();
-            uint start=0;
-            WriteBinaryStlFromTessellation(copy,tess,path,(face,end)=>{
-                if(end==start)return;
-                if(!copiedAppearances.TryGetValue(face,out var value))value=copiedAppearances.Single(p=>app.IsSame(p.Key,face)==(int)swObjectEquality.swObjectSame).Value;
-                var previous=ranges.LastOrDefault();
-                if(previous!=null&&Preparation.SolidWorksAppearances.Same(previous.Appearance,value))previous.TriangleCount+=end-start;
-                else ranges.Add(new Preparation.AppearanceRange {StartTriangle=start,TriangleCount=end-start,Appearance=value});
-                start=end;
-            });
-            return ranges;
         }
         private static string AppearanceFaceKey(Face2 face)
         {

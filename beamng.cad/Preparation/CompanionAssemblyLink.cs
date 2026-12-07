@@ -81,6 +81,28 @@ namespace BeamNG.Cad.Preparation
             var path=Find(project);
             return path!=null&&!ComponentAssignments.SameDocument(project.FilePath,ReadIdentity(path).SourceProject);
         }
+        internal static bool TrySourceBodyRemoval(VehicleProject project, ComponentDefinition component, out string path, out AssociationAssembly.Receipt receipt,
+            out AssociationAssembly.Receipt recoveringFrom)
+        {
+            path = CompanionAssemblyLink.Find(project);
+            receipt = path == null ? null : CompanionAssemblyLink.ReadIdentity(path);
+            recoveringFrom = null;
+            if (receipt == null || ComponentAssignments.SameDocument(project.FilePath, receipt.SourceProject)) return false;
+            if (!ComponentAssignments.SameDocument(project.FilePath, receipt.Project))
+            {
+                if (!ComponentAssignments.SameDocument(project.SourceDocument, receipt.PreviousAssembly))
+                    throw new InvalidOperationException("Use Open companion to switch to the current working copy.");
+                recoveringFrom = receipt;
+                var previousPath = Path.Combine(Path.GetDirectoryName(receipt.Assembly), "previous-working-assembly.json");
+                receipt = CompanionAssemblyLink.Read(previousPath);
+                if (!ComponentAssignments.SameDocument(project.FilePath, receipt.Project))
+                    throw new InvalidOperationException("The previous working copy is linked to a different project.");
+            }
+            var group = receipt.Groups.SingleOrDefault(g => g.Id == component.Id);
+            if (AssociationAssembly.KeepsReplacement(group)) return false;
+            return receipt.SourceComponents?.Any(c => c.Id == component.Id) ?? (group != null);
+        }
+
         public static void Register(string receiptPath)
         {
             receiptPath=Path.GetFullPath(receiptPath);var receipt=Read(receiptPath);
@@ -111,7 +133,7 @@ namespace BeamNG.Cad.Preparation
         }
         // Each update saves a snapshot beside its revised assembly. Only the receipt in
         // the original working folder advances when another update is completed.
-        private static string RootReceipt(string path, AssociationAssembly.Receipt receipt)
+        internal static string RootReceipt(string path, AssociationAssembly.Receipt receipt)
         {
             var revision = receipt;
             var folder = Path.GetDirectoryName(Path.GetFullPath(revision.Assembly));

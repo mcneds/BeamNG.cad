@@ -1,0 +1,23 @@
+{
+  "gate": "companion-open-linked",
+  "decision": "passed",
+  "operation": "companion.openLinked",
+  "buttons": [
+    "open-companion"
+  ],
+  "runs": [
+    "api-companion-link-source-button-20261204-112953-bdac1f8f",
+    "api-companion-link-previous-button-20261204-113035-5e8dff0f",
+    "api-companion-link-api-20261204-113127-a977ed4f"
+  ],
+  "solidWorksRevision": "31.2.1",
+  "addInSha256": "e4adb4cbe4c75986aa3e84d8ed8206a9efeb6c0f339e106d88c1ecbc6389340f",
+  "archiveSha256": "8b7df7054ae54d65b7a64cab0bb322e114191a92250dfee2569ce151c8fd05e4",
+  "currentReceiptSha256": "1d88fd8946470ab1792cbd8ab432a4adf8b95338dd2d473569ccdcccc71dfb88",
+  "workingProjectId": "d2a657a00f4a43e8a92f25860d8f79d1",
+  "checks": [
+    "Two real Open companion button calls started from different saved projects, one the source and one the previous working revision. Each activated the latest saved working assembly.",
+    "An independent caller on a separate SolidWorks STA repeated both openings. All four observations matched the saved working project ID, profile hash, receipt hash and actual active assembly and configuration.",
+    "A stale receipt and an unrelated project carrying the real source link were both rejected before activation. The selected native component, active assembly, seven fixture files and rejected project and link survived."
+  ]
+}

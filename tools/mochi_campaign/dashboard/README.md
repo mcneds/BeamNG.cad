@@ -1,6 +1,14 @@
-# Personal Mochi campaign dashboard
+# Private campaign dashboard
 
 The Worker at [mochi.mcneds.dev](https://mochi.mcneds.dev/) serves one Discord owner. Its workstation publisher reads evidence under `artifacts/mochi-driving-campaign` once a minute. Installation and publishing use the repository's Windows development storage. No campaign or add-in command invokes the publisher.
+
+This checkout contains the Worker, report assets and offline tests. The workstation publisher, deployment launchers and their credential lifecycle are separate dependencies; this source does not install or start them.
+
+## Campaign pages
+
+After owner sign-in, `/campaigns/` lists the campaigns. Each page presents current status, the next check and supporting evidence. The Mochi page at `/campaigns/mochi/` adds driving accuracy, open problems and trials. The automation page at `/campaigns/automation-api/` shows the milestone checkpoint. Both pages read their existing campaign stores. Old links to trials from the site root open the corresponding Mochi entry.
+
+To add a campaign, register its slug, title, description, HTML fragment and client script in `worker.mjs`, and connect its own evidence source. Keep private records behind the owner session. The public handbook reviews a small extract from the underlying campaign files separately from live dashboard publication.
 
 ## What the report covers
 
@@ -16,13 +24,7 @@ Open problems come from the [reviewed register](../open-problems.json). Key lear
 
 ## Deploy and operate
 
-Use the Wrangler installed with the handbook dependencies. Sign in to the Cloudflare account that owns the active `mcneds.dev` zone. From the repository root in PowerShell, deploy and start publishing:
-
-```powershell
-& .\tools\mochi_campaign\dashboard\Deploy-Dashboard.ps1
-& .\tools\mochi_campaign\dashboard\Start-Publisher.ps1 -Once
-& .\tools\mochi_campaign\dashboard\Install-Publisher.ps1
-```
+Existing workstation deployments use separate `Deploy-Dashboard.ps1`, `Start-Publisher.ps1` and `Install-Publisher.ps1` launchers. Those launchers and `publish.py` are absent from this checkout. Recover and review that lifecycle before deploying or starting a publisher from a fresh clone. The report-page tests below do not require Cloudflare, Discord or local evidence.
 
 The installer starts a windowless Python publisher under the owner's Windows account. It starts at sign-in and the scheduler retries every minute while the owner is signed in. Overlapping triggers reuse the running task. A short console-free PowerShell process initializes development storage and unlocks the user-bound credential. The run directory holds `publisher.log`. To pause updates deliberately, disable the task and then stop it. To resume, enable and start it. The latest stored snapshot survives a restart.
 
@@ -32,11 +34,8 @@ The Worker requests Discord's `identify` scope and verifies the returned user ID
 
 ## Verify
 
-From the repository root, initialize the storage launcher in the same shell as each test run. The publisher preview reads local evidence without contacting Cloudflare.
+From the repository root, run the Worker and report clients against synthetic stores, responses and DOM nodes. The checks use Node's built-in test runner and need no credentials, native application or external service. Hosted Verify runs the same command.
 
-```powershell
-. .\tools\Enter-DevelopmentStorage.ps1 -RunName mochi-dashboard-check
-python -B -m unittest discover -s tests -p test_mochi_dashboard.py
-node --test tools/mochi_campaign/dashboard/worker.test.mjs
-python -B tools/mochi_campaign/dashboard/publish.py --preview
+```sh
+node --test tools/mochi_campaign/dashboard/worker.test.mjs tools/mochi_campaign/dashboard/report-ui.test.mjs
 ```

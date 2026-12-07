@@ -83,7 +83,7 @@ namespace BeamNG.Cad.Preparation
             var value=Regex.Replace(name??"Group","[^a-zA-Z0-9_-]+","_").Trim('_');
             return string.IsNullOrEmpty(value)?"Group":value.Substring(0,Math.Min(48,value.Length));
         }
-        private void Activate(ModelDoc2 document)
+        internal void Activate(ModelDoc2 document)
         {
             int error=0;var activated=app.ActivateDoc3(document.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref error);
             if(activated==null||app.IsSame(activated,document)!=(int)swObjectEquality.swObjectSame)

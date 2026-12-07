@@ -1,0 +1,9 @@
+{
+  "gate": "further-client",
+  "decision": "passed",
+  "run": "api-score-replay-20261202-075647-39e156fd",
+  "checks": [
+    "A real Drive settle recording observed the pinned 7:1 package. Offline replay reproduced all 146 metrics and 180 checks and the failed scenario verdict.",
+    "In api-mcp-parity-20261202-073431-22b50735 the official MCP stdio client listed both tools and read the completed job status and its receipt from the public job reader."
+  ]
+}

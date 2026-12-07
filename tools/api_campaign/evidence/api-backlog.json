@@ -1,0 +1,8 @@
+{
+  "gate": "api-backlog",
+  "decision": "passed",
+  "run": "api-architecture-contract-20261202-075840-64dc34b8",
+  "checks": [
+    "Validated eight backlog entries including a new runtime startup diagnostic. Checked the required fields, unique IDs, owner layers, allowed states, source paths and nullable milestones."
+  ]
+}

@@ -57,6 +57,7 @@ namespace BeamNG.Cad.Preparation
     // No setter, document activation, or configuration change belongs here.
     internal sealed class SolidWorksMaterials
     {
+        internal const string NoAssignedMaterial = "No SolidWorks material assigned; choose a material for this body or its part";
         private readonly ISldWorks app;
         private MaterialDatabaseCatalog catalog;
         private readonly Dictionary<string,MaterialLibrary> databases = new Dictionary<string,MaterialLibrary>(StringComparer.OrdinalIgnoreCase);
@@ -99,7 +100,7 @@ namespace BeamNG.Cad.Preparation
                 if(string.IsNullOrWhiteSpace(name))
                 {
                     result.ReadState=MaterialAuditState.Missing;
-                    throw new InvalidDataException("No SolidWorks material assigned; choose a material for this body or its part");
+                    throw new InvalidDataException(NoAssignedMaterial);
                 }
                 result.Name=name;
                 result.ReadState=MaterialAuditState.Invalid;

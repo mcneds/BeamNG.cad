@@ -257,14 +257,22 @@ try {
         [IO.File]::WriteAllText($Destination, $json, [Text.UTF8Encoding]::new($false))
     } else {
         $saved = Get-Content -Raw -Encoding UTF8 -LiteralPath $Destination | ConvertFrom-Json
+        $changed = [Collections.Generic.List[string]]::new()
         foreach ($id in @($result.Keys) + @($saved.PSObject.Properties.Name) | Select-Object -Unique) {
             if ((ConvertTo-Json $saved.$id -Depth 50 -Compress) -cne (ConvertTo-Json $result[$id] -Depth 50 -Compress)) {
                 if ($NativeCaptureDirectory) {
                     $actual = Join-Path $NativeCaptureDirectory ($id + '.actual.json')
                     [IO.File]::WriteAllText($actual, (ConvertTo-Json $result[$id] -Depth 50), [Text.UTF8Encoding]::new($false))
                 }
-                throw "Handbook panel changed: $id. Inspect the compiled panel and regenerate the reviewed snapshot."
+                $changed.Add($id)
             }
+        }
+        if ($changed.Count) {
+            if ($NativeCaptureDirectory) {
+                $all = Join-Path $NativeCaptureDirectory 'workspace-menus.actual.json'
+                [IO.File]::WriteAllText($all, (ConvertTo-Json $result -Depth 50), [Text.UTF8Encoding]::new($false))
+            }
+            throw "Handbook panels changed: $($changed -join ', '). Inspect the compiled panels and regenerate the reviewed snapshots."
         }
         Write-Output "Verified $($result.Count) compiled handbook panels."
     }

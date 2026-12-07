@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "operation": "companion.openLinked",
+  "archive": "8b7df7054ae54d65b7a64cab0bb322e114191a92250dfee2569ce151c8fd05e4",
+  "current": "1d88fd8946470ab1792cbd8ab432a4adf8b95338dd2d473569ccdcccc71dfb88",
+  "runtime": "31.2.1",
+  "addInSha256": "e4adb4cbe4c75986aa3e84d8ed8206a9efeb6c0f339e106d88c1ecbc6389340f",
+  "observations": {
+    "source-button": {
+      "source": {
+        "input": "fbde62ce8f102b8e84ea7bb135f6b89ac42ba07caef76c1be29fb25220deaf48",
+        "association": "source",
+        "working": "f58a4659033fb836b9239b45114ce0364ad0df8fce5bc34ba43da341e77e99f1",
+        "identity": "d2a657a00f4a43e8a92f25860d8f79d1",
+        "profile": "f8a32684c1d4debc55f95af06075da6d3ecd402742fb002d41ab15dd04e54a70",
+        "assembly": "c7139fd1b9a4ff03fbf76b87fe3181e971d0ff2ad27557002dc022f66af16014",
+        "configuration": "Default"
+      }
+    },
+    "previous-button": {
+      "previous": {
+        "input": "a76f0565176451710cdb6aa6bf493dfecfc381a889153e7062a30d44ed23ede5",
+        "association": "previous",
+        "working": "f58a4659033fb836b9239b45114ce0364ad0df8fce5bc34ba43da341e77e99f1",
+        "identity": "d2a657a00f4a43e8a92f25860d8f79d1",
+        "profile": "f8a32684c1d4debc55f95af06075da6d3ecd402742fb002d41ab15dd04e54a70",
+        "assembly": "c7139fd1b9a4ff03fbf76b87fe3181e971d0ff2ad27557002dc022f66af16014",
+        "configuration": "Default"
+      }
+    },
+    "api": {
+      "source": {
+        "input": "fbde62ce8f102b8e84ea7bb135f6b89ac42ba07caef76c1be29fb25220deaf48",
+        "association": "source",
+        "working": "f58a4659033fb836b9239b45114ce0364ad0df8fce5bc34ba43da341e77e99f1",
+        "identity": "d2a657a00f4a43e8a92f25860d8f79d1",
+        "profile": "f8a32684c1d4debc55f95af06075da6d3ecd402742fb002d41ab15dd04e54a70",
+        "assembly": "c7139fd1b9a4ff03fbf76b87fe3181e971d0ff2ad27557002dc022f66af16014",
+        "configuration": "Default"
+      },
+      "previous": {
+        "input": "a76f0565176451710cdb6aa6bf493dfecfc381a889153e7062a30d44ed23ede5",
+        "association": "previous",
+        "working": "f58a4659033fb836b9239b45114ce0364ad0df8fce5bc34ba43da341e77e99f1",
+        "identity": "d2a657a00f4a43e8a92f25860d8f79d1",
+        "profile": "f8a32684c1d4debc55f95af06075da6d3ecd402742fb002d41ab15dd04e54a70",
+        "assembly": "c7139fd1b9a4ff03fbf76b87fe3181e971d0ff2ad27557002dc022f66af16014",
+        "configuration": "Default"
+      }
+    }
+  },
+  "guards": [
+    "stale_receipt",
+    "unrelated_link"
+  ],
+  "receipts": {
+    "api-companion-link-source-button-20261204-112953-bdac1f8f": "efee4fcbe1e56fbbe0005b6be8552f0c774dc733246a02d0f750e66e2bdcd01f",
+    "api-companion-link-previous-button-20261204-113035-5e8dff0f": "bb3f1659ab9e76260c0520fe9990b85dcf973a01cd9dddcc3ebbda715db34a83",
+    "api-companion-link-api-20261204-113127-a977ed4f": "aed203c3a19eea9ffaeb1fb91a2b3a380719ee0d803a95a23d0f5abebe33deca"
+  }
+}

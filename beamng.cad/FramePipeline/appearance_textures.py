@@ -8,6 +8,7 @@ import io
 import math
 from pathlib import Path
 import warnings
+from capture_bindings import external_file
 
 
 def texture_asset(appearance):
@@ -15,7 +16,7 @@ def texture_asset(appearance):
     if not source:
         return None
     from PIL import Image
-    data = Path(source).read_bytes()  # Missing textures must not silently become flat paint.
+    data = external_file(source).read_bytes()
     with Image.open(io.BytesIO(data)) as image:
         if 'A' in image.getbands() or 'transparency' in image.info:
             raise ValueError('CAD colour texture contains alpha; explicit opacity export is required: ' + source)

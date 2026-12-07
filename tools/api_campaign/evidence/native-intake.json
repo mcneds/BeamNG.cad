@@ -1,0 +1,11 @@
+{
+  "gate": "native-intake",
+  "decision": "passed",
+  "run": "api-native-ui-check-20261202-073746-39875bd5",
+  "parityRun": "api-capture-parity-check-20261202-074749-0ddd55c0",
+  "checks": [
+    "Published from the normal WinForms Build page handler and the independent STA publisher in the same read-only SolidWorks assembly. The new automation path constructs no ComponentWorkflow.",
+    "Verified all 1,376 input hashes in each capture. All 1,306 nonvarying assets match byte-for-byte. The remaining 70 JSON files agree after binding paths, ephemeral coilover assignment IDs and numerical roundoff (absolute 1e-12, relative 1e-10).",
+    "Rejected wrong document, wrong configuration and a document closed during export. Mid-capture cancellation published no output."
+  ]
+}

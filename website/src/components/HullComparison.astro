@@ -1,0 +1,74 @@
+---
+import './explainers/explorers.css';
+---
+<details id="hull-comparison" data-doc-evidence="hull-comparison">
+  <summary>Compare the live estimate and prepared hull</summary>
+  <hull-comparison>
+    <p>Grey triangles show the same captured CAD frame in both views. Orange edges show the selected result. This synthetic frame uses a saved <strong>CPU fallback estimate</strong> and the prepared hull from <strong>Prepare actual hull</strong>.</p>
+    <div class="explorer-viewport" data-viewport>
+      <div data-fallback>
+        <figure><img src="/assets/hull-comparison/proxy.png" width="810" height="480" loading="lazy" alt="Native CPU hull estimate in orange over the grey CAD frame." /><figcaption>Live estimate</figcaption></figure>
+        <figure><img src="/assets/hull-comparison/prepared.png" width="810" height="480" loading="lazy" alt="Saved prepared hull in orange over the same CAD frame and camera angle." /><figcaption>Prepared hull</figcaption></figure>
+      </div>
+    </div>
+    <p><button hidden type="button" data-load>Compare hulls in 3D</button>
+      <label data-hull-label hidden>Hull <select data-hull-mode aria-label="Hull"><option value="estimate">Live estimate</option><option value="prepared">Prepared hull</option></select></label>
+      <span data-status role="status"></span>
+    </p>
+    <p>Both results have 49 vertices and 141 edges. Switch views and inspect the edges around the upper frame. Check the prepared result before accepting the hull.</p>
+  </hull-comparison>
+</details>
+<style>
+  .explorer-viewport:has([data-fallback]:not([hidden])) { height:auto; }
+  [data-fallback]:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: .75rem; }
+  [data-fallback] figure { margin: 0; min-width: 0; }
+  [data-fallback] img { display:block; height:auto; width:100%; }
+  [data-fallback] figcaption { text-align:center; color:#e4edf9; }
+</style>
+<script>
+  class HullComparison extends HTMLElement {
+    private events?: AbortController;
+    private active?: AbortController;
+
+    connectedCallback() {
+      const events = this.events = new AbortController();
+      const load = this.querySelector<HTMLButtonElement>('[data-load]')!;
+      const selector = this.querySelector<HTMLElement>('[data-hull-label]')!;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const close = () => {
+        this.active?.abort();
+        this.active = undefined;
+        load.hidden = false;
+        load.disabled = false;
+        selector.hidden = true;
+        status.textContent = '';
+      };
+      close();
+      for (let ancestor = this.closest('details'); ancestor; ancestor = ancestor.parentElement?.closest('details') ?? null) {
+        const panel = ancestor;
+        panel.addEventListener('toggle', () => { if (!panel.open) close(); }, {signal:events.signal});
+      }
+      load.addEventListener('click', async () => {
+        const run = this.active = new AbortController();
+        load.disabled = true;
+        try {
+          const {showHullComparison} = await import('../lib/hull-comparison');
+          run.signal.throwIfAborted();
+          await showHullComparison(this, run.signal);
+          if (run.signal.aborted) return;
+          load.hidden = true;
+          selector.hidden = false;
+          status.textContent = 'Arrow keys orbit. Use + or − to zoom and Home to reset.';
+          this.querySelector('canvas')?.focus({preventScroll:true});
+        } catch {
+          if (!run.signal.aborted) {
+            close();
+            status.textContent = '3D unavailable. Both native views are shown.';
+          }
+        }
+      }, {signal:events.signal});
+    }
+    disconnectedCallback() { this.active?.abort(); this.events?.abort(); }
+  }
+  if (!customElements.get('hull-comparison')) customElements.define('hull-comparison', HullComparison);
+</script>

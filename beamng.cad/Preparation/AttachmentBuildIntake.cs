@@ -97,6 +97,8 @@ namespace BeamNG.Cad.Preparation
                     if(referenced.Contains(anchor.Id))repair.Add(anchor);
                 }
             }
+            if(repair.Count==0 && snapshot.LimitStraps!=null)
+                foreach(var strap in snapshot.LimitStraps)strap.Validate(snapshot,anchors);
             return repair;
         }
 

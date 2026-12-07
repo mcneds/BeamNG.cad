@@ -1,0 +1,13 @@
+<label>Find a button <input type="search" id="button-lookup" placeholder="Caption or API operation" /></label>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#button-lookup');
+  search?.addEventListener('input', () => {
+    const query = search.value.toLowerCase().trim();
+    for (const group of document.querySelectorAll<HTMLElement>('[data-button-group]')) {
+      const entries = Array.from(group.querySelectorAll<HTMLElement>('[data-button-entry]'));
+      for (const entry of entries) entry.hidden = !entry.textContent?.toLowerCase().includes(query);
+      group.hidden = entries.every(entry => entry.hidden);
+    }
+  });
+</script>

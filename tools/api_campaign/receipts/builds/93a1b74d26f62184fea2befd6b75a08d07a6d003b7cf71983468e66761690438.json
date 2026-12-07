@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+  "zipSha256": "7165d8f04a7ce24618b199cfcaced9567bf4568ca4fc7e4b0933f0e368e0dda2",
+  "physicsSha256": "2a8ddd46de3a904d9af70e79d06b72e39c8e11f30c97c1e8d68fca59a7d8c51b",
+  "deviceId": "rearReduction",
+  "runtimeDevice": "rearReduction",
+  "baselineRatio": 8,
+  "requestedRatio": 7.0,
+  "effectiveRatio": 7.0,
+  "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438"
+}

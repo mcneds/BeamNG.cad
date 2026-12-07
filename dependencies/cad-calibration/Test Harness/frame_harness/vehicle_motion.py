@@ -323,8 +323,9 @@ def compare(manifest, motion, scenario):
         checks['straight_steering_command'] = all(abs(s['steering_command']) < .01 for s in active)
         metrics['peak_applied_steering']=max(abs(s['steering_applied']) for s in active)
         checks['straight_applied_steering']=metrics['peak_applied_steering']<=1e-6
-        checks['straight_lateral_drift'] = metrics['peak_uncommanded_lateral_m'] <= .5
-        checks['straight_heading'] = metrics['peak_uncommanded_yaw_deg'] <= 5.
+        from .vehicle_protocols import ACCELERATION
+        checks['straight_lateral_drift'] = metrics['peak_uncommanded_lateral_m'] <= ACCELERATION['straight_lateral_drift']['maximum']
+        checks['straight_heading'] = metrics['peak_uncommanded_yaw_deg'] <= ACCELERATION['straight_heading']['maximum']
     if scenario in ('left_turn','right_turn'):
         turn_checks,turn_metrics=turn_heading(records,scenario)
         checks.update(turn_checks);metrics.update(turn_metrics)

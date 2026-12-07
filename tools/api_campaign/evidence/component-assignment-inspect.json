@@ -1,0 +1,11 @@
+{
+  "gate": "component-assignment-inspect",
+  "decision": "passed",
+  "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+  "checks": [
+    "The Components workspace button and native client ran on the owning STA of the isolated SolidWorks session. The fixture used the existing hood physical assignment and deliberately assigned the FL halfshaft body as its appearance. Each paired receipt had identical bytes, including project digest, component, role, named configuration and selected names.",
+    "An independent SelectionMgr readback hashed the persistent identities of each actually selected body and its occurrence. Both callers selected the four pinned hood bodies for physical CAD and the single disjoint shaft body for appearance CAD. The physical selection kept the view scale at 0.08412016992458414. The appearance selection with zoom raised it to 0.90587351750358625 for both clients.",
+    "An invalid role, a stale project pin, a missing component, a wrong configuration, cancellation and changed physical ownership preserved the prior native selection. Opening a second assembly before inspecting the first returned wrong_document. Both assembly files and the saved project retained their original hashes. The external STA returned wrong_thread.",
+    "First-hover help and F1 link resolution were checked for both buttons captioned Show in SolidWorks. Materials highlights an individual audit row and has its own pending reference. The local rendered Components button and operation link to one another."
+  ]
+}

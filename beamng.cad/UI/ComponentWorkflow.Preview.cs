@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using BeamNG.Cad.FramePipeline;
 using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
@@ -117,30 +118,25 @@ namespace BeamNG.Cad.UI
             if(component.Template=="calibrated_frame")
                 throw new InvalidOperationException("Use the frame workflow to preview its calibrated hull.");
 
-            SaveParameters();
+            var path = project.FilePath;
             ClearHullPreview("Generating component preview…");
             try
             {
-                await Export(component);
-                ResolveAnchors();
-                var stamp=model.GetUpdateStamp();
-                var geometry=component.GeometryDirectory;
-                var mounts=HullPreviewMountKey(component);
-                var output=NewFolder("component-preview");
-                VehicleProject previewInput=null;
-                if(component.SteeringAppearance?.AxisBinding!=null||component.IsFixedDrivelineHousing)
-                {
-                    previewInput=project.Snapshot();
-                    var previewComponent=previewInput.Components.Single(c=>c.Id==component.Id);
-                    previewComponent.SteeringAppearance=null;
-                    if(component.IsFixedDrivelineHousing)
-                    {
-                        previewComponent.Template="bulk";
-                        previewComponent.Method="rigid";
-                    }
-                }
-                await WorkerRun("preview",output,component.Id,input:previewInput);
-                ValidateHullPreviewContext(component,stamp);
+                var receipt = await ComponentPreviewApi.GenerateAsync(app, path, ModPackage.Hash(path), selection.Document,
+                    selection.Configuration, component.Id, cancel.Token, settings, new Progress<string>(Report),
+                    HasComponentDraft ? (Action<ComponentDefinition>)WriteParameters : null);
+                log.AppendText(receipt.Operation + " / " + component.Name + " / " + receipt.Configuration +
+                    Environment.NewLine + receipt.ReceiptPath + Environment.NewLine);
+                ValidateHullPreviewContext(component, receipt.UpdateStamp);
+                project = VehicleProject.Load(path);
+                RefreshLists();
+                ProjectChanged?.Invoke();
+                component = project.Components.Single(c => c.Id == receipt.ComponentId);
+                var stamp = receipt.UpdateStamp;
+                ValidateHullPreviewContext(component, stamp);
+                var geometry = receipt.GeometryDirectory;
+                var mounts = HullPreviewMountKey(component);
+                var output = receipt.OutputDirectory;
 
                 var reportText=File.ReadAllText(Path.Combine(output,"report.json"));
                 log.AppendText(reportText+Environment.NewLine);

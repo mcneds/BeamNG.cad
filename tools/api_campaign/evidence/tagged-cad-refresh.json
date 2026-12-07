@@ -1,0 +1,10 @@
+{
+  "gate": "tagged-cad-refresh",
+  "decision": "passed",
+  "checks": [
+    "On the owning STA of an isolated SolidWorks process, the Build page and native automation refreshed separate byte-identical copies of the saved Default configuration. The fixture contained the front-left halfshaft and hood from the archived vehicle project. Its six mount positions initially held sentinel coordinates.",
+    "Both clients exported five byte-identical STL meshes, restored six mount positions exactly to the archived native coordinates, and produced matching geometry indices and inventory data after accounting for the output paths. An earlier run differed by one floating-point step in one hood body's native surface area (0.2568103706502652 and 0.25681037065026524 square metres).",
+    "An external STA received wrong_thread. The wrong configuration, an actual document switch after the first group, cancellation between groups and a concurrent project edit each prevented publication. The existing inventory and both assemblies retained their bytes, and the failed attempts left no new export directory. The historical build remained selected and its ZIP matched the original receipt. No vehicle recording, numerical scenario or physical qualification was performed.",
+    "The shared operation is linked from the button tooltip and handbook. The independently checked receipt identifies the native run and source fixture by digest."
+  ]
+}
