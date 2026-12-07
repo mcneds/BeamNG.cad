@@ -37,7 +37,7 @@ const staticRest=path(evidence.positions),staticFit=path(evidence.positions.map(
   </cad-tuning-explorer>
   <table><thead><tr><th>Case</th><th>CAD (µm/N)</th><th>Fitted (µm/N)</th><th>Response error</th></tr></thead><tbody>{evidence.cases.map(c=><tr><td>{c.id}</td><td>{(c.target*1e6).toFixed(3)}</td><td>{(c.samples[1].compliance*1e6).toFixed(3)}</td><td>{(Math.abs(c.samples[1].compliance/c.target-1)*100).toFixed(2)}%</td></tr>)}</tbody></table>
   <p class="explorer-explanation">Same nodes and edges in both states. The drawing starts with shell connections for clarity; the solve includes every beam. Fixed supports remove whole-body motion. Both spring states use the same display magnification for each load case. The two states are endpoints, not a reconstructed optimizer history.</p>
-  <details><summary>What this example establishes</summary><p>The plotted responses are recomputed from the retained JBeam and checked against its report. This snapshot fitted {evidence.massKg.toFixed(3)} kg and reached a highest linear mode of {evidence.frequencyHz.toFixed(1)} Hz. Its historical offline result is not a current tuning target or vehicle qualification. <a href="/assets/wrapping/tuning-evidence.json">Download the extracted data and hashes</a>.</p></details>
+  <details><summary>Recorded fit</summary><p>The plotted responses are recomputed from the retained JBeam and checked against its report. This snapshot fitted {evidence.massKg.toFixed(3)} kg and reached a highest linear mode of {evidence.frequencyHz.toFixed(1)} Hz. <a href="/assets/wrapping/tuning-evidence.json">Download the extracted data and hashes</a>.</p></details>
 </figure>
 <script>
   import evidence from '../../data/frame-tuning.json';

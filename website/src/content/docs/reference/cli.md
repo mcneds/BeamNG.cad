@@ -36,7 +36,7 @@ This regenerates inventory from saved exports. Use **Refresh tagged CAD** inside
 & $calibrationPython tools/test-synthetic-vehicle.py 'C:\BeamNGCad\builds\vehicle\manifest.json' --scenario settle supported articulation --game $game --profile $profile
 ```
 
-The historical filename does not restrict it to synthetic vehicles. See [Verification](/guides/verification/) for pilot scope.
+This tool also tests vehicles generated from real CAD. See [Verification](/guides/verification/) for pilot scope.
 
 ## Focused diagnostics
 

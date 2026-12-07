@@ -4,7 +4,7 @@ BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into B
 
 [Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx) · [Contact and support](#contact-and-support)
 
-**SolidWorks compatibility:** SolidWorks 2023 is the only tested major version. Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour; they are not known to be incompatible simply because they are untested. The exact tested service pack is not recorded. Check the [compatibility matrix and release policy](website/src/content/docs/reference/solidworks-compatibility.md) and the selected release's notes before installing.
+**SolidWorks compatibility:** SolidWorks 2023 is the only tested major version; its exact service pack is not recorded. Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Check the [compatibility matrix and release policy](website/src/content/docs/reference/solidworks-compatibility.md) and the selected release's notes before installing.
 
 ## Motivation and project objective
 
@@ -54,7 +54,7 @@ The vehicle data has a separate division of responsibility. The **CAD project** 
 
 Use the [capabilities guide](https://beamng-cad.mcneds.dev/start/capabilities/) for supported workflows and qualification limits. Meet [Mochi, the UBC Baja reference vehicle](https://beamng-cad.mcneds.dev/reference/mochi/), and read the [campaign checkpoint](tools/mochi_campaign/checkpoint.json) and [engineering findings](tools/mochi_campaign/key-insights.md) for current verification work.
 
-The handbook in development groups first-vehicle setup into a guided workflow. Its expandable button reference shows the parent WinForms menu and links the underlying API operation where one exists. Reviewed examples pair the compiled 4WD graph with its selected-port inspector, show the front-left hub in the shared 3D viewport, and capture the actual SolidWorks Mate PropertyManager with both selected faces. The documentation campaign tracks source and fixture fingerprints so a changed control or scene can be reviewed again.
+Follow the [first-vehicle guide](website/src/content/docs/start/first-vehicle.mdx) for setup and the [button reference](website/src/content/docs/reference/workspace-panels.mdx) for controls and API links. Check each operation's availability against the build you use.
 
 ## Develop and verify
 
