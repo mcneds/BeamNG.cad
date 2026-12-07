@@ -42,6 +42,29 @@ The Verify page's **Check archive spawn** button calls this operation. Each invo
 
 The returned path identifies the completed receipt. It survives disposal of the temporary profile. The original build receipt stays readable with its original bytes. This check reports spawn status. Use a scored scenario for numerical acceptance.
 
+## Inspect selected and installed packages
+
+`PackageDeliveryInspection.Open` inspects an explicit build receipt.
+`PackageDeliveryInspection.Latest` resolves the latest receipt from a saved
+project. Both read the archive's selector metadata and compare its SHA-256 with
+the ZIP in the configured mods directory. They run with SolidWorks and BeamNG
+closed and leave the saved files unchanged.
+
+```csharp
+var selected = PackageDeliveryInspection.Open(
+    receiptPath, modsDirectory, projectPath,
+    expectedReceiptSha256: receiptHash, expectedProjectId: projectId);
+var latest = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedProjectId: projectId);
+```
+
+The result identifies the project, receipt and archive and reports installation
+as `matching`, `different`, `missing` or `unconfigured`. The manager's
+**Refresh status** and **Follow latest package** use these same operations.
+A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewing
+the selected files again. Inspection retains the build's generation, recording
+and qualification status.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.

@@ -290,6 +290,14 @@
       "id": "project-open-saved",
       "label": "Workspace: open a saved project",
       "acceptance": "Reopen a specific saved project from the workspace picker and an independent caller. Verify the saved identity, project/profile provenance, active assembly association, cancellation and missing or stale input."
+    },
+    {
+      "id": "package-inspect-delivery",
+      "label": "Delivery: inspect the selected and installed package",
+      "acceptance": "Compare explicit and latest package selection in the Mod Manager and an independent client. Identify the selected build and installed archive, reject stale or unrelated inputs and preserve the selected package and saved files.",
+      "evidence": "evidence/package-inspect-delivery.json",
+      "evidenceSha256": "1e29bb9698e3a94635b35df853c51ce3b34c5274950e71ed2a7982894196b4f9",
+      "receiptSha256": "1c9304c4dea3b5a69a15ec50088da40d616dcd3ae4b72dca7fb209edbf4ec9b6"
     }
   ],
   "addinJob": {

@@ -11,6 +11,8 @@ A package is a reproducible artifact with an identity and receipt. Installing it
 
 <CapturedPanel id="install-selected-build" guide />
 
+**Refresh status** shows the generated ZIP's SHA-256 and compares its bytes with the ZIP in the configured mods folder. **Follow latest package** reads the latest receipt from the saved project. If revision A is installed while the project points to B, the manager displays B and reports that a different build is installed. An offline .NET caller can inspect the same files with `PackageDeliveryInspection.Open` or `PackageDeliveryInspection.Latest`. The result includes both hashes, the vehicle namespace and the selector title read from the archive.
+
 ## Select the right operation
 
 | Action | Use when |

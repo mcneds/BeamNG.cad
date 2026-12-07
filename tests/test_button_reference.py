@@ -97,6 +97,15 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("ComponentAssignments.CreateNamedGroup(", handler)
         self.assertNotIn("project.Save(", handler)
 
+    def test_delivery_manager_follows_the_latest_or_inspects_the_selected_receipt(self):
+        entries = {item["id"]: item for item in self.buttons}
+        for key in ("refresh-status", "follow-latest-package"):
+            self.assertEqual(entries[key]["operations"], ["package.inspectDelivery"])
+        manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
+        for fragment in ('"Follow latest package",()=>InspectDelivery(true)', '"Refresh status",RefreshStatus',
+                         "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
+            self.assertIn(fragment, manager)
+
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}
         for button in ("set-to-selected", "assign-whole-components", "add-to-component", "clear-bodies"):

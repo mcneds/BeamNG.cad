@@ -63,3 +63,5 @@
 - Template import pinned the empty project before its file picker opened. A concurrent edit survived rejection; the real picker and offline caller subsequently selected forks with identical ZIP member payloads. [Template import evidence](evidence/project-import-template.json)
 
 - Fresh CAD projects from the workspace, standalone setup and offline caller reopened with matching layouts and profiles. Each caller received a new project identity. [Fresh project evidence](evidence/project-create-from-cad.json)
+
+- Following the latest saved package selected revision B while the installed ZIP still matched revision A. The manager and the independent client compared the installed bytes with the selected archive. [Delivery inspection evidence](evidence/package-inspect-delivery.json)

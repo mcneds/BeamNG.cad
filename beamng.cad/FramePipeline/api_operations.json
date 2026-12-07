@@ -548,6 +548,17 @@
       "direction": {"requestFrom": ["SolidWorks Build page", "automation"], "handledBy": "headless", "reply": "Project defaults restored or stale input blocker"}
     },
     {
+      "id": "package.inspectDelivery",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. Optional receipt hash and project ID pin the requested inputs."],
+      "acceptedProvenance": ["Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."],
+      "outputs": ["Selection mode, saved project and receipt hashes, build identity and namespace, selector title and preview, archive and installed ZIP hashes, install state, and separate generation, recording and qualification states"],
+      "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
+    },
+    {
       "id": "package.checkSpawn",
       "host": "headless",
       "entryPoint": "verification_receipts.py",

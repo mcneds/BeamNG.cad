@@ -24,6 +24,30 @@ class ApiProgressTests(unittest.TestCase):
         rows = report(self.root)["snapshot"]["milestones"]
         return next(row["status"] for spec, row in zip(checkpoint["milestones"], rows) if spec["id"] == gate)
 
+    def test_delivery_inspection_distinguishes_selected_and_installed_revisions(self):
+        gate_id = "package-inspect-delivery"
+        self.assertEqual(self.status(gate_id), "verified")
+        path = self.root / "receipts" / (gate_id + ".json")
+        original = path.read_bytes()
+        checkpoint_path = self.root / "checkpoint.json"
+        checkpoint = json.loads(checkpoint_path.read_bytes())
+        gate = next(row for row in checkpoint["milestones"] if row["id"] == gate_id)
+        for mutation in ("installed latest", "different project", "unchanged selection"):
+            with self.subTest(mutation=mutation):
+                receipt = json.loads(original)
+                first, latest = receipt["cases"]["A"], receipt["cases"]["B"]
+                if mutation == "installed latest":
+                    latest["installed"] = latest["archive"]
+                    latest["state"] = "matching"
+                elif mutation == "different project":
+                    latest["project"] = "0" * 32
+                else:
+                    latest["receipt"] = first["receipt"]
+                path.write_bytes(json.dumps(receipt).encode())
+                gate["receiptSha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+                checkpoint_path.write_text(json.dumps(checkpoint))
+                self.assertEqual(self.status(gate_id), "failed")
+
     def test_fresh_project_requires_native_and_independent_saved_outputs(self):
         # Schema fixture in the test's temporary campaign. No CAD acceptance evidence is published.
         gate_id = "project-create-from-cad"

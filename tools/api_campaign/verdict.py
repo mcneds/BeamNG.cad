@@ -630,6 +630,27 @@ def fresh_project_creation(evidence, receipt):
 CHECKERS["project-create-from-cad"] = fresh_project_creation
 
 
+def delivery_inspection(evidence, receipt):
+    a, b = receipt["cases"]["A"], receipt["cases"]["B"]
+    return (receipt["version"] == 1 and receipt["operation"] == evidence["operation"] == "package.inspectDelivery"
+            and evidence["buttons"] == ["refresh-status", "follow-latest-package"]
+            and receipt["build"] == evidence["addInSha256"] and digest(receipt["build"])
+            and receipt["run"] == evidence["run"] and receipt["legacy"] == "unattributed"
+            and receipt["guards"]["ui"] == ["wrong_identity"] and set(receipt["guards"]["api"]) == {"wrong_identity", "stale_receipt"}
+            and receipt["preservation"] == {"api": 10, "ui": 10} and set(receipt["raw"]) == {"api", "ui"}
+            and all(digest(pin) for pin in receipt["raw"].values())
+            and all(digest(row[k]) for row in (a, b) for k in ("receipt", "archive", "installed", "uiTextSha256", "projectSha256"))
+            and (a["selection"], b["selection"]) == ("explicit", "latest")
+            and (a["state"], b["state"]) == ("matching", "different")
+            and a["archive"] == a["installed"] == b["installed"] != b["archive"]
+            and a["project"] == b["project"] and a["namespace"] == b["namespace"]
+            and a["receipt"] != b["receipt"] and a["projectSha256"] != b["projectSha256"]
+            and a["uiTextSha256"] != b["uiTextSha256"] and a["title"] != b["title"])
+
+
+CHECKERS["package-inspect-delivery"] = delivery_inspection
+
+
 def verdict(root, gate, evidence):
     # A claim of failure always wins over a top-level approval. Existing manual checklists are prose.
     checks = evidence.get("checks")

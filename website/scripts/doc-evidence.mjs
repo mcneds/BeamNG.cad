@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
-  'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
+  'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/FramePipeline/ModPackage.cs','beamng.cad/FramePipeline/PackageDeliveryInspection.cs','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
   'fixture-review': {
     label: 'Synthetic frame fixture review',

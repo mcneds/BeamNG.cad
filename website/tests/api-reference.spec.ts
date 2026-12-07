@@ -18,6 +18,8 @@ for (const [anchor, id, label] of [
   ['add-limit-strap', 'suspension.setLimitStrap', 'Add limit strap'],
   ['edit-limit-strap', 'suspension.setLimitStrap', 'Edit limit strap'],
   ['remove-limit-strap', 'suspension.setLimitStrap', 'Remove limit strap'],
+  ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
+  ['refresh-status', 'package.inspectDelivery', 'Refresh status'],
   ['new-from-cad', 'project.createFresh', 'New from CAD…'],
   ['choose-project-location', 'project.createFresh', 'Choose project location…'],
   ['start-fresh-from-cad', 'project.createFresh', 'Start fresh from CAD'],

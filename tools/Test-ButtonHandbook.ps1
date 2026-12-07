@@ -18,7 +18,9 @@ try {
         @{Name='WorkflowNextAction';Text='Assign required bodies';Anchor='next-workflow-action'},
         @{Name='';Text='Project setup / start fresh';Anchor='project-setup-start-fresh'},
         @{Name='';Text='Open source project';Anchor='open-source-project'},
-        @{Name='';Text='Open current companion';Anchor='open-current-companion'}
+        @{Name='';Text='Open current companion';Anchor='open-current-companion'},
+        @{Name='';Text='Follow latest package';Anchor='follow-latest-package'},
+        @{Name='';Text='Refresh status';Anchor='refresh-status'}
     )) {
         $control = New-Object System.Windows.Forms.Button
         $control.Name = $case.Name

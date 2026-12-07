@@ -462,6 +462,20 @@
       "source": "beamng.cad/UI/ProjectWorkspace.cs",
       "milestone": "project-open-saved",
       "acceptance": "Reopen a specific saved project from the workspace picker and an independent caller. Verify the saved identity, project/profile provenance, active assembly association, cancellation and missing or stale input."
+    },
+    {
+      "id": "package-inspect-delivery",
+      "title": "Inspect selected, latest and installed delivery revisions",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and independent package inspectors",
+      "direction": "Saved project and package receipts to the local delivery client",
+      "decision": "Which archive is selected and do its bytes match the installed archive?",
+      "input": "Explicit receipt or latest saved project, mods directory and optional receipt and identity pins",
+      "output": "Selected build, project and archive fingerprints, selector metadata and installed state",
+      "source": "beamng.cad/FramePipeline/PackageDeliveryInspection.cs",
+      "milestone": "package-inspect-delivery",
+      "acceptance": "Compare explicit and latest package selection in the Mod Manager and an independent client. Identify the selected build and installed archive, reject stale or unrelated inputs and preserve the selected package and saved files."
     }
   ]
 }

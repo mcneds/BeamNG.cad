@@ -92,6 +92,30 @@ jobs:
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Export-HandbookWorkspace.ps1 -BuildDirectory beamng.cad/bin/ci -NativeCaptureDirectory (Join-Path $env:RUNNER_TEMP 'handbook-panels/native')
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+      - name: Compare package delivery inspection in the manager and API
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deliveryFixture = Join-Path $env:RUNNER_TEMP 'package-delivery-inspection'
+          python -B -S tools/api_campaign/check_delivery_inspection.py prepare $deliveryFixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($client in 'api','ui') {
+            & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DeliveryInspection.ps1 -BuildDirectory beamng.cad/bin/ci -Fixture $deliveryFixture -Mode $client
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -B -S tools/api_campaign/check_delivery_inspection.py check $deliveryFixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: package-delivery-inspection
+          path: |
+            ${{ runner.temp }}/package-delivery-inspection/api.json
+            ${{ runner.temp }}/package-delivery-inspection/ui.json
+            ${{ runner.temp }}/package-delivery-inspection/comparison.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Preserve existing coilover capture evidence
         shell: powershell
         run: |

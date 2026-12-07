@@ -1,0 +1,204 @@
+param([Parameter(Mandatory)][string]$BuildDirectory, [Parameter(Mandatory)][string]$Fixture,
+      [Parameter(Mandatory)][ValidateSet('ui','api')][string]$Mode,
+      [string]$PythonExecutable)
+$ErrorActionPreference='Stop'
+$root=(Resolve-Path $Fixture).Path
+$lib=(Resolve-Path (Join-Path $BuildDirectory 'beamng.cad.dll')).Path
+$assembly=[Reflection.Assembly]::LoadFrom($lib)
+function HashFile([string]$path){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()}
+$result=[ordered]@{build=HashFile $lib;guards=@()}
+$active=Join-Path $root 'active.json'
+$mods=Join-Path $root 'mods'
+$a=Join-Path $root 'A/static_frame_build.json'
+$b=Join-Path $root 'B/static_frame_build.json'
+function SelectFixture([string]$name){Copy-Item -LiteralPath (Join-Path $root "$name.selection.json") -Destination $active -Force}
+function Fingerprints {
+    $paths=@($active)
+    foreach($label in 'A','B','other','legacy'){
+        $receipt=Join-Path $root "$label/static_frame_build.json"
+        $build=Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+        $paths+=@($receipt,(Join-Path (Split-Path $receipt) $build.zip_file))
+    }
+    $paths+=@(Get-ChildItem -LiteralPath $mods -File | Select-Object -ExpandProperty FullName)
+    @($paths | ForEach-Object {HashFile $_})
+}
+function RequireSame($before){
+    $after=@(Fingerprints)
+    if ($after.Count -ne $before.Count -or (Compare-Object $before $after -SyncWindow 0)){throw 'Rejected request changed saved files.'}
+    $result.preserved=$after.Count
+}
+SelectFixture A
+if($Mode -eq 'api'){
+    $op=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
+    $result.A=$op::Open($a,$mods,$active,(HashFile $a))
+    SelectFixture B
+    $result.B=$op::Latest($active,$mods,(HashFile $b))
+    $result.legacy=$op::Open((Join-Path $root 'legacy/static_frame_build.json'),$mods)
+    foreach($code in 'stale_receipt','wrong_identity'){
+        if($code -eq 'wrong_identity'){SelectFixture other}
+        $before=@(Fingerprints)
+        $message=''
+        try {
+            if($code -eq 'stale_receipt'){$null=$op::Latest($active,$mods,(HashFile $a))}
+            else {$null=$op::Latest($active,$mods)}
+        }catch{$message=$_.Exception.GetBaseException().Message}
+        if(!$message.StartsWith($code+':')){throw "Expected $code but received '$message'"}
+        RequireSame $before
+        $result.guards+=@($code)
+    }
+}else{
+    Add-Type -AssemblyName System.Windows.Forms
+    $settingsType=$assembly.GetType('BeamNG.Cad.UI.ExporterSettings',$true)
+    $managerType=$assembly.GetType('BeamNG.Cad.UI.ModManager',$true)
+    $projectType=$assembly.GetType('BeamNG.Cad.Preparation.VehicleProject',$true)
+    $settingsFile=[string](Join-Path $root 'manager.settings.xml')
+    $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@($settingsFile))
+    $settings.ModsDirectory=$mods
+    $settings.LastBuildReceipt=$a
+    $profile=Join-Path $root 'A.profile.json'
+    function Button($form,[string]$caption){
+        foreach($control in $form.Controls){
+            if($control -is [Windows.Forms.Button] -and $control.Text -eq $caption){return $control}
+            if($control.HasChildren){$found=Button $control $caption;if($found){return $found}}
+        }
+    }
+    function ShowManager($form){
+        $form.StartPosition='Manual'
+        $form.Location=New-Object Drawing.Point(-30000,-30000)
+        $form.Show()
+        [Windows.Forms.Application]::DoEvents()
+    }
+    function Click($form,[string]$caption){
+        $button=Button $form $caption
+        if(!$button -or !$button.Enabled -or !$button.Visible){throw "Missing enabled $caption"}
+        $button.PerformClick()
+        [Windows.Forms.Application]::DoEvents()
+        return @{text=$form.Controls.Find('ModStatus',$true)[0].Text;selected=$form.Controls.Find('ModReceipt',$true)[0].Text}
+    }
+    $standalone=$managerType.GetConstructor([type[]]@($settingsType,[string])).Invoke(
+        [object[]]@($settings.PSObject.BaseObject,[string]$profile))
+    try {ShowManager $standalone; $result.A=Click $standalone 'Refresh status'} finally {$standalone.Dispose()}
+    $project=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$active))
+    $form=$managerType.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
+        [object[]]@($settings.PSObject.BaseObject,[string]$profile,$project.PSObject.BaseObject))
+    try {
+        ShowManager $form
+        SelectFixture B
+        $result.B=Click $form 'Follow latest package'
+        if ($result.B.selected -ne $b){throw 'Follow latest did not switch to the new saved receipt.'}
+        SelectFixture other
+        $before=@(Fingerprints)
+        $reject=Click $form 'Refresh status'
+        if(!$reject.text.StartsWith('wrong_identity:') -or $reject.selected -ne $b){throw 'Wrong project changed the selected build or was accepted.'}
+        RequireSame $before
+        $result.guards+=@('wrong_identity')
+    } finally {$form.Dispose()}
+
+    # These actions use the shipped worker and a separate project, profile and
+    # mods folder. The game marker is checked by the installer, never executed.
+    if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop).Source}
+    $PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
+    $actionRoot=Join-Path $root 'actions'
+    $actionMods=Join-Path $actionRoot 'mods'
+    $actionGame=Join-Path $actionRoot 'game'
+    $actionOutput=Join-Path $actionRoot 'builds'
+    if (Test-Path -LiteralPath $actionRoot) {throw 'Use a fresh delivery action fixture.'}
+    foreach($folder in $actionRoot,$actionMods,$actionGame,$actionOutput){New-Item -ItemType Directory -Path $folder | Out-Null}
+    Set-Content -Encoding ASCII -LiteralPath (Join-Path $actionGame 'BeamNG.drive.exe') -Value 'Synthetic installer marker; not an executable.'
+    $actionProject=Join-Path $actionRoot 'project.json'
+    $actionProfile=$actionProject+'.profile.json'
+    Copy-Item -LiteralPath (Join-Path $root 'B.selection.json') -Destination $actionProject
+    Copy-Item -LiteralPath (Join-Path $root 'B.profile.json') -Destination $actionProfile
+    Copy-Item -LiteralPath (Get-ChildItem -LiteralPath $mods -Filter '*.zip').FullName -Destination $actionMods
+    $actionSettings=$settingsType.GetConstructor([type[]]@([string])).Invoke(
+        [object[]]@([string](Join-Path $actionRoot 'settings.xml')))
+    $actionSettings.PythonExecutable=$PythonExecutable
+    $actionSettings.ModsDirectory=$actionMods
+    $actionSettings.GameDirectory=$actionGame
+    $actionSettings.FrameOutput=$actionOutput
+    $actionProjectObject=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$actionProject))
+    $actionForm=$managerType.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
+        [object[]]@($actionSettings.PSObject.BaseObject,[string]$actionProfile,$actionProjectObject.PSObject.BaseObject))
+    $flags=[Reflection.BindingFlags]'Instance,NonPublic'
+    $busyProperty=$managerType.GetProperty('IsBusy',$flags)
+    $inputs=$managerType.GetField('inputs',$flags).GetValue($actionForm)
+    $busyObservation=@{entries=0;buttonsDisabled=$true}
+    $observeDisabled=$null
+    function ActionFingerprints {
+        @(Get-ChildItem -LiteralPath $actionRoot -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $_.FullName+' '+(HashFile $_.FullName)
+        })
+    }
+    function ClickAction([string]$caption){
+        $button=Button $actionForm $caption
+        if (!$button -or !$button.Enabled -or !$button.Visible) {throw "Missing enabled action: $caption"}
+        $entries=$busyObservation.entries
+        $button.PerformClick()
+        $deadline=[DateTime]::UtcNow.AddSeconds(30)
+        while($busyProperty.GetValue($actionForm)){
+            [Windows.Forms.Application]::DoEvents()
+            if ([DateTime]::UtcNow -gt $deadline) {throw "Timed out waiting for $caption"}
+            [Threading.Thread]::Sleep(10)
+        }
+        [Windows.Forms.Application]::DoEvents()
+        if ($busyObservation.entries -ne $entries+1 -or !$busyObservation.buttonsDisabled -or !$inputs.Enabled) {
+            throw "$caption did not enter and leave the disabled parent state."
+        }
+        return @{text=$actionForm.Controls.Find('ModStatus',$true)[0].Text;selected=$actionForm.Controls.Find('ModReceipt',$true)[0].Text}
+    }
+    $originalInputs=@(Fingerprints)
+    try {
+        ShowManager $actionForm
+        $applyAction=Button $actionForm 'Apply to selected build'
+        $installAction=Button $actionForm 'Install selected build'
+        $observeDisabled=[EventHandler]({
+            param($sender,$eventArgs)
+            if (!$sender.Enabled) {
+                $busyObservation.entries++
+                $busyObservation.buttonsDisabled=$busyObservation.buttonsDisabled -and !$applyAction.Enabled -and !$installAction.Enabled
+            }
+        }.GetNewClosure())
+        $inputs.add_EnabledChanged($observeDisabled)
+        $actionForm.Controls.Find('ModName',$true)[0].Text='Applied while inputs disabled'
+        $applied=ClickAction 'Apply to selected build'
+        if ($applied.selected -eq $b -or !(Test-Path -LiteralPath $applied.selected)) {
+            throw "Apply did not publish a metadata revision: $($applied.text)"
+        }
+        $appliedRecord=Get-Content -LiteralPath $applied.selected -Raw | ConvertFrom-Json
+        $actionArchive=Join-Path (Split-Path $applied.selected) $appliedRecord.zip_file
+        $actionInstalled=Join-Path $actionMods ($appliedRecord.identity.namespace+'.zip')
+        $installed=ClickAction 'Install selected build'
+        if ($installed.selected -ne $applied.selected -or !(Test-Path -LiteralPath $actionInstalled) -or
+            (HashFile $actionInstalled) -ne (HashFile $actionArchive)) {
+            throw "Install did not preserve the selection and install its bytes: $($installed.text)"
+        }
+        $savedActionProject=[IO.File]::ReadAllBytes($actionProject)
+        $missing=Get-Content -LiteralPath $actionProject -Raw | ConvertFrom-Json
+        $missing.LastBuildReceipt=Join-Path $actionRoot 'missing/static_frame_build.json'
+        [IO.File]::WriteAllText($actionProject,($missing | ConvertTo-Json -Depth 100),(New-Object System.Text.UTF8Encoding($false)))
+        try {
+            $beforeReject=@(ActionFingerprints)
+            $rejected=ClickAction 'Apply to selected build'
+            if (!$rejected.text.StartsWith('No package available.') -or $rejected.selected -ne $installed.selected) {
+                throw 'Missing-build action was accepted or changed the selected receipt.'
+            }
+            $afterReject=@(ActionFingerprints)
+            if ($beforeReject.Count -ne $afterReject.Count -or (Compare-Object $beforeReject $afterReject -SyncWindow 0)) {
+                throw 'Rejected action changed project, profile, package or installed files.'
+            }
+        } finally {[IO.File]::WriteAllBytes($actionProject,$savedActionProject)}
+        RequireSame $originalInputs
+        $result.actions=@{
+            appliedSelected=$applied.selected;installedSelected=$installed.selected;rejectedSelected=$rejected.selected
+            archiveSha256=HashFile $actionArchive;installedSha256=HashFile $actionInstalled
+            projectSha256=HashFile $actionProject;profileSha256=HashFile $actionProfile
+            disabledEntries=$busyObservation.entries;buttonsDisabled=$busyObservation.buttonsDisabled
+            missingBuildRejected=$true;preservedFiles=$beforeReject.Count
+        }
+    } finally {
+        if ($observeDisabled) {$inputs.remove_EnabledChanged($observeDisabled)}
+        $actionForm.Dispose()
+    }
+}
+$result | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $root "$Mode.json")
+Write-Output "$Mode inspected both revisions and preserved $($result.preserved) files on rejection."

@@ -66,7 +66,7 @@ namespace BeamNG.Cad.UI
             AddField(fields,"Author",author);AddField(fields,"Description",description);AddField(fields,"Configuration",configuration);
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             Button(actions,"Choose build...",()=> {using(var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput})if(picker.ShowDialog(this)==DialogResult.OK){ValidateProjectBuild(picker.FileName);receipt.Text=picker.FileName;explicitBuild=true;RememberBuild();RefreshStatus();}});
-            Button(actions,"Follow latest package",()=>{explicitBuild=false;RefreshStatus();});
+            Button(actions,"Follow latest package",()=>InspectDelivery(true));
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName="vehicle-copy.beamng-project.json"})
@@ -121,7 +121,7 @@ namespace BeamNG.Cad.UI
         private void SaveProfile()=>new ModProfile {Name=name.Text.Trim(),Brand=brand.Text.Trim(),Author=author.Text.Trim(),Description=description.Text.Trim(),Configuration=configuration.Text.Trim(),PreviewImage=imagePath}.Save(profilePath);
         private async Task Apply()
         {
-            RefreshStatus();ValidateProjectBuild(receipt.Text);
+            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
             SaveProfile();
             receipt.Text=await ModPackage.CustomizeForProjectAsync(settings.PythonExecutable,receipt.Text,profilePath,new Progress<string>(WriteLog),CancellationToken.None,string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput,project?.FilePath);
             unappliedEdits=false;metadataDirty=false;
@@ -129,7 +129,7 @@ namespace BeamNG.Cad.UI
         }
         private async Task Install()
         {
-            RefreshStatus();ValidateProjectBuild(receipt.Text);
+            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
             if(unappliedEdits)throw new InvalidOperationException("Apply the edited name/image to the selected build before installing it.");
             await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,receipt.Text,settings.GameDirectory,settings.ModsDirectory,new Progress<string>(WriteLog),reinstall.Checked);
             RememberBuild();RefreshStatus();
@@ -150,17 +150,31 @@ namespace BeamNG.Cad.UI
         {
             ModPackage.ArchivePath(path);
             var record=JsonFile.Read<ModBuildRecord>(path);
-            if(project!=null && record.identity!=null && record.identity.Id!=project.Identity.Id)
+            if(project!=null && record.identity!=null && (record.identity.Id!=project.Identity.Id || record.identity.Namespace!=project.Identity.Namespace))
                 throw new InvalidDataException("This build belongs to a different vehicle project.");
         }
-        private void RefreshStatus()
+        private void RefreshStatus()=>InspectDelivery(!explicitBuild);
+        // Report validity independently of the input panel's temporary busy state.
+        private bool InspectDelivery(bool followLatest)
         {
-            if(!explicitBuild && project!=null){project=VehicleProject.Load(project.FilePath);receipt.Text=project.LastBuildReceipt??"";}
             applyButton.Enabled=installButton.Enabled=false;
-            if(!File.Exists(receipt.Text)){status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";return;}
-            ValidateProjectBuild(receipt.Text);
-            status.Text=ModPackage.Describe(receipt.Text,settings.ModsDirectory);
+            PackageDeliveryInspection result;
+            try
+            {
+                result=followLatest && project!=null
+                    ? PackageDeliveryInspection.Latest(project.FilePath,settings.ModsDirectory,expectedProjectId:project.Identity.Id)
+                    : PackageDeliveryInspection.Open(receipt.Text,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
+            }
+            catch(FileNotFoundException error) when(error.Message.StartsWith("missing_build:",StringComparison.Ordinal))
+            {
+                status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
+                return false;
+            }
+            if(result.Project!=null)project=result.Project;
+            receipt.Text=result.ReceiptPath;explicitBuild=!followLatest;
+            status.Text=result.Description;
             applyButton.Enabled=installButton.Enabled=true;
+            return true;
         }
         private void WriteLog(string message)=>log.AppendText(message+Environment.NewLine);
         private void Guard(Action action){try{action();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}}
