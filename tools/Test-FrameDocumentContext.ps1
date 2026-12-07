@@ -115,7 +115,16 @@ public static class FrameDocumentContextTest {
    var applied=AnswerDialog(6,next.PerformClick);Application.DoEvents();
    Check(applied&&!(bool)Prop(editor,"HasChanges")&&Equals(Get(editor,"selectedId"),"other-output")&&inView()&&canvas.AccessibleDescription.Contains("FR output"),
     "applying pending edits follows the new blocker and reveals it from the Driveline tab");
-   SupplyDrivelineDatum(graph,"shared-id");SupplyDrivelineDatum(graph,"other-output");refresh();
+   // Continue synthetic graph edits from the revision just saved by the Driveline editor.
+   project=project.GetType().GetMethod("Load").Invoke(null,new[]{Prop(project,"FilePath")});
+   graph=Get(project,"Driveline");
+   var savedEndpoint=((IList)Prop(graph,"Endpoints")).Cast<object>().Single(e=>Equals(Prop(e,"Id"),"shared-id"));
+   var savedPosition=Prop(savedEndpoint,"Position") as double[];
+   var savedAxis=Prop(savedEndpoint,"Axis") as double[];
+   Check(savedPosition!=null&&savedPosition.SequenceEqual(new[]{0d,0d,0d})&&
+    savedAxis!=null&&savedAxis.SequenceEqual(new[]{1d,0d,0d}),
+    "fixture reload retains the driveline datum saved by Apply");
+   SupplyDrivelineDatum(graph,"other-output");refresh();
    next.PerformClick();Application.DoEvents();
    Check(Equals(Get(editor,"selectedId"),"shaft:shared-id")&&Find(editor,"DrivelineShaftOwner").Visible,
     "a missing shaft CAD group opens the exact shaft inspector");

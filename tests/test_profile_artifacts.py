@@ -21,6 +21,11 @@ class ProfileArtifactTests(unittest.TestCase):
         env = patch.dict(os.environ, BEAMNG_CAD_DEV_ROOT=str(self.dev))
         env.start()
         self.addCleanup(env.stop)
+        # Native processes are mocked; these tiny fixtures should not require
+        # the free-space reservation used by an actual BeamNG run.
+        space = patch('frame_harness.storage.shutil.disk_usage', return_value=Mock(free=16 * 1024**3))
+        space.start()
+        self.addCleanup(space.stop)
         run = self.dev / 'runs/test'
         self.project = HarnessProject(userpath=run/'profile', runs=run/'recordings')
         self.package = self.dev / 'input.zip'
@@ -142,3 +147,30 @@ class ProfileArtifactTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'owns'), DriveSession(self.project):
                 pass
             self.assertTrue(staged.exists())
+
+    def test_redirected_cache_and_package_are_preserved(self):
+        outside = self.dev / 'outside'
+        outside.mkdir()
+        protected = outside / 'body.cdae'
+        protected.write_bytes(b'other profile')
+        with DriveSession(self.project) as session:
+            target = session.artifacts.stage(self.package, 'campaign.zip', self.digest)
+            target.unlink()
+            target.symlink_to(self.package)
+            cache = session.root / 'temp/vehicles/car'
+            cache.parent.mkdir(parents=True)
+            cache.symlink_to(outside, target_is_directory=True)
+        self.assertEqual(protected.read_bytes(), b'other profile')
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(sha256(self.package), self.digest)
+        report = json.loads((self.project.userpath / 'artifact-cleanup.json').read_bytes())
+        self.assertEqual(report['removed_files'], 0)
+        self.assertEqual(report['skipped'][str(target)], 'redirected package')
+
+    def test_changed_source_is_rejected_before_profile_publication(self):
+        with DriveSession(self.project) as session:
+            self.package.write_bytes(b'changed after pinning')
+            with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                session.artifacts.stage(self.package, 'campaign.zip', self.digest)
+            self.assertFalse((session.root / 'mods/campaign.zip').exists())
+            self.assertFalse(self.blob.exists())
