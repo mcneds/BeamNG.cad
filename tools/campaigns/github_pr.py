@@ -64,8 +64,9 @@ def verdict(pr, policy, reviews, checks, comments=()):
     changes = set()
     for review in reviews:
         user = review["user"]["login"].lower()
-        if user == pr["user"]["login"].lower() or review["author_association"] not in {
-                "OWNER", "MEMBER", "COLLABORATOR"}:
+        if (user == pr["user"]["login"].lower() or review["user"].get("type") == "Bot"
+                or user.endswith("[bot]") or review["author_association"] not in {
+                "OWNER", "MEMBER", "COLLABORATOR"}):
             continue
         state = review["state"]
         if state in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
@@ -77,8 +78,8 @@ def verdict(pr, policy, reviews, checks, comments=()):
             changes.add(user)
     reasons = []
     records = agent_review.current(pr, comments)
-    if not any(r["verdict"] == "approved" for r in records.values()):
-        reasons.append("current diff needs an independent agent review recorded by the owner")
+    if not approved and not any(r["verdict"] == "approved" for r in records.values()):
+        reasons.append("current diff needs an independent human approval or an owner-authorized agent review")
     for role, record in records.items():
         if record["verdict"] == "approved":
             approved.add("agent:" + role)

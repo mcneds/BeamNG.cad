@@ -310,7 +310,7 @@ class CampaignGitTests(unittest.TestCase):
         with patch.object(campaign, "GitHub", return_value=api), patch.object(api, "call", side_effect=request), \
                 patch.object(api, "pages", side_effect=rows):
             cmd("publish", "--body-file", "guide.md")
-            self.assertIn("independent agent review", cmd("land", "--merge")["pending"][0])
+            self.assertIn("independent human approval", cmd("land", "--merge")["pending"][0])
             # The independent reviewer shares this worktree with the landing coordinator.
             self.assertEqual("in-review", cmd("status")["state"])
             for event in ({"hook_event_name": "Stop"},
@@ -591,6 +591,106 @@ class CampaignGitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "archived"):
             self.start("first", "new")
 
+    def test_independent_human_review_works_without_ai_and_blocks_ineligible_reviews(self):
+        pr = {"number": 3, "base": {"sha": "b"*40}, "head": {"sha": "a"*40},
+              "state": "open", "draft": False, "user": {"login": "author"}}
+        rules = {"reviewers": [], "checks": ["python"]}
+        checks = [{"policyName": "python", "head_sha": "a"*40, "conclusion": "success"}]
+        approval = {"user": {"login": "peer", "type": "User"}, "author_association": "COLLABORATOR",
+                    "commit_id": "a"*40, "state": "APPROVED"}
+        unavailable_ai = [{"author_association": "NONE", "body": "Review quota exhausted"}]
+        self.assertEqual([], github_pr.verdict(pr, rules, [approval], checks, unavailable_ai))
+        for invalid in [dict(approval, user={"login": "author", "type": "User"}),
+                        dict(approval, user={"login": "automation", "type": "Bot"}),
+                        dict(approval, user={"login": "automation[bot]"}),
+                        dict(approval, author_association="CONTRIBUTOR"),
+                        dict(approval, author_association="NONE"),
+                        dict(approval, commit_id="c"*40), dict(approval, state="DISMISSED")]:
+            with self.subTest(review=invalid):
+                self.assertTrue(github_pr.verdict(pr, rules, [invalid], checks))
+        self.assertTrue(github_pr.verdict(pr, rules,
+            [approval, dict(approval, state="DISMISSED")], checks))
+        self.assertTrue(github_pr.verdict(pr, rules,
+            [approval, dict(approval, user={"login": "another"}, state="CHANGES_REQUESTED")], checks))
+        self.assertTrue(github_pr.verdict(pr, rules, [approval], [dict(checks[0], conclusion="skipped")]))
+        self.assertTrue(github_pr.verdict(pr, dict(rules, reviewers=["domain-owner"]), [approval], checks))
+
+    def test_owner_authorization_and_current_agent_findings_remain_required(self):
+        pr = {"number": 3, "base": {"sha": "b"*40}, "head": {"sha": "a"*40},
+              "state": "open", "draft": False, "user": {"login": "author"}}
+        rules = {"reviewers": [], "checks": []}
+        record = {"version": 1, "pr": 3, "base": "b"*40, "head": "a"*40, "reviewer": "merge",
+                  "verdict": "approved", "summary": "Independent review", "checks": ["Read the diff"], "findings": []}
+        receipt = {"author_association": "OWNER", "body": agent_review.body(record)}
+        self.assertEqual([], github_pr.verdict(pr, rules, [], [], [receipt]))
+        for unauthorized in [dict(receipt, author_association="MEMBER"),
+                             dict(receipt, author_association="NONE"), dict(receipt, user={"type": "Bot"})]:
+            self.assertTrue(github_pr.verdict(pr, rules, [], [], [unauthorized]))
+        approval = {"user": {"login": "peer"}, "author_association": "COLLABORATOR",
+                    "commit_id": "a"*40, "state": "APPROVED"}
+        finding = dict(receipt, body=agent_review.body(dict(record, verdict="changes-requested", findings=["Fix the gate"])))
+        self.assertTrue(github_pr.verdict(pr, rules, [approval], [], [finding]))
+
+    def test_metadata_bridge_refreshes_former_shared_heads_and_ignores_untrusted_agent_requests(self):
+        class OpenPRs:
+            def pages(self, path):
+                self.path = path
+                return [{"number": 1, "base": {"ref": "main"}},
+                        {"number": 2, "base": {"ref": "integration/pilot"}},
+                        {"number": 3, "base": {"ref": "feature/stack"}}]
+        api = OpenPRs()
+        event = {"workflow_run": {"name": "Campaign review updated", "pull_requests": []}}
+        self.assertEqual([1, 2], report_status.candidates(api, event))
+        self.assertEqual("pulls?state=open", api.path)
+        # Events from unsupported targets still wake the bridge: they can create
+        # or remove a duplicate head that blocks an eligible main PR.
+        event["workflow_run"]["pull_requests"] = [{"number": 3, "base": {"ref": "feature/stack"}}]
+        event["workflow_run"]["event"] = "pull_request"
+        self.assertEqual([1, 2], report_status.candidates(api, event))
+        bridge = (SRC.parents[1] / ".github/workflows/campaign-review.yml").read_text()
+        pr_trigger = bridge.split("  pull_request:\n", 1)[1].split("  pull_request_review:", 1)[0]
+        self.assertNotIn("branches:", pr_trigger)
+        for action in ("opened", "closed", "edited", "synchronize"):
+            self.assertIn(action, pr_trigger)
+        for body in ("@codex review", "Run a paid review", "/agent-review"):
+            self.assertEqual([], report_status.candidates(None,
+                {"issue": {"number": 7, "pull_request": {}}, "comment": {"body": body, "author_association": "NONE"}}))
+
+    def test_reporter_posts_error_on_fetch_failure_and_does_not_post_after_pr_moves(self):
+        pr = {"number": 7, "state": "open", "base": {"ref": "main", "sha": "b"*40},
+              "head": {"sha": "a"*40}}
+        from unittest.mock import Mock
+        for moved in (False, True):
+            with self.subTest(moved=moved):
+                api = Mock(repo="owner/repository")
+                current = dict(pr, head={"sha": "c"*40}) if moved else pr
+                api.call.side_effect = [pr, current, {}]
+                with patch.object(report_status, "git", side_effect=ValueError("fetch failed")), \
+                        patch.dict(os.environ, {"GITHUB_RUN_ID": "123"}):
+                    with self.assertRaisesRegex(ValueError, "fetch failed"):
+                        report_status.report(api, 7)
+                self.assertEqual(2 if moved else 3, api.call.call_count)
+                if not moved:
+                    args = api.call.call_args.args
+                    self.assertEqual("statuses/" + "a"*40, args[0])
+                    self.assertEqual("error", args[2]["state"])
+
+    def test_full_policy_requires_actual_work_even_if_omission_aggregates_succeed(self):
+        import verification_scope
+        pr = {"number": 3, "base": {"sha": "b"*40}, "head": {"sha": "a"*40},
+              "state": "open", "draft": False, "user": {"login": "author"}}
+        approval = {"user": {"login": "peer"}, "author_association": "COLLABORATOR",
+                    "commit_id": "a"*40, "state": "APPROVED"}
+        jobs = [{"policyName": name, "head_sha": "a"*40, "conclusion": "success"}
+                for name in verification_scope.FULL_CHECKS]
+        full = {"reviewers": [], "checks": sorted(verification_scope.FULL_CHECKS)}
+        prose = dict(full, checks=sorted(verification_scope.PROSE_CHECKS))
+        self.assertEqual([], github_pr.verdict(pr, full, [approval], jobs))
+        for worker in ("add-in-build", "python-tests", "installer.yml/package-build"):
+            skipped = [dict(job, conclusion="skipped") if job["policyName"] == worker else job for job in jobs]
+            self.assertTrue(github_pr.verdict(pr, full, [approval], skipped))
+            self.assertEqual([], github_pr.verdict(pr, prose, [approval], skipped))
+
     def test_reporter_routes_events_to_the_same_pr(self):
         events = [{"pull_request": {"number": 7}},
                   {"issue": {"number": 7, "pull_request": {}}, "comment": {"body": "/campaign-check"}},
@@ -680,7 +780,7 @@ class LocalPR:
                      "head_repository": {"id": 1}, "pull_requests": [{"number": 1}]}]
         assert path == "actions/runs/2/attempts/3/jobs"
         return [{"name": name, "head_sha": head, "conclusion": "success"}
-                for name in sorted(policy.MINIMUM | {"first"})]
+                for name in sorted(policy.MINIMUM | {"first", "scope", "project-map", "package", "add-in-build", "python-tests", "package-build"})]
 
 
 if __name__ == "__main__":

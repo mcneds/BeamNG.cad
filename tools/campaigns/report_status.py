@@ -27,6 +27,11 @@ def candidates(api, event):
             return [event["issue"]["number"]]
         return []
     run = event["workflow_run"]
+    if run.get("name") == "Campaign review updated":
+        # workflow_run omits pull_request.before. Refresh open heads after a
+        # close, retarget or synchronize so a former shared head is re-evaluated.
+        return [pr["number"] for pr in api.pages("pulls?state=open")
+                if pr["base"]["ref"] == "main" or pr["base"]["ref"].startswith("integration/")]
     numbers = [pr["number"] for pr in run.get("pull_requests", [])]
     if numbers:
         return numbers
@@ -45,10 +50,10 @@ def report(api, number):
     if pr["state"] != "open" or not (target == "main" or target.startswith("integration/")):
         return
     base, head = pr["base"]["sha"], pr["head"]["sha"]
-    git("fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
-        f"refs/heads/{target}", f"refs/pull/{number}/head")
     state, message = "error", "Could not evaluate campaign policy"
     try:
+        git("fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
+            f"refs/heads/{target}", f"refs/pull/{number}/head")
         result = inspect(api, pr, base, head)
         print(json.dumps(result, indent=2))
         reasons = result["pending"]

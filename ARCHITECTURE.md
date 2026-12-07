@@ -14,6 +14,7 @@ These architectural decisions support long-term maintainability by both human an
 
 | Task | Start here | Follow the boundary |
 | --- | --- | --- |
+| Change CI scope or contribution review | [Trusted verification scope](tools/campaigns/verification_scope.py) and [PR policy](tools/campaigns/github_pr.py) | Path profiles live in the [canonical project map](project-map.json). Classify from the base revision, combine mixed requirements and keep privileged reporting on trusted main. |
 | Package the Windows add-in and optional offline handbook | [Installer build](installer/Build-Installer.ps1) and [WiX package](installer/Package.wxs) | The [handbook launcher](installer/handbook/main.go) embeds the production website. [Tool discovery](beamng.cad/UI/ToolDiscovery.cs) runs in the user's Settings panel. |
 | Change saved CAD inputs or project state | [Preparation contracts](beamng.cad/Preparation/) and [saved vehicle project](beamng.cad/Preparation/VehicleProject.cs) | Trace the field through its owning [native UI workflow](beamng.cad/UI/) and into the worker arguments. |
 | Change frame preparation or calibrated generation | [Frame workflow](beamng.cad/UI/FrameWorkflow.cs) | Follow the relevant action to [preparation](beamng.cad/FramePipeline/prepare_frame.py) or the [calibration worker](beamng.cad/FramePipeline/calibration_worker.py). Geometry routines live in [generation](beamng.cad/FramePipeline/generation/). |

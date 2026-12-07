@@ -2,7 +2,7 @@ name: Verify
 
 on:
   push:
-    branches: ['**']
+    branches: [main, 'integration/**']
   pull_request:
     branches: [main, 'integration/**']
 
@@ -10,7 +10,39 @@ permissions:
   contents: read
 
 jobs:
-  add-in:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.classify.outputs.full }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref == 'main' && github.event.pull_request.base.sha || 'refs/heads/main' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref || (startsWith(github.ref, 'refs/heads/integration/') && github.ref_name) || 'main' }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"; fi
+          if [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || [ ! -f tools/campaigns/verification_scope.py ]; then
+            echo 'Trusted scope unavailable for this bootstrap: run the full suite.'
+            echo 'full=true' >> "$GITHUB_OUTPUT"
+          else
+            python -m pip install -r tools/requirements-project-map.txt
+            python tools/campaigns/verification_scope.py --base "$BASE_SHA" --head "$HEAD_SHA" --branch "$HEAD_BRANCH" --target "$TARGET_BRANCH" --github-output "$GITHUB_OUTPUT"
+          fi
+
+  add-in-build:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
@@ -76,7 +108,40 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  python:
+  add-in:
+    needs: [scope, add-in-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the selected add-in verification
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          FULL: ${{ needs.scope.outputs.full }}
+          BUILD_RESULT: ${{ needs.add-in-build.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          case "$FULL" in
+            true) test "$BUILD_RESULT" = success ;;
+            false) test "$BUILD_RESULT" = skipped; echo 'Prose profile passed; native build omitted.' ;;
+            *) exit 1 ;;
+          esac
+
+  project-map:
+    needs: scope
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r tools/requirements-project-map.txt
+      - run: python tools/check-project-map.py
+
+  python-tests:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: 'dependencies/cad-calibration/Test Harness:dependencies/cad-calibration/Vehicle Wizard'
@@ -90,8 +155,27 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r tools/requirements-project-map.txt numpy scipy matplotlib pillow vtk
-      - run: python tools/check-project-map.py
       - run: python tools/run-python-tests.py tests
+
+  python:
+    needs: [scope, project-map, python-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the selected Python verification
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          MAP_RESULT: ${{ needs.project-map.result }}
+          FULL: ${{ needs.scope.outputs.full }}
+          BUILD_RESULT: ${{ needs.python-tests.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          test "$MAP_RESULT" = success
+          case "$FULL" in
+            true) test "$BUILD_RESULT" = success ;;
+            false) test "$BUILD_RESULT" = skipped; echo 'Prose profile passed; numerical suite omitted.' ;;
+            *) exit 1 ;;
+          esac
 
   handbook:
     runs-on: ubuntu-latest
@@ -109,6 +193,8 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
+      - run: node scripts/check-repository-docs.mjs
+      - run: node --test scripts/check-repository-docs.test.mjs
       - name: Check changed application workflows
         env:
           EVIDENCE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

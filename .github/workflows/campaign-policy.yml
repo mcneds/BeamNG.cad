@@ -1,10 +1,7 @@
 name: Report campaign policy
 on:
-  pull_request_target:
-    branches: [main, 'integration/**']
-    types: [opened, reopened, closed, synchronize, ready_for_review, converted_to_draft, edited]
   workflow_run:
-    workflows: ["Verify", "Campaign review updated"]
+    workflows: ["Verify", "Windows installer", "Campaign review updated"]
     types: [requested, completed]
   issue_comment:
     types: [created, edited, deleted]
@@ -49,8 +46,13 @@ jobs:
           ref: refs/heads/main
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
       - name: Evaluate trusted policy and post the PR head status
         env:
           GH_TOKEN: ${{ github.token }}
           CAMPAIGN_PR: ${{ matrix.number }}
-        run: python3 tools/campaigns/report_status.py
+        run: |
+          python3 -m pip install -r tools/requirements-project-map.txt
+          python3 tools/campaigns/report_status.py

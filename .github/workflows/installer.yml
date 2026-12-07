@@ -2,7 +2,7 @@ name: Windows installer
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
   push:
     branches: [main]
     tags: ['v*']
@@ -12,7 +12,40 @@ permissions:
   contents: read
 
 jobs:
-  package:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.classify.outputs.full }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref == 'main' && github.event.pull_request.base.sha || 'refs/heads/main' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - id: classify
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref || 'main' }}
+          FORCE_FULL: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"; fi
+          if [ "$FORCE_FULL" = true ] || [ -z "$BASE_SHA" ] || [[ "$BASE_SHA" =~ ^0+$ ]] || [ ! -f tools/campaigns/verification_scope.py ]; then
+            echo 'Release, manual build or bootstrap: run the full suite.'
+            echo 'full=true' >> "$GITHUB_OUTPUT"
+          else
+            python -m pip install -r tools/requirements-project-map.txt
+            python tools/campaigns/verification_scope.py --base "$BASE_SHA" --head "$HEAD_SHA" --branch "$HEAD_BRANCH" --target "$TARGET_BRANCH" --github-output "$GITHUB_OUTPUT"
+          fi
+
+  package-build:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
@@ -61,6 +94,24 @@ jobs:
           name: BeamNG.cad-windows-x64
           path: ${{ runner.temp }}/BeamNG.cad-x64.msi
           if-no-files-found: error
+
+  package:
+    needs: [scope, package-build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the selected installer verification
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          FULL: ${{ needs.scope.outputs.full }}
+          BUILD_RESULT: ${{ needs.package-build.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          case "$FULL" in
+            true) test "$BUILD_RESULT" = success ;;
+            false) test "$BUILD_RESULT" = skipped; echo 'Prose profile passed; installer omitted.' ;;
+            *) exit 1 ;;
+          esac
 
   release:
     if: github.ref_type == 'tag' && github.event_name == 'push'

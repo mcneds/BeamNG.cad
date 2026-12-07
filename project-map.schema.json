@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BeamNG.cad project map",
-  "description": "Repository path responsibilities and packaging roles, with optional inactive verification-profile metadata.",
+  "description": "Repository path responsibilities, packaging roles and trusted-base verification profile assignments.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "rules"],
@@ -19,7 +19,7 @@
       "items": {"$ref": "#/$defs/rule"}
     },
     "verificationProfiles": {
-      "description": "Named metadata for future verification routing; it does not select or waive gates.",
+      "description": "Named profiles consumed by tools/campaigns/verification_scope.py from the trusted base revision; packaging roles remain independent.",
       "type": "object",
       "propertyNames": {"$ref": "#/$defs/profileId"},
       "additionalProperties": {"$ref": "#/$defs/profile"}
