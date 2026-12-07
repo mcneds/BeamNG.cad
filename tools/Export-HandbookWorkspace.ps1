@@ -262,6 +262,8 @@ try {
                 if ($NativeCaptureDirectory) {
                     $actual = Join-Path $NativeCaptureDirectory ($id + '.actual.json')
                     [IO.File]::WriteAllText($actual, (ConvertTo-Json $result[$id] -Depth 50), [Text.UTF8Encoding]::new($false))
+                    $all = Join-Path $NativeCaptureDirectory 'workspace-menus.actual.json'
+                    [IO.File]::WriteAllText($all, (ConvertTo-Json $result -Depth 50), [Text.UTF8Encoding]::new($false))
                 }
                 throw "Handbook panel changed: $id. Inspect the compiled panel and regenerate the reviewed snapshot."
             }
