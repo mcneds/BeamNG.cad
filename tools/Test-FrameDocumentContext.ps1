@@ -353,6 +353,11 @@ public static class FrameDocumentContextTest {
     project=projectType.GetMethod("Load").Invoke(null,new[]{Prop(project,"FilePath")});
     groups=(IList)Get(project,"Components");
     frameGroup=groups.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="frame");
+    var reloadedRack=Get(Get(project,"JointWorkspace"),"RackMotion");
+    Check((string)Get(reloadedRack,"AxisSource")=="tie_rod_points",
+     "fixture reload retains the steering setup saved by the controls");
+    // The following fixture phase exercises the native-mate companion route.
+    Set(reloadedRack,"AxisSource","native_mate");
     foreach(var group in groups.Cast<object>().Where(group=>!ReferenceEquals(group,frameGroup))){
      Set(group,"Configuration","Default");Set(group,"CadSourceDocument",document);((IList)Get(group,"Selections")).Add(New(code,"Preparation.SelectionReference"));
     }
