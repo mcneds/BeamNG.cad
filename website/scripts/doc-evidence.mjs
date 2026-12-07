@@ -8,6 +8,13 @@ export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
+  'fixture-review': {
+    label: 'Synthetic frame fixture review',
+    sources: ['beamng.cad/UI/FixtureReview.cs', 'tools/documentation_campaign/Export-FixtureReview.ps1',
+      'website/src/handbook/flex-fixture.json', 'website/public/assets/fixtures/flex.png',
+      'website/src/components/FixtureExample.astro', 'website/src/lib/fixture-review.ts', 'website/src/lib/cad-viewport.ts'],
+    refresh: 'Compare the saved graph, native flex-load selections, projected positions and vector directions with the handbook.'
+  },
   'frame-calibration':{label:'Frame calibration and numerical limits',sources:['beamng.cad/FramePipeline/calibration_worker.py','dependencies/cad-calibration/Test Harness/frame_harness/calibration.py','dependencies/cad-calibration/Test Harness/frame_harness/elastic_fit.py','dependencies/cad-calibration/Test Harness/frame_harness/projection.py'],refresh:'Review fit settings, acceptance limits and mass/stiffness policies. Recorded data stays dated; regenerate only from a reviewed calibration snapshot.'},
   'mate-compilation':{label:'Native mate compilation and ownership',sources:['beamng.cad/FramePipeline/joint_authoring.py','beamng.cad/FramePipeline/joint_contract.py','beamng.cad/FramePipeline/translating_rack.py','beamng.cad/Preparation/NativeMateScanner.cs'],refresh:'Re-run the mate evidence exporter on captured native records; compare matrix ranks, joint kinds and supported realizations.'},
   'vehicle-generation':{label:'Vehicle generation and component representations',sources:['beamng.cad/FramePipeline'],refresh:'Review component defaults, physical settings, spring equations and drivetrain contracts. Refresh affected plots and example output.'},
@@ -15,6 +22,11 @@ export const definitions={
     label: 'CAD ownership, reference motion and recorded wheel travel in the expo film',
     sources: ['website/public/assets/expo','tools/generate-docs-expo.py','website/src/components/explainers/ExpoFigures.astro'],
     refresh: 'Re-extract the reviewed shots, inspect the crops and playback, and compare the source and output digests with the shot manifest.'
+  },
+  'coilover-measurement': {
+    label: 'Main spring selection and measured dimensions in the compiled add-in',
+    sources: ['beamng.cad/Preparation/CoiloverAppearance.cs','beamng.cad/UI/CoiloverAppearancePanel.cs','beamng.cad/UI/CoiloverPanel.cs','beamng.cad/UI/CoiloverProcedurePanel.cs','beamng.cad/UI/CoiloverReferenceGuide.cs','beamng.cad/UI/ComponentWorkflow.Joints.cs','tools/documentation_campaign/Export-CoiloverMeasurement.ps1','website/public/assets/coilover-measurement','website/src/components/CoiloverMeasurement.astro'],
+    refresh: 'Run the compiled main spring example, compare the diagram, measurement rows and applied fields, then verify both images and their manifest.'
   },
   'verification':{label:'Verification criteria and recorded results',sources:['dependencies/cad-calibration/Test Harness/frame_harness'],refresh:'Review scenario counts, tolerances, status meanings and telemetry fields. Preserve the dates and source hashes of historical recordings.'},
   ...applicationDefinitions,
@@ -30,7 +42,7 @@ export function groupFor(slug){
   return applicationGroupsForPage(slug)[0] ?? 'application';
 }
 // Track published datasets and the programs that produce/render each plot too.
-definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/components/explainers/WrapExplorer.astro');
+definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/lib/cad-viewport.ts', 'website/src/components/explainers/WrapExplorer.astro');
 definitions['frame-calibration'].sources.push('website/src/data/frame-tuning.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/TuningExplorer.astro');
 definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/MateExplorer.astro');
 definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro', 'website/src/components/explainers/ComponentSections.astro');
@@ -40,7 +52,7 @@ definitions.website.sources.push('website/scripts/application-evidence.mjs','web
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/CapturedPanel.astro','website/src/handbook/panels.ts','website/src/handbook/reference-navigation.ts','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
-  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|webp|mp4)$/.test(file);
+  const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|png|webp|mp4)$/.test(file);
   function walk(dir) {
     return readdirSync(dir,{withFileTypes:true}).flatMap(entry => {
       const file = resolve(dir,entry.name);
@@ -48,7 +60,7 @@ function filesAt(path){
       return include(file) ? [file] : [];
     });
   }
-  return statSync(path).isDirectory() ? walk(path) : include(path) ? [path] : [];
+  return statSync(path).isDirectory() ? walk(path) : [path];
 }
 export function sourceHashes(group){
   const paths = definitions[group].sources.flatMap(source => {
