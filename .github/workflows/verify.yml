@@ -98,12 +98,23 @@ jobs:
         working-directory: website
         shell: pwsh
         run: npm test
+      - name: Install recording test encoder
+        shell: pwsh
+        run: |
+          choco install ffmpeg --version=9.1.0 --yes --no-progress --limit-output
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ffmpeg -version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check timed recording desk
+        shell: pwsh
+        run: node tools/content_creation/test_breath_breaks.cjs $env:RUNNER_TEMP
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: handbook-panel-comparison
           path: |
             ${{ runner.temp }}/handbook-panels
+            ${{ runner.temp }}/breath-check-*
             website/test-results
           if-no-files-found: ignore
           retention-days: 7
