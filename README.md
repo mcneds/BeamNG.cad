@@ -2,7 +2,33 @@
 
 BeamNG.cad is an engineering suite for bringing a vehicle from SolidWorks into BeamNG.drive, running repeatable tests, and using the results in other programs. Start with a saved assembly and configuration. The pipeline captures the bodies and joints, builds a calibrated frame and vehicle package, and records how that revision behaves in the simulator.
 
-[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx)
+[Download the Windows x64 installer](https://github.com/mcneds/BeamNG.cad/releases/latest) · [Read the handbook](https://beamng-cad.mcneds.dev/) · [Set up a first CAD vehicle](website/src/content/docs/start/first-vehicle.mdx) · [Contact and support](#contact-and-support)
+
+## Motivation and project objective
+
+Student engineering teams such as Baja SAE and Formula Student face high member turnover, limited testing time and difficulty maintaining specialized simulation expertise across competition seasons.
+
+Teams may only have an operational vehicle a few weeks before competition, leaving little time for setup optimization and driver training. Exploring the vehicle's limits during this period risks damaging components and reducing physical testing time.
+
+BeamNG.cad aims to minimize the time between a CAD design change and a usable vehicle simulation, reduce the specialist knowledge required to maintain models, and give drivers more opportunities to become familiar with their vehicle and explore its limits without risking physical hardware.
+
+## Modelling philosophy and scope
+
+The objective is to rapidly generate a computationally efficient vehicle model that drives, responds to loading and approaches its physical limits similarly to its real-world counterpart. Where practical, this extends to reproducing the onset of structural failure rather than detailed post-failure fracture and deformation.
+
+BeamNG.cad is not intended to replace Ansys or rFpro. It provides a complementary workflow focused on rapid design iteration, accessible vehicle dynamics evaluation and repeatable engineering tests.
+
+Model generation incorporates physical component properties and calibration inputs. The underlying modelling methods are developed through comparisons against mathematical models and real-world measurements. Future development aims to extend validation to independently recorded vehicle telemetry, physical test replay and measurement-informed calibration of user-generated vehicles.
+
+## Development roadmap
+
+[View the public development project](https://github.com/users/mcneds/projects/2/views/2) for planned features, ongoing development, known limitations and contribution opportunities.
+
+## Video demonstration
+
+[![BeamNG.cad video demonstration](https://img.youtube.com/vi/mFo8XPw4LAk/hqdefault.jpg)](https://youtu.be/mFo8XPw4LAk)
+
+[▶ Watch video on YouTube](https://youtu.be/mFo8XPw4LAk)
 
 ## How the three layers work together
 
@@ -40,6 +66,16 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
 The handbook uses Astro Starlight. From `website/`, run `npm ci` and `npm run dev` for local editing. Run `npm run build` and `npm run preview` to check the production site and search. Keep the reviewed extracts and vendored calibration sources in the checkout. To inspect what a source export includes, run `python tools/prepare-github.py` from the repository root. [Website setup](website/README.md) · [Documentation maintenance](website/src/content/docs/contributors/documentation.md)
 
 The [architecture map](ARCHITECTURE.md) identifies source owners and packaged dependencies. The [campaign workflow](tools/campaigns/README.md) explains how verified changes reach main through independent review.
+
+## Contributing
+
+Contributions through conventional and AI-assisted development are welcome. See the [Contributor Guide](CONTRIBUTING.md) for development setup, engineering verification, pull requests and optional campaign workflows, and the [architecture map](ARCHITECTURE.md) for implementation boundaries.
+
+## Contact and support
+
+For technical questions, bugs, feature requests and feedback, please use [GitHub Issues](https://github.com/mcneds/BeamNG.cad/issues). Check existing issues first and avoid posting private or restricted engineering data.
+
+For private enquiries, potential collaborations, sponsorship or matters involving non-public engineering data, contact me through the [contact form on my personal website](https://kuemmerle.dev/contact/).
 
 ## License
 

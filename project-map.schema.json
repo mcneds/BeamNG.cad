@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BeamNG.cad project map",
+  "description": "Repository path responsibilities and packaging roles, with optional inactive verification-profile metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "rules"],
+  "properties": {
+    "$schema": {
+      "const": "./project-map.schema.json"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/rule"}
+    },
+    "verificationProfiles": {
+      "description": "Named metadata for future verification routing; it does not select or waive gates.",
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/profileId"},
+      "additionalProperties": {"$ref": "#/$defs/profile"}
+    }
+  },
+  "$defs": {
+    "singleLineText": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "not": {"pattern": "[\\u0000-\\u001f\\u007f]"}
+    },
+    "path": {
+      "description": "Canonical repository-relative path using forward slashes; a trailing slash denotes a directory prefix. Globs are unsupported.",
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {"pattern": "^[^/\\\\\\u0000-\\u001f\\u007f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f]+)*/?$"},
+        {"not": {"pattern": "(^|/)\\.{1,2}(/|$)"}},
+        {"not": {"pattern": "[:*?\\[\\]]"}},
+        {"not": {"pattern": "(^|/)\\s|\\s(/|$)"}}
+      ]
+    },
+    "profileId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "not": {"pattern": "\\s"}
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description"],
+      "properties": {
+        "description": {"$ref": "#/$defs/singleLineText"}
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "role", "responsibility"],
+      "properties": {
+        "path": {"$ref": "#/$defs/path"},
+        "role": {
+          "type": "string",
+          "enum": ["add-in", "handbook", "test", "build"]
+        },
+        "responsibility": {"$ref": "#/$defs/singleLineText"},
+        "verificationProfiles": {
+          "description": "References to the optional profile registry; independent of this rule's packaging role.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/profileId"}
+        }
+      }
+    }
+  }
+}

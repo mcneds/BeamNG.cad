@@ -4,6 +4,14 @@
 
 The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the SolidWorks DLL. Follow the caller for the action you are changing. A script that reproduces an experiment can establish evidence for a change, but the normal add-in action must also reach the verified behavior.
 
+The generated [project map](PROJECT_MAP.md) lists path roles and responsibilities. Its canonical source is [project-map.json](project-map.json); the architecture table below explains workflow ownership and entry points.
+
+## Architectural philosophy
+
+BeamNG.cad is designed to minimize the amount of implicit project-specific knowledge required to make correct contributions. Wherever practical, implementation requirements are expressed through typed objects, explicit construction contracts, standardized registration mechanisms and defined ownership boundaries, rather than relying on contributors to discover conventions through documentation or retrospective test failures.
+
+These architectural decisions support long-term maintainability by both human and AI-assisted contributors. They are particularly important in student engineering environments where contributor turnover is frequent and continuity of technical knowledge cannot be assumed. The engineering campaign infrastructure complements conventional development workflows by preserving investigation context and verification evidence, but its use is not a requirement for contributing.
+
 | Task | Start here | Follow the boundary |
 | --- | --- | --- |
 | Package the Windows add-in and optional offline handbook | [Installer build](installer/Build-Installer.ps1) and [WiX package](installer/Package.wxs) | The [handbook launcher](installer/handbook/main.go) embeds the production website. [Tool discovery](beamng.cad/UI/ToolDiscovery.cs) runs in the user's Settings panel. |
@@ -15,6 +23,8 @@ The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the
 | Reproduce a regression or verify a campaign gate | [Test suite](tests/), [application testing guide](website/src/content/docs/contributors/testing.md), [Mochi procedure](tools/mochi_campaign/README.md) | Reusable development checks belong in [tools](tools/). For a specific campaign run, start from its checkpoint and linked evidence. |
 | Change the published handbook or its evidence | [Website guide](website/README.md) and [maintenance procedure](website/src/content/docs/contributors/documentation.md) | Maintain reviewed extracts and selected assets under `website/`. |
 | Change the private Mochi progress dashboard | [Dashboard and workstation publisher](tools/mochi_campaign/dashboard/README.md) | The publisher reads campaign evidence independently. The Worker serves the latest report to the configured Discord owner. |
+
+For human-facing contribution guidance, including conventional development and optional AI-assisted workflows, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Campaign operations
 
