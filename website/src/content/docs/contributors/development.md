@@ -31,6 +31,26 @@ Read the [license scope in the repository](https://github.com/mcneds/BeamNG.cad#
 
 The add-in targets .NET Framework 4.7.2, C# 8 and xCAD 0.8.0. Follow [installation](/start/install/) for build and registration. Refresh registration only when appropriate, and restart the native host after replacing managed assemblies.
 
+## First portable check
+
+You can check a public checkout on Windows, Linux or macOS with Python 3.11+ using the repository map and saved joint fixtures. Start at the project root and create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in bash/zsh. If you do not activate it, replace `python` below with `.\.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux/macOS.
+
+Install the dependencies for these focused checks, then run:
+
+```sh
+python -m pip install -r tools/requirements-project-map.txt "numpy>=1.26" "scipy>=1.15"
+python tools/check-project-map.py
+python tools/generate-project-map.py --check
+python -m unittest discover -s tests -p test_project_map.py
+python -m unittest discover -s tests -p test_joint_authoring.py
+```
+
+The map checks confirm path registration and the generated reference without rewriting it. The joint tests exercise constraint classification, ownership, saved review state and attachment-release boundaries. They replay the published spherical, revolute and prismatic [joint snapshots](https://github.com/mcneds/BeamNG.cad/tree/main/tests/fixtures/native-joints) and report `OK` when the selected tests pass. No SolidWorks, BeamNG, Blender, CGAL or private vehicle model is needed for these checks.
+
+To follow a concrete implementation, use the [architecture map](https://github.com/mcneds/BeamNG.cad/blob/main/ARCHITECTURE.md) to find joint review. [`JointReview.cs`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/JointReview.cs) captures native mates and invokes the worker's `joint-scan` action; its offline classification lives in [`joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py). Compare that implementation with [`test_joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_joint_authoring.py), make a focused change and rerun the matching tests. These results verify software behaviour on saved inputs. Fresh CAD capture and vehicle behaviour still require the appropriate [native checks](/contributors/testing/).
+
+For handbook work, follow [website setup and checks](/contributors/documentation/#local-setup). Run `npm run docs:check` before editing to establish the checkout's existing source-review state. It can report stale implementation hashes even on an unchanged checkout; report that baseline separately from failures introduced by your change. Follow the [documentation review procedure](/contributors/documentation/#changing-implementation-details) rather than refreshing hashes merely to make the check pass.
+
 ## Python environment
 
 Use Python 3.11+ for the harness and numerical workers. From the project root:
