@@ -1,0 +1,199 @@
+"""Load, validate, classify and render the canonical repository project map."""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+from types import MappingProxyType
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError, ValidationError
+from referencing import Registry
+from referencing.exceptions import Unresolvable
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ProjectMapError(ValueError):
+    """The project map or its local schema is invalid or unreadable."""
+
+
+@dataclass(frozen=True)
+class ProjectMapRule:
+    path: str
+    role: str
+    responsibility: str
+    verification_profiles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProjectMap:
+    rules: tuple[ProjectMapRule, ...]
+    verification_profiles: Mapping[str, Mapping[str, str]]
+
+    def rules_for(self, paths: Iterable[str]) -> dict[str, ProjectMapRule | None]:
+        """Apply the longest exact-file or directory-prefix rule to each path."""
+        rules = sorted(self.rules, key=lambda rule: (-len(rule.path), rule.path))
+        return {
+            path: next(
+                (rule for rule in rules
+                 if path == rule.path or (rule.path.endswith("/") and path.startswith(rule.path))),
+                None,
+            )
+            for path in paths
+        }
+
+    def roles_for(self, paths: Iterable[str]) -> dict[str, str | None]:
+        """Return packaging roles without interpreting verification profiles."""
+        return {path: rule.role if rule is not None else None
+                for path, rule in self.rules_for(paths).items()}
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProjectMapError(f"Duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _invalid_constant(value):
+    raise ProjectMapError(f"Invalid JSON constant: {value}")
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_unique_object,
+            parse_constant=_invalid_constant,
+        )
+    except (OSError, UnicodeError, ValueError) as error:
+        raise ProjectMapError(f"{path.name}: {error}") from error
+
+
+def load_project_map(root: Path = ROOT) -> ProjectMap:
+    """Validate the map against its local Draft 2020-12 schema and semantic rules.
+
+    The registry has no retrieval callback, so schema references cannot fetch
+    network resources. Verification profiles are metadata only: loading this
+    file never selects verification gates or grants candidate policy authority.
+    """
+    root = Path(root)
+    schema = _read_json(root / "project-map.schema.json")
+    data = _read_json(root / "project-map.json")
+    try:
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema, registry=Registry()).validate(data)
+    except SchemaError as error:
+        raise ProjectMapError(f"project-map.schema.json: {error.message}") from error
+    except ValidationError as error:
+        location = "/".join(str(part) for part in error.absolute_path) or "<root>"
+        raise ProjectMapError(f"project-map.json at {location}: {error.message}") from error
+    except Unresolvable as error:
+        raise ProjectMapError(f"project-map.schema.json: unresolved local schema reference: {error}") from error
+
+    profiles = data.get("verificationProfiles", {})
+    seen = set()
+    rules = []
+    for entry in data["rules"]:
+        path = entry["path"]
+        if path in seen:
+            raise ProjectMapError(f"project-map.json: duplicate path: {path}")
+        seen.add(path)
+        profile_ids = entry.get("verificationProfiles", [])
+        unknown = set(profile_ids) - profiles.keys()
+        if unknown:
+            raise ProjectMapError(
+                f"project-map.json: unknown verification profile(s) for {path}: {', '.join(sorted(unknown))}"
+            )
+        rules.append(ProjectMapRule(path, entry["role"], entry["responsibility"], tuple(sorted(profile_ids))))
+    return ProjectMap(
+        tuple(sorted(rules, key=lambda rule: rule.path)),
+        MappingProxyType({key: MappingProxyType(value) for key, value in sorted(profiles.items())}),
+    )
+
+
+def _markdown_text(value: str) -> str:
+    return (value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\\", "\\\\").replace("|", "\\|").replace("`", "\\`"))
+
+
+def _code(value: str) -> str:
+    delimiter = "`" * (1 + max((len(run) for run in re.findall(r"`+", value)), default=0))
+    padding = " " if value.startswith("`") or value.endswith("`") else ""
+    return delimiter + padding + value.replace("|", "\\|") + padding + delimiter
+
+
+def render_markdown(project_map: ProjectMap) -> str:
+    """Return a stable, sorted Markdown view with LF newlines and a final LF."""
+    lines = [
+        "# Project map",
+        "",
+        "<!-- Generated by tools/generate-project-map.py. Edit project-map.json, not this file. -->",
+        "",
+        "The canonical source is [project-map.json](project-map.json), validated by",
+        "[project-map.schema.json](project-map.schema.json) using JSON Schema Draft 2020-12.",
+        "See [ARCHITECTURE.md](ARCHITECTURE.md) for workflow owners and entry points.",
+        "",
+        "## Maintenance",
+        "",
+        "Edit the canonical JSON, then regenerate and check this view from the repository root:",
+        "",
+        "```sh",
+        "python -m pip install -r tools/requirements-project-map.txt",
+        "python tools/generate-project-map.py",
+        "python tools/generate-project-map.py --check",
+        "python tools/check-project-map.py",
+        "```",
+        "",
+        "The check mode validates the map and fails for a missing or stale view without writing files.",
+        "Every tracked file must inherit a rule or have a rule added to the canonical map.",
+        "",
+        "## Path rules and packaging roles",
+        "",
+        "Paths are canonical, repository-relative paths with forward slashes. A path ending in `/`",
+        "registers that directory and its descendants; other paths match an exact file. The longest",
+        "matching path takes precedence, independent of rule order. Matching is case-sensitive and",
+        "does not use globs. Absolute paths, traversal, repeated separators and glob characters are invalid.",
+        "",
+        "The roles `add-in`, `handbook`, `test` and `build` retain their existing packaging meaning.",
+        "A new add-in Python file, template or reference asset must also be registered in",
+        "[RuntimeFiles.props](beamng.cad/RuntimeFiles.props) when required to ship.",
+        "",
+    ]
+    has_assignments = any(rule.verification_profiles for rule in project_map.rules)
+    lines += [
+        "| Path | Role | Responsibility |" + (" Verification profiles |" if has_assignments else ""),
+        "| --- | --- | --- |" + (" --- |" if has_assignments else ""),
+    ]
+    for rule in sorted(project_map.rules, key=lambda rule: rule.path):
+        row = f"| {_code(rule.path)} | {rule.role} | {_markdown_text(rule.responsibility)} |"
+        if has_assignments:
+            row += " " + (", ".join(_code(profile) for profile in sorted(rule.verification_profiles)) or "—") + " |"
+        lines.append(row)
+    lines += [
+        "",
+        "## Verification profiles",
+        "",
+        "The optional top-level `verificationProfiles` registry contains named metadata with a",
+        "`description`. A rule may reference those names in its own `verificationProfiles` list.",
+        "Profile IDs use lowercase letters, digits and hyphens, beginning with a letter.",
+        "Unknown references, repeated references and unknown metadata fields are rejected.",
+        "",
+        "Profiles are an inactive extension point for future verification tooling, separate from",
+        "packaging roles. They do not route CI, select or waive gates, or authorize candidate changes",
+        "to verification policy. Any future policy consumer must define its trusted policy source",
+        "and review requirements before using these annotations.",
+        "",
+    ]
+    if project_map.verification_profiles:
+        lines += ["| Profile | Description |", "| --- | --- |"]
+        for profile, metadata in sorted(project_map.verification_profiles.items()):
+            lines.append(f"| {_code(profile)} | {_markdown_text(metadata['description'])} |")
+    else:
+        lines.append("No verification profiles are currently registered.")
+    return "\n".join(lines) + "\n"

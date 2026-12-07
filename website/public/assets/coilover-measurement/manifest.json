@@ -1,0 +1,16 @@
+{
+    "button":  "use-measured-values",
+    "fixture":  "Synthetic dual spring, tender at the housing",
+    "request":  "main_original",
+    "nativeComparison":  [
+                             "Mean coil diameter (mm) | 64.750 | 68.000",
+                             "Wire diameter (mm) | 6.000 | 5.500",
+                             "Turns | 8.500 | 7.375",
+                             "Winding | Left-hand | Right-hand"
+                         ],
+    "afterApplying":  "Review the measured main spring values, then click Save spring geometry settings.",
+    "assets":  {
+                   "callout.png":  "97ce05b05c9fddd5d50a1886eb8cd8f9326b1b8953eec41b7b29bca738050f03",
+                   "comparison.png":  "df6b9a782907898e0069731515ef6461de8a31e6ebe8c59c58c749ae89e8198a"
+               }
+}
