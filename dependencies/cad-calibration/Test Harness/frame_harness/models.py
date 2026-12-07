@@ -6,7 +6,27 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .storage import development_root
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _default_userpath():
+    run = os.environ.get("BEAMNG_CAD_RUN_ROOT")
+    if run:
+        return Path(run) / "profile"
+    storage = development_root()
+    if storage is not None:
+        return storage / "profiles" / "drive"
+    return Path(os.environ.get("LOCALAPPDATA", str(ROOT))) / "BeamNGCadHarness" / "drive"
+
+
+def _default_runs():
+    run = os.environ.get("BEAMNG_CAD_RUN_ROOT")
+    if run:
+        return Path(run) / "results"
+    storage = development_root()
+    return (storage or ROOT) / "runs"
 
 
 @dataclass
@@ -111,8 +131,8 @@ class TestScenario:
 class HarnessProject:
     source: Path = ROOT.parent.parent / "Test Programs"
     game: Path = Path(r"D:\SteamLibrary\steamapps\common\BeamNG.drive")
-    userpath: Path = Path(os.environ.get("LOCALAPPDATA", str(ROOT))) / "BeamNGCadHarness" / "drive"
-    runs: Path = ROOT / "runs"
+    userpath: Path = field(default_factory=_default_userpath)
+    runs: Path = field(default_factory=_default_runs)
     startup_timeout: float = 180.0
     test_timeout: float = 120.0
     build_timeout: float = 300.0

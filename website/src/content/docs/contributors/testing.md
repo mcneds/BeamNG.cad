@@ -17,6 +17,15 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
 
 This builds an isolated GUI-check output, runs Python tests, checks command resources/cancellation and exercises real WinForms controls against isolated fixtures. Pass `-PythonExecutable 'C:\path\to\python.exe'` if automatic discovery is unsuitable.
 
+When `BEAMNG_CAD_DEV_ROOT` is configured, initialize development storage and run the suite in the same PowerShell invocation:
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName local-regression
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -ScratchRoot $env:TEMP
+```
+
+The harness defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicitly configured profile and results paths take precedence. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
+
 ## Numerical integration
 
 ```powershell
@@ -42,6 +51,8 @@ For each additional SolidWorks major version or service pack, complete the [host
 ## BeamNG acceptance
 
 Use the generated manifest and dedicated profile described in [Verification](/guides/verification/). Preserve the exact build and recorder identities. Rendered review, functional driving acceptance and physical qualification remain separately reported.
+
+A request already cancelled when acceptance starts creates no evidence directory or native session. Cancellation between recordings preserves completed results.
 
 ## Speed, bump steer and recovery diagnostics
 

@@ -220,7 +220,7 @@
         "dependencies/cad-calibration/Test Harness/frame_harness/lua/visuals.lua": "1c3336e306df089bf07f93f4c43a3fb5864633451c4dfd938d204ee623462fe6",
         "dependencies/cad-calibration/Test Harness/frame_harness/mass_balance.py": "9e680be4525bf43810dbd336ba58a2a0a0b5a78f9456e3b7d43acab8c4d305ad",
         "dependencies/cad-calibration/Test Harness/frame_harness/materials.py": "696403a54e1da1a5bdef35f8a8c4a0dbc76dc4095cf3e6f6a4fc1c6ae74b45cd",
-        "dependencies/cad-calibration/Test Harness/frame_harness/models.py": "daba2c116db9ae85eaa1a98aa3284bb49caabc43937dd5b9d0865a1bc63268b1",
+        "dependencies/cad-calibration/Test Harness/frame_harness/models.py": "e0dd92dbdffe662c4647efae1ab31b257d754b3f371f3d9027cc5a6816fa6caf",
         "dependencies/cad-calibration/Test Harness/frame_harness/progress.py": "86bde521e6155807c1899fdaada7c802c3474634e1afb2d99b3f3eb44d1b48b8",
         "dependencies/cad-calibration/Test Harness/frame_harness/projection.py": "1c11d872eba3c494319e91a47ac729a5154b43bcebe0eccbecfad03b999a268c",
         "dependencies/cad-calibration/Test Harness/frame_harness/reference.py": "d6f95bedb97f3e2bbc5e69280dde935267e88bca6fa912f57a018e8f399d222d",
