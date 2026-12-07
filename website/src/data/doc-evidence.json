@@ -296,7 +296,7 @@
       "refresh": "Review runtime versions, build commands and Cloudflare deployment instructions.",
       "reviewed": "2026-12-04",
       "hashes": {
-        "tools/Export-HandbookWorkspace.ps1": "0899fd5e056c2c5822e0641a2130785bfb4afc59e422f92ff7c8405940dfcf7a",
+        "tools/Export-HandbookWorkspace.ps1": "f6a385a101b6960f087f59485a72639b463c5f65971a8f7861eec78ca017ff7f",
         "tools/HandbookAssemblyFixture.cs": "11f0c8e464cdf47256cb4fcbeac5a354ec01dfd7b7a7f3c90e8645f26ad45c56",
         "website/astro.config.mjs": "0b2cc3ed093d25ab1d14507f5aa216eb1ce40d5b5cbc50d74e07c65da8afe8b0",
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
