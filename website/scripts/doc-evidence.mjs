@@ -38,7 +38,7 @@ export function groupFor(slug){
   if(/wrapping/.test(slug))return 'frame-generation';
   if(/calibration/.test(slug))return 'frame-calibration';
   if(/joints/.test(slug))return 'mate-compilation';
-  if(/verification|milestones|testing/.test(slug))return 'verification';
+  if(/verification|milestones|testing|^reference\/mochi$/.test(slug))return 'verification';
   if(/contributors\/(documentation|deployment)/.test(slug))return 'website';
   if(/concepts|reference\/(templates|files|cli)/.test(slug))return 'vehicle-generation';
   return applicationGroupsForPage(slug)[0] ?? 'application';

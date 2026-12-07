@@ -1,0 +1,60 @@
+---
+title: "Mochi reference vehicle"
+description: "Meet the UBC Baja SAE vehicle used to develop BeamNG.cad, and distinguish its hardware, CAD, measurements and simulation results."
+sidebar:
+  order: 6
+---
+
+import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
+
+**Mochi is a student-built, single-seat off-road vehicle from UBC Baja SAE.** BeamNG.cad uses its frame, suspension, steering and drivetrain to develop and test the CAD-to-JBeam workflow. You can build your own vehicle with BeamNG.cad; Mochi's model and test data are not required. [Set up a vehicle](/start/first-vehicle/)
+
+<ExpoFigures shots={[
+  {image:'assembled',alt:'Mochi CAD assembly showing its tube frame, cockpit, suspension, steering, wheels and rear powertrain.',caption:'Mochi CAD assembly used in the project demonstration.'},
+  {image:'frame-graph',alt:'Generated Mochi frame with its shell edges and internal bracing.',caption:'The generated frame graph. Its load response is checked against a CAD-derived structural reference.'}
+]}/>
+
+## Vehicle history
+
+UBC Baja began designing, building and testing Mochi during the **2024 season**. The team's [public design description](https://crowdfundraising.ubc.ca/projects/ubc-baja/) presents a four-wheel-drive vehicle with a custom gearbox. That describes the design; the driven wheels, gearing and installed parts for a comparison must come from the particular test's setup.
+
+The team's [2026 project announcement](https://crowdfundraising.ubc.ca/projects/ubc-baja-2026/) describes preparation for Baja SAE Oregon in Washougal, Washington. A [participating team member's account](https://geoffreybian.github.io/projects/baja/) records Mochi at the competition in May 2026 and describes its onboard telemetry system.
+
+BeamNG.cad's [dated development milestones](/milestones/overview/) track the software and its test fixtures. They include both Mochi-derived work and synthetic vehicles: the October native-mate pilot's trailing-arm and rear-wishbone variants are [synthetic fixtures](/milestones/mvp-checkpoint/), not two documented versions of the physical car.
+
+## Which configuration is being compared?
+
+Record the hardware, model inputs and test conditions for each comparison.
+
+| Representation | Identify before comparing |
+| --- | --- |
+| Physical vehicle | Event or test date, installed components, driven wheels and gearing, driver/payload, tires, pressure and suspension settings. |
+| Saved CAD project | Assembly/configuration revision, selected bodies, materials, hardpoints and joints. CAD mass depends on those assignments. |
+| Generated BeamNG vehicle | Package and manifest hashes, generation settings, calibrated frame and component properties. |
+| Independent reference model | Geometry, masses, force laws, constraints and input settings used by the calculation. |
+| Recorded test | Vehicle package, runtime and physics rate, applied controls, surface, loading and recorder/scoring revisions. |
+
+The [build and verification receipts](/reference/files/) identify generated packages and recordings. Keep physical test identities alongside their measured values.
+
+## Available evidence
+
+| Evidence | What it is useful for | Source and limit |
+| --- | --- | --- |
+| Design descriptions and component specifications | Understanding the intended layout and selecting candidate inputs. | The [UBC project description](https://crowdfundraising.ubc.ca/projects/ubc-baja/) gives design context. Targets and nominal specifications need confirmation against the tested hardware. |
+| CAD geometry and assigned properties | Capturing ownership, hardpoints, mechanism motion, frame structure, mass and inertia. | The [frame explorer](/concepts/wrapping/) and [calibration example](/concepts/calibration/) publish selected geometry and calculated responses. These are CAD-derived references. |
+| Physical records and telemetry | Comparing vehicle dimensions, mass, component setup and observed driving response. | The [physical reference work](https://github.com/mcneds/BeamNG.cad/issues/52) covers configuration matching, provenance and measurement gaps. The full team records and recordings are not distributed with the repository. |
+| BeamNG recordings and scored comparisons | Checking the generated model's motion, loads, stability and agreement with the independent reference. | The [verification example](/concepts/verification/), [campaign checkpoint](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/checkpoint.json) and [engineering findings](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/key-insights.md) identify the tested cases. Simulation agreement is numerical verification; physical accuracy needs matched hardware measurements. |
+
+For example, the [October material-input audit](/milestones/material-inputs/) found missing or provisional material properties, so its archived vehicle mass is unsuitable as a measured Mochi mass. The historical node, beam and mass counts in the [frame guide](/guides/frame/) belong to one frame regression fixture. Use each build's own inputs and targets.
+
+## How Mochi is used
+
+Mochi exercises the pipeline from body ownership and frame calibration through joints, suspension, steering, wheels and drivetrain. Tests compare generated geometry and response with independent structural and mechanism calculations, then record the corresponding vehicle in BeamNG. The [verification guide](/guides/verification/) explains how to select a package, run a test and inspect its receipt.
+
+The driving campaign uses a [14-maneuver protocol](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/protocol.json) with explicit channel tolerances. Read the [checkpoint](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/checkpoint.json) for the accepted baseline and active investigation, and the [open questions](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/open-problems.json) for unresolved discrepancies. The [campaign procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/README.md) describes recording, reduction and scoring.
+
+## Access and contribution
+
+The handbook, software tests, selected geometry and published evidence summaries are available in the repository. Most native Mochi campaign checks still require privately held vehicle inputs and recordings. A [public CAD-independent benchmark](https://github.com/mcneds/BeamNG.cad/issues/51) is being developed; the [contributor testing guide](/contributors/testing/) lists checks and their runtime requirements.
+
+The Mochi team retains rights to its CAD and derived assets. The software license excludes those materials unless separately licensed; see the [repository licensing terms](https://github.com/mcneds/BeamNG.cad#license). The images above reuse the handbook's existing published extracts, whose [shot manifest](/assets/expo/manifest.json) records their provenance.

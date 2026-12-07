@@ -235,8 +235,10 @@ def checked_receipt(path, expected):
     receipt = json.loads(path.read_bytes())
     observed = receipt.get("observed", {})
     spawn = receipt.get("spawned", {})
-    if not receipt.get("recordingCompleted"):
+    if receipt.get("recordingCompleted") is not True or receipt.get("recordingStatus") != "completed":
         raise ValueError(receipt.get("reason") or "Recording incomplete")
+    if receipt.get("scenarioStatus") not in ("passed", "failed"):
+        raise ValueError("Recording scenario status is invalid")
     if "runtimeMode" in expected and receipt.get("runtime", {}).get("mode") != expected["runtimeMode"]:
         raise ValueError("Recording runtime mode differs from plan")
     score = expected.get("requestedScore", "scenario")

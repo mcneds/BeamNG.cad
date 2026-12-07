@@ -139,6 +139,54 @@ class HarnessJobs(unittest.TestCase):
         (self.root/self.job/"repeat-1").mkdir(parents=True)
         self.assertIn("Interrupted repeat",self.execute(lambda *a,**k:self.fail())["reason"])
 
+    def test_failed_recording_cannot_publish_passing_scenario_or_named_score(self):
+        for score in ("scenario", "20kmh_within_20s"):
+            with self.subTest(score=score):
+                self.plan = dict(self.plan, requestedScore=score)
+                with patch.object(jobs, "plan", return_value=self.plan):
+                    verified = jobs.VerifiedVehiclePlan.from_saved("package", self.plan)
+                self.job = jobs.submit_vehicle(self.db, "contradictory-" + score,
+                                               verified, **self.options)
+
+                def run(*args, **kwargs):
+                    self.recording(args[5])
+                    path = args[5] / "run-receipt.json"
+                    receipt = json.loads(path.read_bytes())
+                    receipt.update(recordingCompleted=True, recordingStatus="failed",
+                                   scenarioStatus="passed", checks={"20kmh_within_20s": True})
+                    path.write_text(json.dumps(receipt))
+
+                state = self.execute(run)
+                self.assertEqual(state["state"], "failed")
+                self.assertEqual(state["recordedRepeats"], 0)
+                self.assertIn("Recording incomplete", state["reason"])
+                self.assertEqual(jobs.read_job(self.root, self.job, evidence=True)["repeats"], [])
+
+                # An older executor could already have committed this contradictory
+                # receipt. A matching file digest must not let a later read score it.
+                path = self.root / self.job / "repeat-1/run-receipt.json"
+                with self.db:
+                    self.db.execute("INSERT INTO repeats VALUES(?,?,?,?)",
+                                    (self.job, 1, str(path.relative_to(self.root)), jobs.digest(path)))
+                with self.assertRaisesRegex(ValueError, "Recording incomplete"):
+                    jobs.read_job(self.root, self.job, evidence=True)
+
+    def test_completed_recording_requires_explicit_status_and_boolean(self):
+        output = self.root / "receipt-states"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        original = json.loads(path.read_bytes())
+        for change in ({"recordingStatus": None}, {"recordingStatus": "cancelled"},
+                       {"recordingCompleted": "true"}, {"recordingCompleted": 1},
+                       {"recordingCompleted": False}, {"scenarioStatus": "cancelled"}):
+            with self.subTest(change=change):
+                path.write_text(json.dumps(original | change))
+                with self.assertRaises(ValueError):
+                    jobs.checked_receipt(path, self.plan)
+        # A completed run retains its failed driving result for the caller to inspect.
+        path.write_text(json.dumps(original))
+        self.assertEqual(jobs.checked_receipt(path, self.plan)["scenarioStatus"], "failed")
+
     def test_reject_other_revision_and_report_profile_contention(self):
         def run(*args,**kwargs):
             self.recording(args[5])
