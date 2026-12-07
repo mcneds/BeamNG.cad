@@ -617,7 +617,7 @@
         "beamng.cad/UI/ButtonHandbook.cs": "5207229f51ca42dec3d47873bcc737ea656d33d2d60729c123403bf5e6157f43",
         "beamng.cad/UI/button_help.json": "afb9eb0f42fbbf9c7076fa3210f72dbef81ecc75f0fe3046c88fd8eae66156ce",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "adff4d2ab1054948abd14dd08541f3f58a879cd0fb6015cc78b58c76c661fc67"
+        "website/src/data/api-reference.json": "33a67b02c613ad305d497a6315c6151af5464896b96eb9cc785607b757b3e1b0"
       }
     }
   }
