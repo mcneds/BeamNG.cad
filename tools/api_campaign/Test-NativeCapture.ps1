@@ -8,6 +8,9 @@ param([Parameter(Mandatory)][string]$BuildDirectory,
       [ValidateSet('source-button','previous-button','api')][string]$OpenCompanionMode, [string]$CompanionFixture,
       [string]$TaggedCadSwitchDocument, [string]$ShowAssignmentComponent, [string]$EditAssignmentComponent, [switch]$VisualAssignment, [switch]$AppearanceAlignment, [switch]$PackageAppearances, [switch]$ResetTemplate, [switch]$CreateFreshProject, [switch]$OpenSavedProject, [switch]$CreateNamedGroups, [string]$GroupWorkingProject, [string]$PickFixture, [string]$EstimateComponent, [string]$PreviewComponent, [switch]$InProcess, [string]$SelectionComponent, [string]$SelectionBody, [string]$JobPackage, [string]$ArchiveSpawnPackage, [string]$AttachmentPackage, [string]$ScenarioPackage, [switch]$ExpectStaleAttachments, [string]$CalibrationRecord)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $BuildDirectory
+try {
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw 'Use Windows PowerShell -STA.' }
 if (!$env:BEAMNG_CAD_RUN_ROOT) { throw 'Initialize development storage first.' }
 $run = $env:BEAMNG_CAD_RUN_ROOT
@@ -46,8 +49,7 @@ if ($CreateNamedGroups) {
     if ($GroupWorkingProject) { [ComponentGroupCheck]::OfflineGuards($run,$GroupWorkingProject) }
 }
 $existing = @(Get-Process SLDWORKS -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
-$exe = Join-Path $env:ProgramFiles 'SOLIDWORKS Corp/SOLIDWORKS/SLDWORKS.exe'
-$process = Start-Process -FilePath $exe -ArgumentList '/r' -WindowStyle Hidden -PassThru
+$process = Start-OwnedSolidWorks
 if ($existing -contains $process.Id) { throw 'The new native session was not isolated.' }
 $app = $null
 try {
@@ -137,3 +139,4 @@ try {
         }
     }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

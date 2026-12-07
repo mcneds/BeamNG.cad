@@ -455,6 +455,16 @@
     "records": []
   },
   {
+    "id": "solidworks-slot",
+    "owner": "tools/SolidWorksSlot.ps1",
+    "fixture": "tests/test_solidworks_slot.py",
+    "rule": "Guarded clients retain the exclusive development reservation and selected DLL read pin through the native call and cleanup. Dialog observation uses the live lease and exact native PID/start time; disposal waits for an admitted button dispatch to return before release.",
+    "loophole": "Raw COM or shell commands, previously loaded scripts, installers and unmodified checkouts can bypass this cooperative lease. The requested DLL digest does not prove which assembly CAD loaded. A surviving CAD process blocks a new owned launch; exclusive native use requires acknowledged handoffs from unguarded owners.",
+    "counterexample": "Request another build while the first owner holds the lease; pause a real synthetic BM_CLICK handler while disposing the observer; interrupt an owner and leave a simulated CAD process present before reacquisition.",
+    "operations": [],
+    "records": []
+  },
+  {
     "id": "development-tools",
     "owner": "tools/check-project-map.py",
     "fixture": "tests/test_architecture.py",

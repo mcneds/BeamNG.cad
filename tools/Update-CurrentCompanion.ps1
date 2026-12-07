@@ -3,6 +3,9 @@ param([Parameter(Mandatory=$true)][string]$OutputDirectory,
       [Parameter(Mandatory=$true)][string]$Destination,
       [switch]$RefreshGeometry)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $ReceiptPath=(Resolve-Path -LiteralPath $ReceiptPath).Path
@@ -89,7 +92,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $owned=$null
 try {
- $owned=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp/SOLIDWORKS/sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+ $owned=Start-OwnedSolidWorks
  if($existing -contains $owned.Id){$owned=$null;throw 'Refusing an existing process'}
  $until=[DateTime]::UtcNow.AddMinutes(2);$app=$null
  do {$app=[SyntheticNativeCad]::Find($owned.Id);if(-not $app){Start-Sleep -Milliseconds 500}}while(-not $app -and [DateTime]::UtcNow -lt $until)
@@ -98,3 +101,4 @@ try {
  [SyntheticNativeCad]::GuardOwnedPrompt($owned.Id)
  [CurrentCompanionUpdate]::Run($app,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ReceiptPath,$Destination,[bool]$RefreshGeometry)
 }finally{if($owned){try{$app.ExitApp()}catch{};if(-not $owned.WaitForExit(10000)){Stop-Process -Id $owned.Id -Force -ErrorAction SilentlyContinue}}}
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

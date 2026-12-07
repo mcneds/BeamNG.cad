@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
+    <XCadRegDll Condition="'$(XCadRegDll)' == ''">false</XCadRegDll>
     <RootNamespace>BeamNG.Cad</RootNamespace>
     <AssemblyName>beamng.cad</AssemblyName>
 
@@ -74,5 +75,8 @@
       <RetiredFrameStage Include="$(TargetDir)FramePipeline\calibration\Test Harness\frame_harness\study.py" />
     </ItemGroup>
     <Delete Files="@(RetiredFrameStage)" />
+  </Target>
+  <Target Name="RequireSolidWorksBuildLease" BeforeTargets="BeforeClean;AfterBuild" Condition="'$(XCadRegDll)' != 'false'">
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/../tools/Assert-SolidWorksBuildLease.ps1&quot; -TargetPath &quot;$(TargetPath)&quot;" />
   </Target>
 </Project>

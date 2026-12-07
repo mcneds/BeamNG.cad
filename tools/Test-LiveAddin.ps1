@@ -3,6 +3,9 @@ param([Parameter(Mandatory=$true)][int]$ProcessId,
       [Parameter(Mandatory=$true)][string]$Fixture,
       [string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $ProcessId
+try {
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '..\beamng.cad\bin\Debug\net472' }
 . (Join-Path $PSScriptRoot 'Connect-SolidWorks.ps1') -ProcessId $ProcessId
 $OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -60,3 +63,4 @@ public static class LiveAddinSmoke {
 }
 '@
 [LiveAddinSmoke]::Run([SwConnection]::Connect($ProcessId),$AddInId,$Fixture,(Join-Path $OutputDirectory 'beamng.cad.dll'))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

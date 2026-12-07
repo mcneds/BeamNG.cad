@@ -6,6 +6,9 @@
  [string]$AutoConnectPython
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = if ($Native -or $NativeJoints) { Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory }
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Run with 64-bit Windows PowerShell -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -2003,7 +2006,7 @@ try{
   $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
   $ownedProcess=$null;$ownedApp=$null
   try{
-   $ownedProcess=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp/SOLIDWORKS/sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+   $ownedProcess=Start-OwnedSolidWorks
    if($existing -contains $ownedProcess.Id){$ownedProcess=$null;throw 'Refusing an existing SolidWorks process'}
    $deadline=(Get-Date).AddSeconds(90)
    do{$ownedApp=[ProjectWorkspaceTest]::Find($ownedProcess.Id);if(-not $ownedApp){Start-Sleep -Milliseconds 500}}while(-not $ownedApp -and (Get-Date) -lt $deadline)
@@ -2014,3 +2017,4 @@ try{
   }
  }
 }finally{[ProjectWorkspaceTest]::Finish()}
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

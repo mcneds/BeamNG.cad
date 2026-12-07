@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[string]$DebugGate)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 [void][IO.Directory]::CreateDirectory($Destination)
@@ -87,3 +90,4 @@ if($DebugGate){
  while(Test-Path -LiteralPath $DebugGate){if((Get-Date) -gt $deadline){throw 'Debug gate timed out'};Start-Sleep -Milliseconds 250}
 }
 [SavedAssignmentWorkflowTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ProjectPath,[IO.Path]::GetFullPath($Destination))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

@@ -1,5 +1,8 @@
 param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[ValidateSet('point','cylinder','hinge','rack','rack_points','members','coilover','coilover_axis','coilover_measurement','coilover_sheet','moving_ui','appearance_read','appearance_recopy','appearance_source','appearance_missing','appearance_refresh')][string]$Kind='point',[string]$CompanionAssembly)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -987,7 +990,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp\SOLIDWORKS\sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+ $process=Start-OwnedSolidWorks
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing user process'}
  $until=(Get-Date).AddSeconds(120)
@@ -1007,3 +1010,4 @@ try {
   if($remaining -and -not $remaining.WaitForExit(10000)){Stop-Process -Id $ownedPid -ErrorAction SilentlyContinue}
  }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }
