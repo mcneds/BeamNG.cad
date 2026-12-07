@@ -319,6 +319,33 @@
                                                                                                 "font":  "Microsoft Sans Serif",
                                                                                                 "points":  8.25
                                                                                             }
+                                                                            },
+                                                                            {
+                                                                                "kind":  "button",
+                                                                                "id":  "seat-camera",
+                                                                                "text":  "Seat camera...",
+                                                                                "enabled":  true,
+                                                                                "padding":  [
+                                                                                                4,
+                                                                                                8,
+                                                                                                4,
+                                                                                                8
+                                                                                            ],
+                                                                                "style":  "Standard",
+                                                                                "measure":  {
+                                                                                                "left":  11,
+                                                                                                "top":  410,
+                                                                                                "margin":  [
+                                                                                                               3,
+                                                                                                               3,
+                                                                                                               3,
+                                                                                                               3
+                                                                                                           ],
+                                                                                                "width":  104,
+                                                                                                "height":  32,
+                                                                                                "font":  "Microsoft Sans Serif",
+                                                                                                "points":  8.25
+                                                                                            }
                                                                             }
                                                                         ],
                                                            "measure":  {
@@ -331,7 +358,7 @@
                                                                                           3
                                                                                       ],
                                                                            "width":  720,
-                                                                           "height":  415,
+                                                                           "height":  453,
                                                                            "font":  "Microsoft Sans Serif",
                                                                            "points":  8.25
                                                                        }
@@ -1249,6 +1276,87 @@
                                                                                 },
                                                                                 {
                                                                                     "kind":  "button",
+                                                                                    "id":  "brake-component-settings",
+                                                                                    "text":  "Brake component settings...",
+                                                                                    "enabled":  true,
+                                                                                    "padding":  [
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0
+                                                                                                ],
+                                                                                    "style":  "Standard",
+                                                                                    "measure":  {
+                                                                                                    "left":  3,
+                                                                                                    "top":  207,
+                                                                                                    "margin":  [
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3
+                                                                                                               ],
+                                                                                                    "width":  154,
+                                                                                                    "height":  24,
+                                                                                                    "font":  "Microsoft Sans Serif",
+                                                                                                    "points":  8.25
+                                                                                                }
+                                                                                },
+                                                                                {
+                                                                                    "kind":  "button",
+                                                                                    "id":  "set-caliper-contact-faces",
+                                                                                    "text":  "Set caliper contact faces",
+                                                                                    "enabled":  true,
+                                                                                    "padding":  [
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0
+                                                                                                ],
+                                                                                    "style":  "Standard",
+                                                                                    "measure":  {
+                                                                                                    "left":  3,
+                                                                                                    "top":  237,
+                                                                                                    "margin":  [
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3
+                                                                                                               ],
+                                                                                                    "width":  137,
+                                                                                                    "height":  24,
+                                                                                                    "font":  "Microsoft Sans Serif",
+                                                                                                    "points":  8.25
+                                                                                                }
+                                                                                },
+                                                                                {
+                                                                                    "kind":  "button",
+                                                                                    "id":  "remeasure-caliper-faces",
+                                                                                    "text":  "Remeasure caliper faces",
+                                                                                    "enabled":  true,
+                                                                                    "padding":  [
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0,
+                                                                                                    0
+                                                                                                ],
+                                                                                    "style":  "Standard",
+                                                                                    "measure":  {
+                                                                                                    "left":  3,
+                                                                                                    "top":  267,
+                                                                                                    "margin":  [
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3,
+                                                                                                                   3
+                                                                                                               ],
+                                                                                                    "width":  139,
+                                                                                                    "height":  24,
+                                                                                                    "font":  "Microsoft Sans Serif",
+                                                                                                    "points":  8.25
+                                                                                                }
+                                                                                },
+                                                                                {
+                                                                                    "kind":  "button",
                                                                                     "id":  "set-to-selected",
                                                                                     "text":  "Set to selected",
                                                                                     "enabled":  false,
@@ -1261,7 +1369,7 @@
                                                                                     "style":  "Standard",
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  207,
+                                                                                                    "top":  297,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1288,7 +1396,7 @@
                                                                                     "style":  "Standard",
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  237,
+                                                                                                    "top":  327,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1315,7 +1423,7 @@
                                                                                     "style":  "Standard",
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  267,
+                                                                                                    "top":  357,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1342,7 +1450,7 @@
                                                                                     "style":  "Standard",
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  297,
+                                                                                                    "top":  387,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1369,7 +1477,7 @@
                                                                                     "style":  "Standard",
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  327,
+                                                                                                    "top":  417,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1521,7 +1629,7 @@
                                                                                                  ],
                                                                                     "measure":  {
                                                                                                     "left":  3,
-                                                                                                    "top":  357,
+                                                                                                    "top":  447,
                                                                                                     "margin":  [
                                                                                                                    3,
                                                                                                                    3,
@@ -1545,7 +1653,7 @@
                                                                                               3
                                                                                           ],
                                                                                "width":  633,
-                                                                               "height":  495,
+                                                                               "height":  585,
                                                                                "font":  "Microsoft Sans Serif",
                                                                                "points":  8.25
                                                                            }
@@ -1562,7 +1670,7 @@
                                                                          0
                                                                      ],
                                                           "width":  661,
-                                                          "height":  528,
+                                                          "height":  618,
                                                           "font":  "Microsoft Sans Serif",
                                                           "points":  8.25
                                                       }
