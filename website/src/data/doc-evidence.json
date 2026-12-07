@@ -304,7 +304,7 @@
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "37c612fab5f217d1c9c40ff780f5fa8dd8a412154e0f71e09d51aa2f71f19378",
+        "website/scripts/doc-evidence.mjs": "afcb4be849a278cd9f1b318d4b498cb833cba83cde3cbd6d5ced5f9caeee46d6",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -545,6 +545,37 @@
         "website/public/assets/coilover-measurement/comparison.png": "df6b9a782907898e0069731515ef6461de8a31e6ebe8c59c58c749ae89e8198a",
         "website/public/assets/coilover-measurement/manifest.json": "a90703b8168250914bba6227fbaff19eccf68ab19db15b1b79bba8473207cf03",
         "website/src/components/CoiloverMeasurement.astro": "ca35c72277221d1d5386a90d2bd5dab1fbae05b0213a60d87d84e37fa7ae9f85"
+      }
+    },
+    "hull-comparison": {
+      "label": "CPU fallback and saved prepared frame hull",
+      "sources": [
+        "beamng.cad/Preparation/PreviewGeometry.cs",
+        "beamng.cad/Preparation/PreviewSurface.cs",
+        "beamng.cad/UI/FramePreviewWindow.cs",
+        "tools/documentation_campaign/Export-HullComparison.ps1",
+        "tools/generate-docs-hull-comparison.py",
+        "website/public/assets/hull-comparison/scene.json",
+        "website/public/assets/hull-comparison/proxy.png",
+        "website/public/assets/hull-comparison/prepared.png",
+        "website/src/components/HullComparison.astro",
+        "website/src/lib/hull-comparison.ts",
+        "website/src/lib/cad-viewport.ts"
+      ],
+      "refresh": "Re-export both views at the same camera and compare the prepared vertices against the saved OFF.",
+      "reviewed": "2026-12-04",
+      "hashes": {
+        "beamng.cad/Preparation/PreviewGeometry.cs": "1cd5ced1e1d82f3775c9aefd0b22406d201cb28195158a87103301688866c1f2",
+        "beamng.cad/Preparation/PreviewSurface.cs": "095d2b936db276229f506c14d5d669fa1fdb47327cc4973498a94cdec7e2bd1d",
+        "beamng.cad/UI/FramePreviewWindow.cs": "17b7ca90c94cf18039928626f225007b479b90d94b290dd990915f41cd459491",
+        "tools/documentation_campaign/Export-HullComparison.ps1": "384685158271762ec078d2214e0544fd28daca60001e407ee05df50f8e3cf00c",
+        "tools/generate-docs-hull-comparison.py": "59ecbc3bc3c8e44a9214a5261ac6f46d3ef662db83f0550e6687a32c0a0107de",
+        "website/public/assets/hull-comparison/prepared.png": "7703e989d9768b90e46812c11d46168a35d9501541773dc5a7b93d7d3153d45c",
+        "website/public/assets/hull-comparison/proxy.png": "09809b9b9ce97fe8358ef616740fe6765da6d499765abe04b45f28c73775f02a",
+        "website/public/assets/hull-comparison/scene.json": "1ae0bb53046d034908580bdb187ef9c91f6bf5c450e8381fe6f46a0bffb4d10c",
+        "website/src/components/HullComparison.astro": "36ea2079d52dc4b767123708394295b6990b4e65cca15485bdb598e1766c93a4",
+        "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50",
+        "website/src/lib/hull-comparison.ts": "580c446f47467d31ee9920c4b58534bbdd8f78fdbb080c3fb5b47e40fb9bb3a7"
       }
     }
   }
