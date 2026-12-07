@@ -3,6 +3,19 @@ param([Parameter(Mandatory)][string]$BuildDirectory, [Parameter(Mandatory)][stri
       [string]$PythonExecutable)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path $Fixture).Path
+$trace=Join-Path $root "$Mode.trace.log"
+function Trace([string]$message) {
+    $line=[DateTime]::UtcNow.ToString('o')+' '+$Mode+': '+$message
+    [IO.File]::AppendAllText($trace,$line+[Environment]::NewLine)
+    Write-Output $line
+}
+trap {
+    $failure=($_|Format-List * -Force|Out-String)+[Environment]::NewLine+$_.ScriptStackTrace
+    [Console]::Error.WriteLine($failure)
+    try {if($trace){[IO.File]::AppendAllText($trace,$failure)}} catch {[Console]::Error.WriteLine('Could not retain the failure trace: '+$_.Exception.Message)}
+    exit 1
+}
+Trace 'Loading the compiled add-in'
 $lib=(Resolve-Path (Join-Path $BuildDirectory 'beamng.cad.dll')).Path
 $assembly=[Reflection.Assembly]::LoadFrom($lib)
 function HashFile([string]$path){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()}
@@ -48,6 +61,8 @@ if($Mode -eq 'api'){
     }
 }else{
     Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Path (Join-Path $PSScriptRoot 'DeliveryInspectionUi.cs') -ReferencedAssemblies System.Windows.Forms,System.Drawing
+    [DeliveryInspectionUi]::Initialize($trace)
     $settingsType=$assembly.GetType('BeamNG.Cad.UI.ExporterSettings',$true)
     $managerType=$assembly.GetType('BeamNG.Cad.UI.ModManager',$true)
     $projectType=$assembly.GetType('BeamNG.Cad.Preparation.VehicleProject',$true)
@@ -67,14 +82,17 @@ if($Mode -eq 'api'){
         $form.Location=New-Object Drawing.Point(-30000,-30000)
         $form.Show()
         [Windows.Forms.Application]::DoEvents()
+        [DeliveryInspectionUi]::RequireHealthy()
     }
     function Click($form,[string]$caption){
         $button=Button $form $caption
         if(!$button -or !$button.Enabled -or !$button.Visible){throw "Missing enabled $caption"}
         $button.PerformClick()
         [Windows.Forms.Application]::DoEvents()
+        [DeliveryInspectionUi]::RequireHealthy()
         return @{text=$form.Controls.Find('ModStatus',$true)[0].Text;selected=$form.Controls.Find('ModReceipt',$true)[0].Text}
     }
+    Trace 'Inspecting the standalone selected package'
     $standalone=$managerType.GetConstructor([type[]]@($settingsType,[string])).Invoke(
         [object[]]@($settings.PSObject.BaseObject,[string]$profile))
     try {ShowManager $standalone; $result.A=Click $standalone 'Refresh status'} finally {$standalone.Dispose()}
@@ -82,6 +100,7 @@ if($Mode -eq 'api'){
     $form=$managerType.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
         [object[]]@($settings.PSObject.BaseObject,[string]$profile,$project.PSObject.BaseObject))
     try {
+        Trace 'Inspecting latest selection and wrong-project refusal'
         ShowManager $form
         SelectFixture B
         $result.B=Click $form 'Follow latest package'
@@ -96,8 +115,10 @@ if($Mode -eq 'api'){
 
     # These actions use the shipped worker and a separate project, profile and
     # mods folder. The game marker is checked by the installer, never executed.
+    Trace 'Preparing the isolated Apply and Install actions'
     if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
     $PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
+    Trace ('Worker interpreter: '+$PythonExecutable)
     $actionRoot=Join-Path $root 'actions'
     $actionMods=Join-Path $actionRoot 'mods'
     $actionGame=Join-Path $actionRoot 'game'
@@ -122,8 +143,7 @@ if($Mode -eq 'api'){
     $flags=[Reflection.BindingFlags]'Instance,NonPublic'
     $busyProperty=$managerType.GetProperty('IsBusy',$flags)
     $inputs=$managerType.GetField('inputs',$flags).GetValue($actionForm)
-    $busyObservation=@{entries=0;buttonsDisabled=$true}
-    $observeDisabled=$null
+    $actionProbe=$null
     function ActionFingerprints {
         @(Get-ChildItem -LiteralPath $actionRoot -Recurse -File | Sort-Object FullName | ForEach-Object {
             $_.FullName+' '+(HashFile $_.FullName)
@@ -131,19 +151,7 @@ if($Mode -eq 'api'){
     }
     function ClickAction([string]$caption){
         $button=Button $actionForm $caption
-        if (!$button -or !$button.Enabled -or !$button.Visible) {throw "Missing enabled action: $caption"}
-        $entries=$busyObservation.entries
-        $button.PerformClick()
-        $deadline=[DateTime]::UtcNow.AddSeconds(30)
-        while($busyProperty.GetValue($actionForm)){
-            [Windows.Forms.Application]::DoEvents()
-            if ([DateTime]::UtcNow -gt $deadline) {throw "Timed out waiting for $caption"}
-            [Threading.Thread]::Sleep(10)
-        }
-        [Windows.Forms.Application]::DoEvents()
-        if ($busyObservation.entries -ne $entries+1 -or !$busyObservation.buttonsDisabled -or !$inputs.Enabled) {
-            throw "$caption did not enter and leave the disabled parent state."
-        }
+        $actionProbe.Click($actionForm,$button,$busyProperty,$caption)
         return @{text=$actionForm.Controls.Find('ModStatus',$true)[0].Text;selected=$actionForm.Controls.Find('ModReceipt',$true)[0].Text}
     }
     $originalInputs=@(Fingerprints)
@@ -151,14 +159,7 @@ if($Mode -eq 'api'){
         ShowManager $actionForm
         $applyAction=Button $actionForm 'Apply to selected build'
         $installAction=Button $actionForm 'Install selected build'
-        $observeDisabled=[EventHandler]({
-            param($sender,$eventArgs)
-            if (!$sender.Enabled) {
-                $busyObservation.entries++
-                $busyObservation.buttonsDisabled=$busyObservation.buttonsDisabled -and !$applyAction.Enabled -and !$installAction.Enabled
-            }
-        }.GetNewClosure())
-        $inputs.add_EnabledChanged($observeDisabled)
+        $actionProbe=New-Object DeliveryInspectionUi($inputs,$applyAction,$installAction)
         $actionForm.Controls.Find('ModName',$true)[0].Text='Applied while inputs disabled'
         $applied=ClickAction 'Apply to selected build'
         if ($applied.selected -eq $b -or !(Test-Path -LiteralPath $applied.selected)) {
@@ -192,13 +193,14 @@ if($Mode -eq 'api'){
             appliedSelected=$applied.selected;installedSelected=$installed.selected;rejectedSelected=$rejected.selected
             archiveSha256=HashFile $actionArchive;installedSha256=HashFile $actionInstalled
             projectSha256=HashFile $actionProject;profileSha256=HashFile $actionProfile
-            disabledEntries=$busyObservation.entries;buttonsDisabled=$busyObservation.buttonsDisabled
+            disabledEntries=$actionProbe.DisabledEntries;buttonsDisabled=$actionProbe.ButtonsDisabled
             missingBuildRejected=$true;preservedFiles=$beforeReject.Count
         }
     } finally {
-        if ($observeDisabled) {$inputs.remove_EnabledChanged($observeDisabled)}
+        if ($actionProbe) {$actionProbe.Dispose()}
         $actionForm.Dispose()
     }
 }
+Trace 'Writing the verified client observations'
 $result | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $root "$Mode.json")
 Write-Output "$Mode inspected both revisions and preserved $($result.preserved) files on rejection."

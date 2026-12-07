@@ -113,6 +113,7 @@ jobs:
             ${{ runner.temp }}/package-delivery-inspection/api.json
             ${{ runner.temp }}/package-delivery-inspection/ui.json
             ${{ runner.temp }}/package-delivery-inspection/comparison.json
+            ${{ runner.temp }}/package-delivery-inspection/*.trace.log
           if-no-files-found: ignore
           retention-days: 7
 
