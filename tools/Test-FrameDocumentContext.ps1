@@ -349,6 +349,10 @@ public static class FrameDocumentContextTest {
      !removeBodies.Enabled&&!clearBodies.Enabled,
      "Clear bodies keeps the component selected and updates assignment readiness");
     Check((bool)Call(workspace,"Navigate","Frame")&&ReferenceEquals(Get(workspace,"frame"),frame)&&((string)Prop(frame,"PreviewStatus")).StartsWith("Proxy"),"returning to Frame retains a current proxy");
+    // Continue fixture edits from the revision saved by the component and suspension controls.
+    project=projectType.GetMethod("Load").Invoke(null,new[]{Prop(project,"FilePath")});
+    groups=(IList)Get(project,"Components");
+    frameGroup=groups.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="frame");
     foreach(var group in groups.Cast<object>().Where(group=>!ReferenceEquals(group,frameGroup))){
      Set(group,"Configuration","Default");Set(group,"CadSourceDocument",document);((IList)Get(group,"Selections")).Add(New(code,"Preparation.SelectionReference"));
     }
