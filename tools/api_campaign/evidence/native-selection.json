@@ -1,0 +1,90 @@
+{
+  "gate": "native-capture",
+  "decision": "partial",
+  "captureRun": "api-native-retry-20261202-002301-e89e9aad",
+  "separateEngineRun": "api-native-engine-selection-20261202-003133-c99e62c6",
+  "frameStlCompared": 60,
+  "identicalFrameStl": 60,
+  "materialSnapshotByteEqual": true,
+  "geometryDifference": "Only Meshes[].MassKg differs, maximum absolute delta 1.78e-15 kg. Both frame mass sums are 36.8300129949253 kg.",
+  "failure": "SolidWorks disconnected while expanding the following engine group. The failure occurred before a complete capture was published.",
+  "separateEngineResult": "A new read-only process using Default resolved all 403 entries both in batches and in one SnapshotBodies call.",
+  "externalRetry": {
+    "run": "api-live-native-capture-20261202-003356-848e89c2",
+    "engineMeshes": 159,
+    "result": "Lost the active document before publication."
+  },
+  "inProcessTrial": {
+    "run": "api-inprocess-capture-20261202-005800-124c5800",
+    "nativePid": 25088,
+    "evidence": "capture-host.log",
+    "result": "Same native PID, STA, isolated branch assembly and both wrong-context checks confirmed. Fresh export advanced beyond the previous engine failure.",
+    "engineMeshes": 249,
+    "failure": "TaggedBody_0250 lacked a unique copied-face signature. Both temporary registry keys were removed after the failure."
+  },
+  "nativeEngineExport": {
+    "run": "api-native-face-capture-20261202-010232-4d8483d6",
+    "binary": "api-native-face-export-20261202-010217-515cc779",
+    "caller": "SolidWorksCaptureApi.PublishAsync on the native STA, through ComponentWorkflow.Export and StlAssemblyExporter",
+    "meshCount": 403,
+    "historicalBodyIdsMatched": 403,
+    "trianglesWithVerifiedContiguousAppearanceRanges": 543661,
+    "previouslyBlockedBody": "TaggedBody_0250",
+    "bodyId": "body_b99652a89bfe5e64f120f6b2",
+    "triangles": 72,
+    "appearanceRanges": 1,
+    "baseColorMatchesHistoricalBody": true,
+    "subsequentFailure": "The same session failed on the right-rear trailing arm after one mesh. Windows recorded heap corruption 0xc0000374 in that SolidWorks process."
+  },
+  "captureMethodInventory": {
+    "frame": "Exact calibrated frame export",
+    "nativeMoments": "67 of 68 saved component groups record native CAD physical moments and their visual tessellation source.",
+    "trial": "Refresh these groups with the same native measurement method, deriving every mesh and mass moment from the open assembly."
+  },
+  "legacyBindingCheck": {
+    "run": "api-coilover-context-check-20261202-011411-0b90d25c",
+    "previousCapture": "api-native-moment-capture-20261202-010902-4e36ac40",
+    "result": "Passed the previous trailing-arm failure, then stopped at the front-left coilover. All 12 archived pieces omit their document and configuration. Their own geometry indexes match the parent assembly, configuration, selected references and exact piece body IDs. The compiled reader recovered all 12 and rejected a changed body ID."
+  },
+  "firstPublishedCapture": {
+    "run": "api-native-coilover-capture-20261202-011334-9281aad1",
+    "verifiedBy": "api-fresh-coilover-sweep-20261202-011419-565e69dd",
+    "snapshot": "78b078e4f41ab49690857714912e2374a4b5e57d53c38485957abc48d05e1da6",
+    "configuration": "Default",
+    "artifacts": 1344,
+    "frameReadiness": "Current frame and mounting plan",
+    "contextChecks": "Passed before positive capture",
+    "shutdown": "Host returned the snapshot and removed both test class keys. Windows recorded heap corruption after publication. A transient SolidWorks child exited subsequently.",
+    "remaining": "Use a capture that preserves archived project extension fields and distinguishes provisional sheet density from current CAD mass."
+  },
+  "projectRoundTrip": {
+    "run": "api-project-properties-roundtrip-20261202-012202-5a064f21",
+    "portableRun": "api-legacy-portable-tests-20261202-011913-5e309f62",
+    "fields": "Mounts, 23 ProvisionalElastic, 28 RigidAppearance and 58 DegreesOfFreedom records preserved on a real project copy."
+  },
+  "solidDensityTrial": {
+    "previousRun": "api-native-properties-capture-20261202-012108-c8d8d7b2",
+    "failure": "Opening a MassProperty2 selection while traversing the right-rear trailing arm coincided with loss of a durable reference. No snapshot published.",
+    "trial": "When the part and body have no assigned material, read the current referenced part configuration document density in kg/m3, multiply by the live CAD volume, then compare with the historical independent mass evidence.",
+    "reference": "https://help.solidworks.com/2020/English/api/swconst/DP_MaterialProperties.htm"
+  },
+  "nativeMass": {
+    "run": "api-native-density-capture-20261202-013222-f7be73c6",
+    "groups": 68,
+    "bodies": 1000,
+    "documentDensitySolids": 188,
+    "savedProvisionalSheets": 551,
+    "missingRequiredMassOrDensity": 0,
+    "comparison": "The first 55 document-density solid masses differed from their archived independent measurements by at most 1.39e-16 kg."
+  },
+  "calibratedFacetOrder": {
+    "previousRun": "api-native-density-capture-20261202-013222-f7be73c6",
+    "body": "body_13b3026fafbda6d61852b528",
+    "facets": 384,
+    "byteIdenticalBodies": 59,
+    "orientedTriangleMultisetIdentical": true,
+    "realFrameCheck": "api-facet-order-contract-20261202-013857-1a7a9462",
+    "unitTestRun": "api-facet-unit-20261202-014037-aeff1fd6",
+    "result": "All 60 fresh bodies passed the calibrated geometry and material check. Reversed faces, displaced coordinates, omitted faces and duplicate facets were rejected."
+  }
+}

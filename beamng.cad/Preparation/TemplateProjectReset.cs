@@ -14,10 +14,20 @@ namespace BeamNG.Cad.Preparation
         private readonly byte[] original;
         public VehicleProject Candidate {get;}
         public string BackupPath {get;private set;}
-        public TemplateProjectReset(string projectPath)
+        private readonly bool importing;
+        public TemplateProjectReset(string projectPath) : this(projectPath,null) {}
+
+        internal TemplateProjectReset(string projectPath,string templateToImport)
         {
             path=Path.GetFullPath(projectPath);original=File.ReadAllBytes(path);
             Candidate=VehicleProject.Load(path);
+            importing=templateToImport!=null;
+            if(importing)
+            {
+                if(Candidate.Components.Count!=0)
+                    throw new InvalidOperationException("project_not_empty: choose an empty project before importing template physics.");
+                Candidate.PhysicsTemplateReceipt=templateToImport;
+            }
             var receipt=Candidate.PhysicsTemplateReceipt;
             if(string.IsNullOrWhiteSpace(receipt))throw new InvalidOperationException("This project has no imported physics template to reset to.");
             ModPackage.ArchivePath(receipt);
@@ -25,10 +35,13 @@ namespace BeamNG.Cad.Preparation
             if((baseline.Version!=2&&baseline.Version!=3&&baseline.Version!=4)||baseline.Components==null||baseline.Components.Count==0)
                 throw new InvalidDataException("The template has no supported component snapshot.");
             Candidate.Components=baseline.Components;
-            Candidate.Driveline=baseline.Driveline?.Copy();
+            if(!importing)
+            {
+                Candidate.Driveline=baseline.Driveline?.Copy();
+                Candidate.FrameBuildReceipt=baseline.FrameBuildReceipt;
+            }
             Candidate.MvpTemplates=baseline.MvpTemplates??new List<MvpTemplateChoice>();
             Candidate.TemplateDefinitionPath=baseline.TemplateDefinitionPath;
-            Candidate.FrameBuildReceipt=baseline.FrameBuildReceipt;
             Candidate.LastBuildReceipt="";Candidate.PhysicsBuildReceipt="";
             Candidate.Anchors=new List<MountAnchor>();Candidate.Connections=new List<MountConnection>();
             // Identity, source document, template source and profile stay with
@@ -44,16 +57,40 @@ namespace BeamNG.Cad.Preparation
             if(string.IsNullOrWhiteSpace(record.parent_receipt)||!string.Equals(Path.GetFullPath(record.parent_receipt),Path.GetFullPath(Candidate.PhysicsTemplateReceipt),StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Reset package was not created from the imported template.");
             var definition=Path.Combine(output,"provenance","template-definition.json");
-            if(!File.Exists(definition))throw new InvalidDataException("The reset package has no template hardpoint definition.");
+            if(!importing && !File.Exists(definition))throw new InvalidDataException("The reset package has no template hardpoint definition.");
             if(!original.SequenceEqual(File.ReadAllBytes(path)))
                 throw new InvalidOperationException("The project changed during reset. Its current assignments were preserved; retry the reset.");
             var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8);
-            var backups=path+".template-reset-backups";Directory.CreateDirectory(backups);
-            BackupPath=Path.Combine(backups,stamp+".json");File.WriteAllBytes(BackupPath,original);
-            var local=path+".template-"+stamp+".json";File.Copy(definition,local);
-            Candidate.TemplateDefinitionPath=local;
-            Candidate.LastBuildReceipt=receipt;Candidate.PhysicsBuildReceipt=receipt;
-            Candidate.Save(); // JsonFile uses a temporary file and atomic replace.
+            if(!importing)
+            {
+                var backups=path+".template-reset-backups";Directory.CreateDirectory(backups);
+                BackupPath=Path.Combine(backups,stamp+".json");
+                using(var backup=new FileStream(BackupPath,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    backup.Write(original,0,original.Length);
+            }
+            string local=null;
+            bool created=false;
+            try
+            {
+                if(File.Exists(definition))
+                {
+                    local=path+".template-"+stamp+".json";
+                    using(var input=File.OpenRead(definition))
+                    using(var outputFile=new FileStream(local,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    {
+                        created=true;
+                        input.CopyTo(outputFile);
+                    }
+                    Candidate.TemplateDefinitionPath=local;
+                }
+                Candidate.LastBuildReceipt=receipt;Candidate.PhysicsBuildReceipt=receipt;
+                Candidate.Save();
+            }
+            catch
+            {
+                if(created) File.Delete(local);
+                throw;
+            }
         }
     }
 }

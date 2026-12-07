@@ -97,6 +97,25 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidDataException("Proxy divisor and offset ratio must be finite and positive.");
         }
     }
+    [DataContract] internal sealed class SavedSheetDensity
+    {
+        internal const string FileName = "provisional-properties.json";
+        [DataMember(Name="density_kg_m3")] public double Density;
+        [DataMember(Name="provisional_surface_bodies")] public string[] BodyIds;
+        public bool Contains(string id) => Array.IndexOf(BodyIds, id) >= 0;
+        internal static SavedSheetDensity Read(string directory)
+        {
+            if (string.IsNullOrWhiteSpace(directory)) return null;
+            var path = Path.Combine(directory, FileName);
+            if (!File.Exists(path)) return null;
+            var settings = JsonFile.Read<SavedSheetDensity>(path);
+            if (settings.BodyIds == null || settings.BodyIds.Length == 0) return null;
+            if (!(settings.Density > 0) || double.IsInfinity(settings.Density))
+                throw new InvalidDataException("Invalid saved provisional sheet density: " + path);
+            return settings;
+        }
+    }
+
     [DataContract] internal sealed class GeometryPackage
     {
         [DataMember] public string Format = "beamng-cad-frame-geometry";

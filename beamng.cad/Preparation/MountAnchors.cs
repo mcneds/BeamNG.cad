@@ -222,66 +222,84 @@ namespace BeamNG.Cad.Preparation
         }
         public void Update(MountAnchor anchor)
         {
+            var candidate=anchor.CopyForResolution();
+            try {
+                if (candidate.Offset==null || candidate.Offset.Length!=3 ||
+                    candidate.Offset.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))
+                    throw new InvalidOperationException("Mount offsets require three finite coordinates.");
+                ResolveGeometry(candidate);
+                if (candidate.GeneratedSource=="auto_connect" || candidate.GeneratedSource=="joint_inference") {
+                    anchor.Position=candidate.Position;
+                    anchor.CircleAxis=null;
+                } else anchor.StoreResolvedGeometry(candidate);
+            } catch { anchor.Status="needs_repair"; throw; }
+        }
+
+        private void ResolveGeometry(MountAnchor anchor)
+        {
             anchor.CircleAxis = null;
             // Generated sites are validated against exported geometry hashes by
             // the worker. They do not pretend to be native selected vertices.
             if(anchor.GeneratedSource=="auto_connect"||anchor.GeneratedSource=="joint_inference")
             {
                 if(anchor.LocalPosition==null||anchor.LocalPosition.Length!=3)throw new InvalidOperationException("Generated point is missing its source position. Preview again.");
-                var adjusted=anchor.LocalPosition.Zip(anchor.Offset,(a,b)=>a+b).ToArray();
-                if(adjusted.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))throw new InvalidOperationException("Mount offsets must be finite.");
-                anchor.Position=AxisMapping.Matrix(AxisMapping.Standard).Select(row=>row.Zip(adjusted,(a,b)=>a*b).Sum()).ToArray();return;
+                var generatedPosition=anchor.LocalPosition.Zip(anchor.Offset,(a,b)=>a+b).ToArray();
+                if(generatedPosition.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))throw new InvalidOperationException("Mount offsets must be finite.");
+                anchor.Position=AxisMapping.Matrix(AxisMapping.Standard).Select(row=>row.Zip(generatedPosition,(a,b)=>a*b).Sum()).ToArray();return;
             }
-            try
-            {
-                var root=anchor.CoordinateSpace=="assembly";
-                var component=root?null:Resolve(anchor.ComponentReference) as Component2;
-                if(!root&&(component==null||component.IsSuppressed()))throw new InvalidOperationException("Mount component is unavailable.");
-                if(anchor.References.Count<1||anchor.References.Count>2)throw new InvalidOperationException("Invalid mounting point references.");
-                var entities=anchor.References.Select(Resolve).ToArray();
-                if(root&&entities.Any(e=>!Datum(e)))throw new InvalidOperationException("Assembly mounts require datum points.");
-                if(anchor.BodyReferences!=null && anchor.BodyReferences.Count==entities.Length)
-                    for(var i=0;i<entities.Length;i++)
-                        if(anchor.BodyReferences[i]!=null)
-                        {
-                            var current=BodyReference(component,entities[i]);
-                            if(current==null||app.IsSame(Resolve(current),Resolve(anchor.BodyReferences[i]))!=(int)swObjectEquality.swObjectSame)
-                                throw new InvalidOperationException("Mount geometry now belongs to another body. Repair its reference.");
-                            // Persistent reference bytes can change after a native
-                            // rename/save even when they resolve to the same body.
-                            anchor.BodyReferences[i]=current;
-                        }
-                var shaftDatum=anchor.Kind=="shaft_axis"||anchor.Kind=="shaft_cap";
-                var circle = shaftDatum ? ShaftSurface(entities.Single(),anchor.Kind)
-                    : entities.Length == 1 && entities[0] is Edge edge ? CircleParameters(edge) : null;
-                var points = circle == null ? entities.Select(Point).ToArray() : new[] { circle.Take(3).ToArray() };
-                var center=Enumerable.Range(0,3).Select(i=>points.Average(p=>p[i])).ToArray();
-                anchor.LocalPosition=center;
-                var adjusted=center.Zip(anchor.Offset,(a,b)=>a+b).ToArray();
-                if(adjusted.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))throw new InvalidOperationException("Mount offsets must be finite.");
-                var math=(MathUtility)app.GetMathUtility();var point=(MathPoint)math.CreatePoint(adjusted);
-                var transform = component?.Transform2;
-                if(transform!=null)point=(MathPoint)point.MultiplyTransform(transform);
-                var cad=(double[])point.ArrayData;var mapping=AxisMapping.Matrix(AxisMapping.Standard);
-                double[] Map(double[] values) => mapping.Select(row => row.Zip(values, (a, b) => a * b).Sum()).ToArray();
-                anchor.Position = Map(cad);
-                if (circle?.Length >= 6)
-                {
-                    var axis = circle.Skip(3).Take(3).ToArray();
-                    if (axis.All(value => !double.IsNaN(value) && !double.IsInfinity(value)) && axis.Any(value => value != 0))
-                    {
-                        var direction = (MathVector)math.CreateVector(axis);
-                        if (transform != null)
-                            direction = (MathVector)direction.MultiplyTransform(transform);
-                        var mapped = Map((double[])direction.ArrayData);
-                        var length = Math.Sqrt(mapped.Sum(value => value * value));
-                        if (length > 1e-8 && !double.IsInfinity(length))
-                            anchor.CircleAxis = mapped.Select(value => value / length).ToArray();
-                    }
+            var root=anchor.CoordinateSpace=="assembly";
+            var component=root?null:Resolve(anchor.ComponentReference) as Component2;
+            if(!root&&(component==null||component.IsSuppressed()))throw new InvalidOperationException("Mount component is unavailable.");
+            if(anchor.References.Count<1||anchor.References.Count>2)throw new InvalidOperationException("Invalid mounting point references.");
+            var entities=anchor.References.Select(Resolve).ToArray();
+            if(root&&entities.Any(e=>!Datum(e)))throw new InvalidOperationException("Assembly mounts require datum points.");
+            if(anchor.BodyReferences?.Count>0 && anchor.BodyReferences.Count!=entities.Length)
+                throw new InvalidOperationException("Mount body references do not match its selected points. Repair the mount.");
+            var bodies=new List<string>();
+            for(var i=0;i<entities.Length;i++) {
+                var item=entities[i];
+                if(item is Vertex || item is Edge || item is Face2) {
+                    var occurrence=((Entity)item).GetComponent() as Component2;
+                    if(occurrence==null || component==null ||
+                       app.IsSame(occurrence,component)!=(int)swObjectEquality.swObjectSame)
+                        throw new InvalidOperationException("Mount geometry belongs to another component occurrence. Repair the mount.");
                 }
-                anchor.Status="resolved";
+                var current=root?null:BodyReference(component,item);
+                var saved=anchor.BodyReferences?.Count>0?anchor.BodyReferences[i]:null;
+                if(saved!=null && (current==null || app.IsSame(Resolve(current),Resolve(saved))!=(int)swObjectEquality.swObjectSame))
+                    throw new InvalidOperationException("Mount geometry now belongs to another body. Repair its reference.");
+                bodies.Add(current);
             }
-            catch{anchor.Status="needs_repair";throw;}
+            anchor.BodyReferences=bodies;
+            var shaftDatum=anchor.Kind=="shaft_axis"||anchor.Kind=="shaft_cap";
+            var circle = shaftDatum ? ShaftSurface(entities.Single(),anchor.Kind)
+                : entities.Length == 1 && entities[0] is Edge edge ? CircleParameters(edge) : null;
+            var points = circle == null ? entities.Select(Point).ToArray() : new[] { circle.Take(3).ToArray() };
+            var center=Enumerable.Range(0,3).Select(i=>points.Average(p=>p[i])).ToArray();
+            anchor.LocalPosition=center;
+            var adjusted=center.Zip(anchor.Offset,(a,b)=>a+b).ToArray();
+            if(adjusted.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))throw new InvalidOperationException("Mount offsets must be finite.");
+            var math=(MathUtility)app.GetMathUtility();var point=(MathPoint)math.CreatePoint(adjusted);
+            var transform = component?.Transform2;
+            if(transform!=null)point=(MathPoint)point.MultiplyTransform(transform);
+            var cad=(double[])point.ArrayData;var mapping=AxisMapping.Matrix(AxisMapping.Standard);
+            double[] Map(double[] values) => mapping.Select(row => row.Zip(values, (a, b) => a * b).Sum()).ToArray();
+            anchor.Position = Map(cad);
+            if (circle?.Length >= 6)
+            {
+                var axis = circle.Skip(3).Take(3).ToArray();
+                if (axis.All(value => !double.IsNaN(value) && !double.IsInfinity(value)) && axis.Any(value => value != 0))
+                {
+                    var direction = (MathVector)math.CreateVector(axis);
+                    if (transform != null)
+                        direction = (MathVector)direction.MultiplyTransform(transform);
+                    var mapped = Map((double[])direction.ArrayData);
+                    var length = Math.Sqrt(mapped.Sum(value => value * value));
+                    if (length > 1e-8 && !double.IsInfinity(length))
+                        anchor.CircleAxis = mapped.Select(value => value / length).ToArray();
+                }
+            }
+            anchor.Status="resolved";
         }
     }
 }

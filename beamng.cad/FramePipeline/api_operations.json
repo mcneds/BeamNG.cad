@@ -1,0 +1,836 @@
+{
+  "format": "beamng.cad.automation-operations",
+  "version": 1,
+  "parameters": [
+    {
+      "id": "finalDriveRatio",
+      "target": "captured reduction device ID",
+      "input": "Positive finite ratio magnitude; retain the authored driveline direction",
+      "inspect": "runtime.inspect",
+      "preview": "runtime.previewRatio",
+      "previewRequires": "Stopped revision-marked vehicle with a readable reduction shaft",
+      "build": "variant.build",
+      "saveFromObservation": "variant.saveObserved"
+    }
+  ],
+  "operations": [
+    {
+      "id": "recording.planReduction",
+      "host": "standalone",
+      "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.planReduction",
+      "location": "repository",
+      "dependencies": [
+        "Campaign tooling and NumPy"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Original native maneuver directory, named repeat and plant datum"
+      ],
+      "acceptedProvenance": [
+        "Saved Mochi native trace, matching archived protocol, reference, parameters, completion and course"
+      ],
+      "outputs": [
+        "Maneuver, input hashes, NumPy version and reducer implementation hashes"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Campaign analyst"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned reduction result to caller"
+      }
+    },
+    {
+      "id": "recording.reduce",
+      "host": "standalone",
+      "entryPoint": "tools/mochi_campaign/recording_reduction.py recording.reduce",
+      "location": "repository",
+      "dependencies": [
+        "Campaign tooling and NumPy"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Original native maneuver directory, named repeat and plant datum",
+        "Pinned reduction plan and fresh output directory"
+      ],
+      "acceptedProvenance": [
+        "Saved Mochi native trace, matching archived protocol, reference, parameters, completion and course"
+      ],
+      "outputs": [
+        "Named response channels, quality flags and compressed trace with SHA-256"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Campaign analyst"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned reduction result to caller"
+      }
+    },
+    {
+      "id": "sweep.run",
+      "entryPoint": "harness_jobs.py sweep.run",
+      "host": "standalone",
+      "dependencies": [
+        "Calibration Python and shipped harness"
+      ],
+      "liveContext": [
+        "BeamNG.drive required for each vehicle test"
+      ],
+      "inputs": [
+        "Exact capture and stable reduction ID",
+        "Ordered positive final-drive ratio values, scenario and repeats",
+        "Owned store and profile, request ID"
+      ],
+      "acceptedProvenance": [
+        "Verified portable capture"
+      ],
+      "outputs": [
+        "Durable sweep job ID",
+        "Child job IDs and receipts by parameter value through sweep.result"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "sweep.result",
+      "entryPoint": "harness_jobs.py sweep.result",
+      "host": "standalone",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Sweep job ID and store"
+      ],
+      "acceptedProvenance": [
+        "Job from sweep.run"
+      ],
+      "outputs": [
+        "Ordered points with available child job results and recording evidence"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "campaign.reserveDecision",
+      "entryPoint": "tools/mochi_campaign/campaign.py reserve-decision",
+      "host": "standalone",
+      "dependencies": [
+        "Repository development tooling"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Frozen native reserve batch and pairwise score",
+        "Expected plan and score SHA-256"
+      ],
+      "acceptedProvenance": [
+        "Archived Mochi control and trial recordings bound to the scored cases and frozen protocol"
+      ],
+      "outputs": [
+        "Decision for the native pairwise gate, case, metric, reason and threshold"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      },
+      "location": "repository"
+    },
+    {
+      "id": "scene.runTech",
+      "entryPoint": "tools/api_campaign/tech_scene.py",
+      "host": "standalone",
+      "dependencies": [
+        "Development-only BeamNG.tech and BeamNGpy"
+      ],
+      "liveContext": [
+        "Owned BeamNG.tech native API session"
+      ],
+      "inputs": [
+        "Scene specification, profiles, installed Tech distribution and requested physics rate",
+        "Optional no-GPU and no-UI settings"
+      ],
+      "acceptedProvenance": [
+        "Verified packages from the vehicle builder"
+      ],
+      "outputs": [
+        "Scene receipt with verified vehicle sessions, native API confirmation, actual renderer and physics frequency"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      },
+      "location": "repository"
+    },
+    {
+      "id": "fixture.plan",
+      "host": "standalone",
+      "entryPoint": "fixture_jobs.py fixture.plan",
+      "dependencies": [
+        "Calibration Python and shipped frame harness"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Scenario family and fixture parameters",
+        "Accepted calibration, source files and offline report for flex or torsion"
+      ],
+      "acceptedProvenance": [
+        "Named spring instrument or verified frame calibration"
+      ],
+      "outputs": [
+        "Fixture, implementation and input hashes with load schedule and units"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "fixture.run",
+      "host": "standalone",
+      "entryPoint": "fixture_jobs.py fixture.run",
+      "dependencies": [
+        "Calibration Python and shipped frame harness"
+      ],
+      "liveContext": [
+        "Owned BeamNG.drive profile"
+      ],
+      "inputs": [
+        "Pinned fixture plan, exact source and calibration, game and profile"
+      ],
+      "acceptedProvenance": [
+        "Named spring instrument or verified frame calibration"
+      ],
+      "outputs": [
+        "Per-protocol recording reference, measured screen, reasons and qualification scope"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "capture.inspect",
+      "host": "standalone",
+      "entryPoint": "capture_query.py",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned capture",
+        "project attribute or tagged component ID",
+        "optional body ID and mesh output directory"
+      ],
+      "acceptedProvenance": [
+        "Verified portable capture"
+      ],
+      "outputs": [
+        "Verified attribute value or selected body metadata and hashed STL inventory"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "component.captureMountPoints",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.MountPointCapture.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Bound assembly configuration, owning STA and selected mounting geometry"],
+      "inputs": ["Saved project, expected assembly and configuration, component ID", "Native point selections in order", "Commit(name, midpoint) on the returned capture"],
+      "acceptedProvenance": ["Persistent CAD references on the assigned component or assembly datums"],
+      "outputs": ["Saved mount anchor IDs in selection order, addressable in the project", "Wrong document, configuration, stale project or unresolved selection blocker"],
+      "direction": {"requestFrom": ["SolidWorks add-in", "native automation"], "handledBy": "solidworks", "reply": "Version 1 receipt with input project SHA-256, native context and saved anchor IDs, or recovery action"}
+    },
+    {
+      "id": "component.createGroup",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
+      "dependencies": ["Shipped .NET assembly and template catalog"],
+      "liveContext": [],
+      "inputs": ["Saved source project path and SHA-256, cancellation token", "A name and a role ID from the returned choices"],
+      "acceptedProvenance": ["Source vehicle project and assignable roles from its selected templates"],
+      "outputs": ["Review available roles, then call Create with the name and role ID", "Version 1 receipt with project pins, catalog hash, new component ID, saved name, requested role, assigned role and representation"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "automation"], "handledBy": "headless", "reply": "Return the newly saved group identity and its project revision"}
+    },
+    {
+      "id": "component.excludeCopiedBodies",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Bound working assembly and configuration on the owning STA", "Selected bodies or faces on one tracked copied part"],
+      "inputs": ["Saved working project path and SHA-256, component ID", "Expected document and configuration, cancellation token"],
+      "acceptedProvenance": ["Completed companion receipt with a unique mapping between copied bodies and source bodies", "Previous copy eligible for recovery when the later revision only removed the reviewed bodies"],
+      "outputs": ["Review source body IDs, recovery mode and input pins, then call Commit", "Version 1 receipt with before and after source, working and companion hashes, removed and retained body IDs and recovery backup directory"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the saved linked edit and its source and working revisions"}
+    },
+    {
+      "id": "project.createFresh",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.FreshProjectCreation.Review",
+      "dependencies": ["Shipped .NET assembly and MVP template catalog"],
+      "liveContext": [],
+      "inputs": ["Saved assembly and optional layout project", "Submit Create with a new destination, authoring mode, cancellation token and reviewed layout choices"],
+      "acceptedProvenance": ["Pinned assembly and catalog; layout creation also pins the source project and its profile"],
+      "outputs": ["Version 1 receipt with source pins, new project and namespace IDs, project and profile hashes, authoring mode, unassigned component IDs and roles, and effective template choices"],
+      "direction": {"requestFrom": ["SolidWorks project workspace", "standalone Components setup", "offline automation"], "handledBy": "headless", "reply": "Return the newly created project and its profile"}
+    },
+    {
+      "id": "project.importPhysicsTemplate",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.PhysicsTemplateImport.ApplyAsync",
+      "dependencies": ["Shipped .NET assembly and template fork worker"],
+      "liveContext": [],
+      "inputs": ["Saved empty project path and SHA-256, selected template receipt path and SHA-256, template project.snapshot.json SHA-256, cancellation token"],
+      "acceptedProvenance": ["Completed template package with a supported component snapshot and a different vehicle namespace"],
+      "outputs": ["Version 1 receipt with project revisions, template inputs, new build receipt, archive and physical seal, and hardpoint definition hash when supplied"],
+      "direction": {"requestFrom": ["SolidWorks vehicle setup workspace", "offline automation"], "handledBy": "headless", "reply": "Return the imported project revision and selected physics package"}
+    },
+    {
+      "id": "project.resetImportedTemplate",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
+      "dependencies": ["Shipped .NET assembly and template fork worker"],
+      "liveContext": [],
+      "inputs": ["Saved project path and SHA-256, imported build receipt and project.snapshot.json SHA-256 values, cancellation token"],
+      "acceptedProvenance": ["Project with an imported physics template and a supported component snapshot from that build"],
+      "outputs": ["Version 1 receipt with original and restored project hashes, exact backup, hardpoint definition, template inputs, new build receipt, archive and physical seal"],
+      "direction": {"requestFrom": ["SolidWorks vehicle setup workspace", "offline automation"], "handledBy": "headless", "reply": "Return the restored project revision, backup and newly selected template fork"}
+    },
+    {
+      "id": "component.packageAppearances",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.AppearancePackaging.PackageAsync",
+      "dependencies": ["SolidWorks and installed add-in", "Shipped appearance package worker"],
+      "liveContext": ["Bound assembly and configuration on the owning STA"],
+      "inputs": ["Saved project path and SHA-256, expected baseline build receipt SHA-256", "Expected assembly and configuration, cancellation token"],
+      "acceptedProvenance": ["Verified completed physical package belonging to the project", "Pending or failed saved appearance assignments"],
+      "outputs": ["Version 1 receipt with project, baseline, build receipt, archive, manifest and physics hashes and packaged component IDs"],
+      "direction": {"requestFrom": ["SolidWorks Components and Build workspaces", "native automation"], "handledBy": "solidworks", "reply": "Return the completed package and the saved project revision that selects it"}
+    },
+    {
+      "id": "component.alignAppearance",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.AppearanceAlignment.Apply",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Saved project path and SHA-256, component ID, cancellation token", "Three X/Y/Z offsets in millimetres and three X/Y/Z rotations in degrees, each between -100000 and 100000"],
+      "acceptedProvenance": ["Saved component with a visual assignment or active coilover appearance"],
+      "outputs": ["Version 1 receipt with input and saved project hashes, component ID, submitted offsets and angles, row-major absolute transform in metres and pending package state"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "automation"], "handledBy": "headless", "reply": "Return the saved appearance transform and its project revision"}
+    },
+    {
+      "id": "component.saveVisualAssignment",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.VisualAssignmentEdit.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Bound assembly and configuration on the owning STA", "Current selection of native geometry"],
+      "inputs": ["Saved project path and SHA-256, component ID", "Expected document and configuration, cancellation token"],
+      "acceptedProvenance": ["Selectable native geometry in the bound assembly, including bodies physically owned by another group"],
+      "outputs": ["Call Commit on the owning STA with the original geometry selected", "Version 1 receipt with input and saved project hashes, visual body IDs and names, saved physical body IDs and pending appearance package state"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the saved appearance assignment and its project revision"}
+    },
+    {
+      "id": "component.editPhysicalAssignment",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Bound assembly and configuration on the owning STA", "Current CAD selection except for clear"],
+      "inputs": ["Saved project path and SHA-256, component ID", "Expected document and configuration, edit mode and cancellation token"],
+      "acceptedProvenance": ["Native bodies or owning occurrences from the active configuration of the source assembly"],
+      "outputs": ["Review the captured body IDs, then call Commit on the owning STA", "Version 1 receipt with input and saved project hashes, selected, previous and resulting body IDs or a recovery action"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the saved physical assignment and its project revision"}
+    },
+    {
+      "id": "component.showAssignment",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Bound assembly and configuration on the owning STA"],
+      "inputs": ["Saved project path and SHA-256, component ID", "Expected assembly path and active configuration", "Assignment role (physical or appearance), zoom flag and cancellation token"],
+      "acceptedProvenance": ["Saved native assignment for the selected role. Physical ownership is checked against saved body IDs when available."],
+      "outputs": ["Version 1 receipt with project pin, document, configuration, component, role, resolved body IDs, selected names and requested zoom", "Native selection in the active assembly or a recovery action"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the highlighted assignment identity and body set to the caller"}
+    },
+    {
+      "id": "component.preview",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.ComponentPreviewApi.GenerateAsync",
+      "dependencies": ["SolidWorks, installed add-in and component preview worker", "Configured CGAL executable for methods that use alpha wrapping"],
+      "liveContext": ["Bound assembly and configuration on the owning STA"],
+      "inputs": ["Saved project path and SHA-256, component ID", "Expected assembly path and active configuration", "Saved geometry settings and native mount references", "Cancellation token, optional settings path and progress"],
+      "acceptedProvenance": ["Physical body assignments and native mount references resolved for this project"],
+      "outputs": ["Version 1 receipt with component and body IDs, resolved anchor IDs, configuration, CAD update stamp and geometry hash", "Worker input snapshot, preview.off, component.jbeam, report.json and hashes of the output files"],
+      "direction": {"requestFrom": ["SolidWorks add-in", "native automation"], "handledBy": "solidworks", "reply": "Saved preview and engineering report or actionable blocker. The UI renders the result for its selected component"}
+    },
+    {
+      "id": "component.estimateFromCad",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.ComponentEstimateApi.EstimateAsync",
+      "dependencies": ["SolidWorks, installed add-in and component estimator"],
+      "liveContext": ["Bound assembly and configuration on the owning STA"],
+      "inputs": ["Saved project path and SHA-256, component ID", "Expected assembly path and active configuration", "Cancellation token, optional settings path and progress"],
+      "acceptedProvenance": ["Physical body assignments belonging to the selected component"],
+      "outputs": ["Version 1 receipt with project, component and body IDs, geometry index SHA-256 and estimate JSON path and SHA-256", "Geometry method, spacing, alpha, offset, extents and centre in metres, unit axes, collision triangle count and mass in kg"],
+      "direction": {"requestFrom": ["SolidWorks add-in", "native automation"], "handledBy": "solidworks", "reply": "Fresh geometry-derived settings or actionable recapture request"}
+    },
+    {
+      "id": "project.refreshTaggedCad",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.TaggedCadApi.RefreshAsync",
+      "dependencies": ["SolidWorks, installed add-in and component inventory worker"],
+      "liveContext": ["Bound assembly and configuration on the owning STA"],
+      "inputs": ["Saved project path and SHA-256", "Expected assembly path and configuration", "Cancellation token, optional settings path and progress"],
+      "acceptedProvenance": ["Project component, moving-member and mount-point CAD references"],
+      "outputs": ["Version 1 receipt with context, input and result project hashes, retained inventory path and SHA-256, and unresolved groups or points"],
+      "direction": {"requestFrom": ["SolidWorks add-in", "native automation"], "handledBy": "solidworks", "reply": "Saved geometry, resolved mounts and inventory, or an actionable context blocker"}
+    },
+    {
+      "id": "project.selectVehicleCalibration",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleCalibrationApi.SelectAsync",
+      "dependencies": ["Shipped .NET assembly and calibration parser"],
+      "liveContext": [],
+      "inputs": ["Saved project path and its SHA-256", "Reviewed calibration file and its SHA-256", "Cancellation token and optional settings path"],
+      "acceptedProvenance": ["Calibration record accepted by the same parser used for builds"],
+      "outputs": ["Version 1 receipt with project identity, input and resulting project hashes, selected calibration name, sidecar and SHA-256"],
+      "direction": {"requestFrom": ["SolidWorks Build page", "automation"], "handledBy": "headless", "reply": "Pinned selection or stale input blocker"}
+    },
+    {
+      "id": "project.clearVehicleCalibration",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.VehicleCalibrationApi.Clear",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Saved project path and its SHA-256"],
+      "acceptedProvenance": ["Current saved vehicle project"],
+      "outputs": ["Version 1 receipt with project identity and both project hashes; empty calibration identifies project defaults"],
+      "direction": {"requestFrom": ["SolidWorks Build page", "automation"], "handledBy": "headless", "reply": "Project defaults restored or stale input blocker"}
+    },
+    {
+      "id": "package.checkSpawn",
+      "host": "headless",
+      "entryPoint": "verification_receipts.py",
+      "dependencies": ["BeamNG.drive", "Shipped vehicle harness"],
+      "liveContext": ["An owned local Drive session"],
+      "inputs": ["Completed manifest", "--archive-sha256 ZIP_SHA256", "--manifest-sha256 MANIFEST_SHA256", "--game DRIVE_ROOT", "--store EVIDENCE_ROOT"],
+      "acceptedProvenance": ["Verified completed build and exact ZIP; revision-marked packages must acknowledge the requested revision, stable device and effective ratio"],
+      "outputs": ["Version 1 archive-spawn receipt with job, session and vehicle ID, pinned hashes, observed revision when available and spawn verdict"],
+      "direction": {"requestFrom": ["SolidWorks Verify page", "CLI"], "handledBy": "headless", "reply": "Spawn evidence or an actionable selection error"}
+    },
+    {
+      "id": "package.checkScenarios",
+      "host": "headless",
+      "entryPoint": "scenario_suite.py",
+      "dependencies": [
+        "BeamNG.drive",
+        "Shipped vehicle acceptance harness"
+      ],
+      "liveContext": [
+        "Owned rendered Drive session"
+      ],
+      "inputs": [
+        "Completed vehicle manifest",
+        "--archive-sha256 ZIP_SHA256",
+        "--manifest-sha256 MANIFEST_SHA256",
+        "--game DRIVE_ROOT --store EVIDENCE_ROOT"
+      ],
+      "acceptedProvenance": [
+        "Exact completed archive and manifest. Marked revisions must match the vehicle instance, device and signed effective ratio."
+      ],
+      "outputs": [
+        "Version 1 suite receipt with attempted scenarios, verified instance observations, per-scenario measurements and evidence hashes",
+        "Separate recording, named numerical score, suite verdict and physical qualification"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks Verify page",
+          "CLI"
+        ],
+        "handledBy": "headless",
+        "reply": "Suite result or actionable package blocker"
+      }
+    },
+    {
+      "id": "package.checkAttachments",
+      "host": "headless",
+      "entryPoint": "attachment_check.py",
+      "dependencies": [
+        "BeamNG.drive",
+        "Shipped component verification harness"
+      ],
+      "liveContext": [
+        "An owned local Drive session"
+      ],
+      "inputs": [
+        "Completed manifest and saved project",
+        "--archive-sha256 ZIP_SHA256",
+        "--manifest-sha256 MANIFEST_SHA256",
+        "--project PROJECT --project-sha256 PROJECT_SHA256",
+        "--game DRIVE_ROOT --store EVIDENCE_ROOT"
+      ],
+      "acceptedProvenance": [
+        "Exact completed archive and a saved project matching the packaged attachment definition"
+      ],
+      "outputs": [
+        "Version 1 receipt with per-attempt recording status, observed instance, scored checks, units and evidence hashes",
+        "Recovery action for a stale input"
+      ],
+      "direction": {
+        "requestFrom": [
+          "SolidWorks fastener editor",
+          "CLI"
+        ],
+        "handledBy": "headless",
+        "reply": "Attachment measurements and protocol verdict for the pinned package"
+      }
+    },
+    {
+      "id": "capture.exportStep",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.SolidWorksSelectionApi.ExportStep",
+      "dependencies": [
+        "SolidWorks and installed add-in"
+      ],
+      "liveContext": [
+        "Owning STA and bound assembly configuration"
+      ],
+      "inputs": [
+        "Bound project, document and configuration",
+        "component ID and optional body ID",
+        "fresh output directory"
+      ],
+      "acceptedProvenance": [
+        "Live tagged CAD bodies"
+      ],
+      "outputs": [
+        "STEP geometry in assembly coordinates and a hashed selection receipt"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "solidworks",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "build.run",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py build.run",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned capture manifest and snapshot",
+        "reduction ID and ratio",
+        "job store and caller request ID"
+      ],
+      "acceptedProvenance": [
+        "Portable capture with resolved vehicle inputs"
+      ],
+      "outputs": [
+        "Durable job ID and pinned input plan"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "build.result",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py build.result",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "job ID and store"
+      ],
+      "acceptedProvenance": [
+        "Committed build job"
+      ],
+      "outputs": [
+        "Verified package, original build receipt and SHA-256"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "scene.run",
+      "host": "standalone",
+      "entryPoint": "scene_runtime.py scene.run",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [
+        "BeamNG runtime"
+      ],
+      "inputs": [
+        "Scene JSON with map, boxes, positions, pinned vehicle packages and simulation duration",
+        "owned profile and evidence directory",
+        "optional no-UI mode"
+      ],
+      "acceptedProvenance": [
+        "Verified revision-marked vehicle packages"
+      ],
+      "outputs": [
+        "Acknowledged map and instances, observed settings and hashed telemetry per vehicle session"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "scene.inspect",
+      "host": "standalone",
+      "entryPoint": "scene_runtime.py scene.inspect",
+      "dependencies": [
+        "Python and shipped workers"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Scene receipt and vehicle session ID",
+        "telemetry, JBeam members, raw member text or compiled summary"
+      ],
+      "acceptedProvenance": [
+        "Completed scene receipt and retained evidence"
+      ],
+      "outputs": [
+        "Scoped telemetry, source JBeam or runtime node and beam counts"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "headless",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "runtime.sceneSetup",
+      "host": "beamng",
+      "entryPoint": "game_ui/lua/ge/extensions/cadScene.lua setup",
+      "dependencies": [
+        "Installed CAD scene UI app"
+      ],
+      "liveContext": [
+        "BeamNG runtime"
+      ],
+      "inputs": [
+        "Map, box sizes and positions, revision-marked vehicles and duration"
+      ],
+      "acceptedProvenance": [
+        "Vehicles installed in the current runtime"
+      ],
+      "outputs": [
+        "GUI receipt with spawned vehicle identities and scene status"
+      ],
+      "direction": {
+        "requestFrom": [
+          "API clients"
+        ],
+        "handledBy": "runtime",
+        "reply": "result to requesting client"
+      }
+    },
+    {
+      "id": "capture.native",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.SolidWorksCaptureApi.PublishAsync",
+      "dependencies": ["SolidWorks", "installed add-in workers", "configured calibration Python"],
+      "liveContext": ["owning STA with a message loop", "active source assembly", "expected configuration"],
+      "inputs": ["bound vehicle project", "saved native selections", "compatible calibrated frame receipt"],
+      "acceptedProvenance": ["native CAD assignments with authored joints", "native CAD assignments with a reviewed template definition"],
+      "outputs": ["beamng.cad.capture/v1", "snapshot SHA-256"],
+      "direction": {"requestFrom": ["add-in", "native automation"], "handledBy": "solidworks", "reply": "snapshot to headless"}
+    },
+    {
+      "id": "capture.saved",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py capture",
+      "dependencies": ["calibration Python and generator dependencies"],
+      "liveContext": [],
+      "inputs": ["saved vehicle project", "configuration name", "source geometry exports", "compatible calibrated frame receipt"],
+      "acceptedProvenance": ["existing CAD exports and resolved definitions referenced by the project"],
+      "outputs": ["beamng.cad.capture/v1", "snapshot SHA-256"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "capture.verify",
+      "host": "standalone",
+      "entryPoint": "capture_manifest.py verify",
+      "dependencies": ["Python standard library"],
+      "liveContext": [],
+      "inputs": ["beamng.cad.capture/v1", "expected snapshot SHA-256"],
+      "acceptedProvenance": ["native or saved capture"],
+      "outputs": ["verified snapshot SHA-256", "verified artifact count"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "variant.build",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py build",
+      "managedEntryPoint": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync",
+      "dependencies": ["calibration Python and generator dependencies", "CGAL worker for inputs using alpha wrapping"],
+      "liveContext": [],
+      "inputs": ["pinned full vehicle capture", "stable reduction device ID", "positive finite ratio"],
+      "acceptedProvenance": ["native or saved capture with resolved vehicle inputs and a compatible calibrated frame"],
+      "outputs": ["completed vehicle package", "capture-build.json/v1", "package revision"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "runtime.record",
+      "host": "beamng",
+      "entryPoint": "runtime_record.py",
+      "dependencies": ["calibration Python and recording harness", "BeamNG.drive", "isolated harness profile"],
+      "liveContext": ["spawned instance of the selected vehicle"],
+      "inputs": ["completed API variant package", "expected revision", "scenario"],
+      "acceptedProvenance": ["verified package containing the per-instance revision controller"],
+      "outputs": ["run-receipt.json/v1", "observed revision and ratio", "telemetry for completed recordings"],
+      "direction": {"requestFrom": ["headless"], "handledBy": "runtime", "reply": "observed instance and recording to headless"}
+    },
+    {
+      "id": "test.plan",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py test.plan",
+      "dependencies": ["Python and shipped harness"],
+      "liveContext": [],
+      "inputs": ["completed API package", "expected revision", "scenario and repeats"],
+      "acceptedProvenance": ["revision-marked verified package"],
+      "outputs": ["vehicle.acceleration/v1 or vehicle.settle/v1 plan with package, implementation and scorer environment pins"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "test.run",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py test.run",
+      "dependencies": ["Python and shipped harness"],
+      "liveContext": ["BeamNG.drive required for execution"],
+      "inputs": ["pinned plan", "package", "game and owned profile", "job store", "caller request ID"],
+      "acceptedProvenance": ["plan from test.plan"],
+      "outputs": ["durable job ID and phase"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "job.status",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py job.status",
+      "dependencies": ["Python standard library"],
+      "liveContext": [],
+      "inputs": ["job store", "job ID"],
+      "acceptedProvenance": ["local harness job store"],
+      "outputs": ["submitted plan with pinned inputs, phase, cancellation state and recorded repeat count"],
+      "pythonEntryPoint": "harness_jobs.read_job",
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "job.cancel",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py job.cancel",
+      "dependencies": ["Python standard library"],
+      "liveContext": [],
+      "inputs": ["job store", "job ID"],
+      "acceptedProvenance": ["local harness job store"],
+      "outputs": ["cancellation acknowledgement and phase"],
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "test.result",
+      "host": "standalone",
+      "entryPoint": "harness_jobs.py test.result",
+      "dependencies": ["Python and shipped harness"],
+      "liveContext": [],
+      "inputs": ["job store", "job ID"],
+      "acceptedProvenance": ["local harness job store"],
+      "outputs": ["verified receipts, observations, metrics and telemetry references per completed repeat"],
+      "pythonEntryPoint": "harness_jobs.read_job",
+      "direction": {"requestFrom": ["API clients"], "handledBy": "headless", "reply": "result to requesting client"}
+    },
+    {
+      "id": "variant.saveObserved",
+      "host": "standalone",
+      "entryPoint": "game_variant.py",
+      "dependencies": ["capture and build workers", "calibration Python", "CGAL for alpha wraps"],
+      "liveContext": [],
+      "inputs": ["observation of a registered player vehicle revision", "verified capture and direct build parent", "owned mailbox and output root"],
+      "acceptedProvenance": ["revision published by variant.build or variant.saveObserved for the same capture"],
+      "outputs": ["child revision with parentRevision", "verified package and build progress"],
+      "direction": {"requestFrom": ["in-game UI"], "handledBy": "headless", "reply": "built child or blocker to in-game UI"}
+    },
+    {
+      "id": "runtime.inspect",
+      "host": "beamng",
+      "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua inspect",
+      "dependencies": ["BeamNG.drive", "installed CAD variants UI mod"],
+      "liveContext": ["player vehicle"],
+      "inputs": ["active player vehicle"],
+      "acceptedProvenance": ["revision-marked vehicle with a readable reduction shaft"],
+      "outputs": ["observed revision, device and signed ratio"],
+      "direction": {"requestFrom": ["in-game UI"], "handledBy": "runtime", "reply": "observation to in-game UI"}
+    },
+    {
+      "id": "runtime.previewRatio",
+      "host": "beamng",
+      "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua tune",
+      "dependencies": ["BeamNG.drive", "installed CAD variants UI mod"],
+      "liveContext": ["player vehicle"],
+      "inputs": ["stopped revision-marked vehicle and positive ratio"],
+      "acceptedProvenance": ["revision-marked vehicle with a readable reduction shaft"],
+      "outputs": ["temporary effective ratio on this instance"],
+      "direction": {"requestFrom": ["in-game UI"], "handledBy": "runtime", "reply": "observation to in-game UI"}
+    },
+    {
+      "id": "runtime.activate",
+      "host": "beamng",
+      "entryPoint": "game_ui/lua/ge/extensions/cadVariant.lua activate",
+      "dependencies": ["BeamNG.drive", "installed CAD variants UI mod"],
+      "liveContext": ["player vehicle"],
+      "inputs": ["verified companion build reply and current parent"],
+      "acceptedProvenance": ["revision-marked vehicle with a readable reduction shaft"],
+      "outputs": ["child revision and effective value acknowledged by the spawned vehicle"],
+      "direction": {"requestFrom": ["in-game UI"], "handledBy": "runtime", "reply": "observation to in-game UI"}
+    }
+  ]
+}

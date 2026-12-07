@@ -1,0 +1,22 @@
+---
+title: SolidWorks add-in buttons
+description: What each documented control does and which public operation implements it.
+---
+import reference from '../../../data/api-reference.json';
+import ButtonLookup from '../../../components/ButtonLookup.astro';
+export const buttons = reference.buttons;
+
+Hover over a button for its description. In a workspace or dialog, focus the button and press **F1** to open its entry, or **Ctrl+F1** to copy the link. On the native SolidWorks command bar, hold **Ctrl** while clicking the command to open its entry. Each heading below also links directly to the control.
+
+<ButtonLookup />
+<p>{buttons.filter(b => b.coverage === 'public').length} entries link to public operations. {buttons.filter(b => b.coverage === 'planned').length} entries have a pending counterpart. {buttons.filter(b => b.coverage === 'interface').length} entries describe interface controls.</p>
+
+{Array.from(new Set(buttons.map(b => b.group))).map(group => <section data-button-group>
+  <h2>{group}</h2>
+  {buttons.filter(b => b.group === group).map(b => <section id={b.id} data-button-entry>
+    <h3><a href={'#'+b.id}>{b.label}</a></h3>
+    <p>{b.description}</p>
+    {b.operations ? <p>Public API · {b.operations.map((id,i) => <>{i > 0 ? ', ' : ''}<a href={'../automation-api/#'+id.replaceAll('.', '-')}>{id}</a></>)}</p> :
+      <p>{b.coverage === 'interface' ? 'Interface control' : 'API counterpart pending'}</p>}
+  </section>)}
+</section>)}

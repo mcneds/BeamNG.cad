@@ -1,0 +1,118 @@
+# Automation API campaign
+
+Start each continuation with [the goal prompt](GOAL.md), the active milestone, and the [decision-changing insights](key-insights.md).
+
+The first six milestones in [checkpoint.json](checkpoint.json) cover one engineering workflow, from CAD capture through three revision-linked driving recordings. Each row has an acceptance criterion. The dashboard counts each verified row once. The fraction measures milestone completion. Milestones can take different amounts of engineering time.
+
+Read the shipped `FramePipeline/api_operations.json` or run `python -B vehicle_capture.py describe` to discover execution hosts, live context, required inputs and accepted provenance before starting SolidWorks or BeamNG.
+
+## Harness jobs, clients and capability intake
+
+Use the calibration Python interpreter for planning and execution. From the shipped `FramePipeline` directory, these PowerShell commands run one test. Supply the actual paths and values for the capitalized variables. The job store and owned game profile belong under the development run directory.
+
+```powershell
+python -B harness_jobs.py test.plan $Package --revision $Revision --scenario acceleration --repeats 1 | Set-Content -Encoding UTF8 $Plan
+$job = python -B harness_jobs.py test.run --store $Store --plan $Plan --package $Package --game $Game --profile $Profile --request-id $RequestId | ConvertFrom-Json
+python -B harness_jobs.py job.status $job.jobId --store $Store
+python -B harness_jobs.py test.result $job.jobId --store $Store
+```
+
+Submission returns a durable job ID. Use `--wait` for terminal execution, or `job.cancel JOB --store STORE` from another process. The default Drive startup allowance is 180 seconds. Override it with `--startup-timeout SECONDS` for a cold profile. Reissue an interrupted submission with exactly the same arguments and request ID to reconcile its committed receipts. An incomplete attempt retains its evidence and returns a failure. Inspect its session before starting a fresh request. The result distinguishes recording completion, scenario score and qualification. For an agent with the optional official Python MCP SDK (`mcp>=1.12,<2`), launch [harness_mcp.py](harness_mcp.py) over stdio with `--store STORE`. Its status and result tools open that store read-only.
+
+New plans record the Python and NumPy versions used by the scorer. Execution checks those versions before launching Drive. Version 1 receipts retain the plan fields originally submitted.
+
+To check whether a revision settles after spawning, use `--scenario settle` at planning time. From the repository root, an engineer with the MCP SDK can retrieve the scored repeats through the read-only server.
+
+```powershell
+python -B tools/api_campaign/review_settle.py --store $Store --job $job.jobId --revision $Revision
+```
+
+Exit 0 means every requested repeat passed the settle scenario. Exit 1 accompanies a report with a failed scenario. An invalid job, revision or incomplete review returns an error. Read `failedChecks` and the scorer's reason for each repeat. A pinned limit is shown when the original plan recorded it. The settled relative node speed and vehicle drift are separate checks. The report carries the observed vehicle identity, recording and qualification status, and receipt and telemetry hashes.
+
+The [wishlist](wishlist.json) is a versioned, transferable backlog. Add one item per engineering decision under [its schema](wishlist.schema.json). Give it a stable ID, consumer, owning layer, data direction, required inputs, expected result, existing source, milestone and an acceptance case that can fail. The states are candidate, planned, implementing, available and deferred. Keep the ID when refining an entry and document a scope restriction in its acceptance case. The shipped operation catalog and the evidence-backed dashboard establish availability and progress independently of wishlist size.
+
+## Using the in-game variant client
+
+Copy the contents of the shipped `FramePipeline/game_ui` folder into `current/mods/unpacked/beamng_cad_api` in the chosen Drive profile. Add **BeamNG.cad variants** from the game's UI Apps menu and load a revision-marked vehicle. Start the companion with the calibration interpreter in `FramePipeline`:
+
+```powershell
+python -B game_variant.py --parent $ParentPackage --capture $CaptureManifest --snapshot $CaptureSha --outputs $NewBuildDirectory --mailbox "$Profile/current/settings/cad-variants" --cgal $CgalPython
+```
+
+The operation catalog's `parameters` section names each supported field and its inspect, preview, offline build and save operations.
+
+Each `--parent` registers one exact build. The companion also resolves children it has built in its own output directory. Inspect shows the live vehicle's device and revision. Try ratio changes the shaft reduction on the stopped vehicle and recalculates the powertrain inertia. Saving asks the headless builder to regenerate the complete drivetrain from the parent's pinned capture, including derived clutch and parking-lock settings. Preview is temporary. The initial save operation accepts direct ratio builds from the same capture. A parent with unrelated package edits requires a build contract that can reproduce those edits. Load child mounts the returned package and waits for revision confirmation from the new instance. The companion's mailbox and job store are local to the selected profile.
+
+Use `node tools/api_campaign/check_variant_app.cjs GAME_DIRECTORY` from the repository root to exercise the app with Drive's AngularJS and Chromium. The separate `check_game_variant.py` verifier exercises the game operations against two registered package revisions and checks the child observed after activation.
+
+## Capture contract v1
+
+The capture directory contains a UTF-8 `capture.json`. Its format is `beamng.cad.capture`, its integer version is 1, and its identity is SHA-256 over the **exact manifest bytes**, including whitespace. The manifest identifies the existing 32-character project ID and source configuration. Each file has a case-sensitive artifact ID, a kind, a portable relative path, and the SHA-256 of its raw bytes. Paths resolve from the manifest directory. The inventory includes each file separately, including sidecars. Keep schema changes to the saved vehicle project independent of the capture envelope.
+
+The [fixture](../../tests/fixtures/capture-v1/capture.json) contains a version 3 project, a geometry index, and a binary triangular mesh. The C# and Python readers verify the declared files. Build readiness also requires a vehicle-specific dependency inventory and the existing frame, joint and driveline checks. One example is the calibration record's generation path. The current frame compatibility check reopens both `cad_source.dae` and `material-snapshot.json` there. Other inputs include reviewed definitions, member and coilover geometry, texture files and any referenced numerical mass plan. A relocatable build needs explicit bindings for each applicable dependency while preserving original receipt bytes.
+
+`python -B beamng.cad/FramePipeline/capture_manifest.py publish INVENTORY NEW_DIRECTORY` copies the declared inputs, verifies the staged bytes, and publishes the complete directory. `verify NEW_DIRECTORY/capture.json --snapshot SHA256` checks the pinned manifest and every listed input. Both commands return JSON and a nonzero exit on failure. This low-level command accepts a prepared inventory. In SolidWorks, the Build page and the native automation entry point prepare the inputs from the active document and publish the verified capture.
+
+When refreshing a component that records native CAD moments, the add-in reads its live geometry and material assignments. An unassigned solid can use its current part-document density and native volume. For a sheet with no CAD density, a saved provisional density applies only to its listed body IDs. The geometry record identifies the source. The calibrated frame uses its existing geometry and material compatibility checks.
+
+## Reproduce the portable contract check
+
+From the API worktree in PowerShell, run:
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName api-capture-contract
+$output = Join-Path $env:BEAMNG_CAD_RUN_ROOT bin
+dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:OutputPath=$output/"
+if ($LASTEXITCODE) { throw 'Add-in build failed.' }
+& .\tools\Test-PortableCapture.ps1 -AssemblyPath "$output/beamng.cad.dll"
+```
+
+## Record a decision
+
+The [automation reference](../../website/src/content/docs/reference/automation-api.mdx) covers request direction, execution hosts, expected inputs, receipts and client entry points. In SolidWorks, focus a workspace button and press F1 for its handbook entry. Ctrl+F1 copies the direct link. Ctrl+click a native command bar action for its entry.
+
+The MCP server exposes read-only results by default. Configure `--executor-python` to submit builds or prepare tests, and `--game` with `--profile` to submit tests and sweeps. Supply `--cgal` when generating a package that requires it. On Windows, pass the development storage environment, including `BEAMNG_CAD_DEV_ROOT`, `BEAMNG_CAD_RUN_ROOT`, `TEMP`, `TMP` and `LOCALAPPDATA`, to the stdio process. Batch MATLAB callers can add the `matlab` directory to the path and call `beamngJob(python,"job.status",jobId,"--store",store)`. Each adapter returns the public job receipt.
+
+For a full saved vehicle, use `python -B beamng.cad/FramePipeline/vehicle_capture.py capture PROJECT --configuration CONFIG --output CAPTURE`. For an offline build, use `build CAPTURE/capture.json --snapshot SHA256 --output REVISION --cgal CGAL_PYTHON` on the same entry point. The build privately stages the pinned files, binds frame, material, geometry and texture references, and calls the normal vehicle worker. The private capture can contain historical CAD provenance and machine paths. Each geometry index must identify the requested assembly configuration. Recapture a missing or mismatched index in SolidWorks before publishing or building.
+
+The add-in Build page exposes **Publish vehicle capture**. Automation hosts use `SolidWorksCaptureApi.PublishAsync` on their SolidWorks STA with a running message loop, the specific project and assembly paths, expected configuration, fresh output directory and cancellation token. Native validation uses an owned read-only SolidWorks session and a copied project. To exercise the publisher on its owning STA, initialize development storage and run `Test-NativeCapture.ps1 -InProcess -BuildDirectory BIN -ProjectPath PROJECT -Configuration CONFIG` in Windows PowerShell STA. The harness launches a read-only assembly in an owned SolidWorks process and verifies the branch DLL path, native PID and wrong-context outcomes. It removes its temporary per-user test class when the operation returns. The checkpoint records current verification coverage.
+
+For the tagged CAD refresh fixture, initialize development storage and use `python -B tools/api_campaign/check_tagged_refresh.py prepare SOURCE RUN/input.json` with the archived vehicle project identified by `sourceFixtureSha256` in the gate receipt. Supply that input to `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath RUN/input.json -Configuration Default -TaggedCadSwitchDocument SECOND_ASSEMBLY`. Use a second saved assembly for the live switch. The harness launches an isolated, read-only session and invokes the button and API on its owning STA. Run `check_tagged_refresh.py compare RUN SOURCE RUN/comparison.json` to verify the retained geometry, six native mount positions, inventory and historical package.
+
+Use the same two-component input with `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath RUN/input.json -Configuration Default -EstimateComponent HOOD_ID` for component estimates. The normal Hull preview button and the native client each write a receipt beside the exported geometry. The check exercises cancellation and a concurrent edit after CAD export. The private worker must also reject the hood project if its geometry directory is replaced with the halfshaft’s.
+
+Resume from the checkpoint's next check. Use an isolated output directory and profile. Save the full log locally. When the evidence satisfies a milestone's acceptance criterion, add a compact decision under `evidence/` with the gate ID, fixture, runtime, checks and run or receipt identity. Reference it from that milestone and advance the checkpoint time and next check. On a blocker or regression, update the next check and retain historical evidence. Remove the active evidence reference if the current result no longer meets the criterion.
+
+Preview the projected report with `python -B tools/api_campaign/report.py`. Publish a reviewed change with `.\tools\api_campaign\Publish-Checkpoint.ps1`. The branch sends labels, verified states, checkpoint time and next check to the existing owner-authenticated dashboard. The Worker acknowledges the digest read back from its architecture record. Driving reports use a separate record and publisher. Anyone with the owner's dashboard session sees the new checkpoint on the next 30-second refresh. Updating a milestone requires publishing a checkpoint. Only changes to the dashboard code require a Worker deployment.
+
+Maintain the dashboard Worker and assets on the branch that includes the architecture route when deploying UI changes. Before integrating with the driving branch, reconcile any later edits to its dashboard against the shared dashboard source baseline.
+
+The Build page also offers **Build final-drive variant from capture**. Select the manifest and enter the stable reduction device ID and ratio. The managed entry point is `CapturedVariantApi.BuildAsync`. The equivalent CLI operation is `vehicle_capture.py build CAPTURE/capture.json --snapshot SHA256 --device DEVICE_ID --ratio RATIO --output REVISION --cgal CGAL_PYTHON`. Each successful request publishes `capture-build.json` in its revision directory. For reproducible packages, invoke the CLI with the calibration Python interpreter selected in the add-in settings, the same CGAL worker, and matching solver environment. The receipt includes Python and dependency versions.
+
+For a runtime recording, use `runtime_record.py REVISION --revision REVISION_ID --scenario acceleration --game DRIVE_ROOT --profile OWNED_PROFILE --output NEW_RUN`. The recording API verifies the ZIP and extracts its listed assets into a private staging directory. The run receipt records the revision and ratio observed in the spawned vehicle. The checkpoint records current live coverage. A package editor such as appearance replacement writes the resulting revision to `manifest.json` under `api_variant.revision`. Read that value before recording the edited package. Historical API packages with version 1 physics snapshots require their original `capture-build.json` to identify the ZIP. Rebuild a historical derivative whose archive has no matching receipt.
+
+For the complete acceptance run, close SolidWorks after publishing the capture. In a development storage session, run `Test-RecordedSweep.ps1` with the capture path and SHA-256, stable reduction device, three ratios, calibration and CGAL Python executables, game directory, and the shipped `FramePipeline` directory. It builds all three packages, runs the same scenario for each in its own recordings directory and checks their receipts against the immutable capture. It writes the results to `sweep/sweep.json` in the run directory. To retry recordings in a fresh run, pass `-PackageRoot` with the directory containing the three completed `ratio-*` packages. Each receipt must match the requested pin, stable device ID and ratio. The runtime verifies the exact ZIP before loading it.
+
+### How the dashboard scores evidence
+
+The progress bar counts completed milestones. Portable capture, runtime identity and the recorded sweep require pinned checker receipts in `receipts/`. The runtime identity receipt contains the two recording receipts, the mismatch check and its completion. Its workstation path is omitted. For recording milestones the checkpoint also pins the original build receipts in `receipts/builds/`. The publisher checks the revision, ZIP, capture, authored device ID, runtime device name and signed effective ratio against the build. The sweep checker compares the requested ratio with the positive build input and the compiled and observed ratios with the signed build output. A failed driving score is retained independently of recording completion.
+
+Offline vehicle inputs, native capture and the headless variant sweep combine multiple experiments and engineering review. The dashboard labels those decisions manually reviewed. Missing or contradictory machine evidence displays as failed, and milestones awaiting evidence display as pending.
+
+### Reproduce component assignment and companion exclusion checks
+
+For source assignments, prepare the saved hood fixture with `python -B tools/api_campaign/check_physical_assignment.py prepare SOURCE RUN/input.json`. In an isolated development run, call `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath RUN/input.json -Configuration Default -EditAssignmentComponent 26ecfbb6cd714a50a73292a605624bee -PickFixture SOURCE`. Compare the six reopened saves with `check_physical_assignment.py compare RUN RESULT.json`.
+
+For copied bodies, run `tools/Test-WorkingAssembly.ps1` from Windows PowerShell STA. Supply the branch build directory, a fresh destination, and either `-BodyRemovalTest` or `-BodyRemovalRecoveryTest`. Run each mode once with `-BodyRemovalClient button` and once with `-BodyRemovalClient api`, one native host at a time. Use destinations `RUN/button/BodyRemovalTest`, `RUN/button/BodyRemovalRecoveryTest` and their `RUN/api/` equivalents. The fixture creates its own CAD, preserves a native mate and sketch, and reopens the saved assembly. Compare the four runs with `python -B tools/api_campaign/check_companion_exclusion.py RUN RESULT.json`. The output contains stable body IDs and file hashes. Raw CAD and backups stay in the development run.
+
+To compare named group creation, pass `-CreateNamedGroups -GroupWorkingProject WORKING_PROJECT` to `Test-NativeCapture.ps1` with the archived hood and halfshaft project, branch DLL and Default configuration. Supply a working project from the companion fixture for the source-only blocker. The external client exercises the managed operation before the fixture starts SolidWorks. The native caller uses the actual New component dialog. Compare the four reopened projects and receipts with `python -B tools/api_campaign/check_group_creation.py RUN RESULT.json`.
+
+For visual assignments, use the same archived hood and halfshaft project. Pass `-VisualAssignment -TaggedCadSwitchDocument SECOND_ASSEMBLY` with the Default configuration. The fixture selects the halfshaft body for the hood's visible mesh in two identical project copies and inspects both saved assignments after reopening. Run `python -B tools/api_campaign/check_visual_assignment.py RUN RESULT.json` to check physical ownership, the stale package data, both callers' project hashes and the reopened native body identities.
+
+For appearance alignment, use a reopened project from the visual assignment fixture with the hood's saved visible mesh. Pass `-AppearanceAlignment` to `Test-NativeCapture.ps1`. The external PowerShell caller exercises a mixed-axis rotation, an absolute reset and the input blockers. The native host opens the alignment dialog for those same poses and checks dismissal and a concurrent save. Compare the project bytes, transforms and raw receipts with `python -B tools/api_campaign/check_appearance_alignment.py RUN RESULT.json`.
+
+For appearance packaging, use `python -B tools/api_campaign/check_appearance_package.py prepare ALIGNED_PROJECT INPUT.json` to apply the verified visual edit to its physical baseline snapshot. Pass the resulting project to `Test-NativeCapture.ps1 -PackageAppearances -Configuration Default` in an isolated run. After the native host exits, run `python -B tools/api_campaign/check_appearance_package.py compare RUN RESULT.json`. The checker reads the saved projects, all ZIP members and the actual rigid prop binding. It compares transformed STL vertices with the packaged COLLADA positions in metres and verifies the recovered worker run.
+
+For template reset, use `python -B tools/api_campaign/check_template_reset.py prepare TEMPLATE_RECEIPT INPUT.json` with the reviewed Mochi template. Pass the resulting project to `Test-NativeCapture.ps1 -ResetTemplate -Configuration Default`. The external PowerShell client exercises the operation before the fixture opens the dedicated SolidWorks process. After the button run, use `python -B tools/api_campaign/check_template_reset.py compare RUN RESULT.json` to verify every component, hardpoints, project backups, ZIP member payloads and JBeam after reversing the namespace change.
+
+For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.

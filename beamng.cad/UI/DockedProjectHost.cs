@@ -13,6 +13,7 @@ namespace BeamNG.Cad.UI
 
         public DockedProjectHost()
         {
+            ButtonHandbook.Attach(this);
             Dock=DockStyle.Fill;
             ResizeRedraw=true;
         }

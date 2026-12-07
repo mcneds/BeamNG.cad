@@ -1,0 +1,10 @@
+{
+  "gate": "build-vehicle-calibration",
+  "decision": "passed",
+  "checks": [
+    "The Build page opened its native file picker and selected a reviewed fixture. The public managed client on an independent copy of the input project produced byte-identical saved project contents.",
+    "Clearing from the button and API restored the same project defaults. Both previously selected, content-addressed calibration files retained their original SHA-256.",
+    "An outdated project pin, an incorrect record digest, a malformed record and cancellation all preserved the previous selection. The review JSON and owned staging files were disposed.",
+    "The handbook resolves both controls to their individual public operations. Build-time physical calibration and vehicle qualification are separate checks."
+  ]
+}

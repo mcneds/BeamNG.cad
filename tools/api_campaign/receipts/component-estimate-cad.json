@@ -1,0 +1,146 @@
+{
+  "nativeRun": "estimate-native-20261202-185742-7b82ab07",
+  "foreignGeometryRun": "estimate-wrong-geometry-20261202-185131-e8edfe39",
+  "api": {
+    "operation": "component.estimateFromCad",
+    "version": 1,
+    "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+    "componentId": "6267b7cfea8d45a4b628e3fb1365b9f0",
+    "bodyIds": [
+      "body_30396bf71cd343a3b98023b1",
+      "body_a3b8700b3ccedbb3ecc841ad",
+      "body_bdb7fde8c8905eea4ba7ee50",
+      "body_e659ed0e359d5f2ef7db8cb8"
+    ],
+    "configuration": "Default",
+    "meshFiles": {
+      "body_30396bf71cd343a3b98023b1.stl": "f78fa38ce4ae89c3e66331826abccf90fa14d981582c60d5e2c95bce3cfb2a2d",
+      "body_a3b8700b3ccedbb3ecc841ad.stl": "79d437181c783a4c85a6a8d23df047143d4169ed03a12ffb020ed521cddf06ba",
+      "body_bdb7fde8c8905eea4ba7ee50.stl": "7e016c03cd7367520afac20ff5b32beac0670e8b17036b1948839f74ed92cedc",
+      "body_e659ed0e359d5f2ef7db8cb8.stl": "6ecbbfae36445ae48fc7d81dfa832e5d3d2dbb9b9030ce763db7988f01f90df3"
+    },
+    "estimateSha256": "a8734a08f81eb661cba3eface1a7705ccdf63f1343dd13ce15754897c4647518",
+    "result": {
+      "version": 1,
+      "classification": "bulk",
+      "method": "alpha_wrap",
+      "spacing_m": 0.12272130210596462,
+      "alpha_m": 0.289562067464759,
+      "offset_m": 0.000868686202394277,
+      "principal_extent_m": [
+        0.7363278126357877,
+        0.4263496531600479,
+        0.17510866289105725
+      ],
+      "center_m": [
+        -0.0033622894753167,
+        0.20439317043412397,
+        0.6145322522592928
+      ],
+      "axes": [
+        [
+          -0.03313468134170807,
+          0.9162930493849999,
+          0.3991354914576275
+        ],
+        [
+          -0.9994303531606836,
+          -0.027816675172635447,
+          -0.019110252835868584
+        ],
+        [
+          -0.006407969529749326,
+          -0.3995413373245358,
+          0.9166927826133613
+        ]
+      ],
+      "estimated_collision_triangles": 43,
+      "mass_kg": 1.0294100104694353,
+      "assumptions": [
+        "Geometry-derived starting settings; preview before export.",
+        "Panel and bulk stiffness/damage remain provisional."
+      ]
+    },
+    "historicalReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446"
+  },
+  "solidworks": {
+    "operation": "component.estimateFromCad",
+    "version": 1,
+    "inputSha256": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+    "componentId": "6267b7cfea8d45a4b628e3fb1365b9f0",
+    "bodyIds": [
+      "body_30396bf71cd343a3b98023b1",
+      "body_a3b8700b3ccedbb3ecc841ad",
+      "body_bdb7fde8c8905eea4ba7ee50",
+      "body_e659ed0e359d5f2ef7db8cb8"
+    ],
+    "configuration": "Default",
+    "meshFiles": {
+      "body_30396bf71cd343a3b98023b1.stl": "f78fa38ce4ae89c3e66331826abccf90fa14d981582c60d5e2c95bce3cfb2a2d",
+      "body_a3b8700b3ccedbb3ecc841ad.stl": "79d437181c783a4c85a6a8d23df047143d4169ed03a12ffb020ed521cddf06ba",
+      "body_bdb7fde8c8905eea4ba7ee50.stl": "7e016c03cd7367520afac20ff5b32beac0670e8b17036b1948839f74ed92cedc",
+      "body_e659ed0e359d5f2ef7db8cb8.stl": "6ecbbfae36445ae48fc7d81dfa832e5d3d2dbb9b9030ce763db7988f01f90df3"
+    },
+    "estimateSha256": "a8734a08f81eb661cba3eface1a7705ccdf63f1343dd13ce15754897c4647518",
+    "result": {
+      "version": 1,
+      "classification": "bulk",
+      "method": "alpha_wrap",
+      "spacing_m": 0.12272130210596462,
+      "alpha_m": 0.289562067464759,
+      "offset_m": 0.000868686202394277,
+      "principal_extent_m": [
+        0.7363278126357877,
+        0.4263496531600479,
+        0.17510866289105725
+      ],
+      "center_m": [
+        -0.0033622894753167,
+        0.20439317043412397,
+        0.6145322522592928
+      ],
+      "axes": [
+        [
+          -0.03313468134170807,
+          0.9162930493849999,
+          0.3991354914576275
+        ],
+        [
+          -0.9994303531606836,
+          -0.027816675172635447,
+          -0.019110252835868584
+        ],
+        [
+          -0.006407969529749326,
+          -0.3995413373245358,
+          0.9166927826133613
+        ]
+      ],
+      "estimated_collision_triangles": 43,
+      "mass_kg": 1.0294100104694353,
+      "assumptions": [
+        "Geometry-derived starting settings; preview before export.",
+        "Panel and bulk stiffness/damage remain provisional."
+      ]
+    },
+    "historicalReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446"
+  },
+  "blockers": [
+    "missing_component",
+    "wrong_configuration",
+    "stale_project",
+    "cancelled"
+  ],
+  "workerBlockers": {
+    "foreignGeometry": {
+      "code": "wrong_geometry",
+      "exitCode": 1,
+      "published": false
+    },
+    "unknownComponent": {
+      "code": "missing_component",
+      "exitCode": 1,
+      "published": false
+    }
+  }
+}

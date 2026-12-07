@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122a28">
+  <title>Mochi · Campaign progress</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><span>BeamNG.cad</span><form action="/auth/logout" method="post"><button>Sign out</button></form></header>
+  <main>
+    <h1>Mochi campaign</h1>
+    <p id="fresh" role="status">Connecting to the workstation report…</p>
+    <section aria-labelledby="activity-label" class="activity"><h2 id="activity-label">Current activity</h2><div id="activity"></div></section>
+    <section aria-labelledby="api-label"><h2 id="api-label">API implementation</h2><div id="api-progress" role="status">Loading the architecture checkpoint…</div></section>
+    <section id="driving-accuracy" aria-labelledby="accuracy-label">
+      <h2 id="accuracy-label">Ordinary driving accuracy</h2>
+      <div id="accuracy"></div>
+    </section>
+    <section aria-labelledby="problem-label"><h2 id="problem-label">Open problems</h2><div id="problems"></div></section>
+    <section aria-labelledby="latest-label"><h2 id="latest-label">Latest scored trial</h2><div id="latest"></div></section>
+    <section aria-labelledby="learning-label">
+      <h2 id="learning-label">Key learnings</h2>
+      <select id="learning-view" aria-label="Which findings to show">
+        <option value="relevant">Current work</option>
+        <option value="all">All topics</option>
+      </select>
+      <div id="learnings"></div>
+    </section>
+    <section aria-labelledby="history-label"><h2 id="history-label">Recent trials</h2><div id="history"></div></section>
+  </main>
+</body>
+</html>

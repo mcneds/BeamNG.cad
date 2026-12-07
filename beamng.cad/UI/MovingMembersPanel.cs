@@ -7,7 +7,7 @@ using SolidWorks.Interop.sldworks;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class MovingMembersPanel : Form
+    internal sealed class MovingMembersPanel : HandbookForm
     {
         private readonly DataGridView grid=new DataGridView {Name="MovingBodyRows",Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=true};
         private readonly VehicleProject project;

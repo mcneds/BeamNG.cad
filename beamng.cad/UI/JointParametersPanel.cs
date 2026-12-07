@@ -7,7 +7,7 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class JointParametersPanel : Form
+    internal sealed class JointParametersPanel : HandbookForm
     {
         private readonly DataGridView grid=new DataGridView {Dock=DockStyle.Fill,AllowUserToAddRows=true,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill};
         private readonly Dictionary<string,double> rackSettings;

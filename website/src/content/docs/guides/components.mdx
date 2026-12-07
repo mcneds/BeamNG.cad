@@ -152,6 +152,12 @@ solid or surface mesh and scale its moments to the chosen mass. Solid mesh
 integration requires a closed, consistently oriented volume. There are no
 separate COM/inertia entry fields in this editor.
 
+When refreshing an existing capture with native CAD moments, an unassigned solid
+can use its part document's current density and native volume. The geometry index
+records that mass source. A saved provisional sheet density applies only to its
+listed body IDs. Review these mass assumptions; frame and welded-panel material
+requirements still apply.
+
 ## Surface weight
 
 With **Mass contribution → Use CAD / material mass**, choose **Surface weight**:

@@ -1,0 +1,9 @@
+{
+  "gate": "component-mount-capture",
+  "decision": "passed",
+  "checks": [
+    "The native Capture button and native automation used the same saved Fuel Tank project and four ordered assembly sketch points. All saved fields matched except independently allocated anchor IDs.",
+    "Committing after switching to a new part raised wrong_document and left both the part and the project untouched. An incorrect configuration was rejected, and a repeated commit created no duplicates.",
+    "The regular button retained single-point, midpoint and separate-point modes, including the center of a selected sketch circle."
+  ]
+}

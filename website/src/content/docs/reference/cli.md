@@ -52,3 +52,25 @@ These are specialist tools, not prerequisites for normal CAD use. Some retain wo
 
 Multi-car experiments remain disabled by default after memory-growth and equivalence issues. Use normal independent recordings for acceptance.
 
+## Build a final-drive variant and record it
+
+In the SolidWorks **Build** page, open the intended assembly and configuration and choose **Publish vehicle capture**. Keep the returned snapshot SHA-256 with the capture directory. SolidWorks can close once publication finishes. Applications can call the same publisher through `SolidWorksCaptureApi.PublishAsync` on the SolidWorks owning thread.
+
+The following PowerShell example uses the calibration and CGAL interpreters selected in the add-in settings. Set `$snapshot` to the hash returned by the publisher, `$device` to the captured reduction device ID, and `$game` to the BeamNG.drive installation. Use a fresh package directory, recording directory and isolated game profile.
+
+```powershell
+$worker = 'beamng.cad/FramePipeline'
+$manifest = 'capture/capture.json'
+& $calibrationPython "$worker/vehicle_capture.py" describe
+& $calibrationPython "$worker/capture_manifest.py" verify $manifest --snapshot $snapshot
+if ($LASTEXITCODE) { throw 'Capture verification failed.' }
+& $calibrationPython "$worker/vehicle_capture.py" build $manifest --snapshot $snapshot --device $device --ratio 7 --cgal $cgalPython --output ratio-7
+if ($LASTEXITCODE) { throw 'Variant build failed.' }
+$revision = (Get-Content ratio-7/capture-build.json -Raw | ConvertFrom-Json).revision
+& $calibrationPython "$worker/runtime_record.py" ratio-7 --revision $revision --scenario acceleration --game $game --profile $profile --output run-7
+if ($LASTEXITCODE) { throw 'Recording failed.' }
+```
+
+For a sweep, repeat the build and recording with the same snapshot hash and scenario, choosing a distinct ratio and fresh output directories each time. The runtime verifies the revision and effective reduction ratio on the spawned vehicle. Its receipt links the observed values to telemetry with units, coordinate conventions and simulation time. Scenario scores and physical qualification have their own statuses.
+
+Saved capture checks each geometry index against the requested assembly configuration. If an index is missing its configuration or names another configuration, export that geometry again in SolidWorks. After an appearance edit, read the new `api_variant.revision` from the edited package's `manifest.json` before recording it.

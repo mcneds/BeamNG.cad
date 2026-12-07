@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "operation": "component.alignAppearance",
+  "nativeRun": "align-resume-native-20261203-194034-1641d333",
+  "runtime": "31.2.1",
+  "hostProcess": 24564,
+  "addInSha256": "f00b669d416ed4610f748270f5ab1196b9c7539056025609319dd2fbc8a0656f",
+  "inputSha256": "d02283c9e411ae6c8bef46d151ded02cfca468442f84038f2be7e5604a4a04ce",
+  "steps": [
+    {
+      "offsetMm": [
+        120,
+        -35,
+        7
+      ],
+      "rotationDegrees": [
+        30,
+        -45,
+        70
+      ],
+      "transform": [
+        0.24184476264797533,
+        -0.9347200626733614,
+        0.2604026021675896,
+        0.12,
+        0.6644630243886747,
+        -0.036033379468313254,
+        -0.7464519306588655,
+        -0.035,
+        0.7071067811865475,
+        0.35355339059327373,
+        0.6123724356957946,
+        0.007,
+        0,
+        0,
+        0,
+        1
+      ],
+      "packageState": "pending",
+      "inputSha256": "d02283c9e411ae6c8bef46d151ded02cfca468442f84038f2be7e5604a4a04ce",
+      "clients": {
+        "api": {
+          "savedSha256": "ff70b1d54cea36cb260a97ca5ea52787fcc62fc978171203a8b73a601790292b",
+          "receiptSha256": "e555b01e706c368799f844f934afe5266726030a886d8841e14b766abd2a770b"
+        },
+        "button": {
+          "savedSha256": "ff70b1d54cea36cb260a97ca5ea52787fcc62fc978171203a8b73a601790292b",
+          "receiptSha256": "e555b01e706c368799f844f934afe5266726030a886d8841e14b766abd2a770b"
+        }
+      }
+    },
+    {
+      "offsetMm": [
+        0,
+        0,
+        0
+      ],
+      "rotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "packageState": "pending",
+      "inputSha256": "ff70b1d54cea36cb260a97ca5ea52787fcc62fc978171203a8b73a601790292b",
+      "clients": {
+        "api": {
+          "savedSha256": "cb34f89c4c4780a10aac9b9fe5833a7d7b7cf1af5e2106a5820fdaeb9235f6b3",
+          "receiptSha256": "445c8cabc0b17a879fddddc81a7f0a4cbc98ecfa6465270271945ea73619361e"
+        },
+        "button": {
+          "savedSha256": "cb34f89c4c4780a10aac9b9fe5833a7d7b7cf1af5e2106a5820fdaeb9235f6b3",
+          "receiptSha256": "445c8cabc0b17a879fddddc81a7f0a4cbc98ecfa6465270271945ea73619361e"
+        }
+      }
+    }
+  ],
+  "offline": {
+    "absentCadInput": "c541d4c36a85497ce5c41ab2225b04bd3afb991a03b2c08dba8685e9da33d945",
+    "blockers": [
+      "missing_appearance",
+      "missing_component",
+      "stale_project",
+      "cancelled",
+      "invalid_alignment",
+      "invalid_alignment",
+      "invalid_alignment"
+    ],
+    "absentCadSave": "43be3fbc6fd9a27cec896c2292f4bf110693c8b8d56fe8cbc25f332d431ce96e"
+  },
+  "dialogBlockers": [
+    "cancelled",
+    "stale_project"
+  ]
+}

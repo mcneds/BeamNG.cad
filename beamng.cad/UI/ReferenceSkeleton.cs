@@ -75,6 +75,7 @@ namespace BeamNG.Cad.UI
             focusItem.CheckedChanged+=(s,e)=>focus.Checked=focusItem.Checked;
             focus.CheckedChanged+=(s,e)=>focusItem.Checked=focus.Checked;
             views.Items.Add(focusItem);
+            ButtonHandbook.BindStrip(views);
             var showDetails=new Button {Text="Details",AutoSize=true};
             var detailsHost=new ToolStripControlHost(detailsText) {AutoSize=false,Margin=Padding.Empty};details.Items.Add(detailsHost);
             showDetails.Click+=(s,e)=>{

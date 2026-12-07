@@ -1,0 +1,32 @@
+{
+  "selected": {
+    "Version": 1,
+    "Operation": "project.selectVehicleCalibration",
+    "ResultProjectSha256": "3a3e66b1b0aa9481ec211415d97d57cb1f8037d0f9986018ec5c64e36d773b0a",
+    "ProjectId": "b6588e5afc635a9197c646c475363db3",
+    "InputProjectSha256": "15cf71921293ae0bd9366b76d32555b4d0e1ace99abc229d95336bf9f76ddb27",
+    "Name": "Reviewed calibration",
+    "File": "native-project.json.calibration-4a9cddfe0d9eec7d5c1cae105c9376ee37b9063b22532a12dc103abacc53f2d4.json",
+    "Sha256": "4a9cddfe0d9eec7d5c1cae105c9376ee37b9063b22532a12dc103abacc53f2d4"
+  },
+  "cleared": {
+    "Version": 1,
+    "Operation": "project.clearVehicleCalibration",
+    "ResultProjectSha256": "15cf71921293ae0bd9366b76d32555b4d0e1ace99abc229d95336bf9f76ddb27",
+    "ProjectId": "b6588e5afc635a9197c646c475363db3",
+    "InputProjectSha256": "3a3e66b1b0aa9481ec211415d97d57cb1f8037d0f9986018ec5c64e36d773b0a",
+    "Name": null,
+    "File": null,
+    "Sha256": null
+  },
+  "uiSelectedHash": "3a3e66b1b0aa9481ec211415d97d57cb1f8037d0f9986018ec5c64e36d773b0a",
+  "uiClearedHash": "15cf71921293ae0bd9366b76d32555b4d0e1ace99abc229d95336bf9f76ddb27",
+  "sidecarSha256": "4a9cddfe0d9eec7d5c1cae105c9376ee37b9063b22532a12dc103abacc53f2d4",
+  "rejectedStaleProject": true,
+  "rejectedChangedRecord": true,
+  "invalidRejected": true,
+  "cancelled": true,
+  "reviewDisposed": true,
+  "run": "calibration-ui-20261202-161248-1fdadcc4",
+  "receiptSha256": "03afb8f794244f4eb39503d96fd72cfdee01fe79647ee03c6b7af66b6f501c51"
+}

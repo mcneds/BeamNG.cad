@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-02",
+  "run": "api-drive-settle-acceptance-20261202-101649-f18217cc",
+  "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+  "observedRearReduction": 7,
+  "runtime": "Rendered BeamNG.drive",
+  "acceleration": {
+    "jobId": "5fad51f629a9874fb5df5fe2dca762db76f44b63ca50a2adf5a79a5172532bd1",
+    "telemetrySha256": "da1384a247425f026d58100c2c627f568cb9e64b3a1fdfebf241796f5ffa0257",
+    "recordingStatus": "completed",
+    "scenarioStatus": "failed",
+    "qualificationStatus": "not_qualified",
+    "failedChecks": ["straight_lateral_drift", "straight_heading"],
+    "peakLateralM": 50.58896300699356,
+    "peakYawDeg": 24.421077415843385,
+    "exactReplay": {"metrics": 151, "checks": 182, "python": "3.11.9", "numpy": "1.26.4"}
+  },
+  "settle": {
+    "jobId": "e10beb3442e33dbe68aaf035c51096294bc524cddb159d6ea847a8a0ecf96432",
+    "telemetrySha256": "bd7af44cffff03110bbe5e0f703daa349b877adc3521fb6b67eb0db18a0aad14",
+    "recordingStatus": "completed",
+    "scenarioStatus": "failed",
+    "qualificationStatus": "not_qualified",
+    "failedChecks": ["low_drift"],
+    "tailPeakSpeedMps": 2.40911818,
+    "requiredBelowMps": 0.25,
+    "exactReplay": {"metrics": 146, "checks": 180, "python": "3.14.7", "numpy": "2.5.3"}
+  },
+  "controls": [
+    "A second CLI read the pinned acceleration plan during repeat 1.",
+    "The first settle attempt timed out before spawning. The job credited zero repeats. A fresh profile produced the settle recording above.",
+    "The MCP stdio caller returned the failed settle check, pinned threshold, receipt and telemetry hashes. Asking for a different revision returned an error.",
+    "With NumPy 2.5.3, the archived settle score replayed exactly. The archived acceleration trace reproduced its original 148 metrics, 182 checks and verdict. The current scorer also returned three acceleration metrics absent from the archived result.",
+    "The version 2 plan rejected a different Python/NumPy environment before launching Drive. The native recordings above ran from version 1 plans."
+  ],
+  "crossRunComparison": "Both fresh runs reproduced the archived verdicts. The protocols supply scenario limits but no cross-run metric repeatability bounds. The development run's acceleration-replay.json and settle-replay.json list individual metric differences and uncovered metrics."
+}

@@ -1,0 +1,24 @@
+{
+  "gate": "vehicle-inputs",
+  "decision": "passed",
+  "fixture": "actual-cad-lower-mass3-cgal-20261011 (68 components, reviewed definition)",
+  "runtime": "Windows Python 3.11 and CGAL Python; identical hash seed 0 and single-thread OpenBLAS for the comparison",
+  "controlRun": "api-seeded-control-20261201-232150-c427107c",
+  "relocatedRun": "api-seeded-relocated-20261201-232150-5f004e3a",
+  "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+  "components": 68,
+  "nodes": 893,
+  "files": 77,
+  "physicsSha256": "108ca28ed8a3cb1341414aaf7853149bfffe4f718e942838c3392e859fd8d616",
+  "declaredFiles": 1248,
+  "deniedInputLocations": 89,
+  "auditedProcesses": 22,
+  "geometryWorkers": 21,
+  "checks": [
+    "Fresh original-location control package completed",
+    "Moved 1,248-file capture; verified pinned manifest and staged private immutable bytes",
+    "Blocked original input opens and directory enumeration in the generator and all 21 CGAL Python workers; zero attempted accesses",
+    "Other attempted child commands were OS information queries (ver and lscpu)",
+    "All 77 vehicle asset hashes and the computed physics hash match the fresh control"
+  ]
+}

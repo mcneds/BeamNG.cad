@@ -50,6 +50,7 @@
       <LogicalName>BeamNG.Cad.Resources.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\PreviewShaders\*" />
+    <EmbeddedResource Include="UI\button_help.json" LogicalName="BeamNG.Cad.ButtonHelp" />
   </ItemGroup>
 
   <Target Name="RemoveRetiredFrameStages" AfterTargets="Build">

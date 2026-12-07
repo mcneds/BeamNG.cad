@@ -48,7 +48,7 @@ def reserve_paths(root, plan=None):
             for arm in ("control", "trial") for case in cases for repeat in range(1, repeats + 1)]
 
 
-def decision(root, score_path):
+def decision(root, score_path, *, plan_sha256=None, score_sha256=None):
     """Only the native pairwise reserve gate is decided here. Other gates own their verdicts."""
     root = root.resolve()
     context = {}
@@ -58,6 +58,8 @@ def decision(root, score_path):
     path = root / "reserve-plan.json"
     try:
         raw = path.read_bytes()
+        if plan_sha256 is not None:
+            check(hashlib.sha256(raw).hexdigest() == plan_sha256, "Submitted plan hash differs")
         plan = json.loads(raw)
         paths = reserve_paths(root, plan)
         first_incomplete = None
@@ -94,7 +96,7 @@ def decision(root, score_path):
 
         context = {}
         path = score_path
-        score = json.loads(path.read_bytes())
+        score = verified_json(path, score_sha256) if score_sha256 is not None else json.loads(path.read_bytes())
         check(score["input_plan_sha256"] == hashlib.sha256(raw).hexdigest(), "Score belongs to another plan")
         check(Path(score["native_root"]).resolve() == root, "Score belongs to another run")
         check(score["cases"].keys() == plan["cases"].keys(), "Scored cases differ from plan")

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "operation": "component.saveVisualAssignment",
+  "nativeRun": "visual-assignment-parity-20261203-125432-f0ddfa09",
+  "runtime": "31.2.1",
+  "hostProcess": 20744,
+  "addInSha256": "fe93ad40f07d409056608d9ede01bb5534836209fb1bc34b52db4c8eaff32e69",
+  "inputSha256": "205e0c6bae48057a9d2ee24651bd05f0f916fb0f61e8c407cefb433165aa713a",
+  "physicalBodyIds": [
+    "body_30396bf71cd343a3b98023b1",
+    "body_bdb7fde8c8905eea4ba7ee50",
+    "body_e659ed0e359d5f2ef7db8cb8",
+    "body_a3b8700b3ccedbb3ecc841ad"
+  ],
+  "visualBodyIds": [
+    "body_bc29cd2b3ff64c71af479ad9"
+  ],
+  "clients": {
+    "button": {
+      "savedSha256": "d02283c9e411ae6c8bef46d151ded02cfca468442f84038f2be7e5604a4a04ce",
+      "receiptSha256": "bf446df2c97feb7c2a0aea7e76977bb25733c584eddeb0c01bfc15c18f4dadbf",
+      "packageState": "pending",
+      "reopened": {
+        "appearance": {
+          "bodyIds": [
+            "body_bc29cd2b3ff64c71af479ad9"
+          ],
+          "receiptSha256": "97c1e85b4db21a72332c7154c71ab6c42595f4d41154a16cc3a34bb70a15cd12"
+        },
+        "physical": {
+          "bodyIds": [
+            "body_30396bf71cd343a3b98023b1",
+            "body_a3b8700b3ccedbb3ecc841ad",
+            "body_bdb7fde8c8905eea4ba7ee50",
+            "body_e659ed0e359d5f2ef7db8cb8"
+          ],
+          "receiptSha256": "66a189206cb7b989a5bf513e454797e3027f7ecaee54e42ae76ad23c97abf27d"
+        }
+      }
+    },
+    "api": {
+      "savedSha256": "d02283c9e411ae6c8bef46d151ded02cfca468442f84038f2be7e5604a4a04ce",
+      "receiptSha256": "bf446df2c97feb7c2a0aea7e76977bb25733c584eddeb0c01bfc15c18f4dadbf",
+      "packageState": "pending",
+      "reopened": {
+        "appearance": {
+          "bodyIds": [
+            "body_bc29cd2b3ff64c71af479ad9"
+          ],
+          "receiptSha256": "97c1e85b4db21a72332c7154c71ab6c42595f4d41154a16cc3a34bb70a15cd12"
+        },
+        "physical": {
+          "bodyIds": [
+            "body_30396bf71cd343a3b98023b1",
+            "body_a3b8700b3ccedbb3ecc841ad",
+            "body_bdb7fde8c8905eea4ba7ee50",
+            "body_e659ed0e359d5f2ef7db8cb8"
+          ],
+          "receiptSha256": "66a189206cb7b989a5bf513e454797e3027f7ecaee54e42ae76ad23c97abf27d"
+        }
+      }
+    }
+  },
+  "blockers": [
+    "stale_selection",
+    "wrong_configuration",
+    "missing_component",
+    "cancelled",
+    "stale_project",
+    "moving_shaft_members",
+    "configured_coilover",
+    "wrong_document"
+  ]
+}

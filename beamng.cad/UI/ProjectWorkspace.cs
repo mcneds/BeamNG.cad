@@ -37,6 +37,7 @@ namespace BeamNG.Cad.UI
         private ModManager delivery;
         private SettingsPanel settingsPanel;
         private string stage="Overview";
+        private string creationLog="";
         private Form activeEditor;
         private string cadContextProblem;
         private bool refreshing;
@@ -201,7 +202,7 @@ namespace BeamNG.Cad.UI
             }
             var project=session.Project;
             if(File.Exists(project.LastBuildReceipt))
-            {Explanation(panel,"A package exists. Review verification evidence for its exact revision before relying on its behavior. Generation success does not establish physical qualification.");Action(panel,"Verify package",()=>Navigate("Verify"));Action(panel,"Review delivery",()=>Navigate("Delivery"));}
+            {Explanation(panel,"A package exists. Review verification evidence for its exact revision before relying on its behavior. Generation success does not establish physical qualification.");Action(panel,"Verify package",()=>Navigate("Verify"),"OverviewVerifyPackage");Action(panel,"Review delivery",()=>Navigate("Delivery"));}
             var pending=project.Components.Count(c=>c.AppearancePackageState=="pending"||c.AppearancePackageState=="failed");
             if(pending>0){Explanation(panel,pending+" groups have pending appearance updates. These are separate from physical CAD and spring changes.");Action(panel,"Update saved appearances",()=>Navigate("Build"));}
             Action(panel,"Project setup / start fresh",()=>Navigate("Project"));
@@ -338,7 +339,8 @@ namespace BeamNG.Cad.UI
         {
             if(!ResolveChanges())return;
             var model=ActiveAssembly();
-            using(var mode=new Form {Text="New CAD project — authoring method",Width=480,Height=210,StartPosition=FormStartPosition.CenterParent})
+            var creation=FreshProjectCreation.Review(model.GetPathName());
+            using(var mode=new HandbookForm {Text="New CAD project — authoring method",Width=480,Height=210,StartPosition=FormStartPosition.CenterParent})
             {
                 var native=new RadioButton {Text="Native CAD mates and hardpoints (recommended)",Checked=true,Dock=DockStyle.Top,Height=35};
                 var reviewed=new RadioButton {Text="Reviewed template JSON mounting definition",Dock=DockStyle.Top,Height=35};
@@ -348,8 +350,11 @@ namespace BeamNG.Cad.UI
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName=Path.GetFileNameWithoutExtension(model.GetPathName())+"-new.beamng-project.json",InitialDirectory=Path.GetDirectoryName(model.GetPathName())})
                 {
                     if(picker.ShowDialog(this)!=DialogResult.OK)return;
-                    var project=VehicleProject.CreateFresh(model.GetPathName(),picker.FileName,MvpCatalog.Load(),native.Checked?"authored":"legacy");
-                    SelectProject(project,model);Navigate("Project");
+                    new FrameSelection(app,model).ValidateDocument();
+                    var receipt=creation.Create(picker.FileName,native.Checked?"authored":"legacy",System.Threading.CancellationToken.None);
+                    SelectProject(VehicleProject.Load(receipt.ProjectPath),model);
+                    creationLog=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(receipt);
+                    Navigate("Project");
                 }
             }
         }
@@ -367,6 +372,7 @@ namespace BeamNG.Cad.UI
         private void SelectProject(VehicleProject project,ModelDoc2 model)
         {
             if(IsBusy)throw new InvalidOperationException("Wait for the running task to finish.");
+            creationLog="";
             components?.Close();frame?.Close();delivery?.Close();components=null;frame=null;delivery=null;activeEditor=null;
             ClearMaterials();
             var settings=preferences.Reload();settings.SelectProject(project);settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();session.Select(project,model);
@@ -413,6 +419,7 @@ namespace BeamNG.Cad.UI
             else if(activeEditor!=null&&activeEditor==frame){task.Text=frame.TaskMessage;taskLog=frame.TaskLog;}
             else if(activeEditor!=null&&activeEditor==delivery){task.Text=delivery.TaskMessage;taskLog=delivery.TaskLog;}
             else if(stage=="Materials"){task.Text=materialTaskMessage;taskLog=materialTaskLog;}
+            if(stage=="Project" && creationLog.Length>0) taskLog=creationLog+System.Environment.NewLine+taskLog;
             var hasDetails=!string.IsNullOrWhiteSpace(taskLog);
             if(details.Text!=taskLog)details.Text=taskLog;
             if(!hasDetails)details.Visible=false;

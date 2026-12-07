@@ -1,0 +1,1886 @@
+{
+  "cli": {
+    "version": 1,
+    "operation": "package.checkAttachments",
+    "jobId": "771f31d8b58845eab7db0b6f25ada26d",
+    "runtime": "BeamNG.drive",
+    "protocol": "package.attachments/v1",
+    "projectSha256": "fdc8f83f24d52009f680e93607cf0e1319d80c956f2a35d5c9e978b0a8482a0a",
+    "manifestSha256": "afcdd645f7c95d640c90140a7b6408f7d18e46c4b2400a5d0b4cedb0a8618838",
+    "zipSha256": "067fa5fad521ff1b5eac448807520f8c12f68b0ed7a5f933a8f8be365ef514af",
+    "model": "mochi_nov27_steering",
+    "mountCount": 78,
+    "repeats": 3,
+    "recordingStatus": "completed",
+    "numericalAcceptance": "passed",
+    "physicalQualification": "not_qualified",
+    "protocolQualification": "mounting_verified",
+    "verifier": {
+      "component_tests.py": "2e236f6d04d990ac04a4ef8b49ae8f3a7b11753698f63ac6c32d300779c21f65",
+      "session.py": "f967ffa4fdd81c6848e511e03a3196be6fd0e589399a8023fd28b0c825a70f0a",
+      "capture.py": "73567df54312b9e5e138f84e71765c90e9e872f17a41287d7375a449bb3605fe",
+      "assets.py": "6a5724a2f1dedf06afb42d301f090abbd17c9a6bd7c2082afb1547e6fcf46a88",
+      "component_recorder.lua": "003292293c3cdbfc62c2a408032befc65e1a1f727288e4ea510747b89da0eb04",
+      "mountCouplers.lua": "0bc7ab0823e077a7b48ab31545274d1be405f32048a0d496afcb9811287a9c7a",
+      "vehicle_bridge.lua": "3f362bf64b61cc462ccaf370b96efae0294325a294b961c0adea78406e6c5545",
+      "vehicle_recorder.lua": "7af9b408c9c7f134ea11b0fb5d255cc9d3cc7f889b128306506aefd72c3d96e4",
+      "session_bridge.lua": "be6db472f1d9b975d49f20ac7d505a8c89905ff6d3224e8e5d2ce8f31940ce81",
+      "visuals.lua": "f3d8c970dd202232c1b576ed839720c515ddb1f1a6ac6d7bbf105406b99ab5a6"
+    },
+    "rawReceiptSha256": "467650d82ce517ea8d2cdf43400a3ab8501ac9f42832e7283fc93543fdb5f6c8",
+    "attempts": [
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T164859-component_settle-09e6f3",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 2386,
+        "spawned": {
+          "job_id": "20261202T164859-component_settle-09e6f3",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 2386
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.9565286,
+          "final_displacement_m": 0.0936309758,
+          "settled_relative_speed": 0.00393139737
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "5dbacbb5c883b3c683af7a21cd4342657d4a8d9743fb9ba73aa299b270376749",
+          "first_mount.png": "5ccbef3cbaefe71d7cc30d252629bae2f3fd77106c7a346209bcf7c5ff53ff92",
+          "release.png": "03d9e5d9603b98b5542cd77b0b33ad130415ef3e93e92da3953f9ec0a51d11ec",
+          "final.png": "3a5816e13c0b81b07b9d54fc89e90cfb765fc13aee9db4975e97cde537f54248",
+          "mount_events.json": "23ee30e4c1592b92b9c886b37b37f3253a56b560f83ff999cb6cb9b7a6e02eb8",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "55bb0b843d0bd12f387b8d32a1a66e90997bef7a1a7fdc1b63778ce72d3f6266",
+          "compiled.json": "a5690812efc0343c0624a4ca86f2d2993bd1b8892bdcb230dfe1aa045cb4a410",
+          "completion.json": "3ff508163c1fcd70bfe625559a9c6dfb4f224da8b35233d2293e2a1f9df4378c",
+          "result.json": "aa41f68780d62748f020576ce78f14c99893964876f7c330d88fd2366fb8697e"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T165311-component_load-1dfae2",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3775,
+        "spawned": {
+          "job_id": "20261202T165311-component_load-1dfae2",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3775
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526945929,
+          "final_displacement_m": 0.0697166197,
+          "settled_relative_speed": 0.0023638583094999998
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "619cf39b898022e42334b16b13caffa578e9eafc2c90c6b4818cb8d9d3ac5b9c",
+          "first_mount.png": "13e1a74fa8aa970e10ca2a8cfc513a3482060bb21e98b7f268915377d238e971",
+          "release.png": "64b179c36e97a4f834e40b30c8e21c37890850dbfd44aa7a6ecd233128b8c13d",
+          "final.png": "4d3ed3fef2d7c5e8d5f93fecb544471873d76579146d859abbc00b595c82868f",
+          "mount_events.json": "e8b5277195a5edf1ecd51ab547d85ac59c41eabe6a18d2b6693c05a015ca3e77",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "9cb6713dadb87ef873ab607550e1bd56d08f16b6932cb7a07030ec4c27175d31",
+          "compiled.json": "534fbd4faf04796d9bf56c73fb392ecaa89d40ded10e365b5c9bb8af007022dd",
+          "completion.json": "5246150536783b7592980574d559ab4f426f395283c99c4b174a0d9556f55a16",
+          "result.json": "df9c9d326971df32e077f1b2a371027615fe4ba32942c0502c4ec23fffaa0de6"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T165336-mount_release-c72a18",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3817,
+        "spawned": {
+          "job_id": "20261202T165336-mount_release-c72a18",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3817
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526976937,
+          "final_displacement_m": 0.813562007,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.79172192,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.771112218,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.786185217,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.813457063,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.776731407,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.790681098,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.771535755,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.775323595,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.790295177,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.787393081,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.790754834,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.80361517,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.813562007,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "53248689f0e79b242b22618b120737df490a7ca3b6a0af0c8bf55aabec6c9a36",
+          "first_mount.png": "4e040ea5e74dfb5efa1abd57b6c35f4771fc0eb734e16b8e5418221ee6669425",
+          "release.png": "8afb5bd07a9eb69712d2e1682e72e3851d104ba1348c4615db69d1e49dc63a7f",
+          "final.png": "4d0c7808037198cadbb168b2e4c4a2b650a80ee4846cc0e87b41556b12db7bb2",
+          "mount_events.json": "7bcab072f48dd67b622ad2c96f2b7434249bc0fec8c67e0ed1d05c126b557ff3",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "5bc41ccab622bfa84afea127de9687568876308ad193b8021e02bb7723e6d029",
+          "compiled.json": "4ec53118693b1e20a164218c5951ef13277c51903d0eefbee3d969fddeb995ec",
+          "completion.json": "432426c5c1d47e14d8c90992056aa7cfae2bbb2fdc96e367004174d42745c2cf",
+          "result.json": "676348c0c06de22409c5b14f1c29662a5d8b0e86ada707c7859d16c702a84a2c"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T165402-mount_load_release-e6f98e",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3859,
+        "spawned": {
+          "job_id": "20261202T165402-mount_load_release-e6f98e",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3859
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0619074,
+          "final_displacement_m": 198.494342,
+          "maximum_guarded_displacement_m": 0.914904017,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "05a095f8c0bfff5c948c590159f52ce8fc9d3a38f1a54e449254891ec0de3fbe",
+          "first_mount.png": "a1b1d8dd740768d6cfedd39336427ce1fd39ecd770c34a0e58a777fe2ec8c2e5",
+          "release.png": "3e90db8f303d8b31ee9c846c1156606045bdba54a003b14d44ca9bdd1e69c84f",
+          "final.png": "b2c27a383a5cc241156e55dcefc14f6d3e62fc854ee312dcf89fde870dffa580",
+          "mount_events.json": "5cb8193c96df0d58af02ef5edde1076baba88123dc562fdc022a3e4b294aac34",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "6ee5ce663041673a6d0166daf763fbe8bea17ba5eaccad1a9d9289975afcef72",
+          "compiled.json": "fec7ae1da202a33ded7e8281188acd3ecd38d2679a7e3be45013259470849893",
+          "completion.json": "6203325e7c9d31da3f08217ed790bc858ae04a6e145b72407c74076c310b1783",
+          "result.json": "bc29c016b8ba7bd64c4ab18b4c2d0c2723bea185c30250d9c38bc4acaaca51b8"
+        }
+      },
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T165431-component_settle-11b277",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3901,
+        "spawned": {
+          "job_id": "20261202T165431-component_settle-11b277",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3901
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.95645507,
+          "final_displacement_m": 0.0936275427,
+          "settled_relative_speed": 0.005014785201
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "198ecd32764aaf9bcf223d32eab886fcbe18a642227240c6af2aaa2432d1ed1c",
+          "first_mount.png": "e23edc675588acc848612c23e9920392d5acd67654bad6491a2394cdd8d2ef32",
+          "release.png": "ebe4b9a07639a9ebc0af467660486d636625313689b11098c7b733822c35b89b",
+          "final.png": "fc8ab0ea3cea9bcd076422635a53d1c78887f87108174d21be035fdecf56b81b",
+          "mount_events.json": "37443d8940beac927fa1ea3ac551b952a89fc613f7ed1890c0cca2a51d354e7f",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "fd2e7f1faa1053016ec0de2d5252d011cab368a11b6613b02381fb10b3c5b780",
+          "compiled.json": "41e23c17cbcc8bd656f43cd1075b8044d32e5dd65d97053c12ccb4b9eb03f103",
+          "completion.json": "9746714be4d909b2f418c262712edb4351249ded4e49f03a134cf8d46bbb2839",
+          "result.json": "e1bd2d2befba99418c2194e17438251e201fcddd80caa6864481ce06e09264ee"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T165502-component_load-88748e",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3943,
+        "spawned": {
+          "job_id": "20261202T165502-component_load-88748e",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3943
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526967056,
+          "final_displacement_m": 0.0697168616,
+          "settled_relative_speed": 0.0028587830285
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "81ace62fbfecab94749801502eff42cb0ea2a1fc5639e8eff0af9e309563bf92",
+          "first_mount.png": "ff5d1ee33ebab6e460172b652fe65386effd1a5b7c8401f6235c0cad54e77a74",
+          "release.png": "e473e250e11a4af4adc920418e895f3e7dc184416488129ab6f0ec14401b10cf",
+          "final.png": "64d1e869660f60fe0c4e683489978edb56ebc347098a864a519ae3a8a76dfa5b",
+          "mount_events.json": "c6029dc53eb02dcfb18e096f890c7145f44472f1f0188f2b53d6b2b2261bcc0f",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "4c8eb8de5face1451b0d6364b5b9ebb7d4954cb6378f5157ebb4f4634f5d2eea",
+          "compiled.json": "b1a84b4e8c8fdd30de9a1d932ed7e45fb165518c7ccde8bcf89333bfbbd3402b",
+          "completion.json": "2d7be157a9f127d1db4cf659a7f37454055611f7364b10215c807693e1d1e657",
+          "result.json": "d7f5d78a3d83addce45a0c93f3cfaad6bf071208502ef3e13ef834f5ccfc2e6e"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T165532-mount_release-594835",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 3985,
+        "spawned": {
+          "job_id": "20261202T165532-mount_release-594835",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 3985
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526958597,
+          "final_displacement_m": 0.814371078,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.792045299,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.771916329,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.787608651,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.814371078,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.777547484,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.791741863,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.772159746,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.776138401,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.791139298,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.788665942,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.791600728,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.805039491,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.813491014,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "0310f2ff5efa1d4eef92b465b2a7ec19a00196918b47d99ee77ad5cca9edc7bd",
+          "first_mount.png": "e19cf4ff1f9cb380be5da1b5abaf6626c69cca1971e639450c4c6685da2464b7",
+          "release.png": "2b80c87a65cbf4776fe59a4f3c5488587ffa40b0dacb266056c28a1a6c2b2262",
+          "final.png": "6e0655d041e48c94e774cac96649fec74e2fe9edb89e0bbc59f22f7968828f10",
+          "mount_events.json": "9dae4cf99cd6919636cac0a5f5cc8e10cb3bf131d580742a9f10e84784b78614",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "ac4813b4f51979fd8efe693f58911e561d89311ab1da5510945ca0f6c45b5516",
+          "compiled.json": "b49fc366b722fe7729fa8bd085bb1c5d8b953c24354ac973485059e74edb49ef",
+          "completion.json": "edd0d224425ec8027c8f3527ef1df52d890581d6793b5311f298387aefb2387c",
+          "result.json": "b99c0e0a71c819dc89d9316114de7b71ebc126ac5335826b2d21ee15c2342b2b"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T165558-mount_load_release-7225f2",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 4027,
+        "spawned": {
+          "job_id": "20261202T165558-mount_load_release-7225f2",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 4027
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0619074,
+          "final_displacement_m": 199.007593,
+          "maximum_guarded_displacement_m": 0.914678537,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "51becc9a82c980cb82907e512bf0715985c6024e5233f6bd13440e9d773edd25",
+          "first_mount.png": "11e61d8c551cd09feef0566cd895d45ebe7f18aa06efc2061fc1d6a19098ce32",
+          "release.png": "7d54b6f07299b7cbb2c81169052f3ff5cdd98c09c3ef758d6f8fc174e7d2b2db",
+          "final.png": "18ad536ae08cbc0ef76633fc83f0833909e7aecf015ed0192a6187fb49ccce45",
+          "mount_events.json": "26e46a7ca7a94fa2c2156daac0db0f85f6bb40ce3949a27824a5d967845b531c",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "e288cc41a304b41ef06f1dc763d9872105a6662170a8214d55cfe00f98d82309",
+          "compiled.json": "5257a8a28f4b1db7a9564b3599d4dea5393bdd8632c2e5a39a2be2477ab79281",
+          "completion.json": "f602ec6de201620849f321c6fe5387988055534a17411bfedef031bcc62f5fa9",
+          "result.json": "05a0e57af58392479e639f89f825cf4279083c5fc82b454994080168bfbe9b60"
+        }
+      },
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T165624-component_settle-942073",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 4069,
+        "spawned": {
+          "job_id": "20261202T165624-component_settle-942073",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 4069
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.95691952,
+          "final_displacement_m": 0.0936297992,
+          "settled_relative_speed": 0.0062007490295
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "805887e4b114e6e5002ea7b6f86fe77233ae7ac10ce830ffe9f70739f4324aba",
+          "first_mount.png": "bbc260a31cb7fb81f52d7502bf32a27f8d86084a0413c127c2bc6847b2385be1",
+          "release.png": "da36f871014c5766164b3ffee3faa0366b1558eb336b18da6cc32971d01bf979",
+          "final.png": "6272ae22d20d9d73b2c592714b856fbdb1fa738817c6293d3e10a36daf57eb87",
+          "mount_events.json": "069bf35f5005da12d1480cd543113d721c3d475b92d9a5d8acde6cb472886a5c",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "d0779d1f199a4b2130a6c81116d9411a29987245c9fd81cfe68c34e51a01902e",
+          "compiled.json": "57e5a18ac964502aed18b9a0b90fb3f94cfcc12096a8dfca5b8617c693ebfad9",
+          "completion.json": "52d579c6133ef322ca6733d6e845c285f4b4c080f3046f54e02d1aad57e38682",
+          "result.json": "27fd178236292b65e17d22f8c0932da1cd9d3d6e9a5b969efaac75bcac14f061"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T165651-component_load-dd749d",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 4111,
+        "spawned": {
+          "job_id": "20261202T165651-component_load-dd749d",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 4111
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526935049,
+          "final_displacement_m": 0.069716454,
+          "settled_relative_speed": 0.00264500679
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "44710af35310d7c96646ec83455b3811dd8e6593a2b32dd8e58991de4c60b653",
+          "first_mount.png": "2ee8feb31074410993aabe6c8f3aa7f50b3197602b5beda50f97202b1822807c",
+          "release.png": "52b650410a62d876acbd75812baf7d95a28a729c46df947ef24b54639285beaa",
+          "final.png": "05e0bcc1f8d072a18ae5198fc0eb8becf6fcebba4940372a7fa2a6d678b04028",
+          "mount_events.json": "f0176aeadf44e643a268f0b0fc317d202187b9b9bbc4af1039200a2145fa5af4",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "a1abfbee6703d2fbd2861ece5eeaf7b8ce1fd64489d18b6f3d76d36b69061ba6",
+          "compiled.json": "e121baef5f4d1e48eec54ddcdf28c192a908e707e85effbb467ffea2da0964af",
+          "completion.json": "91a5112a6cc721c3e8f25aaee76131250d85ba46ff51a8f6b1c77490a2600510",
+          "result.json": "fa991c55e57609bec2ae5c05acc9063c8e9581715c139ae4bc735c9d92b116d4"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T165715-mount_release-0307de",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 4153,
+        "spawned": {
+          "job_id": "20261202T165715-mount_release-0307de",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 4153
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526885162,
+          "final_displacement_m": 0.813694224,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.790302165,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.770652309,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.787275743,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.813187396,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.776265127,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.790422947,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.771072425,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.774858471,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.789813808,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.785654349,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.790270222,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.803641715,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.813694224,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "62f4943279a11e5510b26a74c501fcf4ca8de1970cdc43b2422e430cd082c7de",
+          "first_mount.png": "ed03cfcf4173cdcace137826a34b4d21a08cd357def89f9396cbbd023c6c66f9",
+          "release.png": "ca4c5ccdb3c7fe0c41e0dc2b5bd03fb3e82ea66098d899c96c1cf0fca64c04a8",
+          "final.png": "88985bd217e2073e4382e22a3995df3cb827793257660d91218df91151ecc37f",
+          "mount_events.json": "2f9a3d70ad961a08f3601a51e22c6b24b500eac51d1fcfe14dd8e7b3e94523e4",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "9b1c054185ac0d2fdc279399cbf55f31d8eb88dfeeaa98391c58398565239a74",
+          "compiled.json": "53d35c87de548171ae05815a1a04c1ad6634a888809cfa0870f4f9b74551ddb0",
+          "completion.json": "1a1e778c5ff3939175ce2317193b05b7d2b714b35aa9a3a651977d7e037476da",
+          "result.json": "68e7c3d587a31f380a3a7df0d9aa4f3b48681b564f3f311b21aee3c090b8d0ee"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T165739-mount_load_release-cf0912",
+        "sessionId": "bf17ed133e174e85b55f19c615097294",
+        "vehicleId": 4195,
+        "spawned": {
+          "job_id": "20261202T165739-mount_load_release-cf0912",
+          "model": "mochi_nov27_steering",
+          "session_id": "bf17ed133e174e85b55f19c615097294",
+          "vehicleId": 4195
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0619074,
+          "final_displacement_m": 198.539003,
+          "maximum_guarded_displacement_m": 0.913687379,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "780898b1d6142b6e56e90ba3f865ba9b3f888f163f8750c86ab46b7c5bdb75e5",
+          "first_mount.png": "92711b6e201ad5995c4e40ba56298fd2d0e5c4d1fd9d2a234cbd4a407e778f0b",
+          "release.png": "f7f2a686f98f33d69189cf37ecc87262bb040a6d3026d90b0f12b07abeb78ea1",
+          "final.png": "a62db3ade3125d2ea2cf5efbc8c56164d68f98c81affd712dc9897cb9274ea1d",
+          "mount_events.json": "bc486eb37d7ad9f046636b6ebb281aa470d532c81a690c9a08e1561942ade523",
+          "session.json": "c8b5e741e7f83bd5f4f510c648fc4d1b03cec05356ca94d1823e87610dbffea4",
+          "spawn.json": "966fa05a1067fc1a53dca3bcacba9b091c9795f51dc5c9ccaf6d877f37de5bd1",
+          "compiled.json": "399a6b33aefb16a23e93d2a1effde357be112e85dff0e43c5f183a7657fff153",
+          "completion.json": "9a1ac2a57536ab39757632930dec3c940b6115bce35844a697942418629c188d",
+          "result.json": "0c09e6d5f6ebeced7739eeec4a0f895f4fa78673104c3ab6f82cc0427766a20c"
+        }
+      }
+    ],
+    "replayMatched": true,
+    "profileDisposed": true,
+    "runDirectory": "attach-parity-20261202-164850-55146f26",
+    "evidenceBytes": 216498065
+  },
+  "solidworks": {
+    "version": 1,
+    "operation": "package.checkAttachments",
+    "jobId": "26d46fc0348f417c835ee546dfb4f1ba",
+    "runtime": "BeamNG.drive",
+    "protocol": "package.attachments/v1",
+    "projectSha256": "fdc8f83f24d52009f680e93607cf0e1319d80c956f2a35d5c9e978b0a8482a0a",
+    "manifestSha256": "afcdd645f7c95d640c90140a7b6408f7d18e46c4b2400a5d0b4cedb0a8618838",
+    "zipSha256": "067fa5fad521ff1b5eac448807520f8c12f68b0ed7a5f933a8f8be365ef514af",
+    "model": "mochi_nov27_steering",
+    "mountCount": 78,
+    "repeats": 3,
+    "recordingStatus": "completed",
+    "numericalAcceptance": "passed",
+    "physicalQualification": "not_qualified",
+    "protocolQualification": "mounting_verified",
+    "verifier": {
+      "component_tests.py": "2e236f6d04d990ac04a4ef8b49ae8f3a7b11753698f63ac6c32d300779c21f65",
+      "session.py": "f967ffa4fdd81c6848e511e03a3196be6fd0e589399a8023fd28b0c825a70f0a",
+      "capture.py": "73567df54312b9e5e138f84e71765c90e9e872f17a41287d7375a449bb3605fe",
+      "assets.py": "6a5724a2f1dedf06afb42d301f090abbd17c9a6bd7c2082afb1547e6fcf46a88",
+      "component_recorder.lua": "003292293c3cdbfc62c2a408032befc65e1a1f727288e4ea510747b89da0eb04",
+      "mountCouplers.lua": "0bc7ab0823e077a7b48ab31545274d1be405f32048a0d496afcb9811287a9c7a",
+      "vehicle_bridge.lua": "3f362bf64b61cc462ccaf370b96efae0294325a294b961c0adea78406e6c5545",
+      "vehicle_recorder.lua": "7af9b408c9c7f134ea11b0fb5d255cc9d3cc7f889b128306506aefd72c3d96e4",
+      "session_bridge.lua": "be6db472f1d9b975d49f20ac7d505a8c89905ff6d3224e8e5d2ce8f31940ce81",
+      "visuals.lua": "f3d8c970dd202232c1b576ed839720c515ddb1f1a6ac6d7bbf105406b99ab5a6"
+    },
+    "rawReceiptSha256": "be711fdacff112edd4a2778fde8750161a7d2fb8449b37ff9c3baa878dddf9e5",
+    "attempts": [
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T163945-component_settle-ce2760",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 2386,
+        "spawned": {
+          "job_id": "20261202T163945-component_settle-ce2760",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 2386
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.9565286,
+          "final_displacement_m": 0.0936287865,
+          "settled_relative_speed": 0.004542925709
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "d18febf8e1337939e5b372e99fd66cde13f2a0d97fb06ac97251631d21381fca",
+          "first_mount.png": "8e7d100e98651d9a73398c97fbc8ecb49182888dbf725351ba2ec9862631776a",
+          "release.png": "2d8abd93e261041e7d8cc884556fb4367a9ea051208407520e8388007b743105",
+          "final.png": "77067afe4291a38075d6d6a421399a20b4abca4b709b28b111deb42ad08f67b8",
+          "mount_events.json": "99b72782bc417dc9920ea5391979dfa1aafa77cc11c5f8554eabfc8e8a75ca0e",
+          "spawn.json": "965b306c9702fcd14d553b4d6f57551c82b17b2f42a310419af0cd856c1103bb",
+          "compiled.json": "65c0a43f04dd251cdbdd6d335b0b74543a37741e6d2fff768b66de24ec2dc54d",
+          "completion.json": "8065362de027ee5309c5763de8c26ae9b6a4390f4beacbd6bd4c782991449f5d",
+          "result.json": "d69cf2efee565c2c4d4459ea3077cc98575fd4e867dc4abf5f41225fd01b5184",
+          "compact-evidence.json": "38aa8c40832feac07ab0b52c2a386c145b481395bcfe062d70c65ac284ff75bf"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T164357-component_load-14f08a",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3775,
+        "spawned": {
+          "job_id": "20261202T164357-component_load-14f08a",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3775
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526974751,
+          "final_displacement_m": 0.0697164133,
+          "settled_relative_speed": 0.0023270186884999998
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "d1d6f5671e29513ee978e5dc79a6814dc9b32d13b481f179aef1fe1ce3c828e1",
+          "first_mount.png": "07d01e72d3dfb7ed9df4d761de415e839bf6bb16f6fc59680b0d6af13dc555f9",
+          "release.png": "64d8f325d083319799bde92b35dbb07aaae73f14633732eea4d75a5e89607768",
+          "final.png": "521b000fbb20d8bb7b488fbe56d3094da493635a78b66eaa1d4bb23a3f2e9802",
+          "mount_events.json": "c93b79a3101f9b8513a5a901be6748c981ddb4b3de37c070f7b0e285ca53ff29",
+          "spawn.json": "8688cb809b0c61edf956955ee0fee4e8f493b4af9f2b95c24ce09750764e32da",
+          "compiled.json": "fa2dd91bd4913e26a3e17175bc6065528dcf8ae0e52c8f861cd9b58efc51ae2e",
+          "completion.json": "d514a83a5d67fae256213a7b8c100a3b78c85b4213b9b2578aa679ae796fff58",
+          "result.json": "4947e37a6a4c7a59fc386382b0fea7766e946a302a278b7503b9edf14d923d2d",
+          "compact-evidence.json": "473858f328fdefda275670573e8a1a9dbd8ca54660f3175ef5240d7c7b7c871b"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T164423-mount_release-387ac3",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3817,
+        "spawned": {
+          "job_id": "20261202T164423-mount_release-387ac3",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3817
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526913018,
+          "final_displacement_m": 0.812538121,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.788685878,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.78918393,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.811922782,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.786451188,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.801711302,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.786684381,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.769618335,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.772617974,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.812538121,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.770038527,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.775215612,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.78954376,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.788728228,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "bf605a7827297baa22d97c4f7c17826c94f9a3c25dd784f32f518703566f5740",
+          "first_mount.png": "8ee089298d9d91dcc915845e82220515702648b930dd08ab5a2c9d2ca5ddfb30",
+          "release.png": "4641dffd2bd6afe920fd39862a70618f0be57f400da55f2e73927ca8ebdd7e04",
+          "final.png": "452bb8b32cebeebbba909376e1938380ea85f1bc314192331f292beb64fa469d",
+          "mount_events.json": "f371048eb634b9b48fe175d26ca01b6db92919238e02bd90a7464bb2d61f19bc",
+          "spawn.json": "6b0cc8d747479a60fa2aa8abe3e1efb3c1ded7c92a06713f28d141319185930a",
+          "compiled.json": "a467660463aa1eb2cb4063542d6c5b54e27c2730152ae4d668648df0cb646b78",
+          "completion.json": "d5cadbbfd706db1a3f54cd1468184f8a5ecc578284ec8f7041f8bfa2910f1be0",
+          "result.json": "f29e031cb76940466e9ae9fc9530752b0c8f74875a45aa5a47d1a4134c232430",
+          "compact-evidence.json": "4ffb003f2ee7e5cc43d51797206e4d068598c15e600537c75a46461afa847874"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T164448-mount_load_release-898b86",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3859,
+        "spawned": {
+          "job_id": "20261202T164448-mount_load_release-898b86",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3859
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0373103,
+          "final_displacement_m": 199.338141,
+          "maximum_guarded_displacement_m": 0.914479701,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "2cf73e5a3d6940789521b7b8ab4a302044e70d3faca0734f8448bbbb331ebab0",
+          "first_mount.png": "46d092ed798901de198e146a939e395d606888f3a9aeca1b82304228e968d1e2",
+          "release.png": "2fbf7b0bd47521741ed7155a7880ae8a5ac475e0dce2792f869553e0c1cd579d",
+          "final.png": "c605fb47d35498c2b9ff07933aa096e34efd1969f6c46759707c10d63b9c068f",
+          "mount_events.json": "c6eb9a319bfce62427e1ab9a5244599567ff04ff9c86cf2a46a65b394f6b27b3",
+          "spawn.json": "30638e452c91cf11160993ae2971aca9f89943ac29fd760316ce28fcc3af06e4",
+          "compiled.json": "317ab087cf691507dc5507523d5f6f5234a5ba5ebf664406c67abbd2d9fed0f4",
+          "completion.json": "0b69f04da21bb64eb5beece456945b5625bdd14d536d7e6cf42785bcb46ff289",
+          "result.json": "18ee8406c287fd645de6387fa79dba24f05156eaf1326d6d3fca96e5adeef00a",
+          "compact-evidence.json": "ee1acee08fb0b1f6925c1595e311576f533575bae05cd611d9aa7143d13c8602"
+        }
+      },
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T164515-component_settle-70122b",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3901,
+        "spawned": {
+          "job_id": "20261202T164515-component_settle-70122b",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3901
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.95656069,
+          "final_displacement_m": 0.093630827,
+          "settled_relative_speed": 0.0040722426445000005
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "ba36c5f690f18b74e8f05b86ad4757025eb901ca29b0ae2fad0e6b5d5ef2c828",
+          "first_mount.png": "3174bbcd588f234d7868aa348842e3ea2c3c972dfe6699fd63cbb74f1e873444",
+          "release.png": "d3f3420ed2c7f1e5c37879e3b3fcd2c0488402fe79bf24d3a54e0ca1d2d043c2",
+          "final.png": "ee122f824b7b325826298c9773714eec6fa35a60bdb18af8d10284dc388300c5",
+          "mount_events.json": "438e4267abe4bb0961505650a3a35137d71ab064140f48b4741400bef216e18e",
+          "spawn.json": "565d0c6722f53387e73a3bbb095fa618c88d78e759be16e8cc8b0edafbb0f1a2",
+          "compiled.json": "62d4fe36db72c1d3aa392002785f0269d30a1c63c00855bcd7bc75af2207be88",
+          "completion.json": "d3482efc4235fcd3101f89c602bcca4acffbf2431f4f8b8de82ee6fc4dc6c241",
+          "result.json": "73677db94fe2c16d5ba981832950d5ba41d72bd8318bedeededcbcc528cdee54",
+          "compact-evidence.json": "d08bde76bcd4e34635ed12d20a8cf1c7368126ccd2ded58866d86357c4086eea"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T164543-component_load-1246ea",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3943,
+        "spawned": {
+          "job_id": "20261202T164543-component_load-1246ea",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3943
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526943718,
+          "final_displacement_m": 0.0697167086,
+          "settled_relative_speed": 0.0029935041475
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "31804d23087f2401972c1980cac52683c1bcda9eacb23fe9ad57f439330315fe",
+          "first_mount.png": "ec19de8bab0e1364c9ce26ffb8486b1bfdd406d75aded03d1c245e0f8508e805",
+          "release.png": "1d0a3fc787717a5d6db7c810d49bb8f8bdaa279241212ca873acc349ab7fe4cc",
+          "final.png": "5cc6537ec3a1f75a969355c39cb6f0527739143115dc986bc4c2b6d116d0cc7c",
+          "mount_events.json": "b790a9ab9f9766e9f403f9586ef6f782cb41f237257cc7a212325e49cd4da9da",
+          "spawn.json": "8f544be0511e6fac38713938a211933ee8e8689f41395a85f539b0253c54a716",
+          "compiled.json": "8ad525b5fb681827ca52a694ad5c9d3438c96ac7f8b2598c4dc812261f03b2a8",
+          "completion.json": "eab87ce43d8b1ad716f3c1a191236e1ce05b2e917f48792a35ffec40376e6140",
+          "result.json": "a46aca09b15b25db7345b323da9046985030300100af89f2ed86690fb73dcbfe",
+          "compact-evidence.json": "50364c5ecaf1af90e84ec26f2964fdc2c309442e98902987d09e6b125322f57c"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T164608-mount_release-810d8c",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 3985,
+        "spawned": {
+          "job_id": "20261202T164608-mount_release-810d8c",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 3985
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526957865,
+          "final_displacement_m": 0.811152883,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.788433113,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.788579746,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.810798157,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.784825613,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.801369014,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.783484247,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.769043375,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.773322566,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.811152883,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.769283273,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.774632554,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.788654623,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.788671468,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "5259c290d5403c5d98c932dac1392c893ca6391b90dc79ef8272caf70cf3a70d",
+          "first_mount.png": "58d4e8fd7688315ea3d1857118dbf897137442300b169f02d51022a28de4ae3c",
+          "release.png": "337b0de60244efd4824cf99974c4a07fdad34dd6e96f3880a90ba9998850bbdc",
+          "final.png": "82f520869f7aea40988e3136da8862227feb8d59dc8b24b7332aac3baa1b6553",
+          "mount_events.json": "13477855332159a733d3947b521de309322532756de0671398243249967fd560",
+          "spawn.json": "70442101dafd99a8ffbed049a3dde91b4cc52fabdec1d5feb77ab184f7227f5a",
+          "compiled.json": "b4690ff08f8fc44fb84cb68d4912c97615d7010c4e9c5d6d7481970305a40651",
+          "completion.json": "24887e674ef8614c24361f219db9c5dcd712dd2efa47aa55b885932360bb6e92",
+          "result.json": "12ab1ce84e00151e47cb4a19cec14f39ac6b343b2d84ff851f59087cdc8b650d",
+          "compact-evidence.json": "30d23332d3f7c622624e122866cb8f10dda51c53efed45b9f57fb42af4a4732e"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T164632-mount_load_release-17ad01",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 4027,
+        "spawned": {
+          "job_id": "20261202T164632-mount_load_release-17ad01",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 4027
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0619074,
+          "final_displacement_m": 199.462444,
+          "maximum_guarded_displacement_m": 0.914955807,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "bf5aa81fe9673f140c93b93b78fe0c6466906a34dd36672ec5362fc4b9e70880",
+          "first_mount.png": "7b09a6363cf52544800d8ec20bd4a5a78a661070969230b37cdd0d17b0fc3f1f",
+          "release.png": "1241076dc91c31ef287e7712f2453e1f87986d48636c811784b6b2cbe55466b4",
+          "final.png": "85bfcf1452a10e429492e9772d0c5723fd914c1513f797ac07c9a2764ae85b82",
+          "mount_events.json": "0ed59df174ff27b7c565bd24e26e304eece4531b4fd6cabe8d08f4ee2eb3816d",
+          "spawn.json": "e4ce6f89ed62395de20160c9af67dd0dc4f4167222a55af8a256b8e75f6ed1b0",
+          "compiled.json": "23d88c7c371c390632ffcac9eb8bb5fcf4c648852bc883a1aebbd405db8b561d",
+          "completion.json": "707001cd42a091c0ef662ebbeaf73e037dbdd4248599b81e34d97ae63ec287b6",
+          "result.json": "6a05df175d0fe402932cf343f93b50d3df56c71f0efa46ab37e626523134afda",
+          "compact-evidence.json": "058e418168d72ba8a0b82a858cea5ba90222b19f2d87182e1c0eed3e69dd40ea"
+        }
+      },
+      {
+        "scenario": "component_settle",
+        "jobId": "20261202T164659-component_settle-7001cb",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 4069,
+        "spawned": {
+          "job_id": "20261202T164659-component_settle-7001cb",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 4069
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 1.95657849,
+          "final_displacement_m": 0.0936441011,
+          "settled_relative_speed": 0.004720701228
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true
+        },
+        "files": {
+          "component.csv": "de6dcc17a9404d0458fb554195f410772dd7ed6ebbf02854bc3a412999c15266",
+          "first_mount.png": "e370fa768996d6ad1147a27bd1fab44f622c63ed686d71062839c14ff51c4ca1",
+          "release.png": "05271a9a643352df96560f5a74b8c0640dad1a5c139deeb055bd5dfb09012482",
+          "final.png": "7ea239a75e6fa3c73244b98d76779ab2d1950d3c4cac0d05b9343b6ef21ff510",
+          "mount_events.json": "971eec477c5b029579a47681d8f3cd7290664cbb95452b48733c09933027ea43",
+          "spawn.json": "f747135cc97727f2343ca7285404d871997344ddecc16703fa36cc36b142f3a3",
+          "compiled.json": "a662c200f6231ff31b6ac887b825064ae0cf21f9952e00620c1b5ed395b0e0ae",
+          "completion.json": "24b0d27d1e51910b74f9bf8283927eaad57356ad9477ea4e563cbd9f14f0afa3",
+          "result.json": "480fa894158bd3f06ac225be585c746a64486829e9d25b6dc2b8082898b5afb1",
+          "compact-evidence.json": "67bfc5311c7a83f9246ea0033f63ad3216c2f277944a4a3f7e3c572f0a18e707"
+        }
+      },
+      {
+        "scenario": "component_load",
+        "jobId": "20261202T164728-component_load-e233e6",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 4111,
+        "spawned": {
+          "job_id": "20261202T164728-component_load-e233e6",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 4111
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526938009,
+          "final_displacement_m": 0.0697161978,
+          "settled_relative_speed": 0.0027318096785
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "settled_relative_speed": "m/s"
+        },
+        "limits": {
+          "settled": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m/s"
+          },
+          "bounded_displacement": {
+            "operator": "<",
+            "value": 0.15,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "no_broken_mounts": true,
+          "settled": true,
+          "bounded_displacement": true
+        },
+        "files": {
+          "component.csv": "ec2da2d47475a6dfe72b808ee50c751af5da487b51ddc1cd791e6b71c4771df0",
+          "first_mount.png": "8dda02de68c6f13335923244e2e882959f7af262fc16b4d4acac61abadc415c1",
+          "release.png": "b845830b90a27ab9e0deee1b2a0cd770756c6e6bf8223d2c86134a76f36c3f6c",
+          "final.png": "c2dc5e858d670168349a593729d0718ee9f52d0376d759159bd039029a8977d2",
+          "mount_events.json": "748622fbd59c00ed04b734918ef97a1145006945f099c832151aae98c32dda35",
+          "spawn.json": "f2f22385979800e40d642dacde42c232f8f423ebf6783cb265b9fd1ebecb9073",
+          "compiled.json": "68496fbd6004c6c4bf8b658315df91d97d2d5a7b363939134b9d42e6b8c0d98e",
+          "completion.json": "41709b802f184213f4daa5fd4f5cf52f2f4a15b35b53be715267ce8ec66389b1",
+          "result.json": "fa3c8622e7b417a1962ea524c391753834052c22fe2191e1aae51523f5d0522d",
+          "compact-evidence.json": "f54c4da8f3814f147d977deb2b0e9073170207819379edaf3e7eaf72762b433f"
+        }
+      },
+      {
+        "scenario": "mount_release",
+        "jobId": "20261202T164752-mount_release-375d79",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 4153,
+        "spawned": {
+          "job_id": "20261202T164752-mount_release-375d79",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 4153
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 0.526959645,
+          "final_displacement_m": 0.81590277,
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.792036028,
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.791720988,
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.814931034,
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.787429122,
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.804128467,
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.78716292,
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.772031082,
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.775056541,
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.81590277,
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.772273611,
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.777664084,
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.792159838,
+          "final_displacement_8f162ce191da42f09410af3082b13987": 0.791260295,
+          "detachable_components": [
+            "35d1b8659df94e58959575230a7d3d88",
+            "602086b69d6b4f6484f673dab22c53f6",
+            "6267b7cfea8d45a4b628e3fb1365b9f0",
+            "6def254ecc5e4f61a14cca98c530ad0b",
+            "8d6edd0cee2e45c1bd969d6ae8cac3c9",
+            "8f162ce191da42f09410af3082b13987",
+            "9f10b3adaffe432cb98a1dd5ffce882b",
+            "9f8e45612f7647ecaea8e363bfd6bfb2",
+            "add651f9bbcd4f16bb1198b8090e4f00",
+            "b21e3b76e93a4279b1161bb6c8cf9c6f",
+            "c515f4de6d3b4719a915c7a03e51930a",
+            "e286e3dc1ce042ff958c1c7a13802791",
+            "f8ce19550f4e429b80f68047e95023e6"
+          ]
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": "m",
+          "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": "m",
+          "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": "m",
+          "final_displacement_c515f4de6d3b4719a915c7a03e51930a": "m",
+          "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": "m",
+          "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": "m",
+          "final_displacement_602086b69d6b4f6484f673dab22c53f6": "m",
+          "final_displacement_35d1b8659df94e58959575230a7d3d88": "m",
+          "final_displacement_e286e3dc1ce042ff958c1c7a13802791": "m",
+          "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": "m",
+          "final_displacement_f8ce19550f4e429b80f68047e95023e6": "m",
+          "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": "m",
+          "final_displacement_8f162ce191da42f09410af3082b13987": "m",
+          "detachable_components": "component IDs"
+        },
+        "limits": {
+          "every_detached_part_moves": {
+            "operator": ">",
+            "value": 0.05,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "mount_recording_identity": true,
+          "independent_mount_failure": true,
+          "all_breakable_mounts_release": true,
+          "every_detached_part_moves": true
+        },
+        "files": {
+          "component.csv": "781f668ae4486cebe84b29528994fbc5a521fec0b7ddf828c3cf1eb017743f01",
+          "first_mount.png": "c665ed36d6c8bc8c172fa9a260e23183d40539ada5971dfdbb10a9697e672cfd",
+          "release.png": "309b313f4b410b36e72582a77b87c70dc70781eb331efcfadf79330b687a0de2",
+          "final.png": "ade6a62a3f267af99937a7d58838c2acc23b77365bf5eb7b6d020971345b06b9",
+          "mount_events.json": "150be31bffc4b64d122aa063da94e899a126217db02f766592489a8c8783d643",
+          "spawn.json": "9d3f57cd5afc4bd4c1c9d5692fcce592b0d5cf9cee7f977ebc2f82f50962f2c7",
+          "compiled.json": "9761de16d72e2087e91a7097eb25564d76d14b3f47ba844829aa10eed73304fb",
+          "completion.json": "216e870334c430055334801c0cbbf80a5f82d2625bae13d292ab804e2e949890",
+          "result.json": "af61fd0228b72583a2d82f103515da87e1b903851f385f68d8a2e94ba5281424",
+          "compact-evidence.json": "0169f2db362dfb424790f41d1c24eac7e6fc63e284c5e1c5a55651e4bffe246c"
+        }
+      },
+      {
+        "scenario": "mount_load_release",
+        "jobId": "20261202T164817-mount_load_release-2bafb0",
+        "sessionId": "6d8a88c532444769b46047d5e582e678",
+        "vehicleId": 4195,
+        "spawned": {
+          "job_id": "20261202T164817-mount_load_release-2bafb0",
+          "model": "mochi_nov27_steering",
+          "session_id": "6d8a88c532444769b46047d5e582e678",
+          "vehicleId": 4195
+        },
+        "recordingStatus": "completed",
+        "numericalAcceptance": "passed",
+        "metrics": {
+          "maximum_relative_speed": 36.0373103,
+          "final_displacement_m": 199.192639,
+          "maximum_guarded_displacement_m": 0.915018923,
+          "first_recorded_failure_force_n": 2808.0382398995,
+          "failure_events": 24
+        },
+        "metricUnits": {
+          "maximum_relative_speed": "m/s",
+          "final_displacement_m": "m",
+          "maximum_guarded_displacement_m": "m",
+          "first_recorded_failure_force_n": "N",
+          "failure_events": "count"
+        },
+        "limits": {
+          "release_travel_guard": {
+            "operator": "<=",
+            "value": 100,
+            "unit": "m"
+          }
+        },
+        "checks": {
+          "compiled_short_link_release_travel": true,
+          "rendered_component_meshes_loaded": true,
+          "compiled_mass": true,
+          "FL_generated_wheel_graph": true,
+          "FR_generated_wheel_graph": true,
+          "RL_generated_wheel_graph": true,
+          "RR_generated_wheel_graph": true,
+          "compiled_nodes": true,
+          "controller_cadSkin": true,
+          "internal_structure_intact": true,
+          "capture_first_mount": true,
+          "capture_release": true,
+          "capture_final": true,
+          "natural_recording_identity": true,
+          "release_travel_guard": true,
+          "force_induced_failure": true,
+          "all_breakable_mounts_release": true
+        },
+        "files": {
+          "component.csv": "f72eecd9a2b2f9232ab0e89d52e0729caa06dabd10da6f1e11d651b33feba5d2",
+          "first_mount.png": "55020876bb412e522f8630ccf68c626713ff7fd4de11a8bc3a5f3000b0c6d5dc",
+          "release.png": "3394b5ff1c02f10e3d317f899d6c4f8ac92a6300f7ca968ad6170e1401238e08",
+          "final.png": "017b57d07bb3f35ff14ef8e6d1d581cb54dfae94bfc57f143918c48218744e25",
+          "mount_events.json": "12a38d6596011f8081107c058170e1e3eb0f45a52312a5b273fd9fc623025c5b",
+          "spawn.json": "14b22aeb40539a54e0527b77ba08bb7d6e6b9d607234e07fa96b47a6a2da5de3",
+          "compiled.json": "606d295ec519b5a5a884a67d1197f74139d0601e3f663dd9b16780415470c371",
+          "completion.json": "c697fe29bc1475def171248155a9825871ca5f08ea0a03b2162cb07d675aafb9",
+          "result.json": "994ebee936dc6a162d3ee80684fe22fb67bcac827cd29b1dfd61ef438f2fc786",
+          "compact-evidence.json": "2e5885c4aceb03436ee6a49f1a50e7d08f6525a6f15576ddd8354d126c24f930"
+        }
+      }
+    ],
+    "replayMatched": true,
+    "profileDisposed": true,
+    "runDirectory": "attach-ui-20261202-163842-43693d4b",
+    "evidenceBytes": 100449739
+  },
+  "maximumAbsoluteDifferences": {
+    "component_settle": {
+      "maximum_relative_speed": 0.0003410299999999644,
+      "final_displacement_m": 1.4301899999999423e-05,
+      "settled_relative_speed": 0.0014800478015
+    },
+    "component_load": {
+      "maximum_relative_speed": 2.8821999999983916e-05,
+      "final_displacement_m": 2.561999999928233e-07,
+      "settled_relative_speed": 0.00013472111900000036
+    },
+    "mount_release": {
+      "maximum_relative_speed": 7.448300000001407e-05,
+      "final_displacement_m": 0.0032181949999999793,
+      "final_displacement_8d6edd0cee2e45c1bd969d6ae8cac3c9": 0.0033906759999999814,
+      "final_displacement_602086b69d6b4f6484f673dab22c53f6": 0.002872953999999983,
+      "final_displacement_9f8e45612f7647ecaea8e363bfd6bfb2": 0.004124404000000026,
+      "final_displacement_6def254ecc5e4f61a14cca98c530ad0b": 0.003572920999999951,
+      "final_displacement_f8ce19550f4e429b80f68047e95023e6": 0.0029149299999999823,
+      "final_displacement_9f10b3adaffe432cb98a1dd5ffce882b": 0.0033087500000000825,
+      "final_displacement_b21e3b76e93a4279b1161bb6c8cf9c6f": 0.002876473000000046,
+      "final_displacement_35d1b8659df94e58959575230a7d3d88": 0.0028158349999999333,
+      "final_displacement_8f162ce191da42f09410af3082b13987": 0.0024678300000000597,
+      "final_displacement_c515f4de6d3b4719a915c7a03e51930a": 0.0038403289999999757,
+      "final_displacement_add651f9bbcd4f16bb1198b8090e4f00": 0.0030209820000000054,
+      "final_displacement_6267b7cfea8d45a4b628e3fb1365b9f0": 0.0036704770000000053,
+      "final_displacement_e286e3dc1ce042ff958c1c7a13802791": 0.002338131000000021
+    },
+    "mount_load_release": {
+      "maximum_relative_speed": 0.02459710000000115,
+      "final_displacement_m": 0.8437990000000184,
+      "maximum_guarded_displacement_m": 0.0013315440000000178,
+      "first_recorded_failure_force_n": 0,
+      "failure_events": 0
+    }
+  },
+  "repeatabilityLimits": "The attachment protocol defines per-run acceptance limits. It declares no pairwise metric tolerance.",
+  "stale": {
+    "error": "stale_project: build the current project or select the project saved with this package",
+    "staged": false,
+    "buildBefore": "62c00954b5740eab594a68da59f5a3a2792660932fbcf12f57f2285ef42dd602",
+    "buildAfter": "62c00954b5740eab594a68da59f5a3a2792660932fbcf12f57f2285ef42dd602",
+    "modifiedSha256": "c4b85a1bcf7fb1f0e392ce65c13316bb9c9a7333b1915bd08480eb3c95124bf7",
+    "solidworksMessage": "Failed: ValueError: stale_project: build the current project or select the project saved with this package",
+    "solidworksStaged": false,
+    "solidworksRun": "attach-blocker-20261202-165900-7c1f5efb"
+  },
+  "buildAfter": "62c00954b5740eab594a68da59f5a3a2792660932fbcf12f57f2285ef42dd602"
+}

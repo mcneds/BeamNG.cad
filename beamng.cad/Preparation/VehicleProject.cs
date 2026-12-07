@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
+using System.Threading;
 using BeamNG.Cad.FramePipeline;
 
 namespace BeamNG.Cad.Preparation
@@ -37,8 +38,9 @@ namespace BeamNG.Cad.Preparation
         }
     }
 
-    [DataContract] internal sealed class VehicleProject
+    [DataContract] internal sealed class VehicleProject : IExtensibleDataObject
     {
+        public ExtensionDataObject ExtensionData { get; set; }
         [DataMember] public int Version=3;
         [DataMember] public string SourceDocument;
         [DataMember] public ProjectIdentity Identity;
@@ -57,6 +59,7 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public Dictionary<string,string> OptionalAttachmentGeometryIssues;
         [DataMember(EmitDefaultValue=false)] public List<string> AttachmentFallbackApprovals;
         [DataMember(EmitDefaultValue=false)] public VehicleCalibrationSelection VehicleCalibration;
+        private byte[] openedBytes;
         private Dictionary<string,ComponentDefinition> savedPhysicalInputs;
         private (string File,string Sha256) savedVehicleCalibration;
         public string FilePath {get;private set;}
@@ -69,6 +72,8 @@ namespace BeamNG.Cad.Preparation
                 serializer.WriteObject(stream,this);stream.Position=0;
                 var snapshot=(VehicleProject)serializer.ReadObject(stream);
                 snapshot.FilePath=FilePath;
+                snapshot.openedBytes=openedBytes;
+                snapshot.RememberPhysicalInputs();
                 return snapshot;
             }
         }
@@ -121,9 +126,19 @@ namespace BeamNG.Cad.Preparation
         }
         internal bool IsRackAxisPoint(string id)=>JointWorkspace.RackMotion?.ContainsAnchor(id)==true;
         public static string PathFor(string document)=>document+".beamng-project.json";
-        public static VehicleProject Load(string path)
+        public static VehicleProject Load(string path) => ReadRevision(path,File.ReadAllBytes(path));
+
+        internal byte[] OpenedSha256()
         {
-            var project=JsonFile.Read<VehicleProject>(path);
+            using var hash=System.Security.Cryptography.SHA256.Create();
+            return hash.ComputeHash(openedBytes);
+        }
+
+        private static VehicleProject ReadRevision(string path,byte[] bytes)
+        {
+            using var stream=new MemoryStream(bytes,false);
+            var project=(VehicleProject)new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(VehicleProject)).ReadObject(stream);
+            project.openedBytes=bytes;
             if(project.Version!=2 && project.Version!=3 && project.Version!=4)throw new InvalidDataException("Unsupported vehicle project.");
             project.Identity.Validate();project.FilePath=Path.GetFullPath(path);
             project.Components=project.Components??new List<ComponentDefinition>();
@@ -215,6 +230,9 @@ namespace BeamNG.Cad.Preparation
             foreach(var apply in adopt)apply();
         }
         public static VehicleProject CreateFresh(string document,string path,MvpCatalog catalog,string authoringMode)
+            => CreateFromDocument(document,path,catalog,authoringMode,CancellationToken.None);
+
+        internal static VehicleProject CreateFromDocument(string document,string path,MvpCatalog catalog,string authoringMode,CancellationToken token)
         {
             if(string.IsNullOrWhiteSpace(document)||!File.Exists(document))throw new InvalidOperationException("Save the source assembly first.");
             path=Path.GetFullPath(path);
@@ -223,7 +241,9 @@ namespace BeamNG.Cad.Preparation
             var fresh=new VehicleProject {FilePath=path,SourceDocument=Path.GetFullPath(document),Identity=ProjectIdentity.Create(label)};
             if(authoringMode=="authored")fresh.InitializeNativeLayout();
             else fresh.JointWorkspace.Mode="legacy";
-            catalog.AddMissingGroups(fresh);fresh.Save();new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""}.Save(fresh.ProfilePath);return fresh;
+            catalog.AddMissingGroups(fresh);
+            var profile=new ModProfile {Name=label,Brand="",Author="",Description="Generated from CAD.",Configuration="CAD vehicle",PreviewImage=""};
+            return SaveFreshPair(fresh,profile,token);
         }
         public static VehicleProject Open(string document)
         {
@@ -247,11 +267,66 @@ namespace BeamNG.Cad.Preparation
             }
             return Open(document);
         }
+        internal static T WithProjectLock<T>(string projectPath, Func<T> commit)
+        {
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var key = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(projectPath).ToUpperInvariant()));
+            using var mutex = new System.Threading.Mutex(false, "BeamNG.Cad.VehicleCalibration." + BitConverter.ToString(key));
+            try { mutex.WaitOne(); } catch (System.Threading.AbandonedMutexException) { }
+            try { return commit(); }
+            finally { mutex.ReleaseMutex(); }
+        }
+
         public void Save()
+        {
+            WithProjectLock(FilePath, () => { SaveUnderLock(); return true; });
+        }
+
+        private static byte[] StateBytes(VehicleProject project)
+        {
+            using var stream=new MemoryStream();
+            new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(VehicleProject)).WriteObject(stream,project);
+            return stream.ToArray();
+        }
+
+        private static InvalidOperationException Stale() =>
+            new InvalidOperationException("stale_project: reload the changed project before saving this edit.");
+
+        private VehicleProject ReadBeforeSave()
+        {
+            if (!File.Exists(FilePath)) {
+                if (openedBytes!=null) throw Stale();
+                return null;
+            }
+            if (openedBytes==null) throw Stale();
+            var bytes=File.ReadAllBytes(FilePath);
+            var disk=ReadRevision(FilePath,bytes);
+            if (disk.Identity.Id!=Identity.Id || disk.Identity.Namespace!=Identity.Namespace) throw Stale();
+            if (bytes.SequenceEqual(openedBytes)) return disk;
+
+            // Replay only changes the existing merge policy understands on an isolated baseline.
+            // Any other changed field (including unknown extension data) requires a fresh draft.
+            var baseline=ReadRevision(FilePath,openedBytes);
+            baseline.MergePhysicalInputs(disk);
+            if (baseline.Version==2 && disk.Version==3) baseline.Version=3;
+            if (LastBuildReceipt==disk.LastBuildReceipt) baseline.LastBuildReceipt=disk.LastBuildReceipt;
+            if (FrameBuildReceipt==disk.FrameBuildReceipt) baseline.FrameBuildReceipt=disk.FrameBuildReceipt;
+            if (!StateBytes(baseline).SequenceEqual(StateBytes(disk))) throw Stale();
+            return disk;
+        }
+
+        private VehicleProject ReloadSameProject()
+        {
+            var current=Load(FilePath);
+            if (current.Identity.Id!=Identity.Id || current.Identity.Namespace!=Identity.Namespace) throw Stale();
+            return current;
+        }
+
+        private void SaveUnderLock()
         {
             Identity.Validate();
             // Back up the on-disk version, even after an in-memory clone/migration.
-            var previous=File.Exists(FilePath)?JsonFile.Read<VehicleProject>(FilePath):null;
+            var previous=ReadBeforeSave();
             MergePhysicalInputs(previous);
             if(previous?.Version==2 && !File.Exists(FilePath+".v2.bak"))
                 File.Copy(FilePath,FilePath+".v2.bak");
@@ -266,23 +341,64 @@ namespace BeamNG.Cad.Preparation
                 }
             }
             Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();JsonFile.Write(FilePath,this);
+            openedBytes=File.ReadAllBytes(FilePath);
             RememberPhysicalInputs();
         }
+        internal void ReloadVehicleCalibration()
+        {
+            VehicleCalibration=ReloadSameProject().VehicleCalibration;
+            savedVehicleCalibration=VehicleCalibrationSelection.VersionOf(VehicleCalibration);
+        }
+
         public void SelectBuild(string receipt)
         {
-            var current=Load(FilePath);current.LastBuildReceipt=receipt;current.Save();LastBuildReceipt=receipt;
+            var current=ReloadSameProject();current.LastBuildReceipt=receipt;current.Save();LastBuildReceipt=receipt;
         }
         public void SelectFrameBuild(string receipt)
         {
-            var current=Load(FilePath);current.FrameBuildReceipt=receipt;current.LastBuildReceipt=receipt;current.Save();
+            var current=ReloadSameProject();current.FrameBuildReceipt=receipt;current.LastBuildReceipt=receipt;current.Save();
             FrameBuildReceipt=receipt;LastBuildReceipt=receipt;
         }
+        private static VehicleProject SaveFreshPair(VehicleProject fresh,ModProfile profile,CancellationToken token)
+        {
+            var destination=fresh.FilePath;
+            return WithProjectLock(destination,() => {
+                var profilePath=destination+".profile.json";
+                if(File.Exists(destination)||Directory.Exists(destination)||File.Exists(profilePath)||Directory.Exists(profilePath))
+                    throw new IOException("destination_occupied: choose a new project filename and profile location.");
+                var directory=Path.GetDirectoryName(destination);
+                Directory.CreateDirectory(directory);
+                var staging=Path.Combine(directory,".fresh-project-"+Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(staging);
+                bool publishedProfile=false;
+                try
+                {
+                    fresh.FilePath=Path.Combine(staging,"project.json");
+                    fresh.Save();
+                    profile.Save(fresh.ProfilePath);
+                    // The project filename is published last so readers see a complete pair.
+                    token.ThrowIfCancellationRequested();
+                    File.Move(fresh.ProfilePath,profilePath);
+                    publishedProfile=true;
+                    File.Move(fresh.FilePath,destination);
+                    publishedProfile=false;
+                    return fresh;
+                }
+                finally
+                {
+                    fresh.FilePath=destination;
+                    if(publishedProfile) File.Delete(profilePath);
+                    Directory.Delete(staging,true);
+                }
+            });
+        }
+
         public VehicleProject Fork(string path)
         {
-            if(File.Exists(path))throw new IOException("Choose a new project filename.");
-            var copy=Load(FilePath);copy.FilePath=Path.GetFullPath(path);
+            if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename and profile location.");
+            var copy=ReloadSameProject();copy.FilePath=Path.GetFullPath(path);copy.openedBytes=null;
             var profile=ModProfile.Load(ProfilePath);copy.Identity=ProjectIdentity.Create(profile.Name);
-            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";copy.Save();profile.Save(copy.ProfilePath);return copy;
+            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";return SaveFreshPair(copy,profile,CancellationToken.None);
         }
         private void InitializeNativeLayout()
         {
@@ -291,19 +407,22 @@ namespace BeamNG.Cad.Preparation
             JointWorkspace.RackMotion=new RackMotionSettings {AxisSource=RackMotionSettings.Unconfigured};
         }
         public VehicleProject StartFresh(string path,MvpCatalog catalog,bool requiredGroups)
+            => CreateFromLayout(path,catalog,requiredGroups,ModProfile.Load(ProfilePath),CancellationToken.None);
+
+        internal VehicleProject CreateFromLayout(string path,MvpCatalog catalog,bool requiredGroups,ModProfile profile,CancellationToken token)
         {
             path=Path.GetFullPath(path);
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename. Existing projects are preserved.");
-            var profile=ModProfile.Load(ProfilePath);
             var fresh=new VehicleProject {FilePath=path,SourceDocument=SourceDocument,Identity=ProjectIdentity.Create(profile.Name),
                 MvpTemplates=catalog.SuspensionSets.Select(s=>new MvpTemplateChoice {Category=s.Id,Template=catalog.Selected(this,s).Id}).ToList()};
             if(requiredGroups){fresh.InitializeNativeLayout();catalog.AddMissingGroups(fresh);}
-            fresh.Save();profile.Save(fresh.ProfilePath);return fresh;
+            return SaveFreshPair(fresh,profile,token);
         }
     }
 
-    [DataContract] internal sealed class ComponentDefinition
+    [DataContract] internal sealed class ComponentDefinition : IExtensibleDataObject
     {
+        public ExtensionDataObject ExtensionData { get; set; }
         internal const string WeldReviewRequired = "review-required";
         public string Label=>Name+" ["+(string.IsNullOrEmpty(MvpRole)?Template:MvpRole)+"] | "+RepresentationLabel;
         public string RepresentationLabel=>Representation=="visual_only"?"Visual only · "+(MassPolicy=="exclude"?"mass excluded"+ (string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):MassPolicy=="custom"?CustomMassKg.ToString("G4")+" kg added to parent":SurfaceMassMode=="ignore"?"CAD solid mass; surface mass excluded"+(string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):"CAD mass added to parent"):MassPolicy=="exclude"?"Physical · zero mass — review required":MassPolicy=="custom"?"Physical · "+CustomMassKg.ToString("G4")+" kg":SurfaceMassMode=="ignore"?"Physical · excluded surface mass — review required":"Physical";
@@ -413,6 +532,14 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public double[] CircleAxis;
         [DataMember] public string Status="needs_repair";
         [DataMember(EmitDefaultValue=false)] public string GeneratedSource,GeometryHash;
+
+        internal MountAnchor CopyForResolution()
+        {
+            var copy = (MountAnchor)MemberwiseClone();
+            // Native resolution can refresh individual persistent body references in place.
+            copy.BodyReferences = BodyReferences?.ToList();
+            return copy;
+        }
 
         internal void StoreResolvedGeometry(MountAnchor current)
         {
