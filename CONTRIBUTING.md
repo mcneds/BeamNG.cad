@@ -49,6 +49,16 @@ The [public roadmap](https://github.com/users/mcneds/projects/2/views/2) tracks 
 
 Start with the [architecture map](ARCHITECTURE.md) to locate the owner of the intended change and the [pipeline guide](https://beamng-cad.mcneds.dev/concepts/pipeline/) to understand the CAD-to-JBeam transformation. Familiarity with the entire repository is not a prerequisite.
 
+The [project map](PROJECT_MAP.md) lists registered paths, packaging roles and responsibilities. Edit its canonical [JSON source](project-map.json) when a new tracked file needs a rule; the most specific file or directory rule wins. Regenerate the Markdown reference and check tracked-file coverage with:
+
+```powershell
+python -m pip install -r tools/requirements-project-map.txt
+python tools/generate-project-map.py
+python tools/check-project-map.py
+```
+
+The checker uses the Git index, so stage new files before checking their coverage. CI checks the committed reference without rewriting it. The schema also provides verification-profile metadata separately from packaging roles; profiles do not select CI checks or change review requirements yet. Scoped verification remains tracked in [#54](https://github.com/mcneds/BeamNG.cad/issues/54).
+
 ## Development environment
 
 ### Windows add-in
