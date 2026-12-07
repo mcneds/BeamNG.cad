@@ -17,6 +17,14 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
 
 This builds an isolated GUI-check output, runs Python tests, checks command resources/cancellation and exercises real WinForms controls against isolated fixtures. Pass `-PythonExecutable 'C:\path\to\python.exe'` if automatic discovery is unsuitable.
 
+Each new `HarnessProject` reads the current development paths. With
+`BEAMNG_CAD_RUN_ROOT` set by `tools/Enter-DevelopmentStorage.ps1`, its default
+profile and frame-test results are `<run>/profile` and `<run>/results`. Without
+an active run, a configured development root supplies `profiles/drive` and
+`runs`. Explicit paths and paths saved in `project.local.json` take precedence.
+Vehicle and component checks continue to use their existing build-local
+`tests` directories.
+
 ## Numerical integration
 
 ```powershell
