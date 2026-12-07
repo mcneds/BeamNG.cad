@@ -119,6 +119,8 @@ def evaluate_acceptance(state, output):
 
 
 def export_qualified(output, state):
+    from .generation import load_study_reports
+    load_study_reports(output, state)
     for name, decision in state.get('acceptance', {}).items():
         if decision['accepted']:
             target=output/name/'qualified-mod'
@@ -131,6 +133,8 @@ def review_calibration(output, decisions, notes):
     """Record an actual image inspection, then recompute qualification without rerunning Drive."""
     from .calibration import render_calibration
     output = output.resolve(); state = json.loads((output/'calibration-study.json').read_text())
+    from .generation import load_study_reports
+    load_study_reports(output, state)
     if set(decisions) != set(state['candidates']) or any(type(v) is not bool for v in decisions.values()) or not notes.strip():
         raise ValueError('A boolean visual decision for each case and review notes are required')
     captures = capture_evidence(state)

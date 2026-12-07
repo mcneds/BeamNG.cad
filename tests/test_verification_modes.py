@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'dependencies/cad-calibration/Test Harness'))
 from frame_harness.verification import quick_plan, screen_result, run_quick
 from frame_harness.assets import BatchAssets, stage_vehicle
-from frame_harness.build import write_json
+from frame_harness.build import write_json,sha256
 from frame_harness.models import HarnessProject, RunResult
 from frame_harness.report import load_csv, telemetry_cache
 
@@ -25,6 +25,16 @@ class VerificationTests(unittest.TestCase):
             spring_relative_error=0,measured_mass_kg=10,broken_beams=0,max_rest_length_change_m=0,
             mesh_load_valid=True,render_controller_valid=True,final_shape_rms_m=0,tail_world_speed_rms_m_s=0,
             held_deflection_m=.1,hold_settled=True,position_velocity_consistent=True,applied_force_consistent=True))
+
+    def study(self,root):
+        artifact=root/'steel/calibration.json';report=artifact.with_name('report.json')
+        write_json(report,self.report())
+        spec=dict(version=1,condition_case='steel',source_hashes={'input':'one'},reference_config={},
+                  offline_accepted=True,report_sha256=sha256(report))
+        write_json(artifact,spec)
+        state=dict(config={},identity={'source':spec['source_hashes']},candidates={'steel':self.report()},
+                   runs=[{'key':'full-existing'}],status='offline_complete')
+        return artifact,spec,state
 
     def test_quick_schedule_and_screening_reject_missing_or_bad_measurements(self):
         plan=quick_plan({})
@@ -42,10 +52,9 @@ class VerificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);project=HarnessProject(game=root,runs=root/'tests')
             project.executable.parent.mkdir(parents=True);project.executable.write_bytes(b'game-version')
-            artifact=root/'steel/calibration.json';write_json(artifact,{})
-            state=dict(config={},identity={'source':'one'},candidates={'steel':self.report()},runs=[{'key':'full-existing'}],status='offline_complete')
+            artifact,spec,state=self.study(root)
             before=copy.deepcopy(state)
-            with patch('frame_harness.verification.load_artifact'),patch('frame_harness.verification.DriveSession'), \
+            with patch('frame_harness.generation.load_artifact',return_value=(spec,None)),patch('frame_harness.verification.DriveSession'), \
                  patch('frame_harness.verification.saved_recording_failure',return_value=None), \
                  patch('frame_harness.verification.run_test',side_effect=lambda p,s,*a,**k:self.result(s,root)) as run:
                 result=run_quick(project,root,state,'steel')
@@ -55,10 +64,38 @@ class VerificationTests(unittest.TestCase):
                 project.executable.write_bytes(b'new-game-version')
                 with self.assertRaisesRegex(ValueError,'inputs changed'):run_quick(project,root,state,'steel')
             (root/'quick-verification.json').unlink()
-            with patch('frame_harness.verification.load_artifact'),patch('frame_harness.verification.DriveSession'), \
+            with patch('frame_harness.generation.load_artifact',return_value=(spec,None)),patch('frame_harness.verification.DriveSession'), \
                  patch('frame_harness.verification.run_test',return_value=RunResult('bad','unused','failed','spring','instrument',failure_reason='crash')) as run:
                 result=run_quick(project,root,state,'steel')
                 self.assertEqual(result['status'],'quick_failed');self.assertEqual(run.call_count,1)
+
+    def test_quick_refuses_foreign_scoring_targets_before_session_or_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);artifact,spec,state=self.study(root)
+            state['candidates']['steel']['mass']['target_mass_kg']=20
+            state['candidates']['steel']['responses']['flex']['reference']['compliance_m_n']=.002
+            before=copy.deepcopy(state)
+            with patch('frame_harness.generation.load_artifact',return_value=(spec,None)), \
+                 patch('frame_harness.verification.DriveSession') as session, \
+                 patch('frame_harness.verification.run_test') as run:
+                with self.assertRaisesRegex(ValueError,'candidate differs'):
+                    run_quick(HarnessProject(game=root),root,state,'steel')
+                session.assert_not_called();run.assert_not_called()
+            self.assertFalse((root/'quick-verification.json').exists())
+            self.assertEqual(state,before)
+
+    def test_quick_cannot_pass_after_the_bound_report_changes_during_recording(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);artifact,spec,state=self.study(root);project=HarnessProject(game=root)
+            project.executable.parent.mkdir(parents=True);project.executable.write_bytes(b'game-version')
+            def replace_report(p,test,*args,**kwargs):
+                write_json(artifact.with_name('report.json'),dict(offline_accepted=True,mass=dict(target_mass_kg=20)))
+                return self.result(test,root)
+            with patch('frame_harness.generation.load_artifact',return_value=(spec,None)), \
+                 patch('frame_harness.verification.DriveSession'), \
+                 patch('frame_harness.verification.run_test',side_effect=replace_report):
+                with self.assertRaisesRegex(ValueError,'report changed'):run_quick(project,root,state,'steel')
+            self.assertEqual(json.loads((root/'quick-verification.json').read_bytes())['status'],'quick_failed')
 
     def test_unchanged_assets_are_not_rewritten_and_changed_fixture_is_staged(self):
         with tempfile.TemporaryDirectory() as folder:

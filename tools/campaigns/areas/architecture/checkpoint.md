@@ -2,6 +2,16 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Frame report ownership — December 7, 2026
+
+The public quick-check path accepted a study containing another report's mass and stiffness targets. A synthetic reproduction on `7d64402` returned `quick_passed` for a 20 kg target while the selected calibration's report specified 10 kg. The runtime readings were simulated; generation and artifact checks used the actual worker code.
+
+`frame_harness.generation.load_calibration_report` now issues the verified pairing used by quick checks, calibration resume, visual review, qualified export and frame packaging. New artifacts pin `report_sha256`. Historical v1 artifacts require their original study's artifact pin and matching report contents. The study's selected case, source hashes and reference configuration must also match. Packaging copies verified report bytes and rechecks them before committing its receipt.
+
+The same reproduction now refuses the foreign candidate before a runtime session or pass receipt. Regression fixtures cover matching and foreign reports, malformed inputs, historical studies, changed files, state mismatches and refusal before writes. `tools/Test-CalibrationReportBinding.py` compares actual source and bundled worker processes on matching and mismatched synthetic evidence; Windows CI runs it against the compiled add-in output.
+
+This slice addresses report ownership in the published workflows. The archived `fixture_jobs.py` API still needs integration through #60 and must use this reader when restored. The other #58 families and the broader recording-to-qualification boundary remain open.
+
 ## Current decision
 
 The engineering-contracts branch already binds Components Capture to `component.captureMountPoints` and requires a `VerifiedVehiclePlan` at vehicle job submission. Implementation commit `1a5f2463ec3c88aeb8d93a54881e262b63b6ec16` contains both contracts and their fixtures. Its follow-up `e6a17d9` covers sweep child submission and malformed action catalogs. At registration, shared main `8a255f1` contains neither implementation nor the prerequisite button handbook and harness job modules.

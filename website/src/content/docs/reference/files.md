@@ -22,6 +22,8 @@ Keep the SolidWorks assembly, its referenced parts and the configuration used fo
 
 The frame generation directory contains `snapshot.json`, which fingerprints the prepared inputs, and `review.json`, which records the graph and fixture approval. Keep the generation directory if you need to inspect or reproduce the calibration. The frame's body ownership, geometry, material assignments and mounting plan all affect reuse. If one changes, prepare the current frame, review its fixtures and calibrate again. See [frame calibration](/guides/calibration/).
 
+Each candidate's `calibration.json` identifies its generated vehicle and offline `report.json`. New artifacts include `report_sha256`; historical artifacts require the original `calibration-study.json` to pair the report with its pinned artifact. Keep these files together when moving or backing up a generation. The packaged receipt also records the verified report hash.
+
 ## Identify the package you tested
 
 Keep the completed build directory together. Start with its receipt, then follow the evidence for that revision.

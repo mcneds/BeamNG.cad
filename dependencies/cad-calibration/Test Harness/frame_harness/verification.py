@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 
 from .build import sha256, write_json
-from .generation import scenario, load_artifact
+from .generation import scenario, load_calibration_report
 from .models import ParameterSet
 from .progress import emit
 from .runner import run_test, saved_recording_failure
@@ -50,12 +50,14 @@ def batch_progress(records, completed, total, detail):
 
 
 def run_quick(project, output, state, case, *, save_report=False):
-    output=Path(output); config=state['config']; report=state['candidates'][case]
-    if not report['offline_accepted']:raise ValueError('Quick check requires accepted offline calibration')
-    load_artifact(project,output/case/'calibration.json')
+    output=Path(output)
+    evidence=load_calibration_report(output/case/'calibration.json',project=project)
+    evidence.check_state(state,case)
+    config=evidence.spec['reference_config'];report=evidence.report
+    if report['offline_accepted'] is not True:raise ValueError('Quick check requires accepted offline calibration')
     plan=quick_plan(config)
     identity=dict(mode='quick',version=1,calibration=state['identity'],case=case,
-                  artifact=sha256(output/case/'calibration.json'),scenarios=[asdict(s) for s in plan],
+                  artifact=evidence.artifact_sha256,scenarios=[asdict(s) for s in plan],
                   game=str(project.executable.resolve()),game_sha256=sha256(project.executable))
     path=output/'quick-verification.json'
     quick=json.loads(path.read_text()) if path.exists() else dict(identity=identity,runs=[])
@@ -72,6 +74,7 @@ def run_quick(project, output, state, case, *, save_report=False):
                     params=ParameterSet(name='instrument-spring') if test.name=='spring' else ParameterSet(name=case,calibration=str(output/case/'calibration.json'))
                     record=asdict(run_test(project,test,params,session=session,save_report=save_report))|{'key':'quick-'+test.name}
                     quick['runs'].append(record)
+                evidence.recheck()
                 reasons=screen_result(record,report)
                 write_json(path,quick)
                 if reasons:

@@ -855,6 +855,7 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             directory=output/name; directory.mkdir(exist_ok=True)
             write_json(directory/generation['vehicle'],{generation['part']:generated}); write_json(directory/'report.json',report)
             artifact={'version':1,'source_hashes':identity['source'],'vehicle_file':generation['vehicle'],'vehicle_sha256':sha256(directory/generation['vehicle']),
+                      'report_sha256':sha256(directory/'report.json'),
                       'reference_config':config,'material':material,'material_source':('SolidWorks material snapshot '+identity['source'][generation['material_snapshot']] if assigned is not None else MATERIAL_SOURCE),'condition_case':name,
                       'offline_accepted':report['offline_accepted'],'geometry_valid':not unresolved,
                       'local_mount_reference':report.get('local_mount_reference',{}),
@@ -869,9 +870,11 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             shutil.copy2(directory/generation['vehicle'],vehicle/generation['vehicle'])
             write_json(directory/'diagnostic-mod'/'qualification.json',artifact)
             shutil.make_archive(str(directory/'diagnostic-mod'),'zip',directory/'diagnostic-mod')
-            state['candidates'][name]=report
+            state['candidates'][name]=dict(report,artifact_sha256=sha256(directory/'calibration.json'))
             save()
         state['status']='offline_complete'; save()
+    from .generation import load_study_reports
+    verified_reports = load_study_reports(output, state, project=project)
     if not live:
         print('Calibration audit: '+str(output/'index.html'),flush=True); return state
     if not diagnostic and not all(r['offline_accepted'] for r in state['candidates'].values()):
@@ -952,6 +955,8 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
                 s=TestScenario('mesh-cut',10,0,[],cut_fixture['load_nodes'],separating_force,settle_s=3,ramp_s=2,hold_s=2,
                                load_vectors=cut_fixture['load_vectors'],expected_damage=True,cut_edges=cut,cut_at_s=3,capture=True)
                 run(f'mesh-cut-{fraction}',s,ParameterSet(name=chosen,calibration=str(output/chosen/'calibration.json')))
+            for evidence in verified_reports.values():
+                evidence.recheck()
             from .acceptance import evaluate_acceptance,export_qualified
             state['acceptance']=evaluate_acceptance(state,output)
             export_qualified(output,state)

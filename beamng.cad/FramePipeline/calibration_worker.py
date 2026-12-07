@@ -335,15 +335,28 @@ def calibrate(job, resume=False, live=False, game=None, profile=None, diagnostic
 
 def package(job, case, output):
     from frame_harness.build import sha256, write_json
-    from frame_harness.generation import load_artifact
+    from frame_harness.generation import load_artifact, load_calibration_report
     from build_static_frame import PACKAGE_FILES, validate_package
     check_snapshot(job)
-    state=read(job/'study/calibration-study.json'); artifact=job/'study'/case/'calibration.json'
+    state_path=job/'study/calibration-study.json'
+    state_bytes=state_path.read_bytes();state=json.loads(state_bytes)
+    artifact=job/'study'/case/'calibration.json'
     if state['candidates'][case].get('artifact_sha256') != sha256(artifact):
         raise ValueError('Calibration artifact changed after generation')
-    spec, vehicle=load_artifact(project(job), artifact)
-    if not spec.get('offline_accepted') or not spec.get('geometry_valid'):
+    evidence=load_calibration_report(artifact,project=project(job))
+    evidence.check_state(state,case)
+    if state['candidates'][case].get('artifact_sha256') != evidence.artifact_sha256:
+        raise ValueError('Calibration artifact changed after generation')
+    spec=evidence.spec;vehicle=artifact.parent/spec['vehicle_file']
+    if spec.get('offline_accepted') is not True or spec.get('geometry_valid') is not True:
         raise ValueError('Calibration did not pass CAD and numerical acceptance')
+    qualification=state.get('acceptance',{}).get(case,{})
+    quick_path=job/'study/quick-verification.json'
+    quick_bytes=quick_path.read_bytes() if quick_path.exists() else None
+    quick=json.loads(quick_bytes) if quick_bytes is not None else None
+    if quick and (quick['identity'].get('case')!=case or quick['identity'].get('artifact')!=evidence.artifact_sha256
+                  or quick['identity'].get('calibration')!=state.get('identity')):
+        raise ValueError('Quick verification does not match this calibrated artifact')
     texture_names=list(dae_texture_assets(job/'source/mochi.dae'))
     output.mkdir(parents=True,exist_ok=False)
     target=output/'work/dist/ak1di_mochi.zip'; target.parent.mkdir(parents=True)
@@ -359,27 +372,32 @@ def package(job, case, output):
     with zipfile.ZipFile(target) as z:
         validate_package(z)
         if z.read('vehicles/mochi/mochi.jbeam') != vehicle.read_bytes(): raise AssertionError('Packaging changed calibrated JBeam')
-    check_snapshot(job)
-    load_artifact(project(job),artifact)
-    if sha256(artifact)!=state['candidates'][case]['artifact_sha256']:
-        raise ValueError('Calibration artifact changed during packaging')
-    qualification=state.get('acceptance',{}).get(case,{})
-    quick_path=job/'study/quick-verification.json'
-    quick=read(quick_path) if quick_path.exists() else None
-    if quick and (quick['identity'].get('case')!=case or quick['identity'].get('artifact')!=sha256(artifact)
-                  or quick['identity'].get('calibration')!=state.get('identity')):
-        raise ValueError('Quick verification does not match this calibrated artifact')
     provenance=output/'calibration';provenance.mkdir()
-    for name,path in [('calibration.json',artifact),('report.json',artifact.parent/'report.json'),
-                      ('reference.json',job/'source/reference.json'),('snapshot.json',job/'snapshot.json'),
-                      ('calibration-study.json',job/'study/calibration-study.json')]: shutil.copy2(path,provenance/name)
-    for name in ('mesh-review.json','mesh-review-evidence.json','build-result.json','quick-verification.json','quick-result.json'):
+    # Copy the bytes whose binding was verified, not a second read of mutable files.
+    for name,data in [('calibration.json',evidence.artifact_bytes),('report.json',evidence.report_bytes),
+                      ('calibration-study.json',state_bytes)]:
+        (provenance/name).write_bytes(data)
+    for name,path in [('reference.json',job/'source/reference.json'),('snapshot.json',job/'snapshot.json')]:
+        shutil.copy2(path,provenance/name)
+    for name in ('mesh-review.json','mesh-review-evidence.json','build-result.json','quick-result.json'):
         if (job/'study'/name).exists():shutil.copy2(job/'study'/name,provenance/name)
+    if quick_bytes is not None:(provenance/'quick-verification.json').write_bytes(quick_bytes)
     if (job/'source/material-snapshot.json').exists():shutil.copy2(job/'source/material-snapshot.json',provenance/'material-snapshot.json')
     if (job/'source/welded-panels.json').exists():shutil.copy2(job/'source/welded-panels.json',provenance/'welded-panels.json')
+    check_snapshot(job)
+    load_artifact(project(job),artifact)
+    evidence.recheck()
+    if state_path.read_bytes()!=state_bytes:
+        raise ValueError('Calibration study changed during packaging')
+    if (quick_path.read_bytes() if quick_path.exists() else None)!=quick_bytes:
+        raise ValueError('Quick verification changed during packaging')
+    if (sha256(provenance/'report.json')!=evidence.report_sha256 or
+            sha256(provenance/'calibration.json')!=evidence.artifact_sha256):
+        raise ValueError('Packaged calibration evidence changed during packaging')
     record=dict(format='truemesh-static-frame-build',version=1,status='succeeded',
         zip_file='work/dist/ak1di_mochi.zip',zip_sha256=sha256(target), stages=['CAD calibration','Package'],
-        calibration=dict(generation=str(job),case=case,artifact_sha256=sha256(artifact),vehicle_sha256=sha256(vehicle),
+        calibration=dict(generation=str(job),case=case,artifact_sha256=evidence.artifact_sha256,
+                         report_sha256=evidence.report_sha256,vehicle_sha256=sha256(vehicle),
                          input_sha256=spec['source_hashes'],reference=spec['reference_config'],
                          local_mount_reference_qualified=spec.get('local_mount_reference_qualified',True)),
         generation_status='succeeded',recording_status=('not_run' if not state.get('runs') else

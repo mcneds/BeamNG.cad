@@ -59,6 +59,13 @@ jobs:
       - run: python -m pip install -r tools/requirements-project-map.txt
       - name: Verify project map and packaged runtime files
         run: python tools/check-project-map.py --output beamng.cad/bin/ci
+      - name: Verify bundled calibration report ownership
+        shell: powershell
+        run: |
+          python -m pip install numpy scipy matplotlib pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/Test-CalibrationReportBinding.py --bundle (Join-Path $PWD 'beamng.cad/bin/ci') --output (Join-Path $env:RUNNER_TEMP 'calibration-report-binding')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check workspace and frame controls
         shell: powershell
         run: |
