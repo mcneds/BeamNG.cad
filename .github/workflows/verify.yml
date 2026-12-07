@@ -57,6 +57,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r tools/requirements-project-map.txt
+      - name: Verify portable capture in C# and Python
+        shell: powershell
+        run: ./tools/Test-PortableCapture.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -ScratchRoot $env:RUNNER_TEMP
       - name: Verify project map and packaged runtime files
         run: python tools/check-project-map.py --output beamng.cad/bin/ci
       - name: Check workspace and frame controls

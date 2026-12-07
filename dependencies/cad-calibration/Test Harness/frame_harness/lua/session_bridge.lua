@@ -25,6 +25,11 @@ function M.new(kind)
       return
     end
     vehicleId=id;visuals=require('/mods/unpacked/'..kind..'_harness/lua/ge/extensions/visuals').new(job,vehicle,kind)
+    if job.manifest and job.manifest.api_variant then
+      if not jsonWriteFile(job.output..'/spawn.json',{job_id=job.id,session_id=job.session_id,vehicleId=id,model=vehicle.JBeam},true) then
+        status('failed','Could not save spawned vehicle identity');return
+      end
+    end
     visuals.camera(1);status('recording')
     vehicle:queueLuaCommand("extensions.load('"..kind.."harness/recorder');"..kind.."harness_recorder.start("..serialize(job)..")")
   end

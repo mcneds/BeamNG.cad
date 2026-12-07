@@ -78,6 +78,13 @@ def record_vehicle_check(manifest_path,evidence_path,kind='pilot',diagnostic=Non
     runs=result.get('runs',[])
     diagnostic=diagnostic or result.get('diagnostic') or next((r.get('diagnostic') for r in runs if r.get('diagnostic')),None)
     passed=result.get('status')=='passed'
+    expected=json.loads(manifest_path.read_bytes()).get('api_variant')
+    if expected and passed:
+        for run in runs:
+            observed=run.get('api_observed') or {}
+            if (type(observed.get('vehicleId')) is not int or
+                    any(observed.get(k)!=expected[k] for k in ('revision','deviceId','runtimeDevice','effectiveRatio'))):
+                raise ValueError('Run evidence belongs to a different loaded vehicle revision or ratio')
     if passed and (not runs or any(r.get('status')!='passed' or r.get('recording_status')!='completed' for r in runs)):
         raise ValueError('Passing verification lacks passing recordings')
     if kind=='acceptance' and passed:

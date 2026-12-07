@@ -37,3 +37,21 @@ Keep the completed build directory together. Start with its receipt, then follow
 | `installation.json` | Receipt for an installation of the packaged ZIP. |
 
 A display-name or image revision can preserve the physics while producing a new archive and manifest. Use the parent receipt to trace earlier evidence. When diagnosing a run, keep its build, reports and captures together. Request a full report before recording if you need the raw samples from successful runs. See [verification and retention](/guides/verification/#read-evidence-and-recover).
+
+## Keep a capture and its variants
+
+[Publish vehicle capture](/guides/install-package/#build-from-a-pinned-capture)
+collects the saved project, geometry, material inputs, referenced assets and
+calibrated frame into one directory for offline builds. Keep the whole directory
+and its snapshot hash when moving it.
+
+| File | What it identifies |
+| --- | --- |
+| `capture.json` | The project, assembly configuration and hash of each captured input. The snapshot SHA-256 covers the exact manifest bytes. |
+| `capture-build.json` | A completed build from that snapshot, with the ZIP hash and worker environment. Ratio variants also record the requested reduction and generated revision. Keep it with `static_frame_build.json`, `manifest.json` and the ZIP in the revision directory. |
+| `run-receipt.json` | The requested and observed package revision and reduction ratio, recording completion, scenario status and qualification status. A completed recording also identifies its telemetry and units. |
+
+Keep the manifest bytes unchanged when relocating a capture. Editing a captured
+input invalidates its hash; refresh the source project and publish a new capture
+before rebuilding. Captured CAD paths and provenance describe the original
+source; the offline builder resolves the copied inputs through the manifest.

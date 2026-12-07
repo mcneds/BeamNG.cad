@@ -1,0 +1,141 @@
+{
+  "recordings": [
+    {
+      "version": 1,
+      "scenario": "acceleration",
+      "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+      "requestedRevision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+      "zipSha256": "7165d8f04a7ce24618b199cfcaced9567bf4568ca4fc7e4b0933f0e368e0dda2",
+      "spawned": {
+        "job_id": "20261202T000521-e0be1c",
+        "model": "mochi_cad_preview_20261010",
+        "session_id": "53af3188153942069b2b52bd3f45325c",
+        "vehicleId": 18305
+      },
+      "observed": {
+        "effectiveRatio": 7,
+        "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 18305
+      },
+      "recordingCompleted": true,
+      "scenarioStatus": "failed",
+      "qualificationStatus": "not_qualified",
+      "telemetry": "20261202T000521-e0be1c-acceleration/vehicle.csv",
+      "telemetrySha256": "8c7ed8cadeb5f5af0c49090058705cc311cfc2a03cb2be301a3b6cd31e7d447b",
+      "timeBase": "Elapsed simulation seconds from vehicle updateGFX(dt) since recording start; requested sample interval 0.02 s",
+      "coordinates": "Forward and left are fixed at spawn. Up is BeamNG world +Z. Positive wheel travel is upward relative to the chassis mount.",
+      "units": {
+        "t": "s",
+        "speed": "m/s",
+        "forward_speed": "m/s",
+        "forward_distance": "m",
+        "lateral_distance": "m",
+        "distance": "m",
+        "up_z": "1",
+        "relative_node_speed": "m/s",
+        "broken": "count",
+        "rpm": "rev/min",
+        "cvt_ratio": "1",
+        "throttle": "1",
+        "brake": "1",
+        "av_FL": "rad/s",
+        "av_FR": "rad/s",
+        "av_RL": "rad/s",
+        "av_RR": "rad/s",
+        "travel_FL": "m",
+        "travel_FR": "m",
+        "travel_RL": "m",
+        "travel_RR": "m"
+      }
+    },
+    {
+      "version": 1,
+      "scenario": "acceleration",
+      "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+      "requestedRevision": "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac",
+      "zipSha256": "c62cf2ceb27bb531c7a024465866046213a09c5179181d2ff3257d0171011739",
+      "spawned": {
+        "job_id": "20261202T001320-c38253",
+        "model": "mochi_cad_preview_20261010",
+        "session_id": "7ba372d0a0f34143b12a1119dc2ea184",
+        "vehicleId": 18306
+      },
+      "observed": {
+        "effectiveRatio": 8,
+        "revision": "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 18306
+      },
+      "recordingCompleted": true,
+      "scenarioStatus": "failed",
+      "qualificationStatus": "not_qualified",
+      "telemetry": "20261202T001320-c38253-acceleration/vehicle.csv",
+      "telemetrySha256": "5c263ec52ca7d89840bb3f83e9cdb17cbace269252741ef6501925a5ea4a2457",
+      "timeBase": "Elapsed simulation seconds from vehicle updateGFX(dt) since recording start; requested sample interval 0.02 s",
+      "coordinates": "Forward and left are fixed at spawn. Up is BeamNG world +Z. Positive wheel travel is upward relative to the chassis mount.",
+      "units": {
+        "t": "s",
+        "speed": "m/s",
+        "forward_speed": "m/s",
+        "forward_distance": "m",
+        "lateral_distance": "m",
+        "distance": "m",
+        "up_z": "1",
+        "relative_node_speed": "m/s",
+        "broken": "count",
+        "rpm": "rev/min",
+        "cvt_ratio": "1",
+        "throttle": "1",
+        "brake": "1",
+        "av_FL": "rad/s",
+        "av_FR": "rad/s",
+        "av_RL": "rad/s",
+        "av_RR": "rad/s",
+        "travel_FL": "m",
+        "travel_FR": "m",
+        "travel_RL": "m",
+        "travel_RR": "m"
+      }
+    }
+  ],
+  "mismatch": {
+    "scenario": "acceleration",
+    "stagedRevision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+    "requestedRevision": "7d19cb67fa64bb3c7c2e9e8556ad7848fb21b5ab9601813bd2cf3e2623c38fb1",
+    "spawned": {
+      "job_id": "20261202T001203-b8ec0e",
+      "model": "mochi_cad_preview_20261010",
+      "session_id": "85f8b82758224cc9a5575ba03fafe948",
+      "vehicleId": 18306
+    },
+    "observed": {
+      "effectiveRatio": 7,
+      "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+      "deviceId": "rearReduction",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 18306
+    },
+    "rejected": true
+  },
+  "completion": {
+    "simulated_seconds": 0,
+    "motion_samples": 0,
+    "session_id": "85f8b82758224cc9a5575ba03fafe948",
+    "status": "failed",
+    "reason": "Loaded vehicle revision or effective ratio differs from request",
+    "job_id": "20261202T001203-b8ec0e",
+    "samples": 0,
+    "final_node_positions": {},
+    "api_observed": {
+      "effectiveRatio": 7,
+      "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+      "deviceId": "rearReduction",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 18306
+    },
+    "final_relative_node_speeds": {}
+  }
+}

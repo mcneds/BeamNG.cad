@@ -36,6 +36,15 @@ class ComponentTests(unittest.TestCase):
     def definition(self,name,extent,offset=(0,0,0),mass=4.):
         box_geometry(self.root/name,extent,offset,mass)
         return dict(Id=name,Name=name,Template='bulk',Method='convex',GeometryDirectory=str(self.root/name),Spacing=0)
+    def test_calibrated_frame_facet_enumeration(self):
+        from component_worker import same_frame_mesh
+        faces = box_geometry(self.root / 'frame', (1., 2., 3.))
+        reordered = np.roll(faces[::-1], 1, axis=1)
+        self.assertTrue(same_frame_mesh(reordered, faces))
+        for changed in (reordered[:, ::-1], reordered[:-1], reordered + .001,
+                        np.concatenate((reordered[:-1], reordered[:1]))):
+            self.assertFalse(same_frame_mesh(changed, faces))
+
     def test_geometry_settings_distinguish_panel_and_bulk(self):
         thin=box_geometry(self.root/'thin',(1,.8,.003))
         thick=box_geometry(self.root/'thick',(.4,.5,.6))

@@ -1,0 +1,67 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using SolidWorks.Interop.sldworks;
+
+[assembly: ComVisible(false)]
+namespace BeamNG.Cad.Campaign
+{
+#if !CAPTURE_WORKER
+    [ComVisible(true), Guid("RUN_CLASS_ID"), ProgId("RUN_PROG_ID"), ClassInterface(ClassInterfaceType.AutoDispatch)]
+    public sealed class CaptureHost
+    {
+        public void Capture(object application, string configuration)
+        {
+            string root = Path.GetDirectoryName(typeof(CaptureHost).Assembly.Location);
+            string bin = File.ReadAllText(Path.Combine(root, "branch-bin.txt")).Trim();
+            var domain = AppDomain.CreateDomain("BeamNG.cad native capture check", null,
+                new AppDomainSetup { ApplicationBase = bin });
+            // Keep the native application alive across the isolated managed load context.
+            IntPtr appReference = Marshal.GetIUnknownForObject(application);
+            try
+            {
+                domain.SetData("NativeApplication", appReference.ToInt64());
+                int result = domain.ExecuteAssembly(Path.Combine(root, "NativeCaptureCheck.exe"),
+                    new string[] { root, bin, configuration });
+                if (result != 0) throw new InvalidOperationException("Native capture check exited " + result);
+            }
+            catch (Exception error)
+            {
+                File.WriteAllText(Path.Combine(root, "capture-error.txt"), error.ToString());
+                throw;
+            }
+            finally
+            {
+                try { AppDomain.Unload(domain); }
+                finally { Marshal.Release(appReference); }
+            }
+        }
+    }
+#else
+    internal static class InProcessCheck
+    {
+        public static void Main(string[] args)
+        {
+            string root = args[0], bin = args[1], configuration = args[2];
+            var address = new IntPtr((long)AppDomain.CurrentDomain.GetData("NativeApplication"));
+            var app = (ISldWorks)Marshal.GetObjectForIUnknown(address);
+            int host = Process.GetCurrentProcess().Id;
+            if (host != app.GetProcessID() || Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+                throw new InvalidOperationException("Capture check did not run on the native SolidWorks STA.");
+            string library = typeof(Preparation.SolidWorksCaptureApi).Assembly.Location;
+            if (!String.Equals(library, Path.Combine(bin, "beamng.cad.dll"), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Unexpected add-in assembly loaded: " + library);
+            Action<string> write = line => File.AppendAllText(Path.Combine(root, "capture-host.log"),
+                line + System.Environment.NewLine);
+            write("SolidWorks process " + host + "; STA; branch assembly " + library);
+            string pin = NativeCaptureCheck.Run(app, Path.Combine(root, "native-project.json"),
+                File.ReadAllText(Path.Combine(root, "document.txt")).Trim(), configuration,
+                Path.Combine(root, "capture"), Path.Combine(root, "settings.xml"), write);
+            File.WriteAllText(Path.Combine(root, "snapshot.txt"), pin);
+        }
+    }
+#endif
+}

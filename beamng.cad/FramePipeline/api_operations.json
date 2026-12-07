@@ -1,0 +1,57 @@
+{
+  "format": "beamng.cad.automation-operations",
+  "version": 1,
+  "operations": [
+    {
+      "id": "capture.native",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.SolidWorksCaptureApi.PublishAsync",
+      "dependencies": ["SolidWorks", "installed add-in workers", "configured calibration Python"],
+      "liveContext": ["owning STA with a message loop", "active source assembly", "expected configuration"],
+      "inputs": ["bound vehicle project", "saved native selections", "compatible calibrated frame receipt"],
+      "acceptedProvenance": ["native CAD assignments with authored joints", "native CAD assignments with a reviewed template definition"],
+      "outputs": ["beamng.cad.capture/v1", "snapshot SHA-256"]
+    },
+    {
+      "id": "capture.saved",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py capture",
+      "dependencies": ["calibration Python and generator dependencies"],
+      "liveContext": [],
+      "inputs": ["saved vehicle project", "configuration name", "source geometry exports", "compatible calibrated frame receipt"],
+      "acceptedProvenance": ["existing CAD exports and resolved definitions referenced by the project"],
+      "outputs": ["beamng.cad.capture/v1", "snapshot SHA-256"]
+    },
+    {
+      "id": "capture.verify",
+      "host": "standalone",
+      "entryPoint": "capture_manifest.py verify",
+      "dependencies": ["Python standard library"],
+      "liveContext": [],
+      "inputs": ["beamng.cad.capture/v1", "expected snapshot SHA-256"],
+      "acceptedProvenance": ["native or saved capture"],
+      "outputs": ["verified snapshot SHA-256", "verified artifact count"]
+    },
+    {
+      "id": "variant.build",
+      "host": "standalone",
+      "entryPoint": "vehicle_capture.py build",
+      "managedEntryPoint": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync",
+      "dependencies": ["calibration Python and generator dependencies", "CGAL worker for inputs using alpha wrapping"],
+      "liveContext": [],
+      "inputs": ["pinned full vehicle capture", "stable reduction device ID", "positive finite ratio"],
+      "acceptedProvenance": ["native or saved capture with resolved vehicle inputs and a compatible calibrated frame"],
+      "outputs": ["completed vehicle package", "capture-build.json/v1", "package revision"]
+    },
+    {
+      "id": "runtime.record",
+      "host": "beamng",
+      "entryPoint": "runtime_record.py",
+      "dependencies": ["calibration Python and recording harness", "BeamNG.drive", "isolated harness profile"],
+      "liveContext": ["spawned instance of the selected vehicle"],
+      "inputs": ["completed API variant package", "expected revision", "scenario"],
+      "acceptedProvenance": ["verified package containing the per-instance revision controller"],
+      "outputs": ["run-receipt.json/v1", "observed revision and ratio", "telemetry for completed recordings"]
+    }
+  ]
+}

@@ -37,8 +37,9 @@ namespace BeamNG.Cad.Preparation
         }
     }
 
-    [DataContract] internal sealed class VehicleProject
+    [DataContract] internal sealed class VehicleProject : IExtensibleDataObject
     {
+        public ExtensionDataObject ExtensionData { get; set; }
         [DataMember] public int Version=3;
         [DataMember] public string SourceDocument;
         [DataMember] public ProjectIdentity Identity;
@@ -302,8 +303,9 @@ namespace BeamNG.Cad.Preparation
         }
     }
 
-    [DataContract] internal sealed class ComponentDefinition
+    [DataContract] internal sealed class ComponentDefinition : IExtensibleDataObject
     {
+        public ExtensionDataObject ExtensionData { get; set; }
         internal const string WeldReviewRequired = "review-required";
         public string Label=>Name+" ["+(string.IsNullOrEmpty(MvpRole)?Template:MvpRole)+"] | "+RepresentationLabel;
         public string RepresentationLabel=>Representation=="visual_only"?"Visual only · "+(MassPolicy=="exclude"?"mass excluded"+ (string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):MassPolicy=="custom"?CustomMassKg.ToString("G4")+" kg added to parent":SurfaceMassMode=="ignore"?"CAD solid mass; surface mass excluded"+(string.IsNullOrEmpty(MassAcknowledgement)?" — review required":""):"CAD mass added to parent"):MassPolicy=="exclude"?"Physical · zero mass — review required":MassPolicy=="custom"?"Physical · "+CustomMassKg.ToString("G4")+" kg":SurfaceMassMode=="ignore"?"Physical · excluded surface mass — review required":"Physical";

@@ -52,3 +52,7 @@ The script accepts your exported vehicle manifest. By default the pilot stops at
 A failed ordinary vehicle check marks the build's qualification as failed. A later passing pilot cannot restore full driving acceptance. Keep the manifest and the failed run together so a later build can be compared against the same scenario.
 
 Successful runs may compact raw telemetry. For the command above, add `--save-report` before running if you need the raw samples later. Failures retain diagnostics. Once you have reviewed the result and its limits, follow [Package and install](/guides/install-package/).
+
+## Record a pinned package
+
+The [automation workflow](/reference/cli/#build-a-final-drive-variant-and-record-it) launches the selected scenario using an isolated profile. At spawn, the vehicle reports its active package revision and effective reduction ratio. A mismatch ends the recording before samples are accepted. If the run stops before spawning a vehicle, the receipt retains the startup failure reason. For a completed run, use the receipt's telemetry hash, channel units, coordinate conventions and simulation time base to compare variants. A completed recording can still fail a driving criterion.

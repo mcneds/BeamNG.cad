@@ -113,14 +113,29 @@ def acceleration_times(t, forward_speed):
 
 def analyze(directory,manifest,scenario,completion):
     path=Path(directory)/'vehicle.csv';result={'status':'failed','recording_status':completion.get('status','incomplete'),'qualification_status':'not_qualified','scenario':scenario,'directory':str(directory),'metrics':{},'checks':{},'reason':completion.get('reason')}
+    expected=manifest.get('api_variant')
+    if expected:
+        observed=completion.get('api_observed') or {}
+        result['api_observed']=observed
+        spawn=read_json(Path(directory)/'spawn.json') or {}
+        result['api_spawn']=spawn
+        if not spawn and not observed and completion.get('status') != 'completed' and completion.get('reason'):
+            return result
+        if (not spawn.get('job_id') or spawn['job_id']!=completion.get('job_id') or
+                not spawn.get('session_id') or spawn['session_id']!=completion.get('session_id') or
+                spawn.get('model')!=manifest.get('model') or type(spawn.get('vehicleId')) is not int or
+                type(observed.get('vehicleId')) is not int or observed['vehicleId']!=spawn['vehicleId'] or
+                any(observed.get(k)!=expected[k] for k in ('revision','deviceId','runtimeDevice','effectiveRatio'))):
+            result.update(reason='Loaded vehicle revision or effective ratio differs from request',recording_status='rejected')
+            return result
     from .vehicle_assessment import assess
     result['assessment']=assess(result)
     if completion.get('status')!='completed':return result
     with path.open(encoding='utf-8') as stream:rows=list(csv.DictReader(stream))
-    if len(rows)<10 or len(rows)!=completion.get('samples'):result['reason']='Incomplete telemetry';return result
+    if len(rows)<10 or len(rows)!=completion.get('samples'):result.update(reason='Incomplete telemetry',recording_status='incomplete');return result
     data={k:np.array([float(row[k]) for row in rows]) for k in rows[0]};t=data['t'];metrics=result['metrics'];checks=result['checks']
-    if not all(np.isfinite(v).all() for v in data.values()):result['reason']='Nonfinite telemetry';return result
-    if t[-1]<(SCENARIOS|DIAGNOSTIC_SCENARIOS)[scenario]-.15 or np.any(np.diff(t)<=0):result['reason']='Recording ended early or timestamps are not increasing';return result
+    if not all(np.isfinite(v).all() for v in data.values()):result.update(reason='Nonfinite telemetry',recording_status='invalid');return result
+    if t[-1]<(SCENARIOS|DIAGNOSTIC_SCENARIOS)[scenario]-.15 or np.any(np.diff(t)<=0):result.update(reason='Recording ended early or timestamps are not increasing',recording_status='invalid');return result
     metrics.update(peak_speed_kmh=float(max(data['speed'])*3.6),broken_beams=int(max(data['broken'])),peak_relative_node_speed_m_s=float(max(data['relative_node_speed'])))
     if scenario in ('supported','articulation'):
         clearance=completion.get('fixture_minimum_clearance_m')
@@ -283,7 +298,7 @@ def analyze(directory,manifest,scenario,completion):
     return result
 
 
-def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None):
+def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None,evidence_root=None,expected_api_variant=None):
     if scenario not in SCENARIOS and scenario not in DIAGNOSTIC_SCENARIOS:raise ValueError('Unknown vehicle scenario')
     if diagnostic not in (None,'no_aero','no_self_collision','balance_ballast','symmetric_ballast','drop','drop_no_internal_static'):raise ValueError('Unknown diagnostic intervention')
     drop=diagnostic in ('drop','drop_no_internal_static')
@@ -292,7 +307,9 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         raise ValueError('Diagnostic intervention requires a settling or acceleration pilot')
     manifest_path=Path(manifest_path).resolve();m,folder=intake(manifest_path);project=project or HarnessProject.load()
     stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:6]
-    run=manifest_path.parent/'tests'/(stamp+'-'+scenario);run.mkdir(parents=True)
+    archive_root = Path(evidence_root).absolute() if evidence_root is not None else manifest_path.parent / 'tests'
+    run = archive_root / (stamp + '-' + scenario)
+    run.mkdir(parents=True)
     write_json(run/'build_manifest.json',m)
     from .session import DriveSession
     with (contextlib.nullcontext(session) if session is not None else DriveSession(project,'vehicle',cancel)) as active:
@@ -308,6 +325,9 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         job={'id':stamp,'model':m['model'],'config':m['config'],'scenario':scenario,'duration':(SCENARIOS|DIAGNOSTIC_SCENARIOS)[scenario],
              'gravity':0 if scenario in ('supported','articulation') else -9.81,'spawn_z':m['spawn_z'] if scenario not in ('supported','articulation') else 2,
              'output':'/settings/vehicle_harness/results/'+stamp,'manifest':m,'diagnostic':diagnostic}
+        if expected_api_variant is not None:
+            if not m.get('api_variant'):raise ValueError('The selected package does not declare an API revision')
+            job['expected_api_variant']=expected_api_variant
         if drop:job.update(spawn_z=job['spawn_z']+3.,drop_height_m=3.)
         from .vehicle_motion import reference
         job['motion_reference']=reference(m)
@@ -336,10 +356,12 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
             active.close_process()
         finally:
             archive_issues=[]
-            try:active.archive_recording(output,run,archive_root=manifest_path.parent/'tests')
+            try:active.archive_recording(output,run,archive_root=archive_root)
             except (OSError,ValueError) as error:archive_issues.append('Recording archive: '+str(error))
             try:active.archive_logs(run)
             except OSError as error:archive_issues.append('BeamNG log archive: '+str(error))
+            if session is None and m.get('api_variant'):
+                active.close_process()
         if archive_issues:
             if completion.get('status')=='completed':completion=dict(completion,status='failed',reason=archive_issues[0])
             completion['archive_issues']=archive_issues
@@ -349,7 +371,7 @@ def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,ca
         write_json(run/'completion.json',completion)
         from .progress import emit
         emit('Analyze recording',completed=0,total=1,detail=scenario)
-        try:result=analyze(run,m,scenario,completion)
+        try:result=analyze(run,m if expected_api_variant is None else dict(m,api_variant=expected_api_variant),scenario,completion)
         except Exception as exc:result={'status':'failed','reason':'Analysis failed: '+str(exc),'directory':str(run),'scenario':scenario}
         if diagnostic:
             result.update(diagnostic=diagnostic,qualification_status='diagnostic_only')

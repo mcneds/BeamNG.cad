@@ -91,11 +91,11 @@ namespace BeamNG.Cad.UI
         public ComponentWorkflow(ISldWorks app,ModelDoc2 model):this(app,model,new ExporterSettings(null)){}
         internal ComponentWorkflow(ISldWorks app,ModelDoc2 model,ExporterSettings preferences)
             :this(app,model,preferences,false){}
-        internal ComponentWorkflow(ISldWorks app,ModelDoc2 model,ExporterSettings preferences,bool useProjectMaterials)
+        internal ComponentWorkflow(ISldWorks app,ModelDoc2 model,ExporterSettings preferences,bool useProjectMaterials,VehicleProject captureProject=null)
         {
             this.app=app;this.model=model;selection=new FrameSelection(app,model,true);selection.ValidateDocument();
             sketchPointTools=new SketchPointTools(app,model,this);
-            settings=preferences;project=OpenSelectedProject();
+            settings=preferences;project=captureProject??OpenSelectedProject();
             Text="beamng.cad - Components and mounts";Width=1050;Height=900;MinimumSize=new System.Drawing.Size(850,650);ShowInTaskbar=false;
             template.Items.AddRange(new object[]{"auto","bulk","panel"});template.SelectedIndex=0;
             method.Items.AddRange(new object[]{"auto","alpha_wrap","convex","rigid"});method.SelectedIndex=0;
@@ -284,6 +284,12 @@ namespace BeamNG.Cad.UI
             Button(refresh,"Refresh tagged CAD",()=>Run(RefreshTaggedCad));
             var generation=Section(buildStack,"2. Generate a fresh package","Load reviewed real hardpoints, then prepare, calibrate and package the frame with that mounting plan. This step refreshes physical CAD and builds the full vehicle.");
             Button(generation,"Regenerate physics / package",()=>Run(Build));
+            Button(generation,"Build final-drive variant from capture",()=>Run(BuildCapturedVariant,false));
+            Button(generation,"Publish vehicle capture",()=>Run(async()=>{
+                var output=NewFolder("vehicle-capture");
+                var capture=await PublishVehicleCapture(project.SourceDocument,selection.Configuration,output);
+                status.Text="Published vehicle capture "+capture+" at "+output;
+            }));
             Button(generation,"Package saved appearances",()=>Run(PackageAppearances));
             generation.Controls.Add(vehicleCalibrationState);
             Button(generation,"Choose vehicle calibration…",()=>Run(ChooseVehicleCalibration));
@@ -827,7 +833,9 @@ namespace BeamNG.Cad.UI
             await Export(c);Save();var path=NewFolder("component-estimate")+".json";await WorkerRun("suggest",path,c.Id);
             log.AppendText(File.ReadAllText(path)+Environment.NewLine);status.Text="Geometry estimates are shown in the log. Zero-valued parameters use these estimates automatically.";
         }
-        private async Task Build()
+        private Task Build() => BuildOrPublishCapture(null,null,null);
+
+        private async Task<string> BuildOrPublishCapture(string captureOutput,string captureDocument,string captureConfiguration)
         {
             if(Selected!=null)SaveParameters();
             var vehicle=project.Driveline!=null||project.JointWorkspace.Mode=="authored"||!string.IsNullOrWhiteSpace(project.TemplateDefinitionPath);
@@ -854,6 +862,7 @@ namespace BeamNG.Cad.UI
             foreach(var c in snapshot.Components)
             {
                 cancel.Token.ThrowIfCancellationRequested();
+                CaptureProgress?.Report("Exporting " + c.Name + " (" + c.BodyIds.Count + " assigned bodies)");
                 var authoredSteering=c.SteeringAppearance?.AxisBinding!=null;
                 var enabledSteering=authoredSteering&&c.SteeringAppearance.Enabled;
                 if(!enabledSteering&&AttachmentBuildIntake.CanUseOptionalIntake(c))
@@ -873,9 +882,10 @@ namespace BeamNG.Cad.UI
             StoreBuildIntake(snapshot);
             Save();
             RefreshLists();
-            await ReviewAttachmentFallbacks(snapshot);
-            if(vehicle)await EnsureCurrentFrame(snapshot);
+            await ReviewAttachmentFallbacks(snapshot,captureOutput==null);
+            if(vehicle)await EnsureCurrentFrame(snapshot,captureOutput==null);
             else if(!File.Exists(snapshot.FrameBuildReceipt))throw new InvalidOperationException("Package the calibrated frame for this project before packaging components.");
+            if(captureOutput!=null)return await PublishPreparedVehicleCapture(snapshot,stamp,captureDocument,captureConfiguration,captureOutput);
             var path=NewFolder(vehicle?"vehicle":"components");
             await WorkerRun(vehicle?"vehicle":"build",path,input:snapshot);
             selection.ValidateDocument();
@@ -890,9 +900,10 @@ namespace BeamNG.Cad.UI
             var fallbackCount=AttachmentBuildReport.WriteToLog(Path.Combine(path,"manifest.json"),Report);
             status.Text=(vehicle?"Vehicle":"Component")+" physics generated as a new package. "+
                 (fallbackCount==0?"":fallbackCount+" attachment fallbacks are listed in the log. ")+"Open Manage project mod to customize or install.";
+            return null;
         }
 
-        private async Task ReviewAttachmentFallbacks(VehicleProject snapshot)
+        private async Task ReviewAttachmentFallbacks(VehicleProject snapshot,bool interactive=true)
         {
             var output=NewFolder("attachment-review")+".json";
             await WorkerRun("attachment-review",output,input:snapshot);
@@ -901,6 +912,7 @@ namespace BeamNG.Cad.UI
             if(pending.Count>0)
             {
                 AttachmentBuildReport.WriteToLog(output,Report);
+                if(!interactive)throw new InvalidOperationException("attachment_review_required: review optional attachments in the add-in before capture.");
                 var groups=pending.GroupBy(row=>row.Treatment).Select(group=>
                     (group.Key=="omitted"?"Omitted from the package":"Appearance only (no mass, collision or breakaway)")+Environment.NewLine+
                     string.Join(", ",group.Select(row=>row.Name)));
@@ -1038,6 +1050,8 @@ namespace BeamNG.Cad.UI
             }
             else
             {
+                foreach(var piece in CoiloverAppearance.ActivePieces(component))
+                    CoiloverAppearance.RestoreCaptureContext(component,piece);
                 CoiloverAppearance.Validate(component,selection.Document);
                 pieces=CoiloverAppearance.ActivePieces(component).ToArray();
             }
@@ -1046,7 +1060,12 @@ namespace BeamNG.Cad.UI
                 cancel.Token.ThrowIfCancellationRequested();
                 var assignment=CoiloverAppearance.Assignment(piece);
                 if(!selection.BodyIds(assignment).OrderBy(v=>v).SequenceEqual(piece.BodyIds.OrderBy(v=>v)))throw new InvalidOperationException(component.Name+" / "+piece.Kind+": body ownership changed. Reassign this piece.");
-                var path=NewFolder("coilover-"+piece.Kind);await selection.ExportAsync(assignment,path,cancel.Token);piece.GeometryDirectory=path;
+                var path=NewFolder("coilover-"+piece.Kind);
+                if (FrameSelection.UsesNativeMomentCapture(piece.GeometryDirectory))
+                    await selection.ExportDisplayAsync(assignment, path, cancel.Token, previousDirectory: piece.GeometryDirectory);
+                else
+                    await selection.ExportAsync(assignment, path, cancel.Token);
+                piece.GeometryDirectory=path;
             }
         }
 

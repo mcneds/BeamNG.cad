@@ -152,6 +152,12 @@ solid or surface mesh and scale its moments to the chosen mass. Solid mesh
 integration requires a closed, consistently oriented volume. There are no
 separate COM/inertia entry fields in this editor.
 
+Refreshing a saved component with native CAD moments retains that capture method.
+For these captures, an unassigned solid can obtain its mass from the active part
+document's density and native volume. Check the recorded mass source: this supplies
+mass without providing the elastic or strength properties required for frame and
+welded-panel calibration.
+
 ## Surface weight
 
 With **Mass contribution → Use CAD / material mass**, choose **Surface weight**:

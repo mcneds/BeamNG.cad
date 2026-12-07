@@ -15,6 +15,7 @@ local toeLinkBeams={}
 local steeringTieBeams={}
 local frequencyRecorder
 local steeringVisualCommand=0
+local observedRevision
 local function finish(state,reason)
   if not running then return end
   running=false;if file then file:flush();file:close();file=nil end
@@ -43,7 +44,7 @@ local function finish(state,reason)
   assert(jsonWriteFile(job.output..'/startup_diagnostics.json',{job_id=job.id,samples=startupSamples},false),'Could not publish startup diagnostics')
   -- The controller may shut down an owned headless process as soon as this
   -- marker appears. Publish it last, after every recording has closed.
-  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,status=state,reason=reason,samples=samples,motion_samples=motionSamples,simulated_seconds=t,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
+  assert(jsonWriteFile(job.output..'/completion.json.tmp',{job_id=job.id,session_id=job.session_id,status=state,reason=reason,samples=samples,motion_samples=motionSamples,simulated_seconds=t,api_observed=observedRevision,final_relative_node_speeds=velocitySnapshot,final_node_positions=finalPositions,fixture_minimum_clearance_m=fixtureMinimumClearance},false),'Could not publish recording completion')
   -- FS:renameFile is available in the game-engine VM, not the vehicle VM.
   obj:queueGameEngineLua(string.format([[
     if FS:renameFile(%q,%q)~=0 then
@@ -115,6 +116,17 @@ local function start(manifest)
   for _,name in ipairs({'steering','throttle','brake','parkingbrake'}) do
     savedInputSources[name]=input.allowedInputSources[name]
     input.allowedInputSources[name]={cadHarness=true}
+  end
+  observedRevision=nil
+  local requested=job.expected_api_variant or job.manifest.api_variant
+  if requested then
+    local reader=controller.getController('cadApiRevision')
+    if reader and reader.observe then observedRevision=reader.observe() end
+    if not observedRevision or observedRevision.revision~=requested.revision or
+       observedRevision.deviceId~=requested.deviceId or observedRevision.effectiveRatio~=requested.effectiveRatio then
+      finish('failed','Loaded vehicle revision or effective ratio differs from request')
+      return
+    end
   end
   local mass=0;local count=0;local fixed=0
   firstBreak=false;motionSamples=0;physicsSteps=0;physicsDtMin=math.huge;physicsDtMax=0

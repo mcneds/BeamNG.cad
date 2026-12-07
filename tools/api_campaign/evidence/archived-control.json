@@ -1,0 +1,15 @@
+{
+  "gate": "vehicle-inputs",
+  "decision": "excluded_from_relocation_acceptance",
+  "fixture": "joints-v41/variant-vehicle-11/project.snapshot.json",
+  "run": "api-baseline-control-20261201-230057-fc69373f",
+  "runtime": "Python component worker, vehicle operation",
+  "checks": ["Original input locations accessible", "36 components, 10 independent members, 12 coilover appearance pieces"],
+  "failure": "Synthetic panel_nose: zero mass",
+  "finding": "The stored frame parent and ignored sheet mass describe a legacy visual-only panel. Current code requires an acknowledgement of its captured geometry.",
+  "review": "The owner selected a physical 2 mm 4130 nose sheet. Its captured area is 0.12 m2 and density is 7850 kg/m3. The expected sheet mass is 1.884 kg.",
+  "steelControl": "api-steel-control-20261201-230735-82eaccc7",
+  "steelFailure": "No physical template owns component Synthetic panel_nose. No saved anchor, binding, joint or mate for the nose was found in the capture.",
+  "archiveSearch": "Among 190 historical packages with the named nose, no reviewed fixed mount was found for panel_nose.",
+  "reopenWhen": "A reviewed physical attachment and matching calibrated frame are available for this synthetic sheet. Preserve the existing fixture and exclude the earlier zero-mass control."
+}

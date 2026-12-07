@@ -18,6 +18,7 @@ from prepare_frame import dae_materials
 from appearance_textures import dae_texture_assets
 from frame_harness.build import node_table, beam_table
 from frame_harness.cad import read_bodies
+from capture_bindings import external_file
 from frame_attachments import (active_points, build_project, component_mount_points, mode, package_source,
                                project_record, reviewed_template, validate as validate_frame_attachments, welded)
 import numpy as np
@@ -98,43 +99,52 @@ def validate_project(project,driveline=None,attachment_source=None):
         validate_saved_connection(connection,anchors[connection['AnchorA']],anchors[connection['AnchorB']],active_owners,geometry_hashes)
 
 
+class FrameCompatibilityError(ValueError):
+    """The selected calibrated frame cannot be reused with these inputs."""
+
+
+def same_frame_mesh(current, calibrated):
+    if current.shape != calibrated.shape:
+        return False
+    if np.allclose(current, calibrated, atol=2e-8, rtol=1e-7):
+        return True
+
+    from auto_connect import sorted_facets
+    return np.allclose(sorted_facets(current, preserve_winding=True),
+                       sorted_facets(calibrated, preserve_winding=True), atol=2e-8, rtol=1e-7)
+
+
 def verify_current_frame(component,record,project=None):
-    if not record.get('calibration'):raise ValueError('Select a CAD-calibrated frame package first')
+    if not record.get('calibration'):raise FrameCompatibilityError('Select a CAD-calibrated frame package first')
     source=Path(record['calibration']['generation'])/'source'
-    original=source/'cad_source.dae'
+    original=external_file(source/'cad_source.dae')
     expected=record['calibration']['input_sha256'].get('cad_source.dae')
-    if not original.is_file() or digest(original)!=expected:raise ValueError('Frame CAD snapshot is unavailable or changed; regenerate the calibrated frame')
+    if not original.is_file() or digest(original)!=expected:raise FrameCompatibilityError('Frame CAD snapshot is unavailable or changed; regenerate the calibrated frame')
     original_bodies={b.name:b for b in read_bodies(original)}
     weld_source=source/'welded-panels.json'
     weld_hash=record['calibration']['input_sha256'].get(weld_source.name)
     if weld_hash:
+        weld_source=external_file(weld_source)
         if not weld_source.is_file() or digest(weld_source)!=weld_hash:
-            raise ValueError('Welded-panel calibration snapshot changed; recalibrate the frame')
+            raise FrameCompatibilityError('Welded-panel calibration snapshot changed; recalibrate the frame')
         snapshot=read(weld_source)
         saved=snapshot['panels']
     else:snapshot={};saved=[]
     if saved or (project and any(welded(c) for c in project['Components'])):
         from welded_panels import matching_fingerprints
         if not matching_fingerprints(project,snapshot):
-            raise ValueError('Welded panels or their material changed; regenerate and calibrate the frame')
+            raise FrameCompatibilityError('Welded panels or their material changed; regenerate and calibrate the frame')
         for panel in saved:original_bodies.pop(panel['body'])
     meshes,_,geometry=c.read_geometry(component)
-    if set(original_bodies)!={r['Id'] for r,_ in meshes}:raise ValueError('Frame ownership changed; recalibrate the frame first')
-    from auto_connect import sorted_facets
+    if set(original_bodies)!={r['Id'] for r,_ in meshes}:raise FrameCompatibilityError('Frame ownership changed; recalibrate the frame first')
     for record,triangles in meshes:
         body=original_bodies[record['Id']]
         vertices=body.vertices[body.faces]
-        if triangles.shape!=vertices.shape:
-            raise ValueError('Frame geometry moved or changed; recalibrate the frame first')
-        if not np.allclose(triangles,vertices,atol=2e-8,rtol=1e-7):
-            # Preserve facet orientation while accepting native face and cyclic vertex ordering.
-            if not np.allclose(sorted_facets(triangles,preserve_winding=True),
-                               sorted_facets(vertices,preserve_winding=True),atol=2e-8,rtol=1e-7):
-                raise ValueError('Frame geometry moved or changed; recalibrate the frame first')
+        if not same_frame_mesh(triangles,vertices):raise FrameCompatibilityError('Frame geometry moved or changed; recalibrate the frame first')
     native=read(Path(component['GeometryDirectory'])/'material-snapshot.json')
-    previous=read(source/'material-snapshot.json')
+    previous=read(external_file(source/'material-snapshot.json'))
     if saved:previous['bodies']=[b for b in previous['bodies'] if b['body_id'] in original_bodies]
-    if native!=previous:raise ValueError('Frame material assignments changed; recalibrate the frame first')
+    if native!=previous:raise FrameCompatibilityError('Frame material assignments changed; recalibrate the frame first')
 
 
 def build(project_path,output,cgal=None,source_project_path=None):
@@ -407,7 +417,7 @@ def main():
         from welded_panels import matching_fingerprints
         prepared = read(args.output) if args.output.is_file() else {}
         if not matching_fingerprints(read(args.project),prepared):
-            raise ValueError('Welded panels changed since preparation. Prepare the frame again.')
+            raise FrameCompatibilityError('Welded panels changed since preparation. Prepare the frame again.')
     elif args.action=='joint-scan':
         from joint_authoring import proposals
         c.write(args.output,proposals(read(args.project).get('JointWorkspace') or {}))

@@ -52,8 +52,55 @@ namespace BeamNG.Cad.Preparation
             return item;
         }
         public FrameAssignment Capture()=>CaptureScope(false);
-        public GeometryPackage ExportDisplay(FrameAssignment frame,string folder)
+        private static double SelectedBodyMass(Component2 component, Body2 body,
+            Dictionary<Tuple<ModelDoc2,string>,ILookup<string,Body2>> sourceLookup)
         {
+            // Resolve the part body so its own material/density is used.
+            // Component bodies do not always support GetCorresponding2.
+            var sourceModel = (ModelDoc2)component.GetModelDoc2();
+            if (sourceModel.ConfigurationManager.ActiveConfiguration.Name != component.ReferencedConfiguration)
+                throw new InvalidOperationException("Referenced part configuration is not active");
+            var key=Tuple.Create(sourceModel,component.ReferencedConfiguration);
+            if(!sourceLookup.TryGetValue(key,out var lookup)){
+                lookup=(((PartDoc)sourceModel).GetBodies2((int)swBodyType_e.swSolidBody,false) as object[]??Array.Empty<object>()).Cast<Body2>().ToLookup(b=>b.Name);sourceLookup.Add(key,lookup);
+            }
+            var sourceBody=lookup[body.Name].SingleOrDefault();
+            if (sourceBody == null) throw new InvalidOperationException("Body has no part-context counterpart");
+            var mass = (MassProperty2)sourceModel.Extension.CreateMassProperty2();
+            mass.UseSystemUnits = true;
+            // The API requires IDispatch, not an array of COM IUnknowns.
+            mass.SelectedItems = new[] { new System.Runtime.InteropServices.DispatchWrapper(sourceBody) };
+            if (!mass.Recalculate()) throw new InvalidOperationException("Body mass calculation failed");
+            var bodyMass = mass.Mass;
+            var selectedVolume = mass.Volume;
+            var bodyVolume = ((double[])body.GetMassProperties(1))[3];
+            if (bodyVolume <= 0 || Math.Abs(selectedVolume/bodyVolume-1) > 1e-6)
+                throw new InvalidOperationException("Selected mass volume differs from exported body");
+            if (bodyMass <= 0 || double.IsNaN(bodyMass) || double.IsInfinity(bodyMass))
+                throw new InvalidOperationException("Body has no positive finite material mass");
+            return bodyMass;
+        }
+
+        private const string DisplayMeshSource = "SolidWorks display tessellation; native CAD physical moments";
+        private const string FreshMeshWithCadMoments = "Fresh body tessellation; native CAD physical moments";
+
+        internal static bool UsesNativeMomentCapture(string geometryDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(geometryDirectory)) return false;
+            var index = Path.Combine(geometryDirectory, "geometry.json");
+            if (!File.Exists(index)) return false;
+            var previous = JsonFile.Read<GeometryPackage>(index);
+            return previous.Meshes.Count > 0 && previous.Meshes.All(m => m.NativeUnitDensityProperties != null &&
+                (m.TessellationSource == DisplayMeshSource || m.TessellationSource == FreshMeshWithCadMoments));
+        }
+
+        public GeometryPackage ExportDisplay(FrameAssignment frame,string folder)
+            => ExportDisplayAsync(frame, folder, CancellationToken.None, false).GetAwaiter().GetResult();
+
+        internal async Task<GeometryPackage> ExportDisplayAsync(FrameAssignment frame, string folder, CancellationToken token, bool yield = true,
+            string previousDirectory = null)
+        {
+            var sheetSettings = SavedSheetDensity.Read(previousDirectory);
             Validate(frame);var stamp=model.GetUpdateStamp();var dirty=model.GetSaveFlag();
             List<Tuple<Component2,Body2>> bodies;using(var saved=new SelectionSnapshot(model))bodies=Expand(frame);
             var materials=ReadMaterials(frame);var math=(MathUtility)app.GetMathUtility();
@@ -61,6 +108,8 @@ namespace BeamNG.Cad.Preparation
             var package=new GeometryPackage {SourceDocument=Document,Configuration=Configuration,Assignment=frame};
             Directory.CreateDirectory(folder);
             foreach(var pair in bodies){
+                token.ThrowIfCancellationRequested();
+                Validate(frame);
                 var component=pair.Item1;var body=pair.Item2;var id=BodyId(component,body);var transform=component.Transform2;
                 var material=materials.Bodies.Single(v=>v.BodyId==id);var surface=body.GetType()==(int)swBodyType_e.swSheetBody;
                 var record=new MeshRecord {Id=id,File=id+".stl",Component=component.Name2,Body=body.Name,SourceDocument=component.GetPathName(),Configuration=component.ReferencedConfiguration,
@@ -69,14 +118,37 @@ namespace BeamNG.Cad.Preparation
                 CaptureNativeMoments(record,body,transform,math);
                 if(surface)record.SurfaceAreaM2=record.NativeUnitDensityProperties[3];
                 else record.MassKg=material.Density*record.NativeUnitDensityProperties[3];
+                if (!surface && !record.MassKg.HasValue && material.Error == SolidWorksMaterials.NoAssignedMaterial)
+                {
+                    var part = (ModelDoc2)component.GetModelDoc2();
+                    if (part != null && part.ConfigurationManager.ActiveConfiguration.Name == component.ReferencedConfiguration)
+                    {
+                        var density = part.Extension.GetUserPreferenceDouble((int)swUserPreferenceDoubleValue_e.swMaterialPropertyDensity,
+                            (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified);
+                        if (density > 0 && !double.IsInfinity(density))
+                        {
+                            record.DensityKgM3 = density;
+                            record.MassKg = density * record.NativeUnitDensityProperties[3];
+                            record.MassSource = "Native CAD volume times current document density; no assigned physical material";
+                        }
+                    }
+                }
+                if (surface && !record.DensityKgM3.HasValue && sheetSettings != null && sheetSettings.Contains(id))
+                {
+                    record.DensityKgM3 = sheetSettings.Density;
+                    record.MassSource = "Native CAD surface area with saved provisional sheet density and component thickness";
+                }
                 try {record.AppearanceGroups=StlAssemblyExporter.ExportDisplayBodyWithAppearance(app,component,body,Path.Combine(folder,record.File),transform,appearanceScene);}
                 catch(InvalidOperationException error) when(error.Message.StartsWith("Display tessellation unavailable",StringComparison.Ordinal)){
                     record.AppearanceGroups=StlAssemblyExporter.ExportSelectedBodyWithAppearance(app,component,body,Path.Combine(folder,record.File),transform,appearanceScene);
-                    record.TessellationSource="Fresh body tessellation; native CAD physical moments";
+                    record.TessellationSource=FreshMeshWithCadMoments;
                 }
                 package.Meshes.Add(record);
+                if (yield) await Task.Delay(1, token);
             }
+            token.ThrowIfCancellationRequested();
             Validate(frame);if(model.GetUpdateStamp()!=stamp||model.GetSaveFlag()!=dirty||materials.Fingerprint()!=ReadMaterials(frame).Fingerprint())throw new InvalidOperationException("CAD changed during display capture");
+            if (sheetSettings != null) JsonFile.Write(Path.Combine(folder, SavedSheetDensity.FileName), sheetSettings);
             JsonFile.Write(Path.Combine(folder,"geometry.json"),package);JsonFile.Write(Path.Combine(folder,"material-snapshot.json"),materials);return package;
         }
         public FrameAssignment CaptureOwningComponents()=>CaptureScope(true);
@@ -328,6 +400,10 @@ namespace BeamNG.Cad.Preparation
                 if(reviewed==null)reviewed=new HashSet<string>();
                 reviewed.Add(tire.BodyId);
             }
+            if (owner.Template!="calibrated_frame" && owner.MassPolicy!="custom" && reviewed==null &&
+                !(owner.CanUseBodyMaterialFallback && owner.BodyMaterialFallbacks?.Count>0) &&
+                UsesNativeMomentCapture(owner.GeometryDirectory))
+                return ExportDisplayAsync(assignment,folder,token,previousDirectory:owner.GeometryDirectory);
             return ExportCoreAsync(assignment,folder,token,true,true,report,nativeMomentBodies:reviewed,physicalOwner:owner);
         }
 
@@ -425,30 +501,7 @@ namespace BeamNG.Cad.Preparation
                 {
                     try
                     {
-                        // Resolve the part body so its own material/density is used.
-                        // Component bodies do not always support GetCorresponding2.
-                        var sourceModel = (ModelDoc2)component.GetModelDoc2();
-                        if (sourceModel.ConfigurationManager.ActiveConfiguration.Name != component.ReferencedConfiguration)
-                            throw new InvalidOperationException("Referenced part configuration is not active");
-                        var key=Tuple.Create(sourceModel,component.ReferencedConfiguration);
-                        if(!sourceLookup.TryGetValue(key,out var lookup)){
-                            lookup=(((PartDoc)sourceModel).GetBodies2((int)swBodyType_e.swSolidBody,false) as object[]??Array.Empty<object>()).Cast<Body2>().ToLookup(b=>b.Name);sourceLookup.Add(key,lookup);
-                        }
-                        var sourceBody=lookup[body.Name].SingleOrDefault();
-                        if (sourceBody == null) throw new InvalidOperationException("Body has no part-context counterpart");
-                        var mass = (MassProperty2)sourceModel.Extension.CreateMassProperty2();
-                        mass.UseSystemUnits = true;
-                        // The API requires IDispatch, not an array of COM IUnknowns.
-                        mass.SelectedItems = new[] { new System.Runtime.InteropServices.DispatchWrapper(sourceBody) };
-                        if (!mass.Recalculate()) throw new InvalidOperationException("Body mass calculation failed");
-                        var bodyMass = mass.Mass;
-                        var selectedVolume = mass.Volume;
-                        var bodyVolume = ((double[])body.GetMassProperties(1))[3];
-                        if (bodyVolume <= 0 || Math.Abs(selectedVolume/bodyVolume-1) > 1e-6)
-                            throw new InvalidOperationException("Selected mass volume differs from exported body");
-                        if (bodyMass <= 0 || double.IsNaN(bodyMass) || double.IsInfinity(bodyMass))
-                            throw new InvalidOperationException("Body has no positive finite material mass");
-                        record.MassKg = bodyMass;
+                        record.MassKg = SelectedBodyMass(component, body, sourceLookup);
                         record.MassSource = "SolidWorks explicit part-body MassProperty2; document material/density settings";
                     }
                     catch(OperationCanceledException){throw;}

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "observed": "2026-12-02T05:51:40Z",
+  "next": "BeamNG.drive recorded the exact 7:1, 8:1 and 9:1 revisions from the fresh native capture. All three driving scores failed lateral drift and heading; physical qualification remains open in the independent driving campaign.",
+  "nativeJob": {
+    "status": "verified",
+    "session": 78638,
+    "pid": 43412,
+    "startedUtc": "2026-12-02T01:39:38.2351764Z",
+    "run": "api-facet-native-capture-20261202-013934-a3455472",
+    "binary": "api-facet-native-bundle-20261202-013915-5338a2f2",
+    "evidence": "evidence/native-capture.json",
+    "nextCheck": "Verified by the managed and Python readers after native shutdown."
+  },
+  "variantJob": {
+    "status": "verified",
+    "evidence": "evidence/variant-sweep.json"
+  },
+  "milestones": [
+    {
+      "id": "portable-contract",
+      "label": "Portable capture contract in C# and Python",
+      "acceptance": "Both readers resolve the relocated fixture and reject changed, missing, unsupported and incorrectly pinned inputs.",
+      "evidence": "evidence/portable-contract.json",
+      "receiptSha256": "c9e192b4e999a14ba8437f2942d560feeb0c222cb43f5f4a28be0c3be4226333",
+      "evidenceSha256": "dec5129ed6d8be36a5dd8247ede4f8b2b6e4ae3a69dd865321205a4538ed2e6e"
+    },
+    {
+      "id": "vehicle-inputs",
+      "label": "Complete offline vehicle inputs",
+      "acceptance": "A real calibrated baseline rebuilds from the moved capture with original input locations unavailable.",
+      "evidence": "evidence/vehicle-inputs.json",
+      "evidenceSha256": "76c4c5bd99ea554bb04a3a975e9e21cf1ebab605201ee17b4af07b1639e5fbaa"
+    },
+    {
+      "id": "native-capture",
+      "label": "SolidWorks capture and configuration checks",
+      "acceptance": "The normal add-in publisher captures the intended assembly and configuration and rejects an incorrect native context.",
+      "evidence": "evidence/native-capture.json",
+      "evidenceSha256": "72173d6c7925750e7310dd1ce751915e6b4b71370efae06739a0868760e6a88c"
+    },
+    {
+      "id": "variant-sweep",
+      "label": "Headless three-ratio sweep",
+      "acceptance": "Three packages contain the verified effective ratios and share one pinned baseline. Cancellation, frame incompatibility and retry preserve prior outputs. The normal add-in build agrees.",
+      "evidence": "evidence/variant-sweep.json",
+      "evidenceSha256": "7894e926ac2b41934f0e75e8af44f1583618419bd7af5c6638655180a8591748"
+    },
+    {
+      "id": "runtime-identity",
+      "label": "Loaded revision and effective ratio",
+      "acceptance": "Two revisions of the same model report distinct observed identities and settings. A mismatched run cannot attach passing evidence.",
+      "evidence": "evidence/runtime-identity.json",
+      "receiptSha256": "4f253274bcbadb24d098267410f183401380542bb86d8da12ed8962ada3339e5",
+      "evidenceSha256": "e82a8ef391e27a1428febe87b108adcc5f8b81edf1eaa412d5e72be3d69a7fe3",
+      "buildReceipts": {
+        "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438": "7db1fc43c9b0fbfd4df721b3b70fd8cd2796b506a170293cc7f6d76969e289e7",
+        "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac": "83b145d144e3909ae56f686bcfdeb375f6b233909b270be94845512cbdd319f5"
+      }
+    },
+    {
+      "id": "recorded-sweep",
+      "label": "End-to-end recorded sweep",
+      "acceptance": "Record the same scenario for all three packages in isolation. Every recording carries the observed revision, effective settings, units, conventions and simulation time base.",
+      "evidence": "evidence/recorded-sweep.json",
+      "receiptSha256": "d87f5c91dd8d953caa5e52a4f965b147821a584d7232a49483cdc8644db794e9",
+      "evidenceSha256": "0766317bd14decd19f716ae18da0fcbf1d927f5b4c786861a45ed05631509192",
+      "buildReceipts": {
+        "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1": "29f88313a3ab3802b7d6b9ba87b63453627cf8d8662af3f04347b2dc917a5859",
+        "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684": "c7a830498670b22d369fb5b9c008e1e8cf67ae88f56ac8b91cb8f25ff1a857c8",
+        "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a": "2c2868d5243b9337fa17ea8bc7d668e0148dea2e421b99ade29141109b505067"
+      }
+    }
+  ],
+  "addinJob": {
+    "status": "verified",
+    "run": "api-sweep-addin-parity-20261202-002040-05ffa97f"
+  },
+  "runtimeJob": {
+    "status": "verified_from_fresh_capture",
+    "evidence": "evidence/recorded-sweep.json",
+    "decision": "Three complete recordings; driving checks failed as documented."
+  },
+  "endToEndJob": {
+    "status": "verified",
+    "run": "api-fresh-facet-sweep-20261202-014010-8fb0ad5b",
+    "triggerRun": "api-facet-native-capture-20261202-013934-a3455472",
+    "checks": [
+      "Require the atomically published capture.",
+      "Check Default and project identity with the managed reader and verify the pin and every artifact with both readers.",
+      "Run three builds and recordings, then independently audit all receipts and telemetry."
+    ],
+    "nextCheck": "Completed. The combined audit is recorded with its digest.",
+    "session": 13425,
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "verifiedBuilds": [
+      {
+        "effectiveRatio": 7.0,
+        "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+        "zipSha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d"
+      },
+      {
+        "effectiveRatio": 8.0,
+        "revision": "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684",
+        "zipSha256": "5a1b871903a6a81dd89d871eda27198d06e25ae61e3dccd22223ff8dc70ad544"
+      },
+      {
+        "effectiveRatio": 9.0,
+        "revision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a",
+        "zipSha256": "dac7beaa2bff163c630bce36ea4258ee676f3fefac3e44d2a5d3d7644089d4d5"
+      }
+    ],
+    "recordingSession": 17936,
+    "recordingRun": "api-finish-drive-sweep-20261202-025245-9eb111da",
+    "firstRecordingRun": "api-fresh-final-recordings-20261202-022833-3a2cd708",
+    "evidence": "evidence/recorded-sweep.json"
+  },
+  "diagnosticBuild": {
+    "run": "api-native-input-preflight-20261202-013934-c4b8b033",
+    "session": 37695,
+    "status": "completed",
+    "nextCheck": "Separate saved-export preflight produced a 7:1 package. Acceptance uses the new native snapshot."
+  },
+  "freshParityTrial": {
+    "run": "api-fresh-addin-parity-20261202-015719-0af2467c",
+    "session": 59523,
+    "nextCheck": "Independent archive comparison verified all 78 members and both ZIP hashes.",
+    "status": "verified"
+  },
+  "regressionChecks": {
+    "run": "api-finish-regressions-20261202-014925-d6a98790",
+    "passed": 84,
+    "handbook": "api-handbook-validation-20261202-015411-33f13e8c",
+    "pages": 45,
+    "browserPassed": 34,
+    "browserSkipped": 2,
+    "preSpawnDiagnostics": "api-pre-spawn-regression-20261202-022932-83a5fac8",
+    "finalHandbookRun": "api-release-site-check-20261202-025811-f6de4dbe"
+  }
+}

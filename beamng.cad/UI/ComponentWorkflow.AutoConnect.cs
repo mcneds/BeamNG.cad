@@ -50,10 +50,11 @@ namespace BeamNG.Cad.UI
             var data=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string,string>>(File.ReadAllText(output));
             component.MassAcknowledgement=data["Hash"];
         }
-        private async Task EnsureCurrentFrame(VehicleProject snapshot)
+        private async Task EnsureCurrentFrame(VehicleProject snapshot,bool regenerate=true)
         {
             var check=NewFolder("frame-readiness")+".json";await WorkerRun("frame-current",check,input:snapshot);
             var result=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(check));if((bool)result["Current"])return;
+            if(!regenerate)throw new InvalidOperationException("stale_frame: "+result["Reason"]+". Regenerate the calibrated frame before publishing a capture.");
             Report("Regenerating frame: "+result["Reason"]);var frame=snapshot.Components.Single(c=>c.Template=="calibrated_frame");var output=NewFolder("automatic-frame");
             var weldProject="";
             if(snapshot.Components.Any(c=>c.WeldedToFrame))

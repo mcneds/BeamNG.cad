@@ -4,6 +4,7 @@
     <CadRuntimeFile Include="FramePipeline\angular_arms.py" />
     <CadRuntimeFile Include="FramePipeline\angular_beams.py" />
     <CadRuntimeFile Include="FramePipeline\angular_screen.py" />
+    <CadRuntimeFile Include="FramePipeline\api_operations.json" />
     <CadRuntimeFile Include="FramePipeline\appearance_textures.py" />
     <CadRuntimeFile Include="FramePipeline\attachment_contract.py" />
     <CadRuntimeFile Include="FramePipeline\authored_shafts.py" />
@@ -12,6 +13,9 @@
     <CadRuntimeFile Include="FramePipeline\brake_reaction.py" />
     <CadRuntimeFile Include="FramePipeline\build_static_frame.py" />
     <CadRuntimeFile Include="FramePipeline\calibration_worker.py" />
+    <CadRuntimeFile Include="FramePipeline\capture_bindings.py" />
+    <CadRuntimeFile Include="FramePipeline\capture_manifest.py" />
+    <CadRuntimeFile Include="FramePipeline\capture_variant.py" />
     <CadRuntimeFile Include="FramePipeline\coilover_springs.py" />
     <CadRuntimeFile Include="FramePipeline\coilover_visuals.py" />
     <CadRuntimeFile Include="FramePipeline\compact_rigid.py" />
@@ -55,6 +59,8 @@
     <CadRuntimeFile Include="FramePipeline\rigid_revision.py" />
     <CadRuntimeFile Include="FramePipeline\rigid_visuals.py" />
     <CadRuntimeFile Include="FramePipeline\rigidity_mass_plan.py" />
+    <CadRuntimeFile Include="FramePipeline\runtime\cadApiRevision.lua" />
+    <CadRuntimeFile Include="FramePipeline\runtime_record.py" />
     <CadRuntimeFile Include="FramePipeline\shaft_chains.py" />
     <CadRuntimeFile Include="FramePipeline\steering_visuals.py" />
     <CadRuntimeFile Include="FramePipeline\stiff_panel.py" />
@@ -72,6 +78,7 @@
     <CadRuntimeFile Include="FramePipeline\translating_rack.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_alignment.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_calibration.py" />
+    <CadRuntimeFile Include="FramePipeline\vehicle_capture.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_conditioning.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_drivetrain.py" />
     <CadRuntimeFile Include="FramePipeline\vehicle_revisions.py" />

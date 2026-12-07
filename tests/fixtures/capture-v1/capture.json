@@ -1,0 +1,26 @@
+{
+  "format": "beamng.cad.capture",
+  "version": 1,
+  "projectId": "cccccccccccccccccccccccccccccccc",
+  "configuration": "Fixture",
+  "files": [
+    {
+      "id": "project",
+      "kind": "vehicle-project",
+      "path": "project.json",
+      "sha256": "47a1bfd452730447457a2d0ecbb612af8b3b195cbcc9a2f20967f87d282fc4a7"
+    },
+    {
+      "id": "panel",
+      "kind": "geometry",
+      "path": "panel/geometry.json",
+      "sha256": "155287ab6ad6866628c70ccedf133fc31a785a28dc19a5c9c1daee056fe5b4ca"
+    },
+    {
+      "id": "panel-body",
+      "kind": "mesh",
+      "path": "panel/panel.stl",
+      "sha256": "12c548dc8531f2e7f6facf05a98f7b155f2bd6c56af671e5b511254784a3bf07"
+    }
+  ]
+}
