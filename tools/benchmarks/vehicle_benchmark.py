@@ -74,6 +74,36 @@ def verify_recipe(recipe):
     return actual
 
 
+def assert_analytic_matches(actual, expected, path="Analytic values"):
+    """Compare recomputed JSON values without relaxing source or byte identity.
+
+    Float64 arithmetic can vary in its last bits across NumPy versions.  The
+    relative tolerance matches the moment audit; the smaller absolute floor
+    covers cancellation near zero without masking small inertia/section terms.
+    JSON structure and non-floating scalar types and values remain exact.
+    """
+    import numpy as np
+    if isinstance(expected,(float,np.floating)):
+        if (not isinstance(actual,(float,np.floating))
+                or not math.isfinite(actual) or not math.isfinite(expected)
+                or not math.isclose(actual,expected,rel_tol=1e-12,abs_tol=1e-15)):
+            raise ValueError(f"{path} differs: {actual!r} != {expected!r}")
+    elif type(actual) is not type(expected):
+        raise ValueError(f"{path} has a different type: {type(actual).__name__} != {type(expected).__name__}")
+    elif isinstance(expected,dict):
+        if actual.keys() != expected.keys():
+            raise ValueError(f"{path} has different keys")
+        for key in expected:
+            assert_analytic_matches(actual[key],expected[key],f"{path}.{key}")
+    elif isinstance(expected,list):
+        if len(actual) != len(expected):
+            raise ValueError(f"{path} has a different length")
+        for index,(value,goal) in enumerate(zip(actual,expected)):
+            assert_analytic_matches(value,goal,f"{path}[{index}]")
+    elif actual != expected:
+        raise ValueError(f"{path} differs: {actual!r} != {expected!r}")
+
+
 def use_pipeline(root):
     root = Path(root).resolve()
     pipeline = root / "beamng.cad/FramePipeline"
@@ -575,13 +605,12 @@ def audit_capture(manifest_path, pipeline_root):
     if digest(root/"synthetic-material.json") != value_digest(MATERIAL):
         raise ValueError("Synthetic material database bytes do not match the recorded material provenance")
     expected = read(root/"analytic-expectations.json")
-    if expected != analytic_expectations(recipe):
-        raise ValueError("Analytic expectations differ from the committed recipe")
+    assert_analytic_matches(expected,analytic_expectations(recipe),"Analytic expectations")
     project = bound_project(manifest_path)
     if project.get("SourceDocument") != SOURCE_DOCUMENT:
         raise ValueError("Project source document must identify the original analytic recipe")
-    if read(root/"definition.json") != reviewed_definition(recipe,project["Components"]):
-        raise ValueError("Reviewed joints, mounts or configuration differ from the analytic recipe")
+    assert_analytic_matches(read(root/"definition.json"),reviewed_definition(recipe,project["Components"]),
+                            "Reviewed joints, mounts or configuration")
     reports = {}
     read_moments = []
     recipe_components = {item["id"]:item for item in recipe["components"]}
@@ -600,10 +629,12 @@ def audit_capture(manifest_path, pipeline_root):
             raise ValueError("Body ownership differs from the analytic recipe for " + component["Id"])
         for index,((record,_),shape) in enumerate(zip(meshes,item["primitives"])):
             expected_record = geometry_record(component["Id"],index,shape,item)
-            for key in ("Id","Body","Component","File","BodyKind","DensityKgM3","MassKg","SourceDocument","Configuration",
-                        "NativeUnitDensityProperties","NativeAxesAssembly","NativeCenterAssembly"):
-                if record.get(key) != expected_record[key]:
+            for key in ("Id","Body","Component","File","BodyKind","DensityKgM3","SourceDocument","Configuration"):
+                if type(record.get(key)) is not type(expected_record[key]) or record.get(key) != expected_record[key]:
                     raise ValueError("Analytic native properties differ for " + record["Id"] + ": " + key)
+            for key in ("MassKg","NativeUnitDensityProperties","NativeAxesAssembly","NativeCenterAssembly"):
+                assert_analytic_matches(record.get(key),expected_record[key],
+                                        "Analytic native properties for " + record["Id"] + ": " + key)
         read_moments.append(moments)
         goal = expected["components"][component["Id"]]
         np.testing.assert_allclose(moments[0],goal["mass_kg"],rtol=1e-12,atol=1e-12)

@@ -90,6 +90,12 @@ intersections. The ideal steering calculation does not assert that the
 finite-link suspension realizes perfect Ackermann. Neither it nor frame
 calibration validates tire forces, damper response or vehicle dynamics.
 
+Recomputed analytic floats use a relative tolerance of `1e-12` and an absolute
+floor of `1e-15` in each field's units to accommodate floating-point roundoff.
+Input identities, discrete metadata, assigned materials and output payload
+comparisons remain exact. These arithmetic tolerances are separate from
+physical accuracy criteria.
+
 The saved frame fit passes its ordinary offline numerical acceptance. Its
 local mount reference remains unqualified; the receipt preserves that result
 separately from accepted global flex and torsion fits.

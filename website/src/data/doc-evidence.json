@@ -573,7 +573,7 @@
         "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
         "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
         "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
-        "tools/benchmarks/vehicle_benchmark.py": "55ac496d5606da87803d5ee8be86142446fdd4f7fc3b0d4d9a2dd923eec15abf"
+        "tools/benchmarks/vehicle_benchmark.py": "c0bf7e0e2cca22ef2e7a693d1f76253ae236a311f610666802800a035f9eab85"
       }
     }
   }

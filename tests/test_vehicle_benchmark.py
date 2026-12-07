@@ -1,4 +1,5 @@
 """Original synthetic benchmark checks; no native CAD or simulator launch."""
+import copy
 import hashlib
 import json
 import math
@@ -72,7 +73,7 @@ class AnalyticMomentTests(unittest.TestCase):
         recipe = benchmark.read(FIXTURE/"recipe.json")
         benchmark.verify_recipe(recipe)
         expected = benchmark.analytic_expectations(recipe)
-        self.assertEqual(expected,benchmark.read(FIXTURE/"analytic-expectations.json"))
+        benchmark.assert_analytic_matches(expected,benchmark.read(FIXTURE/"analytic-expectations.json"))
         weight = expected["assembly"]["mass_kg"]*expected["static_axle_loads"]["gravity_m_s2"]
         axle = expected["static_axle_loads"]
         self.assertAlmostEqual(axle["front_n"]+axle["rear_n"],weight,places=11)
@@ -86,6 +87,48 @@ class AnalyticMomentTests(unittest.TestCase):
         recipe["dimensions"]["track"] += .1
         with self.assertRaisesRegex(ValueError,"Recipe digest"):
             benchmark.verify_recipe(recipe)
+
+
+class AnalyticComparisonTests(unittest.TestCase):
+    def test_roundoff_and_numpy_floats_preserve_json_float_semantics(self):
+        expected = benchmark.read(FIXTURE/"analytic-expectations.json")
+        actual = copy.deepcopy(expected)
+        actual["assembly"]["mass_kg"] = math.nextafter(expected["assembly"]["mass_kg"],math.inf)
+        actual["static_axle_loads"]["rear_n"] = np.nextafter(expected["static_axle_loads"]["rear_n"],math.inf)
+        # A symmetric frame's nominal zero retains tiny cancellation residuals.
+        actual["components"]["frame"]["inertia_kg_m2"][0][2] = 0.
+        benchmark.assert_analytic_matches(actual,expected)
+
+    def test_meaningful_small_and_large_analytic_drift_is_rejected(self):
+        expected = benchmark.read(FIXTURE/"analytic-expectations.json")
+        for group,key in (("assembly","mass_kg"),("elastic_coupon","second_moment_m4")):
+            with self.subTest(group=group,key=key):
+                actual = copy.deepcopy(expected)
+                actual[group][key] *= 1.000001
+                with self.assertRaisesRegex(ValueError,key):
+                    benchmark.assert_analytic_matches(actual,expected)
+        # The smallest native off-diagonal inertia is about 4.8e-9 m^5.
+        with self.assertRaises(ValueError):
+            benchmark.assert_analytic_matches(4.8e-9*1.000001,4.8e-9)
+        with self.assertRaises(ValueError):
+            benchmark.assert_analytic_matches(1e-14,0.)
+
+    def test_json_structure_and_nonfloat_identities_remain_exact(self):
+        expected = dict(version=1,valid=False,source="recipe.json",values=[1.],optional=None)
+        cases = [dict(version=1.),dict(version=True),dict(valid=0),dict(source="other.json"),
+                 dict(values=[1]),dict(values=[True]),dict(values=[1.,2.]),dict(values=(1.,)),
+                 dict(optional=False),dict(extra="unexpected")]
+        for change in cases:
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                benchmark.assert_analytic_matches(expected|change,expected)
+        with self.assertRaises(ValueError):
+            benchmark.assert_analytic_matches({key:value for key,value in expected.items() if key != "version"},expected)
+
+    def test_nonfinite_values_are_never_equal(self):
+        for value in (math.nan,math.inf,-math.inf):
+            for actual,expected in ((value,value),(value,0.),(0.,value)):
+                with self.subTest(actual=actual,expected=expected),self.assertRaises(ValueError):
+                    benchmark.assert_analytic_matches(actual,expected)
 
 
 class VersionedFixtureTests(unittest.TestCase):
@@ -228,6 +271,54 @@ class PortableCaptureTests(unittest.TestCase):
         self.assertEqual(len(report["components"]),33)
         self.assertLess(max(v["max_tessellation_volume_relative_error"] for v in report["components"].values()),.002)
 
+    def test_resealed_recomputed_float_roundoff_is_accepted(self):
+        relative = "analytic-expectations.json"
+        path = self.manifest.parent/relative
+        expected = benchmark.read(path)
+        expected["assembly"]["mass_kg"] = math.nextafter(expected["assembly"]["mass_kg"],math.inf)
+        benchmark.write(path,expected)
+        self.reseal(relative)
+
+        relative = "definition.json"
+        path = self.manifest.parent/relative
+        definition = benchmark.read(path)
+        point = definition["fixed_mounts"]["engine"][0]
+        point[0] = math.nextafter(point[0],math.inf)
+        benchmark.write(path,definition)
+        self.reseal(relative)
+
+        relative = "geometry/1/geometry.json"
+        path = self.manifest.parent/relative
+        geometry = benchmark.read(path)
+        record = geometry["Meshes"][0]
+        record["MassKg"] = math.nextafter(record["MassKg"],math.inf)
+        record["NativeUnitDensityProperties"][6] = math.nextafter(record["NativeUnitDensityProperties"][6],math.inf)
+        record["NativeCenterAssembly"][0] = math.nextafter(record["NativeCenterAssembly"][0],math.inf)
+        record["NativeAxesAssembly"][0][0] = math.nextafter(record["NativeAxesAssembly"][0][0],math.inf)
+        benchmark.write(path,geometry)
+        self.reseal(relative)
+        self.assertTrue(benchmark.audit_capture(self.manifest,PIPELINE)["passed"])
+
+    def test_resealed_analytic_drift_and_schema_type_changes_are_rejected(self):
+        relative = "analytic-expectations.json"
+        path = self.manifest.parent/relative
+        original = benchmark.read(path)
+        for field in ("mass","section","version","float_type"):
+            with self.subTest(field=field):
+                expected = copy.deepcopy(original)
+                if field == "mass":
+                    expected["assembly"]["mass_kg"] *= 1.000001
+                elif field == "section":
+                    expected["elastic_coupon"]["second_moment_m4"] *= 1.000001
+                elif field == "version":
+                    expected["version"] = True
+                else:
+                    expected["ideal_steering"]["bicycle_steer_deg"] = 20
+                benchmark.write(path,expected)
+                self.reseal(relative)
+                with self.assertRaisesRegex(ValueError,"Analytic expectations"):
+                    benchmark.audit_capture(self.manifest,PIPELINE)
+
     def test_inventory_rejects_modified_mesh(self):
         import capture_manifest
         manifest = benchmark.read(self.manifest)
@@ -274,6 +365,30 @@ class PortableCaptureTests(unittest.TestCase):
         benchmark.write(path,geometry)
         self.reseal(relative)
         with self.assertRaisesRegex(ValueError,"Analytic native properties"):
+            benchmark.audit_capture(self.manifest,PIPELINE)
+
+    def test_resealed_small_native_inertia_drift_is_rejected(self):
+        relative = "geometry/9/geometry.json"
+        path = self.manifest.parent/relative
+        geometry = benchmark.read(path)
+        inertia = geometry["Meshes"][0]["NativeUnitDensityProperties"]
+        self.assertGreater(inertia[6],0.)
+        self.assertLess(inertia[6],1e-8)
+        inertia[6] *= 1.000001
+        benchmark.write(path,geometry)
+        self.reseal(relative)
+        with self.assertRaisesRegex(ValueError,"Analytic native properties"):
+            benchmark.audit_capture(self.manifest,PIPELINE)
+
+    def test_resealed_declared_density_roundoff_is_rejected(self):
+        relative = "geometry/1/geometry.json"
+        path = self.manifest.parent/relative
+        geometry = benchmark.read(path)
+        record = geometry["Meshes"][0]
+        record["DensityKgM3"] = math.nextafter(record["DensityKgM3"],math.inf)
+        benchmark.write(path,geometry)
+        self.reseal(relative)
+        with self.assertRaisesRegex(ValueError,"Analytic native properties.*DensityKgM3"):
             benchmark.audit_capture(self.manifest,PIPELINE)
 
     def test_resealed_geometry_ownership_and_coordinate_changes_are_rejected(self):
