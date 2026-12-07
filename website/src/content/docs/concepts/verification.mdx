@@ -10,7 +10,7 @@ import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
 
 Play the same event on the vehicle and the graph. Green is the recorded front-left wheel travel in BeamNG. Orange is the CAD-based prediction. The film runs at half speed; the horizontal axis is simulation time.
 
-<ExpoFigures shots={[{image:'whoops',video:'wheel-travel',alt:'Synchronized footage and wheel travel over two full-width crests, with BeamNG and predicted traces.',caption:'Two crests, 3 m apart. At 3.0 simulation seconds the recorded travel is 74 mm below the prediction. This is a discrepancy in the illustrated run.'}]} />
+<ExpoFigures shots={[{image:'whoops',video:'wheel-travel',alt:'Synchronized footage and wheel travel over two full-width crests, with BeamNG and predicted traces.',caption:'Two crests, 3 m apart. At 3.0 simulation seconds the recorded travel is 74 mm below the prediction.'}]} />
 
 ## Read a test result
 
@@ -22,7 +22,7 @@ Play the same event on the vehicle and the graph. Green is the recorded front-le
 
 <EvidenceChart />
 
-The historical acceleration pilot above is a separate example. A full driving acceptance requires three independent completed recordings per scenario. Diagnostics, attachment checks and driving qualification each retain their own status. Request a full report before recording if you need successful runs’ raw samples. [Run and review verification](/guides/verification/) · [Trace a result to its build](/reference/files/)
+A full driving acceptance requires three independent completed recordings per scenario. Diagnostics, attachment checks and driving qualification each retain their own status. Request a full report before recording if you need successful runs’ raw samples. [Run and review verification](/guides/verification/) · [Trace a result to its build](/reference/files/)
 
 <details>
 <summary>How the harness aligns and retains a recording</summary>
@@ -80,10 +80,8 @@ maximum live camera center error are saved beside the image; normal completion,
 failed readback and disposal restore the prior effects and simulation state.
 The receipt records the evidence path and hash separately from generation.
 Image validation also decodes the PNG and rejects blank or corrupt readbacks.
-A successful save call or a large enough file does not establish useful visual
-evidence; even a nonblank image still needs framing and mesh review.
-Acceptance requires three independent completed recordings of each scenario;
-an ordinary failed repeat withdraws driving qualification. A passed pilot cannot
+Review each decoded image for framing and visible meshes.
+An ordinary failed repeat withdraws driving qualification. A passed pilot cannot
 restore it without a new complete acceptance suite. Diagnostic interventions
 are recorded separately and cannot promote or withdraw normal qualification.
 

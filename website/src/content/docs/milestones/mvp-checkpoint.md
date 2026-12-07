@@ -22,5 +22,5 @@ The build and initial motion paths worked for those fixtures. The stronger drivi
 
 Attachment tests also stopped near a travel guard during force-driven release. The [following investigation](/milestones/release-test/) separated that recorder limitation from actual internal instability.
 
-Local source: `docs/mvp-checkpoint-20261009.md`, with detailed identities and hashes in `docs/evidence/mvp-checkpoint-20261009.json`. These are retained in the checkout rather than published in full.
+Local source: `docs/mvp-checkpoint-20261009.md`, with detailed identities and hashes in `docs/evidence/mvp-checkpoint-20261009.json`.
 

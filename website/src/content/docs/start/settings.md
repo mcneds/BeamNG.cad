@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Open **beamng.cad → Settings** before your first generation. Automatically discovered paths are conveniences; verify them on your machine.
+Open **beamng.cad → Settings** before your first generation.
 
 When tool paths are missing, opening Settings starts a background check. Use **Detect tools** to run it again. It checks configured paths, Python launcher entries, active virtual environments, common installation folders, PATH, and Steam libraries. Python candidates are tested for the worker packages they can load. A single interpreter can cover multiple roles. An existing selection that fails its check is reported so you can browse to its replacement. Check the suggested paths and choose **Apply settings** to keep them.
 
@@ -25,7 +25,7 @@ Use the BeamNG launcher's **Manage User Folder / Open in Explorer** action to fi
 
 ## Example local paths
 
-These are examples to replace, not folders supplied with the project:
+Replace these example paths with your local folders:
 
 ```powershell
 $calibrationPython = 'C:\BeamNGCad\venv\Scripts\python.exe'
@@ -40,7 +40,7 @@ Check the calibration interpreter from the project root:
 & $calibrationPython beamng.cad/FramePipeline/calibration_worker.py doctor
 ```
 
-Resolve missing dependencies before preparing a frame. This check does not register the add-in or qualify a vehicle.
+Resolve missing dependencies before preparing a frame.
 
 ## Saved settings and project state
 

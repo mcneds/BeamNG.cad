@@ -43,7 +43,7 @@
         "website/public/assets/wrapping/mate-evidence.json": "a2f4fc33d6cefcc474ce47eb6b1d8fb9d337bd8550f948413a5f61703d9b1594",
         "website/public/assets/wrapping/preview.svg": "b69cbede9d8bbecf159730ae1f6eb2468618b52c73836bf5ad2c02a3c8a52e0a",
         "website/public/assets/wrapping/tuning-evidence.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
-        "website/src/components/explainers/WrapExplorer.astro": "07abc548fb8e5c2934f6a27ae2c5fca81d1334a76b382c855e0918d8ed3f05d7",
+        "website/src/components/explainers/WrapExplorer.astro": "d3c7e24c6fb98a72fbca7bdaf86c7d286c436d1d9d71864b064cd244eec44751",
         "website/src/lib/wrap-viewer.ts": "98f91da3713947a75b3dd8ecc302dcc53e2303c6b88bbccb7a55f922c2e75438",
         "website/src/lib/cad-viewport.ts": "8489a1a5066d8532b966f22922eb088dc3d3949079959b1ecad12362a92bcb87"
       }
@@ -68,7 +68,7 @@
         "dependencies/cad-calibration/Test Harness/frame_harness/elastic_fit.py": "71b4701270d0ade71fcba34e3b06fe2763634182a5ddf9b5dddcb6530cfafa13",
         "dependencies/cad-calibration/Test Harness/frame_harness/projection.py": "1c11d872eba3c494319e91a47ac729a5154b43bcebe0eccbecfad03b999a268c",
         "tools/generate-docs-evidence.py": "936c3a70392af9259160472b3ac8315e232420958992e1cce355eb2bee7cc64e",
-        "website/src/components/explainers/TuningExplorer.astro": "ba6ca76fc0f17a076436154a88bc3a59df3a251fe55db5999b6199c523c5a975",
+        "website/src/components/explainers/TuningExplorer.astro": "9dc461a2328e81f959425917a75bd269dc75a7dfe027c5dcd3c28dac6256783b",
         "website/src/data/frame-tuning.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6"
       }
     },
@@ -239,7 +239,7 @@
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_motion_report.py": "08b5568c211b7a81ed67d203076a05dd0101284adad60893c309cd39caae43dd",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_report.py": "92a6b2d63daa72fba67552733835bfa935e08930b034e8a56ca6f6a5efddabf5",
         "dependencies/cad-calibration/Test Harness/frame_harness/verification.py": "d272b791d8c1678b37afc52203487c93bb419dedc6fa9c1ea297bc3fbc804afd",
-        "website/src/components/explainers/EvidenceChart.astro": "b0998cf5f70ebc09e0f2273d08a93a5e40b811f465645803ae7556ac012702d3",
+        "website/src/components/explainers/EvidenceChart.astro": "a9d1c9147d6a2fe6b66b8337ee76eef6e486c8ed64b4e4b332eae4fb410ea0c6",
         "website/src/data/checkpoint.json": "ba098f45b9304ee06bfaf509074d898ecc430644d95fa4fa2dc0b215fb9a44d7",
         "website/src/data/frame-tuning.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/data/mate-compilation.json": "a2f4fc33d6cefcc474ce47eb6b1d8fb9d337bd8550f948413a5f61703d9b1594"

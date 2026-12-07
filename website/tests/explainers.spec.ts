@@ -34,7 +34,7 @@ test('recorded evidence preserves the failed qualification when a passing metric
   await demo.getByRole('button', { name: 'Broken beams' }).click();
   await expect(demo.locator('[data-bar="0"]')).toHaveAttribute('width', '0');
   await expect(demo.locator('[data-zero="0"]')).toHaveAttribute('visibility', 'visible');
-  await expect(demo.locator('[data-conclusion]')).toContainText('still failed on lateral drift');
+  await expect(demo.locator('[data-conclusion]')).toContainText('failed the lateral-drift limit');
   await demo.getByText('Exact measurements and source provenance').click();
   await expect(demo.getByRole('table')).toContainText('2.821061');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

@@ -5,14 +5,9 @@ sidebar:
   order: 2
 ---
 
-The implementation snapshot at the top of each handbook article gives its review date. Dated test results
-apply to the specific vehicle package and conditions recorded in that test.
-
 ## SolidWorks host compatibility
 
-**SolidWorks 2023 is the only tested major version.** Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Untested versions are not automatically known-incompatible. The exact tested service pack is not recorded, and there is no claim of verification across every 2023 service pack.
-
-The [compatibility matrix and support policy](/reference/solidworks-compatibility/) describe the evidence needed to add a tested host. A successful installation or add-in load does not establish that CAD capture, saved references, materials, mates and generation work on that host. Host compatibility also does not qualify a generated vehicle's physical behaviour.
+**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested and may have API or stability problems. See the [compatibility matrix and support policy](/reference/solidworks-compatibility/) for verification requirements.
 
 ## Available workflows
 
@@ -32,9 +27,9 @@ you can assign CAD groups and export their inventory. Generation stops at that s
 
 ## What CAD does not supply automatically
 
-A mesh does not establish spring rates, damper curves, tire grip, bearing strength, drivetrain losses, bolt rupture, or real crash behaviour. Surface bodies need explicit thickness and density for physical mass. A material name without captured mechanical properties is insufficient for calibration.
+Check spring rates, damper curves, tire grip, bearing strength, drivetrain losses and bolt rupture independently of mesh geometry. Surface bodies need explicit thickness and density for mass; calibration needs captured mechanical properties. Validate handling and crash behaviour separately.
 
-Saved free-space suspension pose is not necessarily loaded ride height. Automatic preload is a provisional support-load calculation. Example coordinates, numerical stiffness targets and synthetic test values are not hardware measurements.
+Check loaded ride height against the saved free-space suspension pose. Automatic preload uses a provisional support-load calculation. Replace example coordinates, stiffness targets and synthetic values with measured or justified inputs.
 
 ## Current qualification limits
 

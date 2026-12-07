@@ -4,13 +4,13 @@
 
 The [add-in project](beamng.cad/beamng.cad.csproj) defines what ships beside the SolidWorks DLL. Follow the caller for the action you are changing. A script that reproduces an experiment can establish evidence for a change, but the normal add-in action must also reach the verified behavior.
 
-The generated [project map](PROJECT_MAP.md) lists path roles and responsibilities. Its canonical source is [project-map.json](project-map.json); the architecture table below explains workflow ownership and entry points.
+Use the [project map](PROJECT_MAP.md) for path roles and the table below for workflow entry points. Edit [project-map.json](project-map.json) to change a path's registration.
 
 ## Architectural philosophy
 
 BeamNG.cad is designed to minimize the amount of implicit project-specific knowledge required to make correct contributions. Wherever practical, implementation requirements are expressed through typed objects, explicit construction contracts, standardized registration mechanisms and defined ownership boundaries, rather than relying on contributors to discover conventions through documentation or retrospective test failures.
 
-These architectural decisions support long-term maintainability by both human and AI-assisted contributors. They are particularly important in student engineering environments where contributor turnover is frequent and continuity of technical knowledge cannot be assumed. The engineering campaign infrastructure complements conventional development workflows by preserving investigation context and verification evidence, but its use is not a requirement for contributing.
+See the [contributor guide](CONTRIBUTING.md#development-philosophy) for the project's development rationale and conventional or optional AI-assisted workflows.
 
 | Task | Start here | Follow the boundary |
 | --- | --- | --- |
@@ -25,13 +25,11 @@ These architectural decisions support long-term maintainability by both human an
 | Change the published handbook or its evidence | [Website guide](website/README.md) and [maintenance procedure](website/src/content/docs/contributors/documentation.md) | Maintain reviewed extracts and selected assets under `website/`. |
 | Change the private Mochi progress dashboard | [Dashboard and workstation publisher](tools/mochi_campaign/dashboard/README.md) | The publisher reads campaign evidence independently. The Worker serves the latest report to the configured Discord owner. |
 
-For human-facing contribution guidance, including conventional development and optional AI-assisted workflows, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Campaign operations
 
 For campaign ownership, branch routing, merge review or resume cost, use the [campaign operations and manifest guide](tools/campaigns/README.md). Domain procedures and checkpoint references live in each area's manifest.
 
-To resume from a clean checkout, run `python tools/campaigns/campaign.py resume AREA`. The checkpoint owns the choice of score and measurements. The resume command verifies that score against the checkpoint's digest.
+To resume from a clean checkout, run `python tools/campaigns/campaign.py resume AREA`. It verifies the checkpoint's selected score against its recorded digest.
 
 ## Placement of experimental work
 
