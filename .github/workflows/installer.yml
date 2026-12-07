@@ -47,10 +47,23 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: windows-2025
+    outputs:
+      artifact_name: ${{ steps.identity.outputs.artifact_name }}
+      channel: ${{ steps.identity.outputs.channel }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Resolve installer channel and provenance
+        id: identity
+        shell: pwsh
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python installer/build_identity.py --output "$env:RUNNER_TEMP/build-info.json"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -74,26 +87,31 @@ jobs:
           $bin >> $env:GITHUB_PATH
       - run: npm ci
         working-directory: website
-      - name: Build versioned MSI
+      - name: Build traceable MSI and lifecycle fixtures
         shell: pwsh
         run: |
-          $version = '0.0.1'
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            if ($env:GITHUB_REF_NAME -cnotmatch '^v(\d+\.\d+\.\d+)$') { throw 'Use a vMAJOR.MINOR.PATCH release tag.' }
-            $version = $Matches[1]
-          }
-          ./installer/Build-Installer.ps1 -Version $version -OutputDirectory $env:RUNNER_TEMP -IncludeUpgradeFixture
-          $msi = Join-Path $env:RUNNER_TEMP "installer-$version/BeamNG.cad-$version-x64.msi"
-          Copy-Item -LiteralPath $msi -Destination "$env:RUNNER_TEMP/BeamNG.cad-x64.msi"
+          ./installer/Build-Installer.ps1 -BuildInfoPath "$env:RUNNER_TEMP/build-info.json" -OutputDirectory $env:RUNNER_TEMP -IncludeUpgradeFixture
+          $info = Get-Content "$env:RUNNER_TEMP/build-info.json" -Raw | ConvertFrom-Json
+          $stage = Join-Path $env:RUNNER_TEMP "installer-$($info.build_id)"
+          $msi = Join-Path $stage "distribution/$($info.msi_name)"
           "MSI_PATH=$msi" >> $env:GITHUB_ENV
-      - name: Verify install, handbook selection, upgrade, repair and uninstall
+          "FIXTURE_PATH=$stage/fixtures" >> $env:GITHUB_ENV
+          "DISTRIBUTION_PATH=$stage/distribution" >> $env:GITHUB_ENV
+      - name: Verify identity, upgrades, channel switching, repair and uninstall
         shell: powershell
-        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage (Join-Path (Split-Path $env:MSI_PATH) 'BeamNG.cad-0.0.0-x64.msi') -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
+        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage "$env:FIXTURE_PATH/previous.msi" -SameVersionPackage "$env:FIXTURE_PATH/same-version.msi" -OtherChannelPackage "$env:FIXTURE_PATH/other-channel.msi" -RerunPreviousPackage "$env:FIXTURE_PATH/rerun-previous.msi" -RerunPackage "$env:FIXTURE_PATH/rerun.msi" -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
       - uses: actions/upload-artifact@v7
         with:
-          name: BeamNG.cad-windows-x64
-          path: ${{ runner.temp }}/BeamNG.cad-x64.msi
+          name: ${{ steps.identity.outputs.artifact_name }}
+          path: ${{ env.DISTRIBUTION_PATH }}/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: installer-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/installer-test/*.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   package:
     needs: [scope, package-build]
@@ -114,21 +132,26 @@ jobs:
           esac
 
   release:
-    if: github.ref_type == 'tag' && github.event_name == 'push'
-    needs: package
+    if: github.ref_type == 'tag' && github.event_name == 'push' && needs.package-build.outputs.channel == 'release'
+    needs: [package, package-build]
     runs-on: ubuntu-latest
+    concurrency:
+      group: installer-release-publication
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
       - uses: actions/download-artifact@v8
         with:
-          name: BeamNG.cad-windows-x64
-      - name: Attach installer to its GitHub Release
+          name: ${{ needs.package-build.outputs.artifact_name }}
+          path: ${{ runner.temp }}/release-artifact
+      - name: Publish the tested tag artifact
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" BeamNG.cad-x64.msi --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$GITHUB_REF_NAME" BeamNG.cad-x64.msi --verify-tag --generate-notes --repo "$GITHUB_REPOSITORY"
-          fi
+        run: python installer/publish_release.py --distribution "$RUNNER_TEMP/release-artifact"
