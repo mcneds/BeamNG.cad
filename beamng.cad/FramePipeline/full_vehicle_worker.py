@@ -105,7 +105,10 @@ class ValidatedTemplateInput:
 
     def __init__(self,project,*,packaging=False):
         definition,raw,source,fallbacks=_read_template_input(copy.deepcopy(project),packaging=packaging)
-        object.__setattr__(self,'_json',canonical(dict(definition=definition,source=source,fallbacks=fallbacks)))
+        # Generation consumes authored mapping order; canonical hashing is separate.
+        frozen=json.dumps(dict(definition=definition,source=source,fallbacks=fallbacks),
+                          separators=(',', ':'),allow_nan=False).encode('utf-8')
+        object.__setattr__(self,'_json',frozen)
         object.__setattr__(self,'template_bytes',raw)
 
     def as_tuple(self):

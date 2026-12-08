@@ -92,6 +92,36 @@ class TemplateContracts(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):selection._json='{}'
         with self.assertRaisesRegex(ValueError,'Unknown Front suspension'):template_input(self.project)
 
+    def test_authored_mapping_order_survives_admission_and_detached_returns(self):
+        points=[[0,0,0],[.1,0,0],[0,.1,0]]
+        self.definition['fixed_mounts']={'engine':points,'accessory':copy.deepcopy(points)}
+        self.definition['future_template_notes']={'zeta':{'second':2,'first':1},'alpha':'retained'}
+        self.project['Components'].extend([
+            dict(Id='engine',Name='Engine',MvpRole='engine',Template='bulk'),
+            dict(Id='accessory',Name='Accessory',Template='bulk')])
+        path=self.root/'template.json';path.write_text(json.dumps(self.definition))
+        saved=path.read_bytes()
+        accepted=template_input(self.project)
+        definition,raw,source,_=accepted.as_tuple()
+        self.assertEqual(list(definition['fixed_mounts']),['engine','accessory'])
+        self.assertEqual(list(definition['hardpoints']['FL']),list(self.definition['hardpoints']['FL']))
+        self.assertEqual(list(definition['future_template_notes']),['zeta','alpha'])
+        self.assertEqual(list(definition['future_template_notes']['zeta']),['second','first'])
+        self.assertEqual(raw,saved)
+        result=self.worker()
+        self.assertEqual(result.returncode,0,result.stderr)
+        expected=['engine_0','engine_1','engine_2','accessory_0','accessory_1','accessory_2']
+        self.assertEqual(list(json.loads((self.root/'mounts.json').read_bytes()))[-6:],expected)
+        definition['fixed_mounts'].clear();definition['hardpoints']['FL'].clear()
+        definition['future_template_notes']['zeta'].clear();source['Components'].clear()
+        self.project['Components'].clear()
+        returned=accepted.as_tuple()[0]
+        self.assertEqual(list(returned['fixed_mounts']),['engine','accessory'])
+        self.assertEqual(list(returned['hardpoints']['FL']),list(self.definition['hardpoints']['FL']))
+        self.assertEqual(list(returned['future_template_notes']['zeta']),['second','first'])
+        self.assertEqual(list(accepted.mount_plan())[-6:],expected)
+        self.assertEqual(path.read_bytes(),saved)
+
     def test_catalog_unknown_role_and_unresolved_association_refuse_without_mutation(self):
         for case in ('selected role','base role','joint owner','association'):
             catalog=copy.deepcopy(self.catalog)
