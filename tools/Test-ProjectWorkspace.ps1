@@ -97,9 +97,10 @@ public static class ProjectWorkspaceTest {
  }
  static void CheckShaftRoleChoices(IEnumerable roles,string context,string savedRole=null){
   var ids=roles.Cast<object>().Select(role=>(string)Field(role,"Id")).ToList();
-  var retained=new[]{"drive_shaft","shaft_carrier","fl_upper_wishbone","fl_wheel","fl_brake","panel","accessory"};
-  Check(retained.All(ids.Contains)&&LegacyShaftRoles.Where(role=>role!=savedRole).All(role=>!ids.Contains(role)),
-   context+" offers Driveshaft and other current roles without superseded shaft choices");
+  var retained=new[]{"drive_shaft","shaft_carrier","fl_upper_wishbone","fl_wheel","brake","panel","accessory"};
+  var legacyBrakes=new[]{"fl_brake","fr_brake","rl_brake","rr_brake"};
+  Check(retained.All(ids.Contains)&&LegacyShaftRoles.Concat(legacyBrakes).Where(role=>role!=savedRole).All(role=>!ids.Contains(role)),
+   context+" offers generic Driveshaft and Brake hardware roles without superseded corner choices");
  }
  static void CheckNewGroupDialog(Form form,string expectedRole,string chosenRole,string name){
   var opener=All(form).OfType<Button>().Single(b=>b.Text=="New component");
@@ -2172,6 +2173,13 @@ public static class ProjectWorkspaceTest {
    Check(Equals(Field(list.SelectedItem,"MvpRole"),"drive_shaft")&&Equals(Field(list.SelectedItem,"Name"),"Fixture driveshaft"),
     "creating a Driveshaft selects the new source group");
    foreach(var button in assignmentButtons)Check(button.Enabled,button.Text+" is ready immediately after creating a Driveshaft with no CAD selection");
+   CheckNewGroupDialog(form,"drive_shaft","brake","Fixture centre brake caliper");
+   var caliper=list.SelectedItem;
+   Check(Equals(Field(caliper,"MvpRole"),"brake")&&Equals(Field(caliper,"Template"),"bulk"),"new brake hardware saves its generic physical role");
+   CheckNewGroupDialog(form,"brake",null,"Fixture centre brake rotor");
+   Check(Equals(Field(list.SelectedItem,"MvpRole"),"brake")&&!Equals(Field(list.SelectedItem,"Id"),Field(caliper,"Id")),
+    "rotor and caliper use distinct component owners with the same brake role");
+   foreach(var button in assignmentButtons)Check(button.Enabled,button.Text+" is ready for new Brake hardware");
    list.SelectedItem=list.Items.Cast<object>().Single(group=>Equals(Field(group,"Template"),"calibrated_frame"));
    Check(assignmentButtons.All(button=>!button.Enabled),"the calibrated frame disables all three generic CAD assignment commands");
   }

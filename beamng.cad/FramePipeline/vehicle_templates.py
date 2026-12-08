@@ -866,7 +866,7 @@ def generate(project,frame,definition,*,scratch=None,cgal=None,calibration=None)
         patch=frame.get('cadMountPatches',{}).get(name)
         if patch is None or not np.allclose(patch['position'],position,atol=1e-7,rtol=0):raise ValueError('Mount moved or missing after frame calibration: '+name)
     model=TemplateModel(definition);checks={corner:Mechanism(model,corner).inspect() for corner in model.data['corners']}
-    single=[v for v in project['Components'] if not v['MvpRole'].startswith('panel') and v['MvpRole'] not in shaft_chains.REPEATABLE_ROLES|{'accessory'} and (v['Id'] not in drive_components or v['MvpRole'].endswith('_wheel'))]
+    single=[v for v in project['Components'] if not v['MvpRole'].startswith('panel') and v['MvpRole'] not in shaft_chains.REPEATABLE_ROLES|{'accessory','brake'} and (v['Id'] not in drive_components or v['MvpRole'].endswith('_wheel'))]
     roles={v['MvpRole']:v for v in single}
     if len(roles)!=len(single):raise ValueError('Duplicate single-owner role')
     graph=Structure(frame,roles['frame']['Id']);meshes={};bindings={};corners={};wheel_rows=[];hydros=[]

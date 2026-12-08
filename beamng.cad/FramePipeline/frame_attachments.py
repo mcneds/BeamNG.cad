@@ -32,8 +32,8 @@ def validate(project, *, require_fixed_mass=True):
     for c in attached.values():
         role = c.get('MvpRole') or ''
         housing = rigid_housing(c)
-        if mode(c) not in ('fixed', 'welded') or visual(c) or not (housing or role in ('', 'accessory') or role.startswith('panel')):
-            raise ValueError(c['Name'] + ': frame attachments require a physical panel, static accessory or supported driveline housing')
+        if mode(c) not in ('fixed', 'welded') or visual(c) or not (housing or role in ('', 'accessory', 'brake') or role.startswith('panel')):
+            raise ValueError(c['Name'] + ': frame attachments require a physical panel, static accessory, brake hardware or supported driveline housing')
         if housing and (workspace.get('Mode') != 'authored' or driveline.get('version') != FIXED_AXIS_VERSION
                         or c['Id'] not in housing_owners):
             raise ValueError(c['Name'] + ': a fixed housing must own a non-wheel device in the authored fixed-axis driveline')
