@@ -7,6 +7,7 @@ sidebar:
 
 import TuningExplorer from '../../../components/explainers/TuningExplorer.astro';
 import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
+import PhysicalModelFigure from '../../../components/explainers/PhysicalModelFigure.astro';
 
 Apply the same torsional load to the CAD-derived reference and the generated frame. The first fit shows where the graph twists too much or too little. Fitting changes stiffness while preserving node positions and connections.
 
@@ -24,27 +25,265 @@ Apply the same torsional load to the CAD-derived reference and the generated fra
 | Numerical stability | The final assembled spring and damping system must remain stable at the simulation timestep. |
 | Failure behaviour | Calculated yield and angular rupture proxies need their own native damage evidence before physical qualification. |
 
-The tubular reference uses CAD member paths and sections. Changed geometry, material or mounting points need a fresh reference and calibration. [Review fixtures and run calibration](/guides/calibration/) · [How the graph is built](/concepts/wrapping/)
+The reference and the exported frame solve different problems. CAD member paths,
+cross-sections and materials define the independent structural target. The
+[wrapped graph](/concepts/wrapping/) defines the nodes and connections that BeamNG
+will simulate. Calibration makes that graph reproduce selected reference loads
+within its mass and timestep limits. Changed geometry, material or mounting
+points need a fresh reference and calibration.
+
+[Review fixtures and run calibration](/guides/calibration/) · [Models across the pipeline](/concepts/physical-models/)
+
+## From structural graph to elastic response
+
+Each graph node has three translations. For a small displacement vector `u`, an
+axial connection measures the relative motion along its original direction. Its
+gradient `bⱼ` has equal and opposite direction vectors at its endpoints. With
+spring stiffness `kⱼ`, the assembled linear tangent is:
+
+```text
+extensionⱼ = bⱼᵀ u
+K = Σⱼ kⱼ bⱼ bⱼᵀ = B diag(k) Bᵀ
+Kfree ufree = ffree
+compliance = fᵀ u
+```
+
+`B` collects the gradients, `K` is stiffness, and `f` is the fixture's normalized
+load pattern. Here `u` is the displacement per unit applied force, so compliance
+has units m/N. For an applied force amplitude `F`, displacement is `F u` and
+elastic energy is `½ F² × compliance`.
+Supports remove the fixed coordinates before the solve. The implementation is
+[`axial_columns`][projection] and [`graph_response` / `graph_responses`][calibration].
+
+Mounted frames also declare [native four-node torsion bars][beamng-torsion] before
+fitting. Their angle gradients enter `B` alongside axial extension gradients.
+Angular stiffness has units N·m/rad and damping N·m·s/rad. Broad lever triangles
+provide out-of-plane restraint without adding mass; consecutive support beams
+provide BeamNG's native break relationship. Adding axial diagonals alone can
+leave a thin graph too compliant within the same modal limit. For this pipeline,
+the engineering advantage of [`torsion.py`][torsion] is a compact combination of
+axial and angular constraints that can fit the reference without assigning a
+continuum beam to every collision edge.
+
+## Timoshenko tube reference
+
+<PhysicalModelFigure kind="beam" />
+
+[`build_frame` and `element_matrix`][reference] assemble a three-dimensional
+Timoshenko beam model from the measured tube paths. Each member end has
+`[u, v, w, θx, θy, θz]`: three translations and three rotations. Continuous
+segments of one bent member share their joint; inferred contacts between
+different members are treated as fully welded. Fixture forces act through a
+rigid offset from their application point to the reference member, preserving
+the corresponding moment.
+
+The section supplies area `A`, bending second moments `Iy` and `Iz`, torsion
+constant `J`, and length `L`. These section properties have different roles from
+the whole-part mass inertia below. Young's modulus `E` controls axial extension
+and bending. Shear modulus `G` controls shear and torsion; the implementation uses
+the captured value when supplied, otherwise `G = E / [2(1 + ν)]`.
+
+```text
+axial stiffness = E A / L
+torsional stiffness = G J / L
+shear parameter for either bending plane: φ = 12 E I / (κ G A L²)
+cantilever tip compliance = L³ / (3 E I) + L / (κ G A)
+```
+
+The code uses the circular-section shear factor `κ = 0.9`. The second term in
+the cantilever formula is shear deflection. [Timoshenko theory][timoshenko-theory]
+allows the section rotation to differ from the slope of the deflected axis;
+Euler–Bernoulli theory neglects that shear contribution. Keeping it is useful
+for shorter tube segments around joints, while a line-element reference remains
+small enough to solve many mounting cases. A solid-element model could resolve
+local wall and weld stresses but would require a different mesh and contact
+description. The current reference does not resolve tube ovalization, local
+buckling or weld flexibility.
+
+Reviewed welded sheets add their [membrane or shell stiffness](/concepts/components/#welded-sheet-reference)
+to this same reference before the fixture solves.
+
+### Numerical rigid-frame reference
+
+The optional [`FramePipeline/frame_reference.py::fit`][rigid-reference] is a
+different integration reference. It retains CAD node geometry and mass, adds
+chassis-only pivot braces where required, and fits a positive finite-stiffness
+operator within a frequency cap. The six whole-frame rigid motions remain free;
+moving suspension joints and external springs retain their existing laws. This
+helps isolate frame-support compliance in vehicle comparisons. It replaces
+material stiffness and fracture behaviour and explicitly reports
+`material_response_qualified=False`. It cannot substitute for the Timoshenko
+material calibration.
+
+## Positive node masses
+
+The generated graph must reproduce the CAD mass distribution as well as its
+elastic response. [Mass, centre of mass and inertia](/concepts/components/#mass-com-and-inertia)
+provide ten scalar moment constraints: total mass, three first moments and six
+independent entries of the symmetric inertia tensor. For fixed node positions,
+these constraints are linear in the unknown masses.
+
+[`fit_masses`][calibration] first solves a linear program that maximizes the
+smallest positive mass relative to each node's priority. In normalized mass
+fractions `pᵢ`, its form is:
+
+```text
+maximize t
+subject to F p = b and pᵢ ≥ wᵢ t
+```
+
+Here `F` contains the moment features, `b` contains the CAD targets, and `wᵢ`
+weights the minimum allocation. Loaded pivots, global load points and fixture
+reaction points receive explicit priorities. This matters because a nearly
+massless loaded node can force the modal screen to soften the entire graph.
+
+Many mass allocations satisfy the same moments. [`mass_balance.balance`][mass-balance]
+therefore minimizes `Σ pᵢ² / wᵢ` in a second, strictly convex solve while retaining
+exact moments and positive lower bounds. It gives a unique allocation instead of
+an arbitrary linear-programming vertex that changes when nodes are reordered.
+If the exact positive fit is unavailable, the bounded least-squares fallback is
+identified in the report. The reported mass check permits at most 5 mm of COM
+error and 5% relative inertia-tensor error; those are acceptance limits, not the
+objective of the exact fit.
+
+## Fitting stiffness to several loads
+
+[`make_candidate`][calibration] starts from material-based stiffness estimates and
+fits positive spring multipliers. Logarithmic variables,
+`kⱼ = kⱼ,initial × exp(xⱼ)`, keep every fitted coefficient positive. The initial
+family fit groups connections by direction and frame region; refinement can
+adjust individual coefficients subject to the applicable reflection constraints.
+Node positions and connections stay fixed throughout.
+
+The objective in [`elastic_fit.objective`][elastic-fit] combines logarithmic
+compliance errors with a penalty for modes above the frequency limit. Its smooth
+eighth-power norm gives the worst response more influence than a sum of squares,
+which could improve already-good cases while sacrificing one mount. Loads with
+the same supports share a matrix factorization, but retain their own forces,
+responses and gradients. Whole-frame flex and torsion, each mounting patch in
+three directions, hinge couples and corresponding mounting-response ratios
+constrain the fit.
+
+A local CAD detail can be too stiff to represent with the available point masses
+at the chosen frequency cap. For a load on the free coordinates, a necessary
+compliance bound is:
+
+```text
+compliance ≥ fᵀ M⁻¹ f / ωmax²
+local numerical ceiling = max(CAD compliance, 4 × that bound)
+```
+
+`M` is the diagonal nodal mass matrix. The implementation reserves modal capacity
+for other coupled directions by using that four-times-bound ceiling. A local
+response passes the numerical check when it is no more than 10% above its
+ceiling. A CAD stiffness match is checked separately against the original
+reference with a 10% tolerance. Consequently, `offline_accepted` can be true
+while `local_mount_reference_qualified` is false. The original CAD target,
+numerical ceiling and actual response remain separate report fields. Global
+flex and torsion retain their independent 10% response checks, including after
+the final spring projection.
+
+## Modal stability and damping
+
+Stiffness and mass together set the highest frequency of the generated graph:
+
+```text
+K v = ω² M v
+K̂ = M^(-1/2) K M^(-1/2)
+frequency = sqrt(eigenvalue(K̂)) / (2π)
+```
+
+[`modal_frequencies` and `project_springs`][projection] check this assembled
+spectrum. A per-beam limit alone misses the effect of many connections sharing
+one light node. If the highest frequency exceeds the configured limit, the
+spring projection reduces stiffness; it does not add mass or alter geometry.
+The [explicit-dynamics stability condition][explicit-dynamics]
+`Δt × ωmax ≤ 2` for an undamped linear system explains why finer, stiffer
+structures demand smaller timesteps. The pipeline also screens damping.
+
+For an axial connection between masses `ma` and `mb`,
+[`reduced_mass_damping`][projection] uses:
+
+```text
+μ = ma mb / (ma + mb)
+c = 2 ζ sqrt(k μ)
+```
+
+`μ` is the effective mass of relative endpoint motion and `ζ` is the requested
+damping ratio. An angular row uses the analogous effective inertia,
+`Ieff = 1 / Σᵢ (|∇ᵢθ|² / mᵢ)`, so its damping is
+`2 ζ sqrt(kθ Ieff)`. Increasing damping also consumes explicit-step capacity.
+For frames with torsion bars, [`make_candidate`][calibration] evaluates the combined
+mass-normalized stiffness/damping operator against a reserved budget, where
+`Ĉ = M^(-1/2) C M^(-1/2)` for damping matrix `C`:
+
+```text
+S = Δt² K̂ + 2 Δt Ĉ
+Δt = 0.0005 s
+frame step-budget target: largest eigenvalue(S) ≤ 2
+```
+
+The configured frequency cap is applied to stiffness first; damping is scaled
+to the remaining budget and the final eigenvalue is reported. That frame budget
+reserves half of the corresponding linear stability boundary for later
+attachments. It is a rest-state numerical screen; contacts, large
+deformation and the assembled vehicle still need their own
+[verification](/concepts/verification/).
+
+## Failure initiation
+
+[`solve_frame`][reference] estimates the first tube yield from linear member-end
+forces under a unit fixture load. It combines axial stress, extreme-fibre bending
+stress and torsional shear in a von Mises-style utilization:
+
+```text
+utilization = sqrt((σaxial + σbending)² + 3 τtorsion²) / σyield
+reference first-yield load = 1 / largest member utilization
+```
+
+The section stresses use `N/A`, the bending moments with `Iy`, `Iz` and tube
+radius, and `T r/J`. This identifies an elastic initiation load and member; it
+does not simulate stress redistribution after yielding.
+
+The graph's deformation capacities are then fitted to the independent load
+cases. For element force or torque `aₛⱼ` under unit load in case `s`,
+[`fit_yield_capacities`][calibration] enforces:
+
+```text
+capacityⱼ ≥ maxₛ (|aₛⱼ| × reference_yield_loadₛ)
+graph onset in case s = minⱼ (capacityⱼ / |aₛⱼ|)
+```
+
+The envelope prevents one fitted case from making another yield prematurely.
+Where a case has a distinct active element, the fit can also match its onset.
+Incompatible onset targets remain visible in the response errors. Global
+first-yield proxies retain a 15% comparison limit, and local mounting cases
+retain their independent yield floors when damage fitting applies.
+
+The exported `beamDeform`, `beamStrength` and angular capacities are elastic
+proxies. Sheet yield, weld failure, buckling and ductile rupture require further
+models and evidence. Physical frame qualification remains blocked while native
+torsion-bar damage telemetry is unvalidated; a successful elastic fit or vehicle
+handling run does not satisfy that missing damage measurement.
+
+## Verification in the repository
+
+These maintained tests check the numerical model independently of a native
+vehicle recording. The figures above retain their recorded source and date;
+they are not regenerated by a handbook build.
+
+| Model property | Maintained check |
+| --- | --- |
+| Tube axial, two-plane bending and torsion formulas; six rigid modes | [`ReferenceTests.test_analytical_axial_bending_and_torsion`][calibration-tests] |
+| Rigid integration reference preserves geometry, mass and external springs | [`FrameReferenceTests`][rigid-reference-tests] |
+| Positive masses, exact known moments, ordering and reflection invariance | [`CadTests.test_mass_fit_preserves_known_moments` and `test_mass_allocation_is_permutation_and_reflection_invariant`][calibration-tests] |
+| Independent gradient calculations and reuse of shared supports | [`test_analytic_gradient_matches_independent_finite_differences` and `test_shared_supports_factor_once_with_identical_response_and_gradient`][elastic-tests] |
+| Two-mass frequency, modal limits and reduced-mass damping | [`ProjectionTests`][projection-tests] |
+| Yield envelope and incompatible load patterns | [`test_mount_yield_envelope_preserves_global_onsets_and_exposes_conflicts`][calibration-tests] |
+| Numerical mounting success and unmeasured angular damage cannot grant physical qualification | [`AcceptanceTests`][calibration-tests] |
 
 <details>
-<summary>Mass fit, stiffness limits and reuse</summary>
-
-Positive node masses fit total CAD mass, COM and inertia. A linear program
-maximizes the minimum supported node weight; the numerical fallback is reported.
-An exact-moment, strictly convex second step distributes the remaining mass
-uniquely. This prevents a change in node ordering from choosing a different LP
-vertex and introducing an arbitrary left/right mass difference. Loaded pivots,
-global load points and fixture reaction points receive explicit mass priorities.
-Spring fitting matches elastic reference responses while preserving node locations
-and edges. Its smooth minimax objective focuses on the worst load-case residual;
-loads sharing fixed supports reuse one matrix factorization per iteration. Every
-declared mounting patch is checked in three directions, alongside whole-frame
-flex/torsion and hinge couples. Each case faces independent acceptance checks.
-Yield capacities use independently calculated member targets and a
-load-case capacity envelope. The final mass-normalized spectrum screens stability,
-and endpoint reduced masses determine damping. Final acceptance checks the response
-again after numerical spring projection. New geometry needs a new calibration;
-the archived [Mochi](/reference/mochi/) mass/node/beam counts are not targets for another frame.
+<summary>Reuse a fitted graph without relaxing acceptance</summary>
 
 An optional `elastic_seed_file` initializes spring fitting from an earlier graph
 with identical nodes and edges. The file must be part of the sealed generation
@@ -52,17 +291,24 @@ inputs; all current reference, mass, modal and yield checks run again. The optio
 `elastic_fit_target_error` stops optimization at a chosen error between zero and
 8% (default 1%). It does not change the independent 10% response acceptance limit
 or skip yield checks. Changed settings require a fresh generation directory.
-
-Mounted frames also declare [native four-node torsion bars](https://documentation.beamng.com/modding/vehicle/sections/torsionbars/)
-before calibration. Axial beams alone can leave thin structures too compliant
-within the modal cap, even with many extra diagonals. Broad lever triangles supply
-angular restraint without adding mass. Their angle gradients enter the same
-stiffness fit as axial extension gradients; spring/damping units are Nm/rad and
-Nm·s/rad. Consecutive support beams provide the native break relationship. The
-combined stiffness/damping tangent reserves half of the explicit 0.5 ms step
-stability budget for later attachments. Angular yield/rupture capacities are
-proxies: physical frame qualification is blocked until native torsion-bar damage
-telemetry is validated. Numerical calibration or vehicle handling success does
-not remove that limitation.
+The archived [Mochi](/reference/mochi/) mass, node and beam counts are not targets
+for another frame. [`test_calibration_seed.py`][seed-tests] and the
+[`ArtifactTests`][calibration-tests] exercise these reuse boundaries.
 
 </details>
+
+[reference]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/reference.py
+[rigid-reference]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/frame_reference.py
+[calibration]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py
+[projection]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/projection.py
+[torsion]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/torsion.py
+[mass-balance]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/mass_balance.py
+[elastic-fit]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/elastic_fit.py
+[calibration-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/tests/test_calibration.py
+[elastic-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/tests/test_elastic_fit.py
+[projection-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/tests/test_projection.py
+[seed-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_calibration_seed.py
+[rigid-reference-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_frame_reference.py
+[timoshenko-theory]: https://teachbooks.tudelft.nl/computational-modelling/structural_linear/timoshenko.html
+[explicit-dynamics]: https://www.sandia.gov/files/sierra/SM_Theory_5_30/main/dynamics.html
+[beamng-torsion]: https://documentation.beamng.com/modding/vehicle/sections/torsionbars/

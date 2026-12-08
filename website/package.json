@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
-    "check": "astro check",
+    "check": "npm run check:models && astro check",
+    "check:models": "node --experimental-strip-types --test scripts/beam-model-example.test.mjs scripts/suspension-model-example.test.mjs",
     "build": "node scripts/doc-evidence.mjs && astro build && node scripts/check-links.mjs",
     "docs:check": "node scripts/doc-evidence.mjs --strict",
     "docs:review": "node scripts/doc-evidence.mjs --review",

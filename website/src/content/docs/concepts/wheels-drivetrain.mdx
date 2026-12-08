@@ -13,6 +13,73 @@ Change the motion ratio below and watch the spring rate needed to support the sa
 
 <SpringExplorer />
 
+### Virtual work and spring load
+
+[`suspension_loads.corner_masses`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/suspension_loads.py)
+first balances the assembled mass and horizontal centre of mass over the declared
+wheel positions:
+
+```text
+ΣWᵢ = M g
+Σxᵢ Wᵢ = M g xCOM
+Σyᵢ Wᵢ = M g yCOM
+```
+
+Four contact loads have only three balance equations. The implementation chooses
+the feasible load fractions closest to equal loading and requires every wheel to
+carry positive load. A centre of mass outside the support polygon is rejected.
+This is a defined initialization policy; actual corner weights also depend on
+spring preload, compliance and the supporting surface.
+
+Next, the solved linkage separates the gravity carried through the moving
+suspension from the load supported by the spring. If `q` is upward hub travel,
+the virtual work of component weight depends on how far that component's centre
+of mass rises:
+
+```text
+Ugravity = Σ mⱼ g zⱼ(q)
+m_gravity = (1/g) dUgravity/dq = Σ mⱼ dzⱼ/dq
+m_sprung  = Wcorner/g − m_gravity
+```
+
+`effective_moving_mass` evaluates that derivative from the generated mass
+allocations and linkage transforms. Each owner's contribution is counted once,
+including contributions to a shared node. A chassis pivot contributes no work
+when it does not move; an arm's whole mass should not be assigned to hub motion.
+The derivation is an application of
+[virtual work and generalized forces](https://underactuated.mit.edu/multibody.html).
+The separate [kinetic-energy reduction](/concepts/mechanisms/#effective-suspension-inertia)
+answers the acceleration question.
+
+Let `L(q)` be coilover length and `MR = −dL/dq`, positive when bump travel
+compresses the spring. Equating work at the spring and hub gives the local
+support and rate relationships used by `suspension_loads.configure`:
+
+```text
+Fwheel = MR × Fspring
+Fpreload = m_sprung g / MR
+kwheel ≈ kspring MR²
+
+automatic kspring = m_sprung (2πf)² / MR²
+automatic cspring = 2ζ m_sprung (2πf) / MR²
+```
+
+Here `f` and `ζ` are the selected reference ride frequency and damping ratio.
+The rate expressions use the local motion ratio; changing geometry over travel
+also changes the force transformation. They are provisional design-height
+estimates, not a measured spring/damper curve or a full-vehicle modal solution.
+They improve on equal spring forces by retaining the support geometry and the
+mechanism's actual motion. They still require physical settings or measurements
+when the real hardware response is the target.
+
+`physical_settings` preserves an explicitly supplied spring rate, damping and
+preload as a complete set, even when numerical support mass changes. A declared
+coilover law must agree with the explicit initial spring rate. The
+[static-load tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_suspension_loads.py)
+check force/moment balance and a hinged arm's gravity derivative; the
+[physical-setting tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_physical_suspension_settings.py)
+check invariance to the automatic mass-based estimates.
+
 ### A recorded two-stage example
 
 ![Native force-displacement graph showing the slope change at the two-stage spring crossover.](/assets/coilover-dual-rate.png)
@@ -21,14 +88,205 @@ The change in slope marks the crossover. Compare that recorded response with the
 
 ## Pressure wheels
 
-Wheel CAD supplies geometry and mass observations. BeamNG pressure-wheel settings define the hub, tire and contact response. Review carcass deformation and wheel-axis motion separately before changing stiffness or friction.
+Wheel CAD supplies geometry and mass observations. The generated vehicle uses
+[BeamNG pressure wheels](https://documentation.beamng.com/modding/vehicle/sections/wheels/):
+hub and tire nodes, connecting beams and a pressure group constructed around an
+axle-node pair. This representation allows a deformable carcass and contact with
+terrain through the native vehicle solver.
+
+Three inputs affect different parts of the response:
+
+| Input | What it controls | What it cannot establish alone |
+| --- | --- | --- |
+| CAD mass, axle and rim/tire dimensions | Rotating mass, placement and the available moment arms | Rubber stiffness or a measured tire-force curve |
+| Pressure, carcass beam rates and damping | Deformation of the generated wheel | Friction across all loads, slips and surfaces |
+| Tread-node and ground-surface friction properties | Native contact forces, including supported speed/load dependence | Correct wheel mass or suspension geometry |
+
+[`vehicle_templates.wheel_options`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/vehicle_templates.py)
+emits the pressure-wheel recipe. With reviewed tire, rim, rotating-hub and rotor
+body roles,
+[`wheel_body_roles.pressure_wheel`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/wheel_body_roles.py)
+assigns the tire and metal masses to their respective rings. Those fixed-radius
+rings preserve the assigned body masses but approximate CAD inertia; the report
+retains the CAD spin inertia, generated ring inertia and their difference.
+Stationary hardware belongs to its carrier, not to the rotating wheel mass.
+
+[`tire_resolution.refine`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/tire_resolution.py)
+changes the circumferential node count and inversely scales each ring's node
+weight. It preserves the generated ring mass and analytic spin/transverse
+inertia, dimensions and authored coefficients. More rays reduce polygonal contact
+spacing, but change the discrete carcass. Equal coefficients do not guarantee
+equal effective tire stiffness. The
+[resolution regression](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_tire_resolution.py)
+checks the preserved quantities; carcass and contact equivalence need native
+recordings at the chosen resolution.
+
+## Modified Pacejka-type force law
+
+The independent vehicle reference uses a compact tire law in
+[`dynamics.tire_force`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py).
+This law runs in the development reference, separately from BeamNG's pressure
+wheel and its node-level contact calculation. The
+[original Magic Formula paper by Pacejka and Bakker](https://doi.org/10.1080/00423119208969994)
+describes fitted steady-state tire forces and moments. The implementation here
+uses a much smaller sine/arctangent saturation law, not that paper's complete
+parameterization.
+
+For longitudinal slip `κ`, lateral slip angle `α`, nonnegative normal load `N`,
+peak-friction parameter `μ`, and normalized small-slip slopes `kx` and `ky`:
+
+```text
+sx = κ kx / μ                 sy = −α ky / μ
+ρ  = √(sx² + sy²)
+φ  = min(π/2, 1.45 atan(ρ/1.45))
+
+[Fx, Fy] = N μ sin(φ) [sx, sy] / ρ
+```
+
+The implementation returns zero at negligible `ρ`. Near zero slip,
+`Fx ≈ N kx κ` and `Fy ≈ −N ky α`; at large combined slip, the force magnitude
+is bounded by `N μ`. The shared norm gives longitudinal and lateral demands a
+common saturation budget, with separate initial slopes. Independently clipping
+both axes would allow both to reach the full friction budget simultaneously.
+
+The compact law makes grip and axle-stiffness sensitivity easy to interpret
+with few parameters. It omits fitted camber dependence, aligning moments,
+asymmetric curves, a post-peak falloff and a measured load-sensitive coefficient
+set. The default cases in
+[`predict.main`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/predict.py)
+are illustrative firm-ground hypotheses, not a physical ATV tire dataset or
+probabilistic uncertainty bounds.
+
+`dynamics.simulate` also evolves longitudinal and lateral slip states through
+relaxation lengths instead of applying an instantaneous steady-state force after
+every input change. It computes normal load from a unilateral radial
+spring/damper and uses an effective rolling radius for longitudinal contact
+velocity and torque. Those extra parameters remain separate assumptions; adding
+a transient state does not identify it from measured tire data.
+
+## Tabulated empirical tire forces
+
+The alternative in
+[`characterize.curve` and `characterize.main`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/characterize.py)
+uses an isolated native pressure-wheel experiment. Pure-slip records are screened
+for achieved load, spin steadiness, heading, camber, force direction and unwanted
+cross-axis force. Accepted positive and negative observations are folded into
+symmetric magnitude curves, with the signed observations retained separately.
+
+The recorded quantity is force divided by achieved normal load. Curves are
+tabulated for the front-left and rear-left wheel at the prescribed speeds and
+loads, then applied by axle.
+[`dynamics.table_forces`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py)
+linearly interpolates slip within each pure-axis curve and blends between speed
+and load cases. The present characterization uses 3 and 6 m/s and 650 and 1000 N;
+its speed/load blend clamps at the edge of that domain. Outside the sampled slip
+range, the interpolation retains its endpoint value. Extrapolation beyond the
+characterized conditions is therefore a modelling assumption.
+
+The combined-slip rule is still prescribed. With interpolated normalized pure
+curves `fx0` and `fy0`, the current implementation applies:
+
+```text
+Fx = sign(κ) N fx0(|κ|, speed, N) / √(1 + (13 α)²)
+Fy = −sign(α) N fy0(|α|, speed, N) / √(1 + (22 κ)²)
+```
+
+Those attenuation factors are not identified by the pure-axis fit. Every mixed
+condition is reserved for validation, along with an unused speed. Radial
+stiffness and rolling radius come from free-roll observations; radial damping
+and relaxation length remain declared assumptions.
+
+Tables can reproduce sampled native curves without forcing them into the compact
+law's shape. The tradeoffs are limited operating coverage, interpolation choices,
+folded sign symmetry and an unmeasured combined-slip relationship. The
+[tire protocol](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/tire_protocol.json)
+requires both force components to pass each held-out group for each axle, with
+RMS error normalized by vertical load. `characterize` reports transient residuals
+separately from those steady-force screens. The
+[open tire-force-transfer decision](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/open-problems.json)
+retains the unresolved mixed-slip and road-transfer limits.
+
+Here **empirical means measured inside BeamNG**. It is useful for isolating the
+generated tire's behavior from the rest of the vehicle. Agreement with that table
+is simulation-to-simulation agreement; physical tire or vehicle measurements are
+still needed to establish hardware accuracy.
 
 ## Torque paths
 
 <div class="drive-path"><strong>Engine → centrifugal clutch → CVT → rear reduction → carrier takeoff</strong><ul><li>Rear differential → rear left and right wheels</li><li>Front output gearing → front differential → front left and right wheels</li></ul></div>
 
-The geared-AWD layout splits at the carrier. RWD omits the front branch. Check device parents, port directions and housing reaction bindings on the generated vehicle. [Driveline setup](/guides/shafts/)
+The illustrated geared-AWD preset splits at the carrier; its RWD counterpart
+omits the front branch. An authored driveline can declare a different topology.
+[`driveline.validate` and `driveline.compile`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/driveline.py)
+follow explicit device ports, connections, shaft sections and wheel terminals.
+Device names, body names and a front/rear label do not determine the torque route.
+The generated contract records each parent, port, reduction and wheel rotation
+sign. [Driveline setup](/guides/shafts/)
+
+For an ideal gear ratio `g = ωinput/ωoutput`, power balance gives
+`Toutput = g Tinput` and output inertia reflected to the input is `Joutput/g²`.
+The compiler accumulates signed ratios for wheel direction and records the
+absolute reduction separately. Differential output shares and splitter ports
+determine how torque reaches each wheel.
+
+The rotating wheels also apply counter-torque to their physical housings.
+[`driveline_physics.configure`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/driveline_physics.py)
+budgets clutch, locked-splitter and parking-lock compliance using the compiled
+graph and housing reaction inertia. For a simple wheel/housing pair, relative
+rotation responds with effective inertia `1 / (1/Jwheel + 1/Jhousing)`. A lightly
+supported housing can therefore control the numerical limit even when the wheel
+has substantial rotational inertia.
+
+The implementation bounds coupling stiffness and damping using that recoil-aware
+inertia, while separately calculating the inertia required by native damping-ratio
+normalization. A nonlinear lock is budgeted at its maximum relevant tangent
+stiffness, rather than only at zero twist. The preset equivalents live in
+[`vehicle_drivetrain.configure_carrier`, `configure_clutch` and `configure_park`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/vehicle_drivetrain.py).
+
+This approach uses native powertrain devices and explicit mechanical ownership
+while keeping the generated structure numerically usable. It does not resolve
+gear-tooth contact, physical shaft twist/rupture, clutch heat or universal-joint
+phasing. The [driveline regressions](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_driveline.py)
+cover renamed devices, changed port ordering, reversed reductions, independent
+shaft bodies, torque routing and native normalization. Correct connectivity and
+a stable coupling do not qualify the device's provisional operating settings.
+
+## Braking and reaction loads
+
+`vehicle_templates.wheel_options` accepts explicit axle brake torque. When it is
+not supplied, generation estimates each wheel's torque from the assembled mass,
+tire radius, requested deceleration and axle bias:
+
+```text
+Tbrake, wheel = M g × deceleration_in_g × radius × axle_share / 2
+```
+
+The automatic estimate is updated after numerical mass is finalized. Explicit
+torque stays fixed. The target does not guarantee achievable stopping distance:
+available contact force, load transfer, wheel lock, suspension motion and torque
+reaction all affect the result.
+
+[`vehicle_templates.brake_reaction_node`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/vehicle_templates.py)
+selects an existing carrier node using the effective rotational inertia of the
+triangle formed with both axle nodes. This keeps reaction ownership on the actual
+carrier and considers the lever arm and node masses at selection time. A familiar hardpoint
+name alone cannot identify a well-supported torque reaction. Native
+[wheel reaction parameters](https://documentation.beamng.com/modding/vehicle/sections/wheels/)
+connect braking and driveline counter-torque to their respective structures.
+
+The optional
+[`brake_reaction.choose`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/brake_reaction.py)
+policy prefers a declared hardpoint only when it retains the required fraction
+of the best existing reaction inertia and meets the mass criterion. The
+[reaction-routing tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_brake_reaction.py)
+check that the selection changes the reaction reference without adding nodes or
+changing the wheel's brake torque. Braking acceptance still requires the
+generated vehicle's loaded response.
 
 ## Collision boundary
 
-The wrapped frame spans the gaps between tubes. The full vehicle keeps its external terrain and vehicle collision while managing internal contacts separately. [Verify the package](/guides/verification/)
+The wrapped frame spans the gaps between tubes. The full vehicle keeps external
+terrain and vehicle collision while managing internal contacts separately. Wheel
+contact, structural collision surfaces and appearance meshes have separate
+roles; see [collision geometry](/concepts/wrapping/#collision-geometry) before
+changing them. [Verify the package](/guides/verification/)

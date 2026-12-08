@@ -87,6 +87,34 @@ Numeric Markdown blocks and images receive explicit tags; a page-level scope cov
 
 `src/data/doc-evidence.json` records reviewed source hashes. `npm run docs:check` fails when they differ. `npm run build` prints the affected groups while building the last reviewed documentation. After checking the relevant prose and data, record a new review with `npm run docs:review -- --group=frame-generation` (substitute the affected group). Do not refresh hashes merely to silence the check.
 
+### Model reference
+
+Group: `model-reference`. The [physical model index](/concepts/physical-models/)
+and the wrapping, calibration, components and joints explanations track the
+specific production and independent reference files listed in
+`scripts/doc-evidence.mjs`. Review equations, assumptions, alternatives, code
+symbols and cited tests together. The shared `PhysicalModelFigure.astro` diagrams
+use solved teaching examples for the cantilever and suspension, and schematic
+sheet deformation modes. Their TypeScript calculations, renderer, controls and
+mathematical tests are included in the model source groups. `npm run check`
+runs the calculation tests before checking the site. Preserve the distinction
+between these examples and recorded vehicle or finite-element results.
+
+Existing frame, calibration, mate and expo figures keep their separate source
+groups and historical datasets. Reviewing the explanatory text does not
+regenerate those figures or update their measurement dates. After reviewing the
+listed sources, run `npm run docs:review -- --group=model-reference`.
+
+### Vehicle reference
+
+Group: `vehicle-reference`. The mechanism and wheel/drivetrain pages track the
+production kinematics, load and inertia reductions alongside the independent
+solver in `tools/mochi_campaign/`. Review the actual slip convention, table domain,
+force law, integration states and powertrain assumptions before updating a model
+description. Keep simulated tire characterization separate from physical tire
+measurements. Run `npm run docs:review -- --group=vehicle-reference` after that
+review; preserve the dates and inputs of retained native recordings.
+
 ### Frame generation
 
 Group: `frame-generation`. Review `FramePipeline/generation/AlphaWrap.py`, `JBeamShellGenerator.py`, preparation and local bracing. The frame explorer publishes nine exact alpha/offset runs of one saved CAD export. Reproduce them from the project root:

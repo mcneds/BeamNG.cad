@@ -1,0 +1,76 @@
+---
+title: "Physical models and idealizations"
+description: "Choose the right reference for a BeamNG.cad result: model purpose, equations, implementation, tradeoffs and verification."
+sidebar:
+  order: 0
+---
+
+import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
+
+A captured vehicle has several useful representations. CAD supplies geometry and
+physical inputs. The generator builds a node-and-beam vehicle that BeamNG can
+execute. Independent structural and vehicle models predict selected responses
+for calibration and comparison.
+
+<ExpoFigures shots={[
+  {image:'frame-owner',alt:'The selected tube-frame owner in the Mochi CAD assembly.',caption:'Engineering inputs · geometry, sections, materials and ownership'},
+  {image:'frame-graph',alt:'A saved frame graph with surface edges and internal supports.',caption:'Generated structure · point masses, connections and contact surfaces'},
+  {image:'whoops',alt:'A recorded BeamNG run over crests next to a wheel-travel trace.',caption:'Runtime comparison · recorded motion against a separate prediction'}
+]} />
+
+## Choose the model by the question
+
+Follow a method below for its equations, assumptions, alternatives, code owners
+and verification checks. The selection rationale describes the engineering
+tradeoff made by the current implementation.
+
+| Question | Implemented method | Main idealization |
+| --- | --- | --- |
+| Where should simulation nodes and contacts go? | [CGAL Alpha Wrapping, projected lattice and graph bracing](/concepts/wrapping/#why-use-alpha-wrapping) | A coarse enclosing hull bridges some real openings; its graph edges need not follow individual tubes. |
+| How should the frame resist a load? | [3D Timoshenko tube reference and fitted JBeam response](/concepts/calibration/#timoshenko-tube-reference) | Member-level elastic bending, shear, extension and torsion; tube-wall detail and weld stress concentrations are unresolved. |
+| How does a welded sheet stiffen the frame? | [Constant-strain membrane, MITC3+ shell and static condensation](/concepts/components/#welded-sheet-reference) | Small-strain sheet response is reduced to its declared frame connections. |
+| How do mass and inertia survive discretization? | [Positive node mass fitting](/concepts/calibration/#positive-node-masses) and the [parallel axis theorem](/concepts/components/#mass-com-and-inertia) | Point masses reproduce selected moments; numerical support mass is reported separately. |
+| Which motions may two owners share? | [Mate constraint matrices, joint realizations and mounts](/concepts/joints/) | Supported kinematic freedoms and declared attachment capacities; no local bolt-thread or weld-bead model. |
+| How do suspension motion and loads transform? | [Rigid-link kinematics, virtual work and kinetic-energy reduction](/concepts/mechanisms/) | Hardpoints define the ideal linkage; flexibility and play require separate models or measurements. |
+| What motion should a driving maneuver produce? | [Reduced vehicle dynamics](/concepts/mechanisms/#reduced-vehicle-dynamics) | A limited set of body, suspension, frame and wheel states predicts the scored responses. |
+| What limits tire forces? | [Pressure wheels, modified Pacejka-type forces and characterized tables](/concepts/wheels-drivetrain/) | BeamNG's deformable tire and the offline force laws serve different purposes; simulation characterization is not a physical tire measurement. |
+| Where do drive and brake torques react? | [Powertrain devices, shaft ratios and housing reactions](/concepts/wheels-drivetrain/#torque-paths) | Lumped devices and selected losses represent the driveline, without gear-tooth contact stresses. |
+| When does structural failure start? | [Yield and rupture capacity targets](/concepts/calibration/#failure-initiation) and [breakable attachments](/concepts/joints/) | Initiation thresholds and release topology; no detailed fracture propagation or post-failure reconstruction. |
+
+## Why use several representations?
+
+The generated structure must express its mechanics through BeamNG's supported
+nodes, beams, torsion bars, hydros, pressure wheels and powertrain devices.
+Resolving every CAD face or fastener would increase the graph and its numerical
+cost without automatically giving the correct stiffness, inertia or failure
+load.
+
+The structural reference instead starts from engineering sections, materials and
+connections. It can calculate the response to a load before the generated graph
+is fitted. The reduced vehicle solver starts from hardpoints and component
+properties to predict selected motion and force channels. These smaller models
+make specific discrepancies easier to diagnose: a mass mismatch, an incorrect
+motion ratio, a tire-force limitation or an overly compliant frame.
+
+A reference is independent in its formulation or calculation, not necessarily
+in every input. Both sides can share incorrect CAD geometry or estimated material
+properties. Physical measurements are needed to resolve those common input
+errors. The [Mochi reference](/reference/mochi/) lists the vehicle's evidence
+boundaries; the [Analytic Roadster](/reference/vehicle-benchmarks/) provides
+redistribution-safe synthetic inputs for offline development.
+
+## Read the evidence at the right level
+
+| Evidence | What it answers | What to identify |
+| --- | --- | --- |
+| Mathematical verification | Does the implemented calculation recover an independently computed result or invariant? | Equation, fixture, units, numerical tolerance and source revision. |
+| Simulation comparison | Does the generated vehicle match the selected reference under equivalent inputs? | Package revision, runtime, control inputs, loads, recording channels and acceptance limits. |
+| Physical validation | Does the model reproduce measured hardware behaviour within the intended use and uncertainty? | Vehicle configuration, instruments, calibration, repeatability, uncertainty and measurements withheld from fitting. |
+
+A build receipt answers which inputs and implementation produced a package. A
+calibration result answers whether its declared reference cases passed. A
+recording and score answer which runtime conditions were tested. Keep those
+identities together when changing a model, and compare the candidate with the
+same baseline and criteria. [Read a recorded test](/concepts/verification/) ·
+[Run the verification workflow](/guides/verification/) ·
+[Contribute an engineering change](/contributors/development/)
