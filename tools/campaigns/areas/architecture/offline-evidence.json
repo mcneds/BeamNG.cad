@@ -4,14 +4,23 @@
   "issue": 58,
   "pull_request": "https://github.com/mcneds/BeamNG.cad/pull/80",
   "integration": {
-    "base": "08b460ebb29cf1470d01eb04deccc8d309c26900",
-    "source_commit": "c7de48d514ea88ecaf193abd8670b99b0e2869b2",
-    "source_tree": "dd1c93a0a66cae25538421e5a3cb40e9158b48d2",
-    "local_tested_commit": "961828d760ca5d380d08729dca0fd21ddeb73bd5",
-    "addin_source_tree": "83095cc0ee4d4767bd26fe2cc5b1c192d30ffde0",
+    "base": "62ca3a1ef77242a99691ec4eebb78124502c1fe2",
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57",
+    "source_tree": "41b9384f45f6c179b79a99090a7771aabc72ee61",
+    "local_tested_commit": "1f9a4a98ae00ae6e2a51ed07850107e7073031b7",
+    "addin_source_tree": "a748874c6300c3408797046c3608dce617a0613b",
     "harness_source_tree": "12379c848dd6bd309ba7068160c10c99805b908e",
     "delivery": "Reviewed slices for protected integration; no merge in this session",
-    "source_base": "8456124123a2a0797aeb001e2598236a7f84e1bd"
+    "source_base": "62ca3a1ef77242a99691ec4eebb78124502c1fe2",
+    "inventory": {
+      "workflow_routes": 25,
+      "scenario_families": 26,
+      "public_operations": 58,
+      "executable_workers": 20,
+      "saved_types": 75,
+      "declared_operation_factories": 9,
+      "bundled_sidecars": 180
+    }
   },
   "recovery": {
     "handoff": "https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7496471205",
@@ -33,7 +42,7 @@
     }
   },
   "full_regression": {
-    "scope": "Integrated report/fixture/scoring/native/template cohorts before additional frame-publication repair and final #87 main refresh",
+    "scope": "Integrated report/fixture/scoring/native/template cohorts before additional frame-publication repair and the #87/#86 main refreshes",
     "source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
     "source_tree": "c97d06dd84a3404c939b91c3becd058759127981",
     "tests_run": 1140,
@@ -95,9 +104,11 @@
     "warnings": 55,
     "registration": false,
     "native_application_launches": 0,
-    "assembly_sha256": "ec7c21176a4616fdacf4190c94fdbe0df1bc374c8a69acdbe0053c10dcbb13ba",
-    "copied_sidecars": 178,
-    "all_sidecar_hashes_match": true
+    "assembly_sha256": "bc6b9c6098aa33e10e80e7a6a3fa3c79ef982d3ca6ecd911310c74b2a01cb832",
+    "copied_sidecars": 180,
+    "all_sidecar_hashes_match": true,
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57",
+    "source_and_bundle_unchanged_after_checks": true
   },
   "calibration_worker_parity": {
     "status": "passed",
@@ -107,7 +118,7 @@
     "matching_source_bundle_files": 7,
     "cases": {
       "direct": {
-        "artifact_sha256": "66f923f203321ceaea8bf53e9a17de9916f52e215767b3a711618f393b34a0c4",
+        "artifact_sha256": "18e48122916d3dd77db17978152660ba691dee0034ab00d3909bc7b096117b03",
         "foreign_report_refused": true,
         "qualification_status": "diagnostic",
         "recording_status": "not_run",
@@ -125,7 +136,7 @@
         "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
       },
       "qualified-direct": {
-        "artifact_sha256": "d5d94dea3d3c1cb39c134e7ab268320572309e4ac432a24a3f63f9cc01211349",
+        "artifact_sha256": "d84c151c1b945f0436ba550f9ef9f594b51a00c34d7d9d6853b862ea039a6e87",
         "qualification_status": "qualified",
         "recording_status": "completed",
         "report_sha256": "2a7bfaea33e82cc55720e680b93f93a80a135b18918d016d40372c66ade1ac82",
@@ -133,7 +144,7 @@
         "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
       },
       "qualified-legacy": {
-        "artifact_sha256": "b40245d8116647fdf7523c59151487182083704e1da3c199676eea0a83de3980",
+        "artifact_sha256": "284402fad1343e1b37317c809e6f5d0996016dc91a7f475202695de9ecec135d",
         "qualification_status": "qualified",
         "recording_status": "completed",
         "report_sha256": "2a7bfaea33e82cc55720e680b93f93a80a135b18918d016d40372c66ade1ac82",
@@ -143,7 +154,8 @@
     },
     "inputs_unchanged": true,
     "synthetic_controls_only": true,
-    "tool_sha256": "eb0c82e2e56f4fc55123f0f9bc7698d2ff015b6c23ce892928f108183feaea18"
+    "tool_sha256": "eb0c82e2e56f4fc55123f0f9bc7698d2ff015b6c23ce892928f108183feaea18",
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57"
   },
   "recording_refusal_client": {
     "fixture": "tests/fixtures/architecture/vehicle_score_refusal.py",
@@ -173,7 +185,9 @@
     ],
     "unsupported_acceptance_refused": true,
     "build_unchanged": true,
-    "native_launches": 0
+    "native_launches": 0,
+    "public_main_baseline_commit": "8456124123a2a0797aeb001e2598236a7f84e1bd",
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57"
   },
   "template_worker_parity": {
     "paired_cases": 16,
@@ -183,21 +197,9 @@
     "all_outputs_and_diagnostics_match": true,
     "input_and_previous_output_bytes_preserved": true,
     "final_bundle_tests_passed": 7,
-    "selected_pipeline_environment": "BEAMNG_TEST_FRAME_PIPELINE"
-  },
-  "portable_compatibility": {
-    "pr": 86,
-    "head": "df4468da9958cf20a7beff20e89304fcbf802255",
-    "original_base": "17b964561e88daaeb862c493f03d0091c8228993",
-    "overlay_source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
-    "tests_passed": 42,
-    "production_or_schema_relaxations": false,
-    "fixture_adaptation": "Bind the synthetic offline report, calibration artifact and study",
-    "portable_owner_remaining": [
-      "Register capture.derive, capture.relocate and capture.validate",
-      "Apply the synthetic fixture binding",
-      "Review combined source fingerprints and final CI"
-    ]
+    "selected_pipeline_environment": "BEAMNG_TEST_FRAME_PIPELINE",
+    "paired_comparison_source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
+    "final_bundle_source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57"
   },
   "historical_compatibility": {
     "credited_job_versions": [
@@ -220,7 +222,8 @@
     "pages_built_and_link_checked": 50,
     "reviewed_touched_source_hashes": 29,
     "historical_review_dates_preserved": true,
-    "unrelated_stale_source_groups_preserved": 15
+    "unrelated_stale_source_groups_preserved": 15,
+    "combined_worker_hash_refresh": "Independently reviewed after #86 integration; historical review dates and unrelated stale groups retained"
   },
   "protected_evidence": "Use PR #80 current base/head, CI run URLs and independent review receipt; these are not native authoring qualification.",
   "native_acceptance_not_executed": [
@@ -230,15 +233,27 @@
   "log_sha256": {
     "full_python": "2e8e1be0f5dc4c82c0deb606033512daf21fd98299a299d27a6bd10f52814be4",
     "combined_focused": "b5a1cd963539bea9a9ae70510894aab8b174e7942cecf07f9c76e425e015abe7",
-    "net472_build": "9ca2f5e0faff1a5869870b97d5b147be2289eb47a6a9be8e09c5d494ea9f9eef",
     "managed_contracts": "6430e1060e08a65b7affff9168065e6c23c53d2858f0090b84eb15c3bdbc93be",
-    "calibration_worker_parity": "703200e81118482630ac8c9392138d8eb55b343abcde0b9c4cc9091b0fc2cc53",
-    "scoring_worker_parity": "0eb008c52266ba35531783af9c36e521342c77233d46be47b88d9ff91e9381ee",
+    "calibration_worker_parity": "4abbb5777570cb578ca30adec80285638e089125cca3826097c1a6ff095b03b6",
+    "scoring_worker_parity": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
     "template_worker_parity": "de6e3fccc365927cdc143ed3cd83790537201b6eaed368469b96f8c68d7b4f77",
-    "final_bundled_templates": "f7b0f311eeeaa701f58c3e761c71edecc1d364eb78ff3ef1066779f0c00288a6",
+    "final_bundled_templates": "8203e808a545d32560d7d6a8296f29bf9193d1be12a5aad7a96e2f3c65d940e7",
     "portable_compatibility": "34b70342dbca9144fc6cbc4eb923f5c0c7faaa214e97381d92aedb1cf15a0fc2",
     "independent_frame_review": "ffd801ca6d51effe8be6ce51e75ebfedb36b762ac1d26aef16636e5b13e6f08e",
-    "storage_main_refresh": "4001cea88c55373a9767a4b0161aeb48a9ce302a1bd8059666eea9b1759f5320"
+    "storage_main_refresh": "4001cea88c55373a9767a4b0161aeb48a9ce302a1bd8059666eea9b1759f5320",
+    "net472_build_before_portable_refresh": "9ca2f5e0faff1a5869870b97d5b147be2289eb47a6a9be8e09c5d494ea9f9eef",
+    "net472_build": "3527d7f52b3cdebe44a569c376cb86e1434c7c79fc93bcac27aabfc68a4af68f",
+    "portable_integration": "5f0fda5f9037f7ee9e64b806731437ba0a848f6bdd68aed298f8dcef3e43e3ae",
+    "portable_six_build_parity": "1b27ff237668072e6bdcf497d9a26b163f8d4c2739351b0b4b81f40aa8e3bca0",
+    "portable_semantic_refusals": "33dd27819fa92a585ba1e28eea5a10a6c8727c9c5e3c1918648910a2ec8633d1",
+    "workspace_fixture_compile_before": "9da0e2a1fc0572cac61092a37cc9c921767e9871e65ca2e3da891f32234da5cd",
+    "workspace_fixture_compile_corrected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "independent_portable_source_review": "c00d87ed147ffb37c404e8a69a4988f380046991c7cbe82d51f8597317363be3",
+    "calibration_worker_parity_before_portable_refresh": "703200e81118482630ac8c9392138d8eb55b343abcde0b9c4cc9091b0fc2cc53",
+    "scoring_worker_parity_before_portable_refresh": "0eb008c52266ba35531783af9c36e521342c77233d46be47b88d9ff91e9381ee",
+    "final_bundled_templates_before_portable_refresh": "f7b0f311eeeaa701f58c3e761c71edecc1d364eb78ff3ef1066779f0c00288a6",
+    "refreshed_runtime_verification": "f60fcbac39d0a95e7645ba3b684f15719d2ac87ba881800667b8aa49af071407",
+    "refreshed_runtime_inventory": "f779dc63a85f8783e3de4c4b5ebe225ee456a626aef7452a4db1fb47815d0975"
   },
   "public_main_refresh": {
     "commit": "08b460ebb29cf1470d01eb04deccc8d309c26900",
@@ -247,6 +262,109 @@
       "tests/test_harness_storage.py",
       "website/src/content/docs/contributors/testing.md"
     ],
-    "storage_tests_passed": 8
+    "storage_tests_passed": 8,
+    "scope": "Earlier #87 storage-only refresh retained in the later #86 integration"
+  },
+  "hosted_python_before_portable_refresh": {
+    "head": "301a001a07ef8fa8898d30144adb8b91c1d9de1a",
+    "run_url": "https://github.com/mcneds/BeamNG.cad/actions/runs/47958927429",
+    "job_url": "https://github.com/mcneds/BeamNG.cad/actions/runs/47958927429/job/147116018102",
+    "tests_run": 1170,
+    "passed": 1159,
+    "skipped": 11,
+    "seconds": 454.242,
+    "skip_categories": {
+      "windows_only": 5,
+      "lua_or_luajit_unavailable": 3,
+      "ffmpeg_unavailable": 3
+    }
+  },
+  "historical_portable_overlay": {
+    "pr": 86,
+    "head": "df4468da9958cf20a7beff20e89304fcbf802255",
+    "original_base": "17b964561e88daaeb862c493f03d0091c8228993",
+    "overlay_source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
+    "tests_passed": 42,
+    "production_or_schema_relaxations": false,
+    "fixture_adaptation": "Bind the synthetic offline report, calibration artifact and study",
+    "scope": "Historical isolated overlay before PR86 landed"
+  },
+  "portable_integration": {
+    "pr": 86,
+    "landed_main": "62ca3a1ef77242a99691ec4eebb78124502c1fe2",
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57",
+    "local_verified_commit": "5bbdfaa70d18d842a9178595fc581e9fd2b86f71",
+    "tests_passed": 103,
+    "tests": {
+      "portable_and_template": {
+        "tests": 36,
+        "seconds": 15.331,
+        "passed": true,
+        "sha256": "039246f6d732e9b652d3255b35d464904e616c08a6baa17f11f9a8229465be18"
+      },
+      "rehashed_semantic_refusals": {
+        "tests": 6,
+        "seconds": 7.637,
+        "passed": true,
+        "sha256": "33dd27819fa92a585ba1e28eea5a10a6c8727c9c5e3c1918648910a2ec8633d1"
+      },
+      "adjacent_contracts": {
+        "tests": 60,
+        "seconds": 5.338,
+        "passed": true,
+        "sha256": "976f0dae03da8970ff7dd32ee7c6650e752697bcb760e1062369d9845505ce06"
+      },
+      "six_build_portable_parity": {
+        "tests": 1,
+        "seconds": 67.949,
+        "passed": true,
+        "sha256": "1b27ff237668072e6bdcf497d9a26b163f8d4c2739351b0b4b81f40aa8e3bca0"
+      }
+    },
+    "staged_parity": {
+      "stagedFiles": 180,
+      "matchedAssets": 40,
+      "physicsSha256": "de5d964cf9ba3484f7f99e00b1bb4b1dca68ba01039062a5170521a564567a33",
+      "revision": "94dff2834f95b7240e7b1426b672a7b328dbb65324651328f89a7fca4eee8f00",
+      "originalInputsRemoved": true,
+      "stagedRepositoryReadsDenied": true,
+      "pythonPathRemoved": true
+    },
+    "production_or_schema_relaxations": false,
+    "fixture_adaptation": "Bind the synthetic offline report, calibration artifact, condition case and original study",
+    "registered_operations": [
+      "capture.derive",
+      "capture.relocate",
+      "capture.validate"
+    ],
+    "combined_worker_sha256": "9abdb77e27a52b997bef63ea0632958e9f060be225e51c0d01b0f43c027e0bcc",
+    "combined_worker_independently_reviewed": true
+  },
+  "workspace_fixture_compile_correction": {
+    "first_failure_run": "https://github.com/mcneds/BeamNG.cad/actions/runs/47958927429/job/147116018212",
+    "parent": "301a001a07ef8fa8898d30144adb8b91c1d9de1a",
+    "local_fix": "48dd795d4740262729fceedf525e2eaf6544956b",
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57",
+    "fixture_sha256": "2094a6ca6f641341952d71a2ac243599104f96735d9f253e1f3288d511920944",
+    "identifier_only": true,
+    "renamed_occurrences": 8,
+    "language_version": "5",
+    "parent_cs0136_errors": 2,
+    "corrected_exit_code": 0,
+    "corrected_warnings": 0,
+    "corrected_errors": 0,
+    "compiled_dll_sha256": "de2739badbe8e3d66464ab942bb320a1e7801baf4a3d6d68c0355398f5596393",
+    "fixture_executed_locally": false
+  },
+  "refreshed_runtime_controls": {
+    "source_commit": "ed474a2706cd7c6651ba70671b3e7203659ebb57",
+    "local_tested_commit": "1f9a4a98ae00ae6e2a51ed07850107e7073031b7",
+    "source_tree": "41b9384f45f6c179b79a99090a7771aabc72ee61",
+    "source_and_bundle_scoring_equal": true,
+    "bundle_imports_resolved_to_actual_staging": true,
+    "all_180_source_and_bundle_hashes_match": true,
+    "status": "passed",
+    "native_application_launches": 0,
+    "synthetic_controls_only": true
   }
 }

@@ -137,7 +137,7 @@
         "beamng.cad/FramePipeline/fixed_strain_damping.py": "8dab0f34b069f7d591c996a310fcc6bb82a3a7701848a8919c46584c07aa9d3e",
         "beamng.cad/FramePipeline/fixed_structure.py": "5bc8a7dcda26bd25533e4dc684c902f2adf25ad6ce88b804dbbc5aec41f76d8d",
         "beamng.cad/FramePipeline/frame_reference.py": "098d90bb24a64df93fc838519ff7ab2a473e8db1c84f063f6375cb747d39640e",
-        "beamng.cad/FramePipeline/full_vehicle_worker.py": "0f136499d60e4733bcc6c3a06ff56437e8609e679df2307226de1bd50f8c6265",
+        "beamng.cad/FramePipeline/full_vehicle_worker.py": "9abdb77e27a52b997bef63ea0632958e9f060be225e51c0d01b0f43c027e0bcc",
         "beamng.cad/FramePipeline/generation/AlphaWrap.py": "6632fcd62d82e2c482e6817ecea5fac4c43cc18f63ab33b7a7eb076bf03e562e",
         "beamng.cad/FramePipeline/generation/BeamNGVehicleInfoGenerator.py": "79f4d9140846ddb83086620f6d66d0ca191caf491a86edbe276ea1eaaa1eeb49",
         "beamng.cad/FramePipeline/generation/JBeamShellGenerator.py": "1e198381d019ec1e55712e34fa917441c6e2d87c99cf7ea35ba21997ddae58d9",
