@@ -315,7 +315,7 @@
       "label": "Offline telemetry import and experiment preparation",
       "acceptance": "Use synthetic CSV and numeric JSON MCAP through the four offline operations; verify exact associations, units, clock offsets and refusal cases; prepare existing owner plans without execution or physical qualification.",
       "evidence": "evidence/offline-experiments.json",
-      "evidenceSha256": "b02012149dd59599b8f51268327cd4202e4d6a5a7a916fd9310257f064620296"
+      "evidenceSha256": "8ec277aa988e8b1775a39f3b903704ad1c304eb4f293b0e2730bb3631da73c30"
     }
   ],
   "addinJob": {
@@ -388,6 +388,9 @@
     "base": "8def2f943ff3a6f06e04f842fab14726702c2dce",
     "evidence": "evidence/offline-experiments.json",
     "coordination": "https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097",
-    "next": "Complete protected PR100 integration, then installer channels and a fresh combined public-checkout demonstration. The existing native companion and recording acceptance queue remains separate."
+    "next": "Complete installer-channel integration and record the fresh combined public-checkout workflow and development-main MSI at the linked coordination record. Native companion/recording acceptance, imported-control execution, MATLAB runtime and configuration-specific physical evidence remain with their existing owners in #58/#28/#29/#40/#41.",
+    "landedAt": "42632268ace848558b4cf2edd91a000f00ab98fa",
+    "review": "https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505831841",
+    "verification": "https://github.com/mcneds/BeamNG.cad/actions/runs/47983054401"
   }
 }
