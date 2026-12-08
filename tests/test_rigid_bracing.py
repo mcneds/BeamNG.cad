@@ -9,6 +9,15 @@ from frame_harness.projection import axial_columns
 
 
 class AngularBracingTests(unittest.TestCase):
+    def test_integer_json_coordinates_preserve_the_angular_gradient(self):
+        points=np.array([[0,1,0],[0,0,0],[1,0,0],[1,0,1]])
+        original=points.copy()
+        expected=gradient(points.astype(float))
+        np.testing.assert_allclose(gradient(points),expected,rtol=0,atol=0)
+        np.testing.assert_allclose(gradient(points.tolist()),expected,rtol=0,atol=0)
+        self.assertGreater(np.linalg.norm(expected),0.)
+        np.testing.assert_array_equal(points,original)
+
     def test_long_rack_arms_do_not_rotate_about_a_short_mass_locator_pair(self):
         points=np.array([[-.21,0,0],[.21,0,0],[0,0,0],[-.0014,-.00093,.0022],
                          [0,-.016,.037],[.095,.003,-.004],[-.10,.002,-.004]])
