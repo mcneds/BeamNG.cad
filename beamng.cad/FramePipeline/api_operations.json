@@ -34,6 +34,126 @@
   ],
   "operations": [
     {
+      "id": "recording.importTelemetry",
+      "host": "standalone",
+      "entryPoint": "tools/api_campaign/offline_experiments.py recording.importTelemetry",
+      "location": "repository",
+      "dependencies": [
+        "Python and NumPy",
+        "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "CSV or MCAP JSON file, explicit channels/units/coordinate conventions, declared target association, provenance and fresh output"
+      ],
+      "acceptedProvenance": [
+        "External physical, synthetic or reference data; association is declared and confers no scoring authority"
+      ],
+      "outputs": [
+        "channels.npz, reduction.json and receipt.sha256 with source/mapping/implementation pins"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Humans",
+          "External agents",
+          "MCP",
+          "MATLAB"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned offline artifact or validation error"
+      }
+    },
+    {
+      "id": "recording.compare",
+      "host": "standalone",
+      "entryPoint": "tools/api_campaign/offline_experiments.py recording.compare",
+      "location": "repository",
+      "dependencies": [
+        "Python and NumPy",
+        "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Two expected receipt hashes and associations, named channel tolerances, explicit clock offset and maximum interpolation gap"
+      ],
+      "acceptedProvenance": [
+        "Validated imported reductions or saved native run receipts matched to their original test plan"
+      ],
+      "outputs": [
+        "Bias/RMS/peak errors, aligned CSV/SVG, numericalAgreement and physicalValidation=not_assessed"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Humans",
+          "External agents",
+          "MCP",
+          "MATLAB"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned offline artifact or validation error"
+      }
+    },
+    {
+      "id": "experiment.prepare",
+      "host": "standalone",
+      "entryPoint": "tools/api_campaign/offline_experiments.py experiment.prepare",
+      "location": "repository",
+      "dependencies": [
+        "Python and NumPy",
+        "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned portable capture plus a registered scenario and a package revision or bounded final-drive parameter sweep"
+      ],
+      "acceptedProvenance": [
+        "Verified capture and package; source dictionaries are revalidated by existing owners"
+      ],
+      "outputs": [
+        "Prepared existing job request, ordered parameter points and content identity; no submitted job"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Humans",
+          "External agents",
+          "MCP",
+          "MATLAB"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned offline artifact or validation error"
+      }
+    },
+    {
+      "id": "recording.prepareReplay",
+      "host": "standalone",
+      "entryPoint": "tools/api_campaign/offline_experiments.py recording.prepareReplay",
+      "location": "repository",
+      "dependencies": [
+        "Python and NumPy",
+        "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+      ],
+      "liveContext": [],
+      "inputs": [
+        "Pinned imported recording, exact target association, selected normalized controls and optional sample-aligned window"
+      ],
+      "acceptedProvenance": [
+        "Hash-verified imported controls with explicit units and signs"
+      ],
+      "outputs": [
+        "Replay samples and provenance; native replay execution remains unsupported"
+      ],
+      "direction": {
+        "requestFrom": [
+          "Humans",
+          "External agents",
+          "MCP",
+          "MATLAB"
+        ],
+        "handledBy": "headless",
+        "reply": "pinned offline artifact or validation error"
+      }
+    },
+    {
       "id": "project.setSeatCamera",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",

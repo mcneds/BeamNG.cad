@@ -479,6 +479,8 @@ def main():
                 for name in ("snapshot", "device", "request-id"):
                     cmd.add_argument("--"+name, required=True)
                 if op == "sweep.run":
+                    cmd.add_argument("--plan", type=Path,
+                                     help="Require the exact sweep plan published by experiment.prepare")
                     cmd.add_argument("--package", action="append", type=Path,
                                      help="Reuse an already-built package for each value, in order")
                     cmd.add_argument("--startup-timeout", type=int, help="Seconds allowed for each Drive startup")
@@ -517,6 +519,11 @@ def main():
         if args.op not in ("job.status", expected_result):
             raise ValueError("Requested result operation differs from job type")
         return state
+    prepared_sweep = None
+    if args.op == "sweep.run" and args.plan is not None:
+        from sweep_jobs import PreparedSweep
+        expected = json.loads(args.plan.read_text(encoding="utf-8-sig"))
+        prepared_sweep = PreparedSweep.from_saved(args, expected)
     with closing(connect(root)) as db:
         if args.op == "test.run":
             expected = json.loads(args.plan.read_text(encoding="utf-8-sig"))
@@ -527,7 +534,7 @@ def main():
             request = PreparedBuild(args.manifest, args.snapshot, args.device, args.ratio, args.cgal)
         elif args.op == "sweep.run":
             from sweep_jobs import PreparedSweep
-            request = PreparedSweep(args)
+            request = prepared_sweep if prepared_sweep is not None else PreparedSweep(args)
         if args.op in ("test.run", "build.run", "sweep.run"):
             if args.op != "test.run":
                 job = submit_prepared_job(db, args.request_id, request)

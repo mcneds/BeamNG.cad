@@ -641,11 +641,11 @@
       "refresh": "Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.",
       "reviewed": "2026-12-08",
       "hashes": {
-        "beamng.cad/FramePipeline/api_operations.json": "ef0bd83b29e390047f8ffdc445b10a36af46a6bf52b82be5a6263801ecf27e71",
+        "beamng.cad/FramePipeline/api_operations.json": "f630130da9a939a4f8ec2650f44b35a8f43eb81255dbf20955b1990bc0a89025",
         "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
         "beamng.cad/UI/button_help.json": "b77a636d9ffccef78b524578451a3ea3ebb8dff1ef908bb6c0018f3edbdd5dfa",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "051def6714554a4484fa08ebad9390acfaff0e2c4f8eeb6cd4f247f4e4dacd6e",
+        "website/src/data/api-reference.json": "77b64e54ad0a7b6a853c8452fcd61d2dd8a15dd3228ba5becb7f42b9925c89ab",
         "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
         "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",

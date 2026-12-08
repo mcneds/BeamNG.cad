@@ -67,6 +67,8 @@ class CaptureEditTests(unittest.TestCase):
         self.assertNotEqual(first["snapshot"], self.pin)
         self.assertTrue(first["validation"]["frameCompatible"])
         self.assertFalse(first["validation"]["generationExecuted"])
+        self.assertEqual(json.loads((self.root / "first/definition.json").read_bytes())["parameters"]["rear_reduction"], 7.)
+        self.assertEqual(json.loads((self.root / "second/definition.json").read_bytes())["parameters"]["rear_reduction"], 7.)
         meta = json.loads((self.root / "first/capture.json").read_bytes())
         lineage = meta["development"]
         self.assertEqual((self.root / "first" / lineage["parentManifest"]).read_bytes(), self.manifest.read_bytes())
@@ -83,6 +85,8 @@ class CaptureEditTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             child = derive_capture(self.root / "first/capture.json", first["snapshot"], path, self.root / "second")
         self.assertNotEqual(first["snapshot"], child["snapshot"])
+        self.assertEqual(json.loads((self.root / "first/definition.json").read_bytes())["parameters"]["rear_reduction"], 7.)
+        self.assertEqual(json.loads((self.root / "second/definition.json").read_bytes())["parameters"]["rear_reduction"], 9.)
         verify_vehicle(self.root / "second/capture.json", child["snapshot"])
         self.assertTrue((self.root / "second/history" / self.pin / "capture.json").is_file())
 

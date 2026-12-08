@@ -21,7 +21,8 @@ def override_ratio(project, job, device_id, ratio, snapshot):
     return result
 
 
-def _apply_ratio(project, definition, device_id, ratio, snapshot):
+def describe_ratio_override(project, device_id, ratio, *, definition=None):
+    """Validate the existing reduction override without editing the saved inputs."""
     if type(ratio) not in (int, float) or not math.isfinite(ratio) or ratio <= 0:
         fail("invalid_ratio", device_id, "Supply a positive finite gear ratio")
     drive = project.get("Driveline") or (definition or {}).get("driveline")
@@ -33,20 +34,31 @@ def _apply_ratio(project, definition, device_id, ratio, snapshot):
         device = devices[0]
         params = settings(device.get("parameters"))
         original = params.get("gearRatio", 1)
-        params["gearRatio"] = ratio
-        device["parameters"] = params
         native = "drive_" + device_id
         direction = params.get("direction", 1)
     elif definition is not None and device_id == "rearReduction":
         # This is the emitted stable device name in the reviewed CVT template contract.
-        params = definition.setdefault("parameters", {})
+        params = definition.get("parameters", {})
         original = params.get("rear_reduction", 8)
-        params["rear_reduction"] = ratio
         native, direction = "rearReduction", 1
     else:
         fail("unsupported_override", device_id, "Choose a supported final-drive reduction for this capture")
-    return dict(snapshot=snapshot, deviceId=device_id, runtimeDevice=native,
-                baselineRatio=original, requestedRatio=ratio, effectiveRatio=ratio * direction)
+    return dict(deviceId=device_id, runtimeDevice=native, baselineRatio=original,
+                requestedRatio=ratio, effectiveRatio=ratio * direction)
+
+
+def _apply_ratio(project, definition, device_id, ratio, snapshot):
+    description = describe_ratio_override(project, device_id, ratio, definition=definition)
+    drive = project.get("Driveline") or (definition or {}).get("driveline")
+    if drive:
+        from driveline import settings
+        device = next(d for d in drive["devices"] if d["id"] == device_id and d["type"] == "reduction")
+        params = settings(device.get("parameters"))
+        params["gearRatio"] = ratio
+        device["parameters"] = params
+    else:
+        definition.setdefault("parameters", {})["rear_reduction"] = ratio
+    return dict(snapshot=snapshot, **description)
 
 
 EDIT_FORMAT = "beamng.cad.capture-edits"

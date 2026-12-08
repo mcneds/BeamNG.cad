@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "format": "csv",
+  "association": {
+    "projectId": "cccccccccccccccccccccccccccccccc",
+    "configuration": "Synthetic offline fixture",
+    "snapshot": "1f0279a5e7ca703e89896b6859b77822d76e51d563f7213cdb8426f0aa4c8aaa",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "provenance": {
+    "kind": "synthetic",
+    "description": "Analytic speed trace: 2*t+0.2 m/s, normalized controls; target revision is a fixture marker.",
+    "limitations": [
+      "Arithmetic fixture only; no physical vehicle measurements."
+    ]
+  },
+  "coordinates": {
+    "frame": "initial-vehicle",
+    "forward": "forward",
+    "lateral": "left",
+    "vertical": "up",
+    "yaw": "left",
+    "roll": "left-up",
+    "pitch": "nose-up",
+    "steer": "left"
+  },
+  "time": {
+    "field": "time_ms",
+    "unit": "ms"
+  },
+  "channels": {
+    "speed_m_s": {
+      "field": "speed_kmh",
+      "unit": "km/h"
+    },
+    "steer": {
+      "field": "steering_left_percent",
+      "unit": "%"
+    },
+    "throttle": {
+      "field": "throttle_percent",
+      "unit": "%"
+    },
+    "brake": {
+      "field": "brake_percent",
+      "unit": "%"
+    }
+  }
+}

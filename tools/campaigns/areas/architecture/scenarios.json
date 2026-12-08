@@ -491,5 +491,23 @@
     "counterexample": "Import a development-only module into a shipped worker or omit a shipped sidecar from the package.",
     "operations": [],
     "records": []
+  },
+  {
+    "id": "offline-experiments",
+    "owner": "tools/api_campaign/offline_experiments.py",
+    "fixture": "tests/test_offline_clients.py",
+    "rule": "Pin source bytes, mapping, units, clock and target association before comparing responses or preparing immutable owner plans. Numerical agreement never grants physical qualification.",
+    "loophole": "Imported target associations are declarations, not observed runtime identities; editable experiment JSON and prepared replay schedules authorize no native execution or scoring credit.",
+    "counterexample": "Reject changed recording hashes, incompatible units or frames, a mismatched revision, or an incomplete runtime recording; retain failed scenario scores and unqualified physical status.",
+    "operations": [
+      "recording.importTelemetry",
+      "recording.compare",
+      "experiment.prepare",
+      "recording.prepareReplay"
+    ],
+    "records": [],
+    "workers": [
+      "telemetry_import.py"
+    ]
   }
 ]

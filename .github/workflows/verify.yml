@@ -250,7 +250,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - run: python -m pip install -r tools/requirements-project-map.txt numpy scipy matplotlib pillow vtk
+      - run: python -m pip install -r tools/requirements-project-map.txt -r tools/requirements-offline-experiments.txt scipy pillow vtk
       - run: python tools/run-python-tests.py tests
 
   vehicle-benchmark:

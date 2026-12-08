@@ -1,0 +1,34 @@
+{
+  "Version": 3,
+  "Identity": {
+    "id": "cccccccccccccccccccccccccccccccc",
+    "namespace": "capture_cccccccc"
+  },
+  "Components": [
+    {
+      "Id": "panel",
+      "Template": "bulk",
+      "GeometryDirectory": "panel",
+      "Configuration": "Synthetic offline fixture",
+      "BodyIds": [
+        "panel-body"
+      ]
+    }
+  ],
+  "JointWorkspace": {
+    "Mode": "authored",
+    "ScanConfiguration": "Synthetic offline fixture"
+  },
+  "Driveline": {
+    "devices": [
+      {
+        "id": "rearReduction",
+        "type": "reduction",
+        "parameters": {
+          "gearRatio": 8,
+          "direction": -1
+        }
+      }
+    ]
+  }
+}

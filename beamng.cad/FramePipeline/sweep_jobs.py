@@ -1,5 +1,6 @@
 """Compose pinned reduction builds and vehicle tests for an ordered parameter sweep."""
 from dataclasses import dataclass
+from decimal import Decimal
 import json
 import math
 import platform
@@ -9,41 +10,79 @@ import time
 from build_jobs import PreparedBuild, build_result, verify_package
 
 
+def _check_values(values, repeats):
+    if type(repeats) is not int or repeats < 1 or not values or any(
+            type(r) not in (float, int) or not math.isfinite(r) or r <= 0 for r in values):
+        raise ValueError("Select positive finite final-drive ratios and a positive repeat count")
+
+
+def plan_sweep(manifest, snapshot, device, values, scenario="acceleration", repeats=1, *,
+               no_ui=False, cgal=None, packages=None):
+    """Pin a sweep using saved inputs, before a game or profile is selected."""
+    import numpy
+    from harness_jobs import protocol_digest
+    _check_values(values, repeats)
+    if scenario not in ("acceleration", "settle"):
+        raise ValueError("Select the acceleration or settle scenario")
+    if type(no_ui) is not bool:
+        raise ValueError("Select a boolean no-UI setting")
+    first = json.loads(PreparedBuild(manifest, snapshot, device, values[0], cgal).payload)
+    pin = first["plan"]
+    del pin["requestedRatio"]
+    pin.update(operation="sweep.run", parameter="finalDriveRatio", values=list(values), scenario=scenario,
+               repeats=repeats, noUI=no_ui, implementation=protocol_digest(),
+               scorerEnvironment={"python": platform.python_version(), "numpy": numpy.__version__})
+    if packages:
+        if len(packages) != len(values):
+            raise ValueError("Select exactly one package per sweep value")
+        selected = []
+        for directory, ratio in zip(packages, values):
+            directory = Path(directory)
+            receipt = verify_package(directory, dict(pin, requestedRatio=ratio))
+            selected.append(dict(package=str(directory.resolve()), revision=receipt["revision"], zipSha256=receipt["zipSha256"]))
+        pin["packages"] = selected
+    return first
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class PreparedSweep:
     """Pins the ordered overrides, runtime and optional prebuilt packages as one request."""
     payload: str
 
     def __init__(self, args):
-        import numpy
-        from harness_jobs import protocol_digest
-        if type(args.repeats) is not int or args.repeats < 1 or not args.values or any(
-                type(r) not in (float, int) or not math.isfinite(r) or r <= 0 for r in args.values):
-            raise ValueError("Select positive finite final-drive ratios and a positive repeat count")
-        if args.scenario not in ("acceleration", "settle"):
-            raise ValueError("Select the acceleration or settle scenario")
-        if type(args.no_ui) is not bool:
-            raise ValueError("Select a boolean no-UI setting")
-        first = json.loads(PreparedBuild(args.manifest, args.snapshot, args.device, args.values[0], args.cgal).payload)
-        pin = first["plan"]
-        del pin["requestedRatio"]
-        pin.update(operation="sweep.run", parameter="finalDriveRatio", values=args.values, scenario=args.scenario,
-                   repeats=args.repeats, noUI=args.no_ui, implementation=protocol_digest(),
-                   scorerEnvironment={"python": platform.python_version(), "numpy": numpy.__version__})
-        if args.package:
-            if len(args.package) != len(args.values):
-                raise ValueError("Select exactly one package per sweep value")
-            packages = []
-            for directory, ratio in zip(args.package, args.values):
-                receipt = verify_package(directory, dict(pin, requestedRatio=ratio))
-                packages.append(dict(package=str(directory.resolve()), revision=receipt["revision"], zipSha256=receipt["zipSha256"]))
-            pin["packages"] = packages
+        _check_values(args.values, args.repeats)
+        first = plan_sweep(args.manifest, args.snapshot, args.device, args.values, args.scenario,
+                           args.repeats, no_ui=args.no_ui, cgal=args.cgal, packages=args.package)
         if args.startup_timeout is not None:
             if type(args.startup_timeout) is not int or args.startup_timeout < 1:
                 raise ValueError("Startup timeout must be positive")
             first["startupTimeout"] = args.startup_timeout
         first.update(game=str(args.game.resolve()), profile=str(args.profile.resolve()))
         object.__setattr__(self, "payload", json.dumps(first, allow_nan=False))
+
+    @classmethod
+    def from_saved(cls, args, saved_plan):
+        """Revalidate a prepared sweep before a caller creates or changes a job store."""
+        from harness_jobs import canonical
+        if not isinstance(saved_plan, dict):
+            raise ValueError("Supply the pinned sweep plan from experiment.prepare")
+        actual = cls(args)
+        request = json.loads(actual.payload)
+        submitted = canonical(saved_plan)
+        if submitted != canonical(request["plan"]):
+            # MATLAB and JSON clients can represent the same ratio as 7 or 7.0.
+            # Tag numeric tokens so booleans remain distinct from JSON numbers.
+            def numbers(raw):
+                return json.loads(raw, parse_int=lambda value: ("number", Decimal(value)),
+                                  parse_float=lambda value: ("number", Decimal(value)))
+            if numbers(submitted) != numbers(canonical(request["plan"])):
+                raise ValueError("Pinned sweep inputs or implementation changed since planning")
+        if not request["plan"].get("packages"):
+            from capture_manifest import verify
+            verify(request["manifest"], request["plan"]["snapshot"])
+        request["plan"] = json.loads(submitted)
+        object.__setattr__(actual, "payload", json.dumps(request, allow_nan=False))
+        return actual
 
 
 def execute_sweep(db, root, job, submitted, token):
