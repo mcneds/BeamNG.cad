@@ -114,8 +114,12 @@ test('engineering explanations keep useful geometry and data with JavaScript dis
     await expect(page.locator('[data-fallback]')).toBeVisible();
     for (const slug of ['calibration', 'joints']) {
       await page.goto(`/concepts/${slug}/`);
-      await expect(page.locator('figure.engineering-explorer svg').first()).toBeVisible();
-      await expect(page.locator('figure.engineering-explorer noscript')).toBeVisible();
+      const figures = page.locator('figure.engineering-explorer');
+      expect(await figures.count()).toBeGreaterThan(0);
+      for (const figure of await figures.all()) {
+        await expect(figure.locator('svg').first()).toBeVisible();
+        await expect(figure.locator('noscript')).toBeVisible();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }
   } finally { await context.close(); }

@@ -890,7 +890,7 @@
         "website/src/lib/physical-model-controller.ts": "44d0d464d8247582a776d2228f115355a4e395c7dccfeb0483fef0c618f4a3b6",
         "website/src/lib/physical-model-scenes.ts": "f05cd257d7ccb74beb515caafb30b3f4df95df72132ed2566ad0b746be4ac447",
         "website/src/lib/suspension-model-example.ts": "07a3f8c04aca9ab813352b40383d32a508cd6a358f519b5aa5226bc922e2068d",
-        "website/tests/engineering.spec.ts": "bfa85de8b8b615ee8cf5322d2f2a4f907a620638bb0f622d6a2e558ae83e80bc",
+        "website/tests/engineering.spec.ts": "d5f1f4b0ffdf00975ac6905d8c51298e135a8dbc2b147333bd15b30ee07e3496",
         "website/tests/physical-models.spec.ts": "4f922e42bf7399ab25e1aad11fa900261037182563d47ef23ce93c25a7045d70"
       }
     },
