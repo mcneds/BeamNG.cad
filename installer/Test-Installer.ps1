@@ -304,8 +304,7 @@ function Get-RegistryKeySnapshot([Microsoft.Win32.RegistryKey]$key, [string]$pat
     [ordered]@{ key = $path } | ConvertTo-Json -Compress
     $link = [BeamngInstallerTests.NativeRegistrySnapshot]::ReadLink($key, $path)
     if ($IncludeSecurity -or $null -ne $link) {
-        $sections = [Security.AccessControl.AccessControlSections]'Access, Owner, Group'
-        [ordered]@{ key = $path; security = $key.GetAccessControl($sections).GetSecurityDescriptorSddlForm($sections) } | ConvertTo-Json -Compress
+        [ordered]@{ key = $path; security = [BeamngInstallerTests.NativeRegistrySnapshot]::ReadSecurity($key, $path) } | ConvertTo-Json -Compress
     }
     if ($null -ne $link) {
         # A link is a leaf. Capture the source value, never the target or its children.
@@ -526,6 +525,7 @@ using System.ComponentModel;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Text;
 namespace BeamngInstallerTests {
     public sealed class RegistryLinkValue {
@@ -539,6 +539,9 @@ namespace BeamngInstallerTests {
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegQueryValueExW")]
         private static extern int QueryValue(SafeRegistryHandle key, string name, IntPtr reserved,
             out uint type, byte[] data, ref uint length);
+        [DllImport("advapi32.dll", EntryPoint = "RegGetKeySecurity")]
+        private static extern int QuerySecurity(SafeRegistryHandle key, uint information,
+            [Out] byte[] descriptor, ref uint length);
         public static RegistryKey Open(RegistryKey parent, string name, string logicalPath) {
             SafeRegistryHandle handle;
             // OPEN_LINK applies to the leaf. The normal HKCU Software/Classes OS alias
@@ -566,6 +569,26 @@ namespace BeamngInstallerTests {
             if (type != 6 || length != expectedLength)
                 throw new InvalidOperationException("Registry link changed during snapshot: " + logicalPath);
             return new RegistryLinkValue {Type = type, Data = data};
+        }
+        public static string ReadSecurity(RegistryKey key, string logicalPath) {
+            // Read the existing source HKEY directly. Generic GetSecurityInfo used by
+            // RegistryKey.GetAccessControl can reject the fixture's cross-hive link.
+            const uint information = 1 | 2 | 4; // OWNER, GROUP, DACL; no SACL privilege.
+            uint length = 0;
+            int error = QuerySecurity(key.Handle, information, null, ref length);
+            if (error != 122 && error != 0)
+                throw new Win32Exception(error, "Sizing registry source security failed: " + logicalPath + " (Win32 " + error + ": " + new Win32Exception(error).Message + ")");
+            if (length == 0 || length > 65536)
+                throw new InvalidOperationException("Registry source security exceeds the snapshot bound: " + logicalPath + " (bytes " + length + ")");
+            var data = new byte[(int)length];
+            uint expectedLength = length;
+            error = QuerySecurity(key.Handle, information, data, ref length);
+            if (error != 0)
+                throw new Win32Exception(error, "Reading registry source security failed: " + logicalPath + " (Win32 " + error + ": " + new Win32Exception(error).Message + ")");
+            if (length != expectedLength)
+                throw new InvalidOperationException("Registry source security changed during snapshot: " + logicalPath);
+            return new RawSecurityDescriptor(data, 0).GetSddlForm(
+                AccessControlSections.Owner | AccessControlSections.Group | AccessControlSections.Access);
         }
     }
     public sealed class RegistryLinkFixture : IDisposable {
@@ -901,7 +924,6 @@ try {
 
     # All registration data below is synthetic and begins only after the clean-runner guard.
     Clear-RegistrationFixture
-    Test-RegistrationLinkRefusal $candidate
     New-DeveloperRegistration 'original migration'
     $originalRegistration = @(Get-RegistrationSnapshot)
     $registrationCurrent = if ($previous) { $previous } else { $candidate }
@@ -1021,6 +1043,9 @@ try {
         Clear-RegistrationFixture
     } else { Write-Output 'SKIP legacy prearchive migration rollback: original release and release-channel failure fixture are required' }
 
+    # Keep adversarial link probes after the core consent/restore/rollback evidence.
+    Clear-RegistrationFixture
+    Test-RegistrationLinkRefusal $candidate
     Write-Output 'NOT RUN visual full-wizard navigation and alternate-account UAC; MSI basic-UI USER callbacks were exercised directly'
 } catch {
     $failure = $_
