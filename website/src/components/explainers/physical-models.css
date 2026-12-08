@@ -42,6 +42,7 @@
 .physical-model-figure svg .model-support { fill: var(--sl-color-gray-5); stroke: var(--sl-color-gray-3); stroke-width: 1.6; }
 .physical-model-figure svg .model-node { fill: var(--model-blue); stroke: var(--sl-color-bg); stroke-width: 1.5; }
 .physical-model-figure svg .model-surface { fill: var(--model-soft); stroke: var(--model-blue); stroke-width: 1.8; }
+.physical-model-figure svg .model-section-hole { fill: var(--sl-color-bg); stroke: var(--model-blue); stroke-width: 1.4; }
 .physical-model-figure svg .model-mesh { fill: none; stroke: var(--model-blue); stroke-width: 1.2; }
 .physical-model-figure svg .model-unsupported { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.4; stroke-dasharray: 4 5; }
 .physical-model-figure svg .model-wheel { fill: var(--sl-color-bg); stroke: var(--sl-color-gray-2); stroke-width: 10; }
@@ -62,6 +63,7 @@
 .physical-model-figure .model-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .7rem; }
 .physical-model-figure .model-readouts > div { min-width: 0; margin: 0; background: var(--sl-color-bg); border-top: 2px solid var(--model-blue); padding: .6rem; }
 .physical-model-figure .model-readouts strong { display: block; white-space: nowrap; flex-shrink: 0; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.physical-model-figure[data-model-figure='beam-calibration'] .model-readouts strong { white-space: normal; }
 .physical-model-figure .model-readouts span { display: block; font-size: .8rem; line-height: 1.4; }
 .physical-model-figure .model-energy-row { display: grid; grid-template-columns: 10rem 1fr 3rem; align-items: center; gap: .6rem; margin: .75rem 0; font-size: .85rem; }
 .physical-model-figure .model-energy-track { display: flex; height: 1rem; background: var(--sl-color-bg-sidebar); border-radius: 2px; overflow: hidden; }

@@ -21,6 +21,22 @@ test('tube field agrees with the production Timoshenko cantilever reference', ()
   }
 });
 
+test('section rotation leaves the independently calculated shear contribution in the centreline slope', () => {
+  const shearPa = beamExample.youngPa / (2 * (1 + beamExample.poisson));
+  for (const loadN of [0, 100, 150]) {
+    const { reference } = evaluateBeamExample({ loadN });
+    close(reference.sectionRotationsRad[0], 0, 'clamped section');
+    const spacing = reference.nodes[1][0] - reference.nodes[0][0];
+    const expectedShearSlope = -loadN / (beamExample.shearFactor * shearPa * reference.areaM2);
+    for (let i = 2; i < reference.nodes.length - 2; i++) {
+      const y = offset => reference.displacements[i + offset][1];
+      // Fourth-order central difference is exact for this cubic displacement field.
+      const slope = (y(-2) - 8 * y(-1) + 8 * y(1) - y(2)) / (12 * spacing);
+      close(slope - reference.sectionRotationsRad[i], expectedShearSlope, `station ${i}, ${loadN} N`);
+    }
+  }
+});
+
 test('graph compliance matches an independent method-of-joints energy calculation', () => {
   const { graph } = evaluateBeamExample({ loadN: 1 });
   // Sum (member force / total load)^2 * member length / EA for this truss.

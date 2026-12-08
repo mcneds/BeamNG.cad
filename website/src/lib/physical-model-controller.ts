@@ -1,9 +1,10 @@
-import { beamScene, sheetScene, suspensionScene, type SheetMode } from './physical-model-scenes';
+import { beamModelScene, beamCalibrationScene, sheetScene, suspensionScene, type BeamModelStage, type SheetMode } from './physical-model-scenes';
 
 class PhysicalModelExplorer extends HTMLElement {
   private events?: AbortController;
   private loadN = 100;
   private fitted = false;
+  private beamStage: BeamModelStage = 'loaded';
   private sheetMode: SheetMode = 'push';
   private travelMm = 40;
   private mountPercent = 80;
@@ -31,9 +32,11 @@ class PhysicalModelExplorer extends HTMLElement {
   }
 
   private selectStep(step: number) {
-    if (this.dataset.kind === 'beam') {
+    if (this.dataset.kind === 'beam-model') {
+      this.beamStage = (['geometry', 'element', 'loaded'] as const)[step];
+    } else if (this.dataset.kind === 'beam-calibration') {
       this.loadN = step === 0 ? 0 : this.loadN || 100;
-      this.fitted = step === 2;
+      if (step !== 0) this.fitted = step === 2;
     } else if (this.dataset.kind === 'sheet') {
       this.sheetMode = (['flat', 'pull', 'push'] as const)[step];
     } else {
@@ -47,12 +50,14 @@ class PhysicalModelExplorer extends HTMLElement {
 
   private render() {
     const kind = this.dataset.kind;
-    const scene = kind === 'beam' ? beamScene(this.loadN, this.fitted)
+    const scene = kind === 'beam-model' ? beamModelScene(this.beamStage, this.loadN)
+      : kind === 'beam-calibration' ? beamCalibrationScene(this.loadN, this.fitted)
       : kind === 'sheet' ? sheetScene(this.sheetMode)
       : suspensionScene(this.travelMm, this.mountPercent, this.compareMass);
     this.querySelector('[data-model-scene]')!.innerHTML = scene.html;
     this.querySelector('[data-model-observation]')!.textContent = scene.description;
-    const selected = kind === 'beam' ? (this.loadN === 0 ? 0 : this.fitted ? 2 : 1)
+    const selected = kind === 'beam-model' ? ['geometry', 'element', 'loaded'].indexOf(this.beamStage)
+      : kind === 'beam-calibration' ? (this.loadN === 0 ? 0 : this.fitted ? 2 : 1)
       : kind === 'sheet' ? ['flat', 'pull', 'push'].indexOf(this.sheetMode)
       : this.compareMass ? 2 : this.mountPercent < 60 ? 1 : 0;
     this.querySelectorAll<HTMLButtonElement>('button[data-step]').forEach(button =>
@@ -76,6 +81,10 @@ class PhysicalModelExplorer extends HTMLElement {
     slider('[data-mount]', this.mountPercent, this.mountPercent + ' percent of arm length from the pivot');
     const inputs = this.querySelector<HTMLElement>('[data-suspension-inputs]');
     if (inputs) inputs.hidden = this.compareMass;
+    if (kind === 'beam-model') {
+      this.querySelector<HTMLElement>('[data-beam-inputs]')!.hidden = this.beamStage !== 'loaded';
+      this.querySelector<HTMLElement>('[data-model-legend]')!.hidden = this.beamStage !== 'loaded';
+    }
   }
 
   disconnectedCallback() { this.events?.abort(); }

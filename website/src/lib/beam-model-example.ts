@@ -2,7 +2,8 @@
  * Illustrative linear-static calculation, not a CAD capture or vehicle calibration.
  * The tube uses the same cantilever formula and 0.9 shear factor as
  * frame_harness/reference.py::analytical_checks. The graph uses the 2D axial
- * tangent K = sum(k g g^T), with k = EA / length. It has no bending elements,
+ * tangent K = sum(k g g^T), with k = axialRigidityN / length. That illustrative
+ * graph coefficient is independent of the tube's EA. The graph has no bending elements,
  * mass, damping or failure law. Matching its mean tip motion fits one response.
  */
 export type BeamExamplePoint = [x: number, y: number];
@@ -132,6 +133,10 @@ export function evaluateBeamExample({
     x ** 2 * (3 * beamExample.lengthM - x) / (6 * beamExample.youngPa * secondMomentM4) +
     x / (beamExample.shearFactor * shearPa * areaM2)
   )]);
+  // Section rotation is the bending contribution to the centreline slope.
+  // Transverse shear adds slope without rotating the section at the clamp.
+  const referenceRotationsRad = referenceNodes.map(([x]) =>
+    -loadN * x * (2 * beamExample.lengthM - x) / (2 * beamExample.youngPa * secondMomentM4));
   const displaced = (points: BeamExamplePoint[], displacements: BeamExamplePoint[]): BeamExamplePoint[] =>
     points.map(([x, y], i) => [x + displacements[i][0], y + displacements[i][1]]);
   const tipDisplacementM = loadN * graphCompliance;
@@ -161,6 +166,7 @@ export function evaluateBeamExample({
     reference: {
       nodes: referenceNodes,
       displacements: referenceDisplacements,
+      sectionRotationsRad: referenceRotationsRad,
       deformedNodes: displaced(referenceNodes, referenceDisplacements),
       tipDisplacementM: loadN * referenceCompliance,
       complianceMPerN: referenceCompliance,

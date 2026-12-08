@@ -1,9 +1,10 @@
-import { evaluateBeamExample } from './beam-model-example';
+import { beamExample, evaluateBeamExample } from './beam-model-example';
 import { solveSuspensionExample } from './suspension-model-example';
 
 type Point = readonly [number, number];
 export interface ModelScene { html: string; description: string; }
 export type SheetMode = 'flat' | 'pull' | 'push';
+export type BeamModelStage = 'geometry' | 'element' | 'loaded';
 const n = (value: number) => value.toFixed(2);
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 const xy = (point: Point) => n(point[0]) + ',' + n(point[1]);
@@ -34,8 +35,100 @@ function result(value: string, label: string, absent = false) {
 }
 const readout = (value: string, label: string) => '<div><strong>' + value + '</strong><span>' + label + '</span></div>';
 
-/** Small-displacement mechanics drive the plotted positions; only display displacement is magnified. */
-export function beamScene(loadN: number, fitted: boolean): ModelScene {
+/** Geometry, idealization and elastic response, with no calibration state. */
+export function beamModelScene(stage: BeamModelStage, loadN: number): ModelScene {
+  const activeLoad = stage === 'loaded' ? loadN : 0;
+  const { reference } = evaluateBeamExample({ loadN: activeLoad });
+  const scale = 245, exaggeration = 40, baseline = 108;
+  const project = (point: Point, displacement: Point = [0, 0]): Point =>
+    [48 + scale * point[0], baseline - scale * (point[1] + exaggeration * displacement[1])];
+  const points = reference.nodes.map((p, i) => project(p, reference.displacements[i]));
+  const tip = points[points.length - 1];
+  let drawing: string;
+  if (stage === 'geometry') {
+    const radius = scale * beamExample.outerDiameterM / 2;
+    drawing = path([[48, baseline - radius], [342, baseline - radius], [342, baseline + radius], [48, baseline + radius]], 'model-surface', true)
+      + '<ellipse cx="342" cy="108" rx="4" ry="' + radius + '" class="model-surface"/>'
+      + path([[40, baseline], [353, baseline]], 'model-rest')
+      + path([[178, 61], [178, baseline - 3]], 'model-dimension')
+      + text(178, 48, 'Tube centreline', 'model-small model-motion-text', 'middle')
+      + path([[48, 177], [342, 177]], 'model-dimension')
+      + path([[48, 168], [48, 186]], 'model-dimension')
+      + path([[342, 168], [342, 186]], 'model-dimension')
+      + text(195, 207, 'Length: 1.2 m', 'model-label', 'middle');
+  } else if (stage === 'element') {
+    drawing = path([points[0], tip], 'model-member')
+      + path([[48, 91], [48, 125]], 'model-member')
+      + path([[342, 91], [342, 125]], 'model-member')
+      + circle(points[0], 5, 'model-node') + circle(tip, 5, 'model-node')
+      + arrow([342, 90], [342, 55], 'model-motion')
+      + arrow([355, 108], [391, 108], 'model-motion')
+      + text(312, 37, 'End position', 'model-motion-text model-small', 'middle')
+      + '<path d="M316,140 A41,41 0 0 0 370,138" class="model-motion"/>'
+      + arrow([363, 144], [370, 138], 'model-motion')
+      + text(303, 185, 'Section rotation', 'model-motion-text model-small', 'middle')
+      + text(48, 147, 'End 1', 'model-small', 'middle')
+      + text(195, 238, 'One reference beam element', 'model-label', 'middle');
+  } else {
+    drawing = clamp(48, 77, 139) + text(20, 162, 'Fixed', 'model-small')
+      + path(reference.nodes.map(p => project(p)), 'model-rest')
+      + path(points, 'model-member')
+      + [0, 6, 12, 18, 24].map(i => {
+        // Screen y points down. Rotation and displacement use the same 40× display factor.
+        const angle = -reference.sectionRotationsRad[i] * exaggeration;
+        const dx = -10 * Math.sin(angle), dy = 10 * Math.cos(angle);
+        return '<g data-section-index="' + i + '" data-section-rotation-rad="' + reference.sectionRotationsRad[i] + '">'
+          + path([[points[i][0] - dx, points[i][1] - dy], [points[i][0] + dx, points[i][1] + dy]], 'model-member') + '</g>';
+      }).join('')
+      + circle(points[0], 4, 'model-node', 'data-fixed="true"')
+      + (activeLoad > 0 ? arrow([tip[0], tip[1] - .55 * activeLoad], tip)
+        + text(tip[0] - 12, tip[1] - .55 * activeLoad - 9, activeLoad.toFixed(0) + ' N', 'model-force-text model-label', 'end')
+        : text(330, 45, 'No load', 'model-muted', 'end'))
+      + path([tip, [375, tip[1]]], 'model-dimension')
+      + verticalGauge(380, baseline, tip[1])
+      + text(380, 187, 'Tip motion', 'model-small model-motion-text', 'middle')
+      + text(200, 237, 'Short ticks = section orientation', 'model-small', 'middle');
+  }
+  const tipMm = reference.tipDisplacementM * 1000;
+  const mainDescription = stage === 'geometry'
+    ? 'Side view of a 1.2 metre hollow tube. Its centreline gives the path; its section and material give the stiffness.'
+    : stage === 'element'
+      ? 'A reference beam element replaces a tube segment with a line. Each end has a position and a section orientation; the arrows identify these degrees of freedom, not applied forces.'
+      : 'The reference beam is fixed at the left. A downward load moves its free end and rotates its sections. The dashed line is the original axis; displacement and rotation are magnified forty times.';
+  const section = circle([210, 105], 66, 'model-surface')
+    + circle([210, 105], 66 * (1 - 2 * beamExample.wallThicknessM / beamExample.outerDiameterM), 'model-section-hole')
+    + path([[123, 105], [297, 105]], 'model-rest') + path([[210, 21], [210, 182]], 'model-rest')
+    + path([[256, 59], [288, 33], [342, 33]], 'model-dimension')
+    + text(342, 23, 'Wall: 2 mm', 'model-motion-text model-small', 'end')
+    + path([[144, 197], [276, 197]], 'model-dimension')
+    + path([[144, 187], [144, 207]], 'model-dimension') + path([[276, 187], [276, 207]], 'model-dimension')
+    + text(210, 237, 'Outside diameter: 50 mm', 'model-label', 'middle');
+  const mainResult = stage === 'loaded' ? result(tipMm.toFixed(2) + ' mm', 'downward tip movement · unscaled')
+    : stage === 'element' ? result('6 per end', 'degrees of freedom in the 3D reference')
+      : result('Tube geometry', 'path + cross-section + material');
+  const mainNote = stage === 'loaded' ? 'Section rotation and centreline slope are separate quantities in Timoshenko theory.'
+    : stage === 'element' ? 'Each end has three translations and three rotations. This side view shows one bending plane.'
+      : 'A physical tube can be divided into several reference elements along its path.';
+  return {
+    html: '<div class="model-pair" data-tube-stage="' + stage + '" data-reference-load-n="' + activeLoad + '" data-tip-mm="' + tipMm + '">'
+      + '<section class="model-panel"><h3>' + (stage === 'geometry' ? 'Physical tube' : stage === 'element' ? 'Line-element idealization' : 'Loaded reference beam') + '</h3>'
+      + svg(420, 270, mainDescription, drawing) + mainResult + '<p>' + mainNote + '</p></section>'
+      + '<section class="model-panel"><h3>Section carried by the model</h3>'
+      + svg(420, 270, 'Enlarged end view of the hollow circular section: 50 millimetre outside diameter and 2 millimetre wall thickness.', section)
+      + result('Steel · 205 GPa', 'Young’s modulus, a material property')
+      + '<p>The section sets area and bending/torsion properties. These properties stay attached to the line element even though its wall is not meshed.</p></section></div>',
+    description: stage === 'geometry'
+      ? 'Start with the manufactured member: its path, hollow section and material. The enlarged end view makes the wall visible.'
+      : stage === 'element'
+        ? 'The line element keeps the effect of the tube section without resolving its wall. End translations describe where the section moves; end rotations describe how it turns.'
+        : activeLoad === 0
+          ? 'With no load the reference axis is straight and the sections are unrotated. Increase the load to see both change while the left end stays fixed.'
+          : 'At ' + activeLoad.toFixed(0) + ' N the free end moves ' + tipMm.toFixed(2) + ' mm. Bending produces ' + (reference.bendingTipDisplacementM * 1000).toFixed(2) + ' mm; transverse shear adds ' + (reference.shearTipDisplacementM * 1000).toFixed(3) + ' mm. Shear is small for this long, slender tube.',
+  };
+}
+
+/** A separate calibration lesson: fit one graph response to the tube reference. */
+export function beamCalibrationScene(loadN: number, fitted: boolean): ModelScene {
   const initial = evaluateBeamExample({ loadN });
   const state = fitted ? evaluateBeamExample({ loadN, stiffnessScale: initial.fittedStiffnessScale }) : initial;
   const scale = 245, exaggeration = 40, baseline = 108;
@@ -71,7 +164,7 @@ export function beamScene(loadN: number, fitted: boolean): ModelScene {
     + measurement(tipMean)
     + verticalGauge(380, baseline, tipMean[1])
     + text(380, 244, 'Mean tip motion', 'model-small model-motion-text', 'middle')
-    + text(175, 252, fitted ? 'Same nodes; stiffness changed' : 'Initial graph stiffness', 'model-small', 'middle'),
+    + text(175, 252, fitted ? 'Same graph; connection stiffness scaled' : 'Initial axial connection stiffness', 'model-small', 'middle'),
     'data-topology="' + escape(JSON.stringify(state.graph.edges)) + '" data-stiffness="' + state.stiffnessScale + '"');
   const referenceMm = state.reference.tipDisplacementM * 1000;
   const graphMm = state.graph.tipDisplacementM * 1000;
@@ -79,12 +172,15 @@ export function beamScene(loadN: number, fitted: boolean): ModelScene {
   const description = loadN === 0
     ? 'With no load, both structures return to their original shape. The left end stays fixed.'
     : fitted
-      ? 'The mean tip movements now match. Every graph member is ' + state.fittedStiffnessScale.toFixed(2) + '× as stiff as before; the nodes, connections and load are unchanged. This matches one response, not the entire displacement field.'
-      : 'The same ' + loadN.toFixed(0) + ' N load moves the tube tip ' + referenceMm.toFixed(2) + ' mm and the graph tip ' + graphMm.toFixed(2) + ' mm. The graph is ' + state.complianceRatio.toFixed(2) + '× as compliant. Select “Match tip motion” to change its stiffness.';
+      ? 'The mean tip movements now match. Every axial connection stiffness is multiplied by ' + state.fittedStiffnessScale.toFixed(2) + '; the nodes, connections and load are unchanged. The tube properties also stay fixed. This fits one compliance, not the entire displacement field.'
+      : 'The same ' + loadN.toFixed(0) + ' N total load moves the reference tip ' + referenceMm.toFixed(2) + ' mm and the mean of the two graph tips ' + graphMm.toFixed(2) + ' mm. Select “Fit mean tip response” to change the axial connection stiffness multiplier.';
   return {
     html: '<div class="model-pair" data-reference-tip-mm="' + referenceMm + '" data-graph-tip-mm="' + graphMm + '" data-load-n="' + loadN + '">'
-      + '<section class="model-panel"><h3>Tube reference</h3>' + tubeSVG + result(referenceMm.toFixed(2) + ' mm', 'downward tip movement') + '<p>Material and tube section set the reference stiffness.</p></section>'
-      + '<section class="model-panel"><h3>Axial-bar graph</h3>' + graphSVG + result(graphMm.toFixed(2) + ' mm', 'mean downward tip movement') + '<p>' + (fitted ? 'Tip-compliance error: ' + Math.abs(error).toFixed(1) + '%.' : 'Tip-compliance error: +' + error.toFixed(0) + '%.') + '</p></section></div>',
+      + '<section class="model-panel"><h3>Timoshenko reference</h3>' + tubeSVG + result(referenceMm.toFixed(2) + ' mm', 'downward tip movement') + '<p>Fixed target: the tube material and section are unchanged.</p></section>'
+      + '<section class="model-panel"><h3>Illustrative JBeam graph</h3>' + graphSVG + result(graphMm.toFixed(2) + ' mm', 'mean downward tip movement') + '<p>Each free-end node carries half the total load. Their mean motion is the fitted response.</p></section></div>'
+      + '<div class="model-readouts">' + readout(state.stiffnessScale.toFixed(2), 'Uniform stiffness multiplier s · dimensionless')
+      + readout(Math.abs(error).toFixed(1) + '%', 'Mean-tip compliance error')
+      + readout('k<sub>j</sub> = s k<sub>j, initial</sub>', 'Axial connection stiffness · N/m') + '</div>',
     description,
   };
 }

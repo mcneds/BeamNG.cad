@@ -34,86 +34,50 @@ points need a fresh reference and calibration.
 
 [Review fixtures and run calibration](/guides/calibration/) · [Models across the pipeline](/concepts/physical-models/)
 
-## From structural graph to elastic response
+## Worked calibration example
 
-Each graph node has three translations. For a small displacement vector `u`, an
-axial connection measures the relative motion along its original direction. Its
-gradient `bⱼ` has equal and opposite direction vectors at its endpoints. With
-spring stiffness `kⱼ`, the assembled linear tangent is:
+The illustrative calculation below compares a
+[Timoshenko tube reference](/concepts/physical-models/#timoshenko-tube-reference)
+with an eight-node axial graph. The reference tube's material and cross-section
+set the target tip compliance. Both models have fixed left ends and the same
+total downward force `F`.
 
-```text
-extensionⱼ = bⱼᵀ u
-K = Σⱼ kⱼ bⱼ bⱼᵀ = B diag(k) Bᵀ
-Kfree ufree = ffree
-compliance = fᵀ u
-```
+Each graph connection begins with stiffness `kⱼ,initial = Rgraph / Lⱼ`, where
+`Lⱼ` is that connection's length. Here `Rgraph = 2 × 10⁶ N` is an illustrative
+axial-rigidity coefficient assigned to every connection, independently of the
+physical tube's `E A`. The resulting connection stiffness `kⱼ` has units N/m.
+A single dimensionless multiplier `s` scales every graph connection together.
 
-`B` collects the gradients, `K` is stiffness, and `f` is the fixture's normalized
-load pattern. Here `u` is the displacement per unit applied force, so compliance
-has units m/N. For an applied force amplitude `F`, displacement is `F u` and
-elastic energy is `½ F² × compliance`.
-Supports remove the fixed coordinates before the solve. The implementation is
-[`axial_columns`][projection] and [`graph_response` / `graph_responses`][calibration].
+`j` only numbers the graph connections; it does not identify a CAD tube or a
+material family. “Initial” means before this fitting step. The names map directly
+to the [example implementation][beam-example]:
 
-Mounted frames also declare [native four-node torsion bars][beamng-torsion] before
-fitting. Their angle gradients enter `B` alongside axial extension gradients.
-Angular stiffness has units N·m/rad and damping N·m·s/rad. Broad lever triangles
-provide out-of-plane restraint without adding mass; consecutive support beams
-provide BeamNG's native break relationship. Adding axial diagonals alone can
-leave a thin graph too compliant within the same modal limit. For this pipeline,
-the engineering advantage of [`torsion.py`][torsion] is a compact combination of
-axial and angular constraints that can fit the reference without assigning a
-continuum beam to every collision edge.
+| Quantity | Meaning and units | Code name |
+| --- | --- | --- |
+| `Rgraph` | Initial axial-rigidity coefficient for each illustrative connection, in N | `beamExample.axialRigidityN` |
+| `kⱼ,initial` | Connection stiffness before fitting, in N/m | `members[j].stiffness` |
+| `s` | The single fitted stiffness multiplier, dimensionless | `stiffnessScale`; the matched value is `fittedStiffnessScale` |
+| `F` | Total downward force, in N | `loadN` |
 
-## Timoshenko tube reference
-
-<PhysicalModelFigure kind="beam" />
-
-[`build_frame` and `element_matrix`][reference] assemble a three-dimensional
-Timoshenko beam model from the measured tube paths. Each member end has
-`[u, v, w, θx, θy, θz]`: three translations and three rotations. Continuous
-segments of one bent member share their joint; inferred contacts between
-different members are treated as fully welded. Fixture forces act through a
-rigid offset from their application point to the reference member, preserving
-the corresponding moment.
-
-The section supplies area `A`, bending second moments `Iy` and `Iz`, torsion
-constant `J`, and length `L`. These section properties have different roles from
-the whole-part mass inertia below. Young's modulus `E` controls axial extension
-and bending. Shear modulus `G` controls shear and torsion; the implementation uses
-the captured value when supplied, otherwise `G = E / [2(1 + ν)]`.
+The graph has two separately loaded tip nodes, each carrying `F / 2`. Its
+response is the **mean downward tip displacement**, `(δ₁ + δ₂) / 2`. The
+comparison uses this mean and the reference tube's tip displacement under the
+same total load. With compliance `C` calculated from a unit-load solve:
 
 ```text
-axial stiffness = E A / L
-torsional stiffness = G J / L
-shear parameter for either bending plane: φ = 12 E I / (κ G A L²)
-cantilever tip compliance = L³ / (3 E I) + L / (κ G A)
+kⱼ(s) = s × kⱼ,initial
+Cgraph(s) = Cgraph(initial) / s
+matched multiplier s = Cgraph(initial) / Creference
+mean graph tip displacement = F × Cgraph(s)
 ```
 
-The code uses the circular-section shear factor `κ = 0.9`. The second term in
-the cantilever formula is shear deflection. [Timoshenko theory][timoshenko-theory]
-allows the section rotation to differ from the slope of the deflected axis;
-Euler–Bernoulli theory neglects that shear contribution. Keeping it is useful
-for shorter tube segments around joints, while a line-element reference remains
-small enough to solve many mounting cases. A solid-element model could resolve
-local wall and weld stresses but would require a different mesh and contact
-description. The current reference does not resolve tube ovalization, local
-buckling or weld flexibility.
+Matching changes only the multiplier. Node positions, connections, supports,
+load sharing and the reference tube's material and section stay fixed. The
+[example calculation][beam-example] is linear and elastic; its graph has no mass,
+damping or damage law. Matching this one tip compliance leaves other
+responses to be checked by the production fit below.
 
-Reviewed welded sheets add their [membrane or shell stiffness](/concepts/components/#welded-sheet-reference)
-to this same reference before the fixture solves.
-
-### Numerical rigid-frame reference
-
-The optional [`FramePipeline/frame_reference.py::fit`][rigid-reference] is a
-different integration reference. It retains CAD node geometry and mass, adds
-chassis-only pivot braces where required, and fits a positive finite-stiffness
-operator within a frequency cap. The six whole-frame rigid motions remain free;
-moving suspension joints and external springs retain their existing laws. This
-helps isolate frame-support compliance in vehicle comparisons. It replaces
-material stiffness and fracture behaviour and explicitly reports
-`material_response_qualified=False`. It cannot substitute for the Timoshenko
-material calibration.
+<PhysicalModelFigure kind="beam-calibration" />
 
 ## Positive node masses
 
@@ -266,11 +230,29 @@ models and evidence. Physical frame qualification remains blocked while native
 torsion-bar damage telemetry is unvalidated; a successful elastic fit or vehicle
 handling run does not satisfy that missing damage measurement.
 
+## Structural model definitions
+
+### From structural graph to elastic response
+
+Read the [axial and angular graph formulation](/concepts/physical-models/#from-structural-graph-to-elastic-response)
+for the connection stiffness, assembled tangent and support conditions.
+
+### Timoshenko tube reference
+
+Read the [tube-reference model](/concepts/physical-models/#timoshenko-tube-reference)
+for the material and section properties, element equations and assumptions.
+
+### Numerical rigid-frame reference
+
+Read the [numerical rigid-frame reference](/concepts/physical-models/#numerical-rigid-frame-reference)
+for the separate integration model and its qualification limits.
+
 ## Verification in the repository
 
 These maintained tests check the numerical model independently of a native
-vehicle recording. The figures above retain their recorded source and date;
-they are not regenerated by a handbook build.
+vehicle recording. The recorded frame-fit figures retain their source and date;
+they are not regenerated by a handbook build. The worked calibration example
+uses its separate illustrative calculation.
 
 | Model property | Maintained check |
 | --- | --- |
@@ -298,10 +280,8 @@ for another frame. [`test_calibration_seed.py`][seed-tests] and the
 </details>
 
 [reference]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/reference.py
-[rigid-reference]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/frame_reference.py
 [calibration]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py
 [projection]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/projection.py
-[torsion]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/torsion.py
 [mass-balance]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/mass_balance.py
 [elastic-fit]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/elastic_fit.py
 [calibration-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/tests/test_calibration.py
@@ -309,6 +289,5 @@ for another frame. [`test_calibration_seed.py`][seed-tests] and the
 [projection-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/tests/test_projection.py
 [seed-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_calibration_seed.py
 [rigid-reference-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_frame_reference.py
-[timoshenko-theory]: https://teachbooks.tudelft.nl/computational-modelling/structural_linear/timoshenko.html
 [explicit-dynamics]: https://www.sandia.gov/files/sierra/SM_Theory_5_30/main/dynamics.html
-[beamng-torsion]: https://documentation.beamng.com/modding/vehicle/sections/torsionbars/
+[beam-example]: https://github.com/mcneds/BeamNG.cad/blob/main/website/src/lib/beam-model-example.ts

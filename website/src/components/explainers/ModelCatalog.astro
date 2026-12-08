@@ -1,0 +1,86 @@
+---
+import './explorers.css';
+import './physical-models.css';
+import { modelMethods } from '../../lib/physical-model-catalog';
+import { modelCatalogScene } from '../../lib/model-catalog-scenes';
+
+const sourceURL = (path: string, line: number) => 'https://github.com/mcneds/BeamNG.cad/blob/main/'
+  + path.split('/').map(encodeURIComponent).join('/') + '#L' + line;
+---
+
+<div class="model-catalog" data-model-catalog data-doc-evidence="model-reference">
+  <nav id="model-method-list" aria-label="All twelve methods" class="model-catalog-index">
+    <ol>
+      {modelMethods.map(method => <li><a href={'#method-' + method.id}>{method.name}</a></li>)}
+    </ol>
+  </nav>
+  {modelMethods.map((method, index) => {
+    const scene = modelCatalogScene(method.id);
+    return <section class="engineering-explorer physical-model-figure model-method" data-model-method={method.id} aria-labelledby={'method-' + method.id}>
+      <header class="model-method-header">
+        <p class="model-method-role">{String(index + 1).padStart(2, '0')} · {method.role}</p>
+        <h3 id={'method-' + method.id}>{method.name}</h3>
+        <p>{method.purpose}</p>
+      </header>
+      <div class="model-method-body">
+        <figure class="model-method-diagram">
+          <div set:html={scene.html} />
+          <figcaption>{scene.description}</figcaption>
+        </figure>
+        <dl class="model-method-reasoning">
+          <dt>Why this method</dt><dd>{method.why}</dd>
+          <dt>Alternative and tradeoff</dt><dd>{method.alternative}</dd>
+          <dt>Model limits</dt><dd>{method.limits}</dd>
+        </dl>
+      </div>
+      <div class="model-method-code">
+        <h4>Implementation in this project</h4>
+        <ul>
+          {method.implementation.map(owner => <li>
+            <a href={sourceURL(owner.path, owner.line)}><code>{owner.symbol}</code></a>
+            <span class="model-method-path">{owner.path}</span>
+            <p>{owner.detail}</p>
+          </li>)}
+        </ul>
+      </div>
+      <p class="model-method-links"><a href={method.chapter.href}>{method.chapter.label}</a><span aria-hidden="true"> · </span><a href={method.reference.href}>{method.reference.label}</a><span aria-hidden="true"> · </span><a href="#model-method-list">All methods ↑</a></p>
+    </section>;
+  })}
+</div>
+
+<style>
+  .model-catalog-index { margin: 1.25rem 0; border-left: 3px solid var(--sl-color-text-accent); padding: .2rem 1rem; }
+  .model-catalog-index ol { columns: 2; column-gap: 2rem; margin: .4rem 0; padding-left: 1.5rem; font-size: .9rem; }
+  .model-catalog-index li { break-inside: avoid; margin: .45rem 0; padding-left: .2rem; }
+  .model-method { margin-top: 1.5rem; padding: 1.2rem; }
+  .model-method-header h3 { margin: .25rem 0 .6rem; font-size: 1.3rem; line-height: 1.35; scroll-margin-top: 6rem; }
+  .model-method-header p { margin: .5rem 0; font-size: .94rem; }
+  .model-method-header .model-method-role { color: var(--sl-color-text-accent); font-size: .78rem; font-weight: 650; letter-spacing: .03em; }
+  .model-method-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: 1rem; margin-top: 1rem; }
+  .model-method-diagram { min-width: 0; margin: 0; padding: .7rem; border-radius: .4rem; background: var(--sl-color-bg); }
+  .model-method-diagram figcaption { margin: .6rem 0 0; color: var(--sl-color-gray-2); font-size: .82rem; line-height: 1.55; }
+  .model-method :global(.model-catalog-svg text) { font-size: 16px; }
+  .model-method-reasoning { margin: 0; font-size: .88rem; line-height: 1.65; }
+  .model-method-reasoning dt { font-weight: 650; color: var(--sl-color-white); margin-top: .8rem; }
+  .model-method-reasoning dt:first-child { margin-top: 0; }
+  .model-method-reasoning dd { margin: .2rem 0 0; }
+  .model-method-code { border-top: 1px solid var(--sl-color-hairline-light); margin-top: 1rem; padding-top: .8rem; }
+  .model-method-code h4 { margin: 0 0 .6rem; font-size: .92rem; }
+  .model-method-code ul { margin: 0; padding-left: 1.2rem; }
+  .model-method-code li { margin: .6rem 0; font-size: .85rem; }
+  .model-method-code code { overflow-wrap: anywhere; font-size: .85rem; }
+  .model-method-path { display: block; color: var(--sl-color-gray-2); overflow-wrap: anywhere; font: .72rem/1.6 ui-monospace, monospace; margin-top: .25rem; }
+  .model-method-code li p { margin: .3rem 0 0; }
+  .model-method-links { margin: .8rem 0 0; font-size: .82rem; }
+  @media (max-width: 650px) {
+    .model-catalog-index ol { columns: 1; }
+    .model-method { padding: .9rem; }
+    .model-method-body { grid-template-columns: 1fr; }
+  }
+  @container (max-width: 650px) {
+    .model-method-body { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .model-method { break-inside: avoid; }
+  }
+</style>

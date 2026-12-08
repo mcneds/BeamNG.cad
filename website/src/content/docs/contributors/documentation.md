@@ -100,6 +100,13 @@ mathematical tests are included in the model source groups. `npm run check`
 runs the calculation tests before checking the site. Preserve the distinction
 between these examples and recorded vehicle or finite-element results.
 
+`ModelCatalog.astro` presents all methods from the contributor table using
+`physical-model-catalog.ts` and `model-catalog-scenes.ts`. Keep the method names,
+implementation symbols, selection tradeoffs and schematic captions aligned;
+the browser checks enforce contributor-table coverage and source ownership.
+Keep the worked calibration example on the calibration page, separate from the
+model catalog and reference-beam lesson.
+
 Existing frame, calibration, mate and expo figures keep their separate source
 groups and historical datasets. Reviewing the explanatory text does not
 regenerate those figures or update their measurement dates. After reviewing the

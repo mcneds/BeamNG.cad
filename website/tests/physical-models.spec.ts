@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { changes, groupFor, registry, sourceHashes } from '../scripts/doc-evidence.mjs';
+import { modelMethods } from '../src/lib/physical-model-catalog';
 
 const pages = {
   'physical-models': 'model-reference',
@@ -42,7 +43,27 @@ test('structural and dynamics source drift requires its own model review', () =>
   }
 });
 
+test('the model catalog covers every contributor method and fingerprints its implementation owners', () => {
+  const contributor = readFileSync(new URL('../../CONTRIBUTING.md', import.meta.url), 'utf8')
+    .split('### Mathematical and numerical methods')[1].split('### Reference vehicle')[0];
+  const names = [...contributor.matchAll(/^\| ([^|]+) \|/gm)]
+    .map(match => match[1].trim()).filter(name => name !== 'Method' && name !== '---');
+  expect(modelMethods.map(method => method.name)).toEqual(names);
+  expect(new Set(modelMethods.map(method => method.id)).size).toBe(names.length);
+  const hashes = sourceHashes('model-reference');
+  for (const method of modelMethods) {
+    expect(method.implementation.length, method.id).toBeGreaterThan(0);
+    for (const owner of method.implementation) {
+      expect(Object.hasOwn(hashes, owner.path), `${method.id}: untracked owner ${owner.path}`).toBe(true);
+      const source = readFileSync(new URL('../../' + owner.path, import.meta.url), 'utf8');
+      expect(source.split(/\r?\n/)[owner.line - 1], `${method.id}: stale code link to ${owner.symbol}`)
+        .toMatch(new RegExp(`^def ${owner.symbol}\\(`));
+    }
+  }
+});
+
 test('model pages and interactive diagrams fit both themes and viewport sizes', async ({ page }, testInfo) => {
+  test.setTimeout(60_000); // Includes all twelve catalog entries in both themes.
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   for (const theme of ['light', 'dark']) {
@@ -59,6 +80,16 @@ test('model pages and interactive diagrams fit both themes and viewport sizes', 
         await expect(figure.getByRole('img')).toHaveCount(slug === 'mechanisms' ? 1 : 2);
         await figure.screenshot({ path: testInfo.outputPath(`${slug}-${theme}.png`) });
       }
+      if (slug === 'physical-models') {
+        const methods = page.locator('[data-model-method]');
+        await expect(methods).toHaveCount(modelMethods.length);
+        for (const method of modelMethods) {
+          const entry = methods.filter({ has: page.locator(`#method-${method.id}`) });
+          await expect(entry.getByRole('img')).toHaveCount(1);
+          await expect(entry.getByRole('heading', { name: 'Implementation in this project' })).toBeVisible();
+          await entry.screenshot({ path: testInfo.outputPath(`method-${method.id}-${theme}.png`) });
+        }
+      }
     }
   }
   expect(errors).toEqual([]);
@@ -70,8 +101,15 @@ test('the model index and explanatory diagrams work without JavaScript', async (
   try {
     await page.goto('/concepts/physical-models/');
     await expect(page.getByRole('heading', { name: 'Choose the model by the question' })).toBeVisible();
-    await expect(page.getByRole('link', { name: '3D Timoshenko tube reference and fitted JBeam response' })).toHaveAttribute('href', '/concepts/calibration/#timoshenko-tube-reference');
-    for (const slug of ['calibration', 'components', 'mechanisms']) {
+    await expect(page.getByRole('link', { name: '3D Timoshenko tube reference', exact: true })).toHaveAttribute('href', '#timoshenko-tube-reference');
+    await expect(page.locator('[data-model-method]')).toHaveCount(12);
+    for (const method of modelMethods) {
+      const entry = page.locator(`[data-model-method="${method.id}"]`);
+      await expect(entry.getByRole('img')).toBeVisible();
+      await expect(entry.getByText('Why this method', { exact: true })).toBeVisible();
+      await expect(entry.getByText('Alternative and tradeoff', { exact: true })).toBeVisible();
+    }
+    for (const slug of ['physical-models', 'calibration', 'components', 'mechanisms']) {
       await page.goto(`/concepts/${slug}/`);
       const figure = page.locator('[data-model-figure]');
       await expect(figure).toBeVisible();
@@ -82,9 +120,55 @@ test('the model index and explanatory diagrams work without JavaScript', async (
   } finally { await context.close(); }
 });
 
-test('the frame example changes response while preserving its supports and topology', async ({ page }, testInfo) => {
+test('the tube lesson separates geometry, element degrees of freedom and elastic response from calibration', async ({ page }, testInfo) => {
+  await page.goto('/concepts/physical-models/');
+  const explorer = page.locator('cad-physical-model[data-kind="beam-model"]');
+  await expect(explorer).toHaveAttribute('data-ready', 'true');
+  await expect(explorer.locator('[data-topology], [data-stiffness]')).toHaveCount(0);
+  await expect(explorer.getByRole('button', { name: /fit|stiffness/i })).toHaveCount(0);
+  const load = explorer.getByRole('slider', { name: 'End load' });
+  const values = () => explorer.locator('[data-tube-stage]').evaluate(element => ({
+    stage: (element as HTMLElement).dataset.tubeStage,
+    tip: Number((element as HTMLElement).dataset.tipMm),
+    load: Number((element as HTMLElement).dataset.referenceLoadN),
+  }));
+  const initial = await values();
+  expect(initial.stage).toBe('loaded');
+  expect(initial.tip).toBeCloseTo(3.234814183, 8);
+  const fixed = () => explorer.locator('[data-fixed=true]').evaluate(node =>
+    [node.getAttribute('cx'), node.getAttribute('cy')]);
+  const initialFixed = await fixed();
+  await explorer.getByRole('button', { name: '1. Tube geometry' }).click();
+  expect(await values()).toEqual({ stage: 'geometry', tip: 0, load: 0 });
+  await expect(load).toBeHidden();
+  await expect(explorer.getByRole('heading', { name: 'Physical tube' })).toBeVisible();
+  await explorer.screenshot({ path: testInfo.outputPath('tube-geometry.png') });
+  await explorer.getByRole('button', { name: '2. Beam element' }).click();
+  expect((await values()).stage).toBe('element');
+  await expect(explorer.getByText('6 per end', { exact: true })).toBeVisible();
+  await expect(load).toBeHidden();
+  await explorer.screenshot({ path: testInfo.outputPath('tube-element.png') });
+  await explorer.getByRole('button', { name: '3. Apply a load' }).click();
+  expect(await values()).toEqual(initial);
+  await load.focus();
+  await load.press('Home');
+  expect(await values()).toEqual({ stage: 'loaded', tip: 0, load: 0 });
+  expect(await explorer.locator('[data-section-rotation-rad]').evaluateAll(markers =>
+    markers.every(marker => Number((marker as HTMLElement).dataset.sectionRotationRad) === 0))).toBe(true);
+  await load.press('End');
+  expect((await values()).tip).toBeCloseTo(initial.tip * 1.5, 9);
+  expect(await fixed()).toEqual(initialFixed);
+  await expect(explorer.locator('[data-section-index="0"]')).toHaveAttribute('data-section-rotation-rad', '0');
+  expect(Number(await explorer.locator('[data-section-index="24"]').getAttribute('data-section-rotation-rad'))).toBeLessThan(0);
+  await expect(load).toBeFocused();
+  await expect(load).toHaveAttribute('aria-valuetext', '150 newtons');
+  await explorer.screenshot({ path: testInfo.outputPath('tube-loaded-maximum.png') });
+  await expect(page.getByRole('link', { name: 'worked calibration example', exact: true })).toHaveAttribute('href', '/concepts/calibration/#worked-calibration-example');
+});
+
+test('the separate calibration example changes response while preserving its supports and topology', async ({ page }, testInfo) => {
   await page.goto('/concepts/calibration/');
-  const explorer = page.locator('cad-physical-model');
+  const explorer = page.locator('cad-physical-model[data-kind="beam-calibration"]');
   await expect(explorer).toHaveAttribute('data-ready', 'true');
   const graph = explorer.locator('svg[data-topology]');
   const topology = await graph.getAttribute('data-topology');
@@ -99,13 +183,17 @@ test('the frame example changes response while preserving its supports and topol
   const initial = await values();
   expect(initial.graph / initial.reference).toBeGreaterThan(2);
 
-  await explorer.getByRole('button', { name: '3. Match tip motion' }).click();
+  await explorer.getByRole('button', { name: '3. Fit mean tip response' }).click();
   const fitted = await values();
   expect(fitted.graph).toBeCloseTo(fitted.reference, 9);
   expect(await fixed()).toEqual(initialFixed);
   await expect(graph).toHaveAttribute('data-topology', topology!);
   await expect(explorer.locator('[data-model-observation]')).toContainText('nodes, connections and load are unchanged');
   await explorer.screenshot({ path: testInfo.outputPath('beam-fitted.png') });
+  const fittedScale = await graph.getAttribute('data-stiffness');
+  await explorer.getByRole('button', { name: '1. Remove load' }).click();
+  await expect(graph).toHaveAttribute('data-stiffness', fittedScale!);
+  expect(await values()).toEqual({ reference: 0, graph: 0 });
 
   const load = explorer.getByRole('slider', { name: 'End load' });
   await load.focus();

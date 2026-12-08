@@ -64,7 +64,7 @@ const motion = 'tools/mochi_campaign/';
 definitions['vehicle-reference'] = {
   label: 'Vehicle dynamics and tire references',
   sources: [
-    ...['suspension_loads.py', 'suspension_inertia.py', 'vehicle_templates.py',
+    ...['suspension_loads.py', 'suspension_inertia.py', 'mass_motion.py', 'vehicle_templates.py',
       'tire_resolution.py', 'wheel_body_roles.py', 'driveline.py',
       'driveline_physics.py', 'vehicle_drivetrain.py', 'brake_reaction.py'].map(path => pipeline + path),
     harness + 'vehicle_motion.py',
@@ -72,7 +72,7 @@ definitions['vehicle-reference'] = {
     ...['prepare.py', 'dynamics.py', 'predict.py', 'frame_modes.py', 'check_reference.py',
       'characterize.py', 'tire_protocol.json', 'protocol.json', 'open-problems.json'].map(path => motion + path),
     ...['test_synthetic_mechanisms.py', 'test_suspension_loads.py',
-      'test_physical_suspension_settings.py', 'test_suspension_inertia.py',
+      'test_physical_suspension_settings.py', 'test_suspension_inertia.py', 'test_mass_motion.py',
       'test_tire_resolution.py', 'test_driveline.py', 'test_brake_reaction.py',
       'test_vehicle_template_graph.py'].map(path => 'tests/' + path),
     'website/src/components/explainers/PhysicalModelFigure.astro',
@@ -107,6 +107,9 @@ definitions['model-reference'] = {
     // The model overview also describes the independent vehicle calculation.
     ...definitions['vehicle-reference'].sources,
     'website/src/lib/beam-model-example.ts',
+    'website/src/lib/physical-model-catalog.ts',
+    'website/src/components/explainers/ModelCatalog.astro',
+    'website/src/lib/model-catalog-scenes.ts',
     'website/scripts/beam-model-example.test.mjs',
     'website/tests/engineering.spec.ts',
   ],
