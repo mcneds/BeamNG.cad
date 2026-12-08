@@ -48,6 +48,17 @@ class VerificationTests(unittest.TestCase):
             changed=copy.deepcopy(row);changed['metrics'][field]=value
             self.assertTrue(screen_result(changed,self.report()),field)
 
+    def test_screen_refuses_boolean_measurements_and_string_settling_flags(self):
+        from dataclasses import asdict
+        row=asdict(self.result(quick_plan({})[0],Path('unused')))
+        for value in (False, True, '0', -1, float('nan')):
+            changed=copy.deepcopy(row);changed['metrics']['spring_relative_error']=value
+            self.assertTrue(screen_result(changed,{}))
+        row=asdict(self.result(quick_plan({})[2],Path('unused')))
+        for field,value in (('broken_beams',False),('max_rest_length_change_m',False),('hold_settled','false')):
+            changed=copy.deepcopy(row);changed['metrics'][field]=value
+            self.assertTrue(screen_result(changed,self.report()),field)
+
     def test_quick_is_separate_resumable_and_stops_on_failure(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);project=HarnessProject(game=root,runs=root/'tests')
