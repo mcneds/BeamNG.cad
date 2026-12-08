@@ -270,7 +270,7 @@
       "hashes": {
         "beamng.cad/MainSwAddIn.cs": "65a603c477359b654123a9367ade5e7511ac07c9ac65946f7af264b85036f48a",
         "beamng.cad/Preparation/MvpCatalog.cs": "53eb3a038b24561781c3435487c63bb2b27c1225f47733db4b00c5761ade692b",
-        "beamng.cad/UI/ComponentWorkflow.cs": "b78f34da937586bf32630f2f85f5b61adebeb3e0dd26b68d4bfb6c9a5185700e",
+        "beamng.cad/UI/ComponentWorkflow.cs": "1be0f278daebde48c41b543504eeffb2f2debdb5297273a3ea50ea69342e25bb",
         "beamng.cad/UI/ExporterSettings.cs": "05d6740307e30c980e6984a0bdf1febcf719b1eeb74ab2af6bc65ace400d2692",
         "beamng.cad/UI/SettingsPanel.cs": "e1040295938c19ffae6c24fcd2bfefb06a9b617f568bf2ce436ec26fde6d8778",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "09315d3cb502034c33020e5d723cdd00931fbbb31f3c74dd63bb5d0ef2f7b29d",

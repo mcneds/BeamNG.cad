@@ -991,7 +991,7 @@ namespace BeamNG.Cad.UI
             var operation=DiagnosticLog.BeginOperation(DiagnosticOperationKind.CompanionCreation,source);
             operation.Stage(DiagnosticStage.CompanionRequested);
             var created=false;
-            Run(async()=>{created=await CreateWorkingAssembly(operation);},true,operation:operation,operationCompleted:()=>created);
+            Run(async()=>{created=await CreateWorkingAssembly(operation);},true,true,operation,()=>created);
         }
         private async Task<bool> CreateWorkingAssembly(DiagnosticOperation operation)
         {
@@ -1319,7 +1319,9 @@ namespace BeamNG.Cad.UI
                 (attachments==null?"":Environment.NewLine+"Attachment verification  "+attachments.Replace('_',' '));
         }
         private void Run(Func<Task> action)=>Run(action,true);
-        private async void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure=true,DiagnosticOperation operation=null,Func<bool> operationCompleted=null)
+        private void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure=true)=>
+            Run(action,requireActiveDocument,reloadProjectOnFailure,null,null);
+        private async void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure,DiagnosticOperation operation,Func<bool> operationCompleted)
         {
             using(operation)
             {
