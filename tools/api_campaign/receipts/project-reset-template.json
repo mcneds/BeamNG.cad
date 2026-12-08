@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "operation": "project.resetImportedTemplate",
+  "nativeRun": "template-reset-native-20261203-201544-73c7a3e9",
+  "runtime": "31.2.1",
+  "hostProcess": 36092,
+  "addInSha256": "65943917e559b2e7e38f4bbcd086bbaf673ae56e3a1fa531fa9f1c9b138e0220",
+  "inputSha256": "3ea6624e7c79b28a28d5046713621781d07b83d5fb8428573220befab42158bd",
+  "templateSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+  "snapshotSha256": "7b8f735b1a706a92820bf468e0d5bd9cf93c11014f86b44dc4da4cc486a419cc",
+  "groups": 66,
+  "members": 67,
+  "priorAnchors": 235,
+  "priorConnections": 94,
+  "guards": {
+    "blockers": [
+      "stale_project",
+      "stale_template",
+      "stale_template_snapshot",
+      "cancelled",
+      "concurrent_edit",
+      "interrupted"
+    ],
+    "process": 21212
+  },
+  "clients": {
+    "api": {
+      "receiptSha256": "65957e7b8a406a1dddb50082e4367db8afd979c50f7ebcc9720eac25b64ed7b5",
+      "projectSha256": "34edf4199f793348d4fe83f02249bc847356a0a6067261574f8254ffe4fe06aa",
+      "backupSha256": "3ea6624e7c79b28a28d5046713621781d07b83d5fb8428573220befab42158bd",
+      "definitionSha256": "e8e8bef1a6489383ae7f93d9f4225fe5e787617dd4ec6727d8f7bb9535a0b4b7",
+      "physicsSha256": "40bda6c6e27da3091aa61f8fe3c5c3974a53211eaf42ad11707d58c9a20aacf4",
+      "archiveSha256": "6ed273db3d7bc080f5617030cbedda57e56f2cc736b8acb43799059456218009",
+      "payloadSha256": "93fda0849c7365d7f52d82a6f9dad6fe9d3d511d0b9239b74ab35d71a57970df"
+    },
+    "button": {
+      "receiptSha256": "d3e821562cd55ea976f32bf1646fb7c649ce4f6575a960c1f164f34aad7e57dd",
+      "projectSha256": "cb2add4ead0670a64003ee436c8b1375d7403b8ded0bdb2851ae793c21a0b0c3",
+      "backupSha256": "3ea6624e7c79b28a28d5046713621781d07b83d5fb8428573220befab42158bd",
+      "definitionSha256": "e8e8bef1a6489383ae7f93d9f4225fe5e787617dd4ec6727d8f7bb9535a0b4b7",
+      "physicsSha256": "40bda6c6e27da3091aa61f8fe3c5c3974a53211eaf42ad11707d58c9a20aacf4",
+      "archiveSha256": "e9ae1d73b9f8f06d5fe06c8888e5faf32d3e7b21b8129ef604ad7252b8ce7c45",
+      "payloadSha256": "93fda0849c7365d7f52d82a6f9dad6fe9d3d511d0b9239b74ab35d71a57970df"
+    }
+  }
+}

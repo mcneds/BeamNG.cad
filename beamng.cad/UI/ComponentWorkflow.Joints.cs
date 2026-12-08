@@ -98,7 +98,7 @@ namespace BeamNG.Cad.UI
             var workspace=JointWorkspace.ForCurrentAssembly(project);
             var mirrored=!string.IsNullOrEmpty(previous?.MirrorRequest)&&
                 VehicleReadiness.MirrorSource(project,workspace,mvpCatalog.JointRequests(project),request)?.Id==previous.MirrorRequest;
-            using(var picker=new Form {Text="Choose reviewed joint for "+request.Label,Width=680,Height=350,StartPosition=FormStartPosition.CenterParent})
+            using(var picker=new HandbookForm {Text="Choose reviewed joint for "+request.Label,Width=680,Height=350,StartPosition=FormStartPosition.CenterParent})
             {
                 var items=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=choices};
                 var canKeepPoint=captured!=null||mirrored;
@@ -289,16 +289,36 @@ namespace BeamNG.Cad.UI
                 finally {if(!dialog.IsDisposed)dialog.Enabled=true;}
             },false);
         }
-        private async Task VerifyAttachments()
+        private Task VerifyAttachments()=>RunPackageChecks(attachmentsOnly:true);
+
+        private async Task RunPackageChecks(bool attachmentsOnly)
         {
-            var receipt=VehicleProject.Load(project.FilePath).LastBuildReceipt;FramePipeline.ModPackage.ArchivePath(receipt);
+            var path=project.FilePath;
+            var inputHash=FramePipeline.ModPackage.Hash(path);
+            var receipt=VehicleProject.Load(path).LastBuildReceipt;
+            FramePipeline.ModPackage.ArchivePath(receipt);
+            var build=JsonFile.Read<FramePipeline.ModBuildRecord>(receipt);
             var manifest=Path.Combine(Path.GetDirectoryName(receipt),"manifest.json");
-            if(!File.Exists(manifest))throw new InvalidOperationException("Generate a package with the reviewed fasteners first.");
-            var arguments="verify --mounts-only --manifest "+FramePipeline.OwnedWorker.Quote(manifest)+" --project "+FramePipeline.OwnedWorker.Quote(project.FilePath)
-                +" --game "+FramePipeline.OwnedWorker.Quote(settings.GameDirectory)+" --profile "+FramePipeline.OwnedWorker.Quote(settings.HarnessProfile)
-                +(settings.SaveBuildReports=="true"?" --save-report":"");
-            await FramePipeline.OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,Worker,arguments,new Progress<string>(Report),cancel.Token,null,settings.FrameOutput);
-            status.Text="Packaged attachment tests passed. Review first-fastener and detached-panel captures. This checks generated behavior; real fastener strength still needs hardware calibration.";
+            var vehicleSuite=false;
+            if(!attachmentsOnly)
+            {
+                var json=new System.Web.Script.Serialization.JavaScriptSerializer {MaxJsonLength=int.MaxValue};
+                var data=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(manifest));
+                vehicleSuite=((System.Collections.IEnumerable)data["capabilities"]).Cast<object>().Contains("vehicle");
+            }
+            var stop=NewFolder("verification-cancel")+".flag";
+            var arguments=FramePipeline.OwnedWorker.Quote(manifest)+
+                " --archive-sha256 "+build.zip_sha256+" --manifest-sha256 "+build.component_manifest_sha256+
+                " --game "+FramePipeline.OwnedWorker.Quote(settings.GameDirectory)+
+                " --store "+FramePipeline.OwnedWorker.Quote(Path.Combine(settings.FrameOutput,vehicleSuite?"scenario-tests":"attachment-tests"))+
+                " --cancel-file "+FramePipeline.OwnedWorker.Quote(stop)+(settings.SaveBuildReports=="true"?" --save-report":"");
+            if(!vehicleSuite)arguments+=" --project "+FramePipeline.OwnedWorker.Quote(path)+" --project-sha256 "+inputHash;
+            var script=Path.Combine(Path.GetDirectoryName(VehicleCadIntake.Worker),vehicleSuite?"scenario_suite.py":"attachment_check.py");
+            try { await FramePipeline.OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,script,arguments,
+                new Progress<string>(Report),cancel.Token,stop,settings.FrameOutput); }
+            finally { File.Delete(stop); UpdateVerificationState(receipt); }
+            status.Text=(vehicleSuite?"Vehicle acceptance":"Attachment checks")+" passed for ZIP "+build.zip_sha256+
+                ". The log gives the receipt location. Physical qualification requires separate evidence.";
         }
     }
 }

@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$SourcePart,[string]$Destination,[string]$AbandonedFixture)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 if(Test-Path -LiteralPath $Destination){throw 'Use a new evidence directory'}
@@ -50,3 +53,4 @@ foreach($ref in $refs[2..3]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [TrailingAppearanceRefreshTest]::CloseFixture($SolidWorksProcessId,$AbandonedFixture)
 [TrailingAppearanceRefreshTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$copy)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

@@ -64,9 +64,8 @@ Changing a setup retains existing selections. Tags no longer requested appear as
 
 The inventory contains template choices, missing/duplicate roles, ownership,
 persistent references, mesh hashes, mass-input issues and planned associations.
-It is the reusable handoff for iteration. Broken groups are reported without
-reusing old exports. Tags do not assert that a hinge, shaft or connection has
-been built or tested. Load a reviewed template definition for mechanism hardpoints,
+Broken groups are reported without reusing old exports. Before generation,
+load a reviewed template definition for mechanism hardpoints,
 include its mounting plan in fresh frame calibration, then regenerate the vehicle.
 
 From the project root, set `$calibrationPython` to your configured interpreter and regenerate inventory offline from the last CAD exports:
@@ -76,8 +75,20 @@ From the project root, set `$calibrationPython` to your configured interpreter a
 ```
 
 This command does not refresh SolidWorks. Use the UI refresh after CAD edits.
-Missing groups are valid partial preparation, not vehicle qualification.
+You can export an inventory before all groups are assigned.
 Geometry files stay in the configured build directory.
+
+## Set the seat view
+
+Open **Project → Seat camera…**, choose the component containing the seat and enter the eye height in millimetres. Save and rebuild the complete vehicle. The generator places the **Seat** view above the centre of the group's exported bounds. The view follows the frame. **Vehicle Configuration → Tuning → Camera → Seat camera height** adjusts the offset in the packaged vehicle. To remove the view, select **Off**, save and rebuild.
+
+## Configure brake hardware
+
+In **Components**, select a saved group and open **Brake component settings...**. Choose **rotor** or **caliper**, then **hub** or **axle**. Select the wheel corner (FL, FR, RL or RR). An axle-mounted brake can also use **front** or **rear** when the hardware serves that whole axle. These settings describe the hardware. The vehicle template continues to supply the braking torque.
+
+To measure a caliper, first assign its physical CAD bodies in the assembly configuration you intend to use. Select the faces that represent pad contact and click **Set caliper contact faces**. The result is the sum of the selected CAD face areas, displayed in mm². Selecting faces on both pads includes both surfaces in the sum. Select only the contact footprint when a larger face also includes an unloaded region.
+
+**Remeasure caliper faces** resolves those same faces after a CAD edit or reopen. If a face was replaced, select its replacement and capture the set again. **Brake component settings...** shows the last measurement and configuration. Changing the brake type or mounting assignment clears that measurement. If the saved face records are incomplete or inconsistent, capture them again before retaining the measurement.
 
 ## Set mass and physical materials
 
@@ -122,12 +133,11 @@ The captured material model is linear isotropic. Its required fields are:
 | Young's modulus, **E** | Positive, finite Pa; the audit displays GPa | Supplies the elastic reference for frame calibration and material-based panel bending. |
 | Poisson ratio | Dimensionless, strictly between −1 and 0.5 | Completes the isotropic elastic model. |
 | Shear modulus, **G** | Positive, finite Pa; the audit displays GPa | Read from the material when present; otherwise derived from E and Poisson ratio. |
-| Yield and tensile strengths | Positive, finite Pa; the audit displays MPa; tensile strength must be at least yield strength | Required by the captured material contract. Their presence does not qualify the generated part's plasticity or rupture. |
+| Yield and tensile strengths | Positive, finite Pa; the audit displays MPa; tensile strength must be at least yield strength | Required by the captured material contract; see [generation limitations](#how-generation-uses-the-mass-inputs). |
 
 Missing or ambiguous properties, orthotropic entries and temperature-dependent
 property curves are rejected by this reader. Correct the reported material
-entry or choose an appropriate supported entry. A positive mass alone does not
-prove that a complete elastic material was captured. Frame and welded-panel
+entry or choose an appropriate supported entry. Frame and welded-panel
 calibration require the matching material snapshot for every selected body;
 follow [Frame calibration](/guides/calibration/) after repairing those inputs.
 
@@ -151,9 +161,14 @@ The export uses SI units: mass in kg, COM in m and inertia in kg·m². **Thickne
 mm** is converted to metres internally. Native COM/inertia are used when the
 export contains native moments. Other component exports integrate the exported
 solid or surface mesh and scale its moments to the chosen mass. Solid mesh
-integration requires a closed, consistently oriented volume. Thus a native mass
-value does not imply that the component's COM and inertia came directly from
-SolidWorks. There are no separate COM/inertia entry fields in this editor.
+integration requires a closed, consistently oriented volume. There are no
+separate COM/inertia entry fields in this editor.
+
+When refreshing an existing capture with native CAD moments, an unassigned solid
+can use its part document's current density and native volume. The geometry index
+records that mass source. A saved provisional sheet density applies only to its
+listed body IDs. Review these mass assumptions; frame and welded-panel material
+requirements still apply.
 
 ## Surface weight
 
@@ -216,9 +231,8 @@ Before **Generate / preview** or **Regenerate physics / package**:
   parent and any moving member, then accept the current excluded-mass review.
 - Run **Refresh tagged CAD** after the last edit. Open the inventory path printed
   in the **Log** and inspect each component's `mass_status`, `mass_kg` and any
-  `mass_issue`. Resolve `needs_input` before generation. `tagging_complete` can
-  still be true when a component has a mass-input problem; it describes tagging,
-  and the inventory remains unqualified.
+  `mass_issue`. Resolve `needs_input` before generation, even if
+  `tagging_complete` is true.
 - Prepare and calibrate a fresh frame when frame geometry, physical materials,
   welded panels or its mounting plan changed. A previous frame receipt describes
   its captured inputs.
@@ -232,8 +246,7 @@ custom or excluded mass policies; compare it with the mass you intended.
 ## How generation uses the mass inputs
 
 Panel and bulk representations fit positive node masses to the input mass, COM
-and inertia. Their reports show the fit errors; an unsupported fit is rejected
-instead of silently qualifying the representation. A component preview is not
+and inertia. The generator reports fit errors and rejects unsupported fits. A component preview is not
 the final full-vehicle mass distribution. Suspension arms default to mass at
 mechanical hardpoints with reported COM/inertia errors; slender links, coilovers
 and articulated shafts use endpoint approximations. Reviewed wheel bodies keep
@@ -245,11 +258,10 @@ The full-vehicle generator can also add **numerical support mass** at loaded
 nodes. This mass is simulated and included in suspension loads. The **Package
 mass** summary separates it from the input mass, and generation checks that the
 final dry mass equals the input total plus the declared addition. Added support
-mass changes mass, COM/inertia and suspension loading; a correct accounting total
-does not establish equivalence to the CAD vehicle.
+mass changes COM/inertia and suspension loading; include it when comparing the
+generated vehicle with CAD.
 
-Material data does not turn every generated beam into a calibrated material
-model. Generic component stiffness and rupture remain provisional. Panel bending
+Generic component stiffness and rupture remain provisional. Panel bending
 can use elasticity and thickness while still being an uncalibrated response;
 stiff detachable panels use numerical bracing and authored mount strengths for
 release. Even the calibrated frame's ultimate thresholds are elastic capacity
@@ -295,9 +307,7 @@ mounts** in the frame mounting plan. A direct joint uses existing structural
 frame nodes. A release mount adds its short parent-node patch before calibration.
 Changing either the position or representation requires a new frame graph and
 calibration; changing a dropdown cannot silently alter a sealed frame artifact.
-Hardpoints also need physical support in the CAD assembly. A successful linkage
-solve by itself does not establish that a remote mounting point has a bracket
-or frame member capable of carrying its loads.
+Each hardpoint needs a bracket or frame member capable of carrying its loads.
 
 Package the project's calibrated frame before **Package components**. The package
 preserves frame provenance, geometry hashes and project identity. **Verify component
@@ -306,5 +316,5 @@ respawning between recordings. Only changed files are staged; a reload during
 recording fails the test. Successful tests retain compact measurements/images;
 failed or explicitly requested diagnostics remain complete.
 
-Panel/accessory stiffness and rupture remain provisional. Mounting verification
-does not qualify suspension, drivetrain, crash accuracy or unknown material behavior.
+Mounting verification covers attachment behavior. Use the [vehicle verification
+guide](/guides/verification/) for suspension and drivetrain checks.

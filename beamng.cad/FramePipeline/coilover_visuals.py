@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from frame_harness.build import node_table
+from capture_bindings import external_file
 
 KINDS=('housing','shaft','spring')
 RIGID_KINDS=('housing','shaft','separator')
@@ -83,7 +84,7 @@ def _read_fit(directory):
             if texture:
                 if not isinstance(texture,str):
                     raise ValueError('Invalid spring donor texture')
-                finish['texture_sha256']=hashlib.sha256(Path(texture).read_bytes()).hexdigest()
+                finish['texture_sha256']=hashlib.sha256(external_file(texture).read_bytes()).hexdigest()
                 stage['appearance']['TextureFile']=texture
             recorded['appearance']=finish
         fit[kind]=stage

@@ -37,6 +37,7 @@ namespace BeamNG.Cad.UI
         private ModManager delivery;
         private SettingsPanel settingsPanel;
         private string stage="Overview";
+        private string creationLog="";
         private Form activeEditor;
         private string cadContextProblem;
         private bool refreshing;
@@ -76,7 +77,11 @@ namespace BeamNG.Cad.UI
             try
             {
                 if(settingsPanel!=null){settingsPanel.Dispose();settingsPanel=null;}
-                if(target!="Overview"&&target!="Project"&&target!="Settings"&&target!="Delivery"&&session.Project==null)ResumeActive();
+                if(target!="Overview"&&target!="Project"&&target!="Settings"&&target!="Delivery"&&session.Project==null)
+                {
+                    var model=ActiveAssembly();
+                    SelectProject(preferences.Reload().ProjectForDocument(model.GetPathName()),model);
+                }
                 if(session.Project!=null&&target!="Overview"&&target!="Project"&&target!="Settings"&&target!="Delivery")
                 {UpdateHeader();if(cadContextProblem!=null)throw new InvalidOperationException(cadContextProblem);}
                 if(activeEditor!=null)activeEditor.Hide();ClearContent();activeEditor=null;task.Text="";
@@ -197,11 +202,11 @@ namespace BeamNG.Cad.UI
             if(session.Project==null)
             {
                 Explanation(panel,"Start with a saved SolidWorks assembly. New from CAD creates a separate project with unassigned groups; no physics is imported or generated.");
-                Action(panel,"New from CAD…",NewProject);Action(panel,"Resume current assembly",()=>{ResumeActive();Navigate("Overview");});Action(panel,"Open saved project…",OpenProject);return;
+                Action(panel,"New from CAD…",NewProject);Action(panel,"Resume current assembly",()=>{if(ResumeActive())Navigate("Overview");});Action(panel,"Open saved project…",OpenProject);return;
             }
             var project=session.Project;
             if(File.Exists(project.LastBuildReceipt))
-            {Explanation(panel,"A package exists. Review verification evidence for its exact revision before relying on its behavior. Generation success does not establish physical qualification.");Action(panel,"Verify package",()=>Navigate("Verify"));Action(panel,"Review delivery",()=>Navigate("Delivery"));}
+            {Explanation(panel,"A package exists. Review verification evidence for its exact revision before relying on its behavior. Generation success does not establish physical qualification.");Action(panel,"Verify package",()=>Navigate("Verify"),"OverviewVerifyPackage");Action(panel,"Review delivery",()=>Navigate("Delivery"));}
             var pending=project.Components.Count(c=>c.AppearancePackageState=="pending"||c.AppearancePackageState=="failed");
             if(pending>0){Explanation(panel,pending+" groups have pending appearance updates. These are separate from physical CAD and spring changes.");Action(panel,"Update saved appearances",()=>Navigate("Build"));}
             Action(panel,"Project setup / start fresh",()=>Navigate("Project"));
@@ -211,10 +216,11 @@ namespace BeamNG.Cad.UI
             var panel=Stack();
             if (session.Project != null) ShowProjectLinks(panel);
             Explanation(panel,"Project setup. Starting fresh preserves all earlier projects and packages.");
-            Action(panel,"New from CAD…",NewProject);Action(panel,"Open saved project…",OpenProject);Action(panel,"Resume current assembly",()=>{ResumeActive();Navigate("Project");});
+            Action(panel,"New from CAD…",NewProject);Action(panel,"Open saved project…",OpenProject);Action(panel,"Resume current assembly",()=>{if(ResumeActive())Navigate("Project");});
             if(session.Project!=null)
             {
                 Action(panel,"Vehicle layout and project tools...",OpenProjectTools);
+                Action(panel,"Seat camera...",EditSeatCamera);
             }
         }
         private void OpenProjectTools()
@@ -330,15 +336,20 @@ namespace BeamNG.Cad.UI
             if(model==null)throw new InvalidOperationException("Open and save your top-level assembly first.");
             new FrameSelection(app,model).ValidateDocument();return model;
         }
-        private void ResumeActive()
+        private bool ResumeActive()
         {
-            var model=ActiveAssembly();var settings=preferences.Reload();SelectProject(settings.ProjectForDocument(model.GetPathName()),model);
+            if(!ResolveChanges())return false;
+            var model=ActiveAssembly();
+            var opened=SavedProjectOpening.Resume(model.GetPathName(),preferences.SettingsPath);
+            SelectOpenedProject(opened,model);
+            return true;
         }
         private void NewProject()
         {
             if(!ResolveChanges())return;
             var model=ActiveAssembly();
-            using(var mode=new Form {Text="New CAD project — authoring method",Width=480,Height=210,StartPosition=FormStartPosition.CenterParent})
+            var creation=FreshProjectCreation.Review(model.GetPathName());
+            using(var mode=new HandbookForm {Text="New CAD project — authoring method",Width=480,Height=210,StartPosition=FormStartPosition.CenterParent})
             {
                 var native=new RadioButton {Text="Native CAD mates and hardpoints (recommended)",Checked=true,Dock=DockStyle.Top,Height=35};
                 var reviewed=new RadioButton {Text="Reviewed template JSON mounting definition",Dock=DockStyle.Top,Height=35};
@@ -348,8 +359,11 @@ namespace BeamNG.Cad.UI
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName=Path.GetFileNameWithoutExtension(model.GetPathName())+"-new.beamng-project.json",InitialDirectory=Path.GetDirectoryName(model.GetPathName())})
                 {
                     if(picker.ShowDialog(this)!=DialogResult.OK)return;
-                    var project=VehicleProject.CreateFresh(model.GetPathName(),picker.FileName,MvpCatalog.Load(),native.Checked?"authored":"legacy");
-                    SelectProject(project,model);Navigate("Project");
+                    new FrameSelection(app,model).ValidateDocument();
+                    var receipt=creation.Create(picker.FileName,native.Checked?"authored":"legacy",System.Threading.CancellationToken.None);
+                    SelectProject(VehicleProject.Load(receipt.ProjectPath),model);
+                    creationLog=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(receipt);
+                    Navigate("Project");
                 }
             }
         }
@@ -359,14 +373,20 @@ namespace BeamNG.Cad.UI
             using(var picker=new OpenFileDialog {Filter="Vehicle project|*.beamng-project.json;*.json"})
             {
                 if(picker.ShowDialog(this)!=DialogResult.OK)return;
-                var project=VehicleProject.Load(picker.FileName);var model=app.ActiveDoc as ModelDoc2;
-                if(model!=null&&!ComponentAssignments.SameDocument(model.GetPathName(),project.SourceDocument))model=null;
-                SelectProject(project,model);Navigate("Overview");
+                var opened=SavedProjectOpening.Open(picker.FileName);var model=app.ActiveDoc as ModelDoc2;
+                if(model!=null&&!ComponentAssignments.SameDocument(model.GetPathName(),opened.SourceDocument))model=null;
+                SelectOpenedProject(opened,model);Navigate("Overview");
             }
+        }
+        private void SelectOpenedProject(SavedProjectOpening opened,ModelDoc2 model)
+        {
+            SelectProject(opened.Project,model);
+            creationLog=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(opened);
         }
         private void SelectProject(VehicleProject project,ModelDoc2 model)
         {
             if(IsBusy)throw new InvalidOperationException("Wait for the running task to finish.");
+            creationLog="";
             components?.Close();frame?.Close();delivery?.Close();components=null;frame=null;delivery=null;activeEditor=null;
             ClearMaterials();
             var settings=preferences.Reload();settings.SelectProject(project);settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();session.Select(project,model);
@@ -413,6 +433,7 @@ namespace BeamNG.Cad.UI
             else if(activeEditor!=null&&activeEditor==frame){task.Text=frame.TaskMessage;taskLog=frame.TaskLog;}
             else if(activeEditor!=null&&activeEditor==delivery){task.Text=delivery.TaskMessage;taskLog=delivery.TaskLog;}
             else if(stage=="Materials"){task.Text=materialTaskMessage;taskLog=materialTaskLog;}
+            if((stage=="Project" || stage=="Overview") && creationLog.Length>0) taskLog=creationLog+System.Environment.NewLine+taskLog;
             var hasDetails=!string.IsNullOrWhiteSpace(taskLog);
             if(details.Text!=taskLog)details.Text=taskLog;
             if(!hasDetails)details.Visible=false;

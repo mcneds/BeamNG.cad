@@ -6,10 +6,13 @@ sidebar:
 ---
 
 import CapturedPanel from '../../../components/CapturedPanel.astro';
+import HullComparison from '../../../components/HullComparison.astro';
 
 ## Prepare, review and generate
 
 <CapturedPanel id="prepare-actual-hull" guide />
+
+<HullComparison />
 
 1. Open and save the top-level assembly in the intended configuration.
 2. On the **beamng.cad** CommandManager tab, open **Settings**. Check Python,
@@ -57,7 +60,7 @@ import CapturedPanel from '../../../components/CapturedPanel.astro';
 
 Calibration and verification compare each generation with its own CAD-derived
 mass, inertia, stiffness and yield targets. The archived 34.789158 kg / 78-node /
-435-beam Mochi result is only an unchanged-input regression fixture. New geometry
+435-beam [Mochi](/reference/mochi/) result is only an unchanged-input regression fixture. New geometry
 can legitimately have different mass and topology. See [calibration integration](/guides/calibration/).
 
 ## Review installation and package identity

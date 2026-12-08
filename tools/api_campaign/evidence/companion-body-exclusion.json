@@ -1,0 +1,15 @@
+{
+  "gate": "companion-body-exclusion",
+  "decision": "passed",
+  "nativeRun": "companion-exclusion-clean-parity-20261203-104318-f2e99aca",
+  "workingTreeRun": "companion-exclusion-parity-20261203-103658-7be5875b",
+  "addInSha256": "db2fc83912f487acca534332fe5b494969146f11fe2d33c55cbfeed57f8f4be0",
+  "runtime": "SOLIDWORKS 31.2.1.0001, native owning STA",
+  "checks": [
+    "The Components Remove selected button and an independent managed client each edited a fresh Tabs working copy. A second pair recovered the earlier copy after a later revision had already removed the same source body. The two clients retained TaggedBody_0001 and excluded TaggedBody_0002 in both modes. Raw native files remain in the two development runs.",
+    "An independent reader checked the source body keys, stable IDs, copied occurrence and part, retained native selection, per-project ownership, backup input hashes and saved source, working and receipt hashes. Normal exclusion changed the source revision. Recovery preserved the source bytes and newer revision.",
+    "Each normal and recovery fixture reopened its saved working assembly. The omitted body stayed hidden, the native mate and external sketch relations remained resolved, and the physical export contained only the retained body. The ordinary update and restore checks also passed.",
+    "Both automation fixtures rejected another owner, cancellation, a changed selected body, a changed source project and a changed companion receipt. They preserved the source and working projects, assembly, copied part and receipt. The GUI fixture independently exercised cancellation and wrong ownership.",
+    "The isolated integration snapshot built successfully and its first-hover and handbook checks passed. The working-tree handbook built 47 pages and passed the desktop and mobile links from Remove selected to both operations and back."
+  ]
+}

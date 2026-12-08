@@ -4,7 +4,7 @@ export const applicationRoots = ['beamng.cad/Preparation', 'beamng.cad/UI', 'bea
 const workflows = {
   'project-companions': {
     label: 'Projects and companion assemblies',
-    files: /^(?:ProjectSession|ProjectWorkspace\.Links|CompanionAssembly|AssociationAssembly|CompanionBody|FreshProjectCreation|PinnedCadProject|VehicleProject|ComponentWorkflow\.Companion)/,
+    files: /^(?:ProjectSession|ProjectWorkspace\.Links|CompanionAssembly|CompanionOpening|AssociationAssembly|CompanionBody|FreshProjectCreation|SavedProjectOpening|PinnedCadProject|VehicleProject|ComponentWorkflow\.Companion)/,
     pages: ['guides/companion', 'start/first-vehicle', 'reference/files'],
     refresh: 'Check the source and companion file pairs, project creation, navigation and link recovery.'
   },
@@ -28,8 +28,8 @@ const workflows = {
   },
   'vehicle-connections': {
     label: 'Vehicle joints, mounts and driveline',
-    files: /^(?:AssociationAssembly\.Coilover|Attachment|Coilover|ComponentWorkflow\.(?:Attachment|AutoConnect|Brakes|Driveline|Fastener|Joints|LimitStrap|Rack|Steering|Suspension|Weld)|Driveline|driveline_presets|Fastener|ImportedTemplate|Joint|LimitStrap|Mount|MovingMembers|NativeMate|RackSetup|SteeringWheel|Template|WeldPath)/,
-    pages: ['guides/joints', 'guides/mounts', 'guides/coilovers', 'guides/suspension', 'guides/shafts'],
+    files: /^(?:AssociationAssembly\.Coilover|Attachment|Coilover|ComponentWorkflow\.(?:Attachment|AutoConnect|Brakes|Driveline|Fastener|Joints|LimitStrap|Rack|RegisteredActions|Steering|Suspension|Weld)|Driveline|driveline_presets|Fastener|ImportedTemplate|Joint|LimitStrap|Mount|MovingMembers|NativeMate|ProjectWorkspace\.SeatCamera|RackSetup|SteeringWheel|Template|VehicleConfiguration|WeldPath)/,
+    pages: ['guides/components', 'guides/joints', 'guides/mounts', 'guides/coilovers', 'guides/suspension', 'guides/shafts'],
     refresh: 'Review mate authoring, attachment points, suspension setup and driveline editing.'
   },
   'package-delivery': {

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
+    <XCadRegDll Condition="'$(XCadRegDll)' == ''">false</XCadRegDll>
     <RootNamespace>BeamNG.Cad</RootNamespace>
     <AssemblyName>beamng.cad</AssemblyName>
 
@@ -50,7 +51,23 @@
       <LogicalName>BeamNG.Cad.Resources.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\PreviewShaders\*" />
+    <EmbeddedResource Include="UI\button_help.json" LogicalName="BeamNG.Cad.ButtonHelp" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <ActionGeneratorPython Condition="'$(ActionGeneratorPython)' == ''">python</ActionGeneratorPython>
+  </PropertyGroup>
+  <Target Name="GenerateRegisteredActions" BeforeTargets="CoreCompile">
+    <Exec Command="&quot;$(ActionGeneratorPython)&quot; -B &quot;$(MSBuildProjectDirectory)/../tools/generate-action-buttons.py&quot; &quot;$(IntermediateOutputPath)RegisteredActions.g.cs&quot;" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)RegisteredActions.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)RegisteredActions.g.cs" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CheckEngineeringContracts" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(OS)' == 'Windows_NT'">
+    <Exec Command="&quot;$(ActionGeneratorPython)&quot; -B &quot;$(MSBuildProjectDirectory)/../tools/campaigns/areas/architecture/audit.py&quot; --assembly &quot;$(TargetPath)&quot;" />
+  </Target>
 
   <Target Name="RemoveRetiredFrameStages" AfterTargets="Build">
     <ItemGroup>
@@ -58,5 +75,8 @@
       <RetiredFrameStage Include="$(TargetDir)FramePipeline\calibration\Test Harness\frame_harness\study.py" />
     </ItemGroup>
     <Delete Files="@(RetiredFrameStage)" />
+  </Target>
+  <Target Name="RequireSolidWorksBuildLease" BeforeTargets="BeforeClean;AfterBuild" Condition="'$(XCadRegDll)' != 'false'">
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/../tools/Assert-SolidWorksBuildLease.ps1&quot; -TargetPath &quot;$(TargetPath)&quot;" />
   </Target>
 </Project>

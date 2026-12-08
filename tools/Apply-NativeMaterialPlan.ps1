@@ -5,6 +5,9 @@ param([Parameter(Mandatory=$true)][string]$Plan,[Parameter(Mandatory=$true)][str
 # or component transforms are edited. Refuse to share an interactive session.
 $ErrorActionPreference='Stop'
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $PSScriptRoot '../artifacts/actual-cad-integration-20261010'}
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 if(Get-Process SLDWORKS -ErrorAction SilentlyContinue){throw 'Close SolidWorks before this owned material operation'}
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use PowerShell -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -108,3 +111,4 @@ public static class NativeMaterialPlan {
 }
 '@
 [NativeMaterialPlan]::Run($Plan,$Destination)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

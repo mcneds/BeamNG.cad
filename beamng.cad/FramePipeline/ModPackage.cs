@@ -40,6 +40,8 @@ namespace BeamNG.Cad.FramePipeline
         [DataMember] public string status=null;
         [DataMember] public string zip_file=null;
         [DataMember] public string zip_sha256=null;
+        [DataMember(EmitDefaultValue=false)] public string component_manifest_sha256=null;
+        [DataMember(EmitDefaultValue=false)] public string physics_sha256=null;
         [DataMember] public string parent_receipt=null;
         [DataMember] public string generation_status=null;
         [DataMember] public string recording_status=null;
@@ -63,36 +65,26 @@ namespace BeamNG.Cad.FramePipeline
         public static string ArchivePath(string receipt)
         {
             if(!File.Exists(receipt))throw new FileNotFoundException("Package the mod first, or choose an existing build receipt.",receipt);
-            var record=JsonFile.Read<ModBuildRecord>(receipt);record.identity?.Validate();
-            if(record.format!="truemesh-static-frame-build" || (record.version!=1 && record.version!=2) || record.status!="succeeded" || record.zip_file!="work/dist/"+ZipName(record))
-                throw new InvalidDataException("Choose a successful, supported build receipt.");
-            var archive=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(receipt)),"work","dist",ZipName(record));
+            var record=JsonFile.Read<ModBuildRecord>(receipt);
+            var archive=ResolveArchive(receipt,record);
             if(!File.Exists(archive)||Hash(archive)!=record.zip_sha256)throw new InvalidDataException("Selected build ZIP is missing or has changed since generation.");
             return archive;
         }
+        internal static string ResolveArchive(string receipt,ModBuildRecord record)
+        {
+            record.identity?.Validate();
+            if(record.format!="truemesh-static-frame-build" || (record.version!=1 && record.version!=2) || record.status!="succeeded" || record.zip_file!="work/dist/"+ZipName(record))
+                throw new InvalidDataException("Choose a successful, supported build receipt.");
+            return Path.Combine(Path.GetDirectoryName(Path.GetFullPath(receipt)),"work","dist",ZipName(record));
+        }
         public static string Hash(string file)
-        {using(var stream=File.OpenRead(file))using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();}
+        {using(var stream=File.OpenRead(file))return Hash(stream);}
+        internal static string Hash(Stream stream)
+        {using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();}
         public static string Describe(string receipt,string mods)
         {
             if(!File.Exists(receipt))return "No completed build selected. Generate a mod or choose a build receipt.";
-            var record=JsonFile.Read<ModBuildRecord>(receipt);
-            var archive=ArchivePath(receipt);
-            var prefix="vehicles/"+Model(record)+"/";
-            string title;bool image;
-            using(var zip=ZipFile.OpenRead(archive))
-            {
-                using(var stream=zip.GetEntry(prefix+"info.json").Open())
-                {
-                    var info=(ModSelectorInfo)new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(ModSelectorInfo)).ReadObject(stream);
-                    title=((info.Brand??"")+" "+info.Name).Trim();
-                }
-                image=zip.GetEntry(prefix+"default.jpg")!=null;
-            }
-            var installed=Path.Combine(mods??"",ZipName(record));
-            var state=!File.Exists(installed)?"Not installed in the configured mods folder":Hash(installed)==record.zip_sha256?"Installed ZIP matches this build":"A different build is installed";
-            var qualification=record.qualification_status==null?"Legacy build: no CAD calibration":
-                record.calibration?.MaterialCase+" | Generation: "+record.generation_status+" | Recording: "+record.recording_status+" | Qualification: "+record.qualification_status;
-            return "BeamNG vehicle: "+title+" | "+(image?"Preview included":"Missing preview")+Environment.NewLine+"Package: "+ZipName(record)+Environment.NewLine+qualification+Environment.NewLine+state+Environment.NewLine+installed;
+            return PackageDeliveryInspection.Open(receipt,mods).Description;
         }
         public static string CalibrationReport(string receipt)
         {

@@ -1,3 +1,4 @@
+using static BeamNG.Cad.Preparation.VehicleCadIntake;
 using System;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -45,19 +46,6 @@ namespace BeamNG.Cad.UI
         }
 
         private ComponentDefinition SelectedSteeringWheel=>steeringWheelGroup.SelectedItem as ComponentDefinition;
-
-        private static bool IsSteeringWheelCandidate(VehicleProject input,ComponentDefinition component)=>
-            component?.MvpRole=="accessory"&&component.Representation!="visual_only"&&!component.WeldedToFrame&&
-            !input.JointWorkspace.Members.Any(m=>m.ComponentId==component.Id);
-
-        private static bool SuitableSteeringWheel(VehicleProject input,ComponentDefinition component)=>
-            IsSteeringWheelCandidate(input,component)&&(component.FixedToFrame||component.Method=="rigid");
-
-        private static bool HasSteeringWheelCad(VehicleProject input,ComponentDefinition component,string configuration)=>
-            component.Configuration==configuration&&ComponentAssignments.State(input,component,false)=="saved";
-
-        private bool CanSetSteeringWheel(VehicleProject input,ComponentDefinition component,string configuration)=>
-            SuitableSteeringWheel(input,component)&&HasSteeringWheelCad(input,component,configuration);
 
         private void RefreshSteeringWheelSetup(bool show)
         {
@@ -183,40 +171,7 @@ namespace BeamNG.Cad.UI
             status.Text=value.Enabled?"Steering wheel axis saved.":"Steering wheel animation disabled.";
         }
 
-        private void ValidateSteeringWheelBuildInputs(VehicleProject input,string configuration)
-        {
-            foreach(var wheel in input.Components.Where(c=>c.SteeringAppearance?.Enabled==true&&c.SteeringAppearance.AxisBinding!=null))
-            {
-                cancel.Token.ThrowIfCancellationRequested();
-                if(!CanSetSteeringWheel(input,wheel,configuration))
-                    throw new InvalidOperationException(wheel.Name+": assign a rigid or fixed-to-frame accessory in the active configuration, or disable its animation in Steering Wheel setup.");
-                try { SteeringWheelAxis.Resolve(app,model,wheel,wheel.SteeringAppearance); }
-                catch(Exception error) when(error is InvalidOperationException||error is COMException)
-                {
-                    throw new InvalidOperationException(wheel.Name+": "+error.Message+
-                        " Open Steering Wheel setup and capture a reference axis or two CAD points.",error);
-                }
-            }
-        }
 
-        private async Task CaptureSteeringAppearance(ComponentDefinition wheel,bool reusePhysicalCapture)
-        {
-            if(wheel.SteeringAppearance?.AxisBinding!=null&&wheel.SteeringAppearance.Enabled)
-                wheel.SteeringAppearance=SteeringWheelAxis.Resolve(app,model,wheel,wheel.SteeringAppearance);
-
-            var custom=wheel.AppearanceSelections?.Count>0;
-            if(!custom&&reusePhysicalCapture)
-            {
-                wheel.AppearanceDirectory=null;
-                return;
-            }
-            AssignmentInspection.CheckDocument(wheel,custom,selection.Document);
-            var assignment=AssignmentInspection.Capture(wheel,custom);
-            var output=NewFolder("steering-wheel-appearance");
-            if(custom)await selection.ExportAsync(assignment,output,cancel.Token);
-            else await selection.ExportPhysicalAsync(assignment,output,cancel.Token,Report);
-            wheel.AppearanceDirectory=output;
-        }
 
         private static void StorePackagedSteeringAppearance(ComponentDefinition wheel,ComponentDefinition capture)
         {

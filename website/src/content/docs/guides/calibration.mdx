@@ -28,11 +28,11 @@ The current workflow uses SolidWorks-to-BeamNG mapping `(x, y, z) → (x, -z, y)
 
 ## Fit and package
 
-Choose **Calibrate CAD frame**. New native exports use the **solidworks-assigned** case, preserving per-body materials. Inspect geometry/reference audit failures and fit residuals rather than substituting archived Mochi targets.
+Choose **Calibrate CAD frame**. New native exports use the **solidworks-assigned** case, preserving per-body materials. Inspect geometry/reference audit failures and fit residuals rather than substituting archived [Mochi](/reference/mochi/) targets.
 
 Use **Package calibrated mod** after offline checks pass. The generation retains its source snapshot, review, study and test folders. Packaging checks the unchanged graph and provenance and excludes test fixture pins.
 
-A change to geometry, materials, fixtures, mounting topology or sealed implementation requires a fresh generation. **Open generation...** resumes an unchanged saved study.
+A change to geometry, materials, fixtures, mounting topology or sealed implementation requires a fresh generation. When reusing a calibrated frame for a vehicle capture, the checker accepts the same oriented STL facets in a different enumeration order. Reversing a face, changing a body or moving a mount can invalidate reuse. **Open generation...** resumes an unchanged saved study.
 
 ## Verify separately
 

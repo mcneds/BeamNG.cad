@@ -127,7 +127,7 @@ Verification depends on the claim being made. Automated software tests establish
 
 ### Mathematical and numerical methods
 
-The following methods are used in geometry processing and independent engineering reference models. They are not all algorithms executed directly by the generated JBeam vehicle. General technical references introduce the underlying theory; the handbook will explain the project-specific implementation and adaptations.
+The following methods are used in geometry processing and independent engineering reference models. They are not all algorithms executed directly by the generated JBeam vehicle.
 
 | Method | Purpose | General technical reference | BeamNG.cad handbook |
 | --- | --- | --- | --- |
@@ -144,25 +144,23 @@ The following methods are used in geometry processing and independent engineerin
 | Tabulated empirical tire force model | Interpolation of characterized forces across slip, speed and normal load | [Tire modelling (background)](https://en.wikipedia.org/wiki/Tire_model) | [Tire characterization — pending](https://github.com/mcneds/BeamNG.cad/issues/27) |
 | Parallel axis theorem | Combined component mass properties and vehicle inertia | [Parallel axis theorem](https://en.wikipedia.org/wiki/Parallel_axis_theorem) | [Component mass and inertia — pending](https://github.com/mcneds/BeamNG.cad/issues/27) |
 
-The external links above are introductions to the underlying theory. The [handbook](https://beamng-cad.mcneds.dev/) will go further: how BeamNG.cad uses each method, why it was chosen, what was changed, and where its limitations lie. Those explanations are still being written under [#27](https://github.com/mcneds/BeamNG.cad/issues/27), so the handbook links in the table currently lead to that issue.
-
 A model can agree with its mathematical reference and still differ from a real vehicle. In particular, tire properties measured *inside BeamNG* are useful for understanding BeamNG's tire behaviour, but they are not physical tire measurements.
 
 ### Reference vehicle: Mochi
 
-Mochi is an older UBC Baja SAE competition vehicle used to test BeamNG.cad's physical modelling. It gives the project a real frame, suspension, steering system and drivetrain to compare against, instead of relying only on synthetic examples.
+[Mochi](https://beamng-cad.mcneds.dev/reference/mochi/) is the UBC Baja SAE vehicle used to develop and test BeamNG.cad's physical modelling.
 
-Much of that work depends on a vehicle model and test data kept outside the public repository. You can read the [verification procedure](tools/mochi_campaign/README.md), [findings](tools/mochi_campaign/key-insights.md) and [open questions](tools/mochi_campaign/open-problems.json), but **most of the Mochi verification campaign cannot yet be reproduced from a fresh clone**. The project is also working on a clearer [handbook introduction to Mochi](https://github.com/mcneds/BeamNG.cad/issues/49), including which measurements belong to which version of the vehicle.
+**Most Mochi verification requires a vehicle model and test data outside the public repository.** Read the [verification procedure](tools/mochi_campaign/README.md), [findings](tools/mochi_campaign/key-insights.md) and [open questions](tools/mochi_campaign/open-problems.json) for published results.
 
 The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json) has defined numerical tolerances ([#48](https://github.com/mcneds/BeamNG.cad/issues/48)). It checks the generated model against an independent reduced-order simulation; that is useful, but it does not by itself prove agreement with the physical vehicle.
 
 ### Making physical modelling easier to contribute to
 
-Right now, someone working on the generator's physical accuracy often needs their own vehicle model and real test data. That is a much bigger starting requirement than fixing software or improving documentation.
+Work on physical accuracy often needs your own vehicle model and real reference data.
 
-Two issues aim to change this. [#51](https://github.com/mcneds/BeamNG.cad/issues/51) is for a downloadable, CAD-independent vehicle benchmark that anyone can regenerate and test. [#52](https://github.com/mcneds/BeamNG.cad/issues/52) is for filling in and clearly documenting the gaps in Mochi's physical reference data.
+[#51](https://github.com/mcneds/BeamNG.cad/issues/51) tracks a downloadable, CAD-independent benchmark that anyone can regenerate and test. [#52](https://github.com/mcneds/BeamNG.cad/issues/52) tracks gaps in Mochi's physical reference data.
 
-Neither is finished. We can share approved exported geometry and engineering data, but not the original team's SolidWorks assemblies. The goal is to make useful, repeatable tests available without requiring every contributor to own a full vehicle or collect an entire new dataset. Until then, physical modelling work needs inputs the contributor can actually access.
+Both remain unfinished. Approved exported geometry and engineering data can be shared; the original team's SolidWorks assemblies cannot.
 
 ### Physical data and demonstrating an improvement
 
@@ -172,7 +170,7 @@ Physical reference data should identify the vehicle and configuration, relevant 
 
 To demonstrate an improvement, establish the baseline and acceptance criteria before evaluating the candidate; compare equivalent conditions using the same measurement methods; assess whether the change exceeds relevant uncertainty and normal variation; evaluate independent or held-out conditions where practical; and verify protected responses and numerical stability. Preserve implementation and input identities and report limitations. Do not tune against a test and then present that same test as independent validation.
 
-When physical data are unavailable, mathematical verification, improved formulation or numerical stability may still justify a change, but physical accuracy remains unqualified. See the [handbook testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) and [verification guide](https://beamng-cad.mcneds.dev/guides/verification/) for current procedures. Detailed physical evidence guidance and visual explanations belong in the handbook; these principles summarize the expected contribution standard.
+When physical data are unavailable, mathematical verification, improved formulation or numerical stability may still justify a change, but physical accuracy remains unqualified. See the [handbook testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) and [verification guide](https://beamng-cad.mcneds.dev/guides/verification/) for current procedures.
 
 ### Running tests
 
@@ -202,17 +200,17 @@ Describe the problem or capability, relevant implementation boundaries, verifica
 | Engineering implementation, test inputs, executable handbook content, packaging, policy, or any unclassified change | The checks above, plus the full Python regression suite, Windows add-in and native workspace checks, and Windows installer lifecycle verification |
 | Mixed changes | The combined requirements of every affected path and campaign |
 
-The narrow prose route covers existing regular `.md` files in the mapped root guides, website overview and handbook content directory. New, removed or renamed files, file-mode changes, changed frontmatter, MDX, raw HTML and module statements take the full route. Existing frontmatter must remain byte-for-byte unchanged for a body-only Markdown edit to use the prose route. Unknown profile names also take the full route. This conservative boundary can be widened in a separately reviewed policy change. A map or workflow edit cannot use its own proposed rules to avoid verification.
+The prose route covers existing regular `.md` files in mapped root guides, the website overview and handbook content, with byte-for-byte unchanged frontmatter. New, removed or renamed files; mode or frontmatter changes; MDX, raw HTML and module statements; and unknown profiles take the full route. Map and workflow edits use the trusted base's requirements and cannot reduce their own checks.
 
-The required `add-in`, `python` and `handbook` check names stay present. For a prose change, `python` confirms the project-map check, the handbook job checks content and links, and `add-in` records the successful scope decision without starting a Windows build. The installer likewise reports the scope decision without packaging. A failed or missing classification blocks the required result. Full verification requires the actual build and numerical jobs as well as their summaries; an omitted job cannot satisfy it. Explicit campaign checks select the full suite and add their own requirements. Feature branches run verification through their pull requests; pushes to main and integration branches also run verification. Release tags and manual installer builds always package the application.
+`add-in`, `python` and `handbook` remain required check names. For prose changes, they confirm scope, project-map and handbook checks while omitting native, numerical and installer work. Failed or missing classification blocks acceptance; full verification requires the actual build and test jobs to pass. Explicit campaign checks select the full suite and add their requirements. Verification runs on PRs and pushes to main or integration branches. Release tags and manual installer builds always package the application.
 
 ### Independent review
 
 An independent repository owner, member or collaborator can approve the current head through GitHub's ordinary review interface. The author cannot approve their own contribution, bot approvals do not count as human review, and outstanding change requests remain blocking. Bring the branch up to date with its target and obtain another approval after changing the reviewed head. Any additional reviewer or evidence requirement of an affected campaign still applies.
 
-As an alternative, the maintainer may explicitly authorize an independent agent review and publish its evidence receipt for the exact base and head. That receipt records the actual review and checks and attests to the maintainer's authorization. Contributors are not required to use an AI provider, spend review credits, run campaign commands or provide an agent receipt when a qualified human approves. If no independent reviewer is available, review remains pending; exhausted AI quota is neither a code failure nor approval.
+Alternatively, the maintainer may explicitly authorize an independent agent review and publish its review and check receipt for the exact base and head, including that authorization. A qualified human approval requires no AI provider, review credits, campaign commands or agent receipt. Review remains pending until an eligible reviewer approves, regardless of AI quota.
 
-Repository automation performs deterministic classification and reporting. PR events, review events and `/campaign-check` refreshes do not launch agents or request paid reviews. Agent execution requires a separate maintainer-authorized request. The reporter runs from trusted main and never checks out or executes candidate code; unprivileged event jobs only wake it. Main remains protected by the existing required checks and PR rules.
+PR events, reviews and `/campaign-check` run deterministic checks and status reporting without launching agents or requesting paid reviews. Agent execution requires a separate maintainer-authorized request. The reporter executes only trusted main code. Required checks and PR protections remain in force.
 
 ## Optional AI-assisted development
 
@@ -231,27 +229,27 @@ AI is used for implementation, architectural analysis, engineering investigation
 | [mochi-campaign-realignment](.agents/skills/mochi-campaign-realignment/SKILL.md) | Recover the reference-vehicle investigation's current objective, evidence and next action |
 | [review-campaign-merge](.agents/skills/review-campaign-merge/SKILL.md) | Coordinate independent review, corrections and verified integration |
 
-Skill discovery and execution depend on the agent environment; agents can also read the relevant skill directly. Humans are not expected to invoke them.
+If an agent cannot discover a skill, have it read the linked instructions directly.
 
 ### Autonomous engineering campaigns
 
 Campaigns are designed specifically to organize sustained autonomous AI work. Iterative engineering investigations can involve many diagnostic implementations, simulations, comparisons and rejected hypotheses. Agents can automate much of this cycle, allowing human effort to focus on defining meaningful objectives, supplying physical references and evaluating important decisions.
 
-Campaigns preserve objectives, acceptance criteria, checkpoints, evidence references, accepted findings, rejected approaches and next actions outside individual agent conversations. This allows subsequent sessions to recover relevant state without reconstructing the entire history or repeating unsuccessful experiments. Focused evidence retrieval and campaign audits help reduce redundant context acquisition and execution. The accumulated knowledge remains useful to humans independently of the AI runtime.
+Record objectives, acceptance criteria, checkpoints, evidence references, accepted findings, rejected approaches and next actions in the repository so another session can resume without repeating the investigation.
 
-Autonomous execution does not guarantee correctness. Campaigns deliver independently reviewable milestones, grouping implementation, tests and decision evidence around an acceptance question. The implementing agent should not be the sole authority determining correctness. Verified experimental behaviour must reach the supported application where applicable.
+Deliver campaigns in independently reviewed milestones, grouping implementation, tests and decision evidence around one acceptance question. Use a reviewer independent of the implementing agent, and integrate verified experimental behaviour into the supported application where applicable.
 
 ### What a fresh checkout includes — and what it doesn't
 
-**The public repository contains the campaign framework, objectives, checkpoints, reusable tools and selected findings. It is not a copy of the original development workstation.**
+**Public checkouts include the campaign framework, objectives, checkpoints, reusable tools and selected findings.**
 
-Some investigations depend on CAD files, simulation recordings, physical measurements or licensed software that are held locally. Personal AI sessions and their goal prompts are not included either. You can use the published code and investigation history, but reproducing a particular experiment may require your own inputs and tools. These limitations do not affect ordinary contributions that can be tested using the public source and fixtures.
+Some investigations require local CAD files, recordings, physical measurements or licensed software. Personal AI sessions and goal prompts are not included. Check each procedure's inputs before choosing an investigation. Ordinary source and public-fixture contributions do not require the original workstation.
 
 ### Continuing or contributing to an existing campaign
 
-Campaigns keep their working state in repository files, so an agent in a new checkout can pick up the published objectives, checkpoints and findings without access to earlier conversations. You don't need to create a new campaign just because you're using another machine.
+Use the existing campaign when moving to another machine; its checkpoint and procedure hold the published state.
 
-Before choosing one, check whether you have the inputs needed to run it. **Mochi is the main exception today:** its investigation history is available, but most hands-on verification remains out of reach for outside contributors until the portable benchmark ([#51](https://github.com/mcneds/BeamNG.cad/issues/51)) and supporting physical data ([#52](https://github.com/mcneds/BeamNG.cad/issues/52)) are published. There are still ways to contribute to its documentation, code and independent analytical work, but the published checkpoint alone cannot reproduce its native driving tests.
+Check the procedure's required inputs before resuming. [Mochi's native driving tests](#reference-vehicle-mochi) still need private CAD and evidence; documentation, code and independent analytical work can use the published findings.
 
 For an existing campaign with accessible inputs:
 
@@ -264,21 +262,17 @@ For example, you could start with:
 
 > Look through the registered campaigns and find an open question that can be investigated using this checkout and the tools available here. Explain what you would test, what evidence would count as success, and which inputs are missing before starting the work.
 
-Human contributors can use the same published findings as references and submit ordinary pull requests without using an agent or managing a campaign.
-
 ### Creating a new campaign
 
-For a sustained engineering objective not adequately covered by an existing area, direct your agent to use the [create-campaign skill](.agents/skills/create-campaign/SKILL.md). The skill guides inspection of existing areas, definition of an independently verifiable first milestone, ownership and shared paths, checkpoint creation, verification requirements, reporting and review configuration.
+For a sustained engineering objective outside the existing areas, use the [create-campaign skill](.agents/skills/create-campaign/SKILL.md) to define the first milestone, ownership, checkpoint and verification requirements.
 
 An illustrative starting prompt:
 
 > Use the project's create-campaign skill to establish an investigation into generated suspension compliance. Review existing campaigns first, identify available reference data and establish an independently verifiable first milestone.
 
-The contributor supplies the goal prompt and agent execution arrangements; the repository supplies the shared procedures and persistent campaign state. The [campaign operations guide](tools/campaigns/README.md) documents manifests, worktrees, resume commands and publication. The [audit-campaign skill](.agents/skills/audit-campaign/SKILL.md) supports reassessment of direction, evidence and context cost. Individual fixes and features do not require new campaigns.
+Supply the goal and arrange agent execution. Follow the [campaign operations guide](tools/campaigns/README.md) for manifests, worktrees, resume commands and publication; use [audit-campaign](.agents/skills/audit-campaign/SKILL.md) to reassess direction, evidence and context cost. Individual fixes and features do not require a campaign.
 
-Existing campaign reports and private dashboards summarize engineering evidence for human readers. Contributors may configure their own reporting with their own evidence; access to the original developer's dashboards is not required. The public roadmap tracks outstanding deliverables, while campaigns preserve detailed investigations and decisions. A resolved investigation can identify a remaining modelling limitation rather than establish successful qualification.
-
-Campaigns are optional. Human contributors can implement features, investigate problems and submit conventional pull requests without creating, resuming or operating campaigns. They may consult campaign findings when useful.
+Private dashboards are optional. Record unresolved modelling limits as findings, and track remaining deliverables on the public roadmap; completing an investigation does not necessarily qualify the model.
 
 ## Licensing and external engineering data
 

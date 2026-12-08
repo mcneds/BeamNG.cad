@@ -1,0 +1,254 @@
+{
+  "physical": {
+    "nativeRun": "preview-bound-textures-20261202-193422-e440c0be",
+    "blockers": [
+      "missing_component",
+      "wrong_configuration",
+      "stale_project",
+      "cancelled",
+      "wrong_document",
+      "stale_mount"
+    ],
+    "externalSta": "wrong_thread",
+    "api": {
+      "operation": "component.preview",
+      "version": 1,
+      "projectPin": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+      "workerInputSha256": "e0ff1dfee4fa6db80032d7a88539c892255c1758a8923310d5590f8567caff04",
+      "receiptSha256": "ca5f647ea0b63a6d6cbe692511059f29210225320c2e2ae9de905aa7016bcba0",
+      "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+      "bodies": [
+        "body_30396bf71cd343a3b98023b1",
+        "body_a3b8700b3ccedbb3ecc841ad",
+        "body_bdb7fde8c8905eea4ba7ee50",
+        "body_e659ed0e359d5f2ef7db8cb8"
+      ],
+      "configuration": "Default",
+      "surfaceAreaM2": {
+        "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+        "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+        "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+        "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+      },
+      "mountCount": 4,
+      "parent": null,
+      "parentFiles": {},
+      "textures": [
+        "4f0117f4ea57716ee1fbc7432eae8f788e0b6108b281ff2532594ef6ead78048"
+      ],
+      "outputs": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "3ad81f495b4b2d7196f005dc34b81d02953e9adf1bc0ed74c4e59a429850876a",
+        "component.jbeam": "e1d0455f2435abe67f49954e555ce14e3bd74fb027a32885c092177561432860",
+        "preview.off": "6d537d4247d29bbb2a5b8fd22e4743f5b6e802842aeaacd779d11ad020b6c89f",
+        "report.json": "f9412ef8062070cddad152acfa54f263f1b6df14412a468fc1ed5cba922ed2ac"
+      },
+      "replay": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "3ad81f495b4b2d7196f005dc34b81d02953e9adf1bc0ed74c4e59a429850876a",
+        "component.jbeam": "e1d0455f2435abe67f49954e555ce14e3bd74fb027a32885c092177561432860",
+        "preview.off": "6d537d4247d29bbb2a5b8fd22e4743f5b6e802842aeaacd779d11ad020b6c89f",
+        "report.json": "f9412ef8062070cddad152acfa54f263f1b6df14412a468fc1ed5cba922ed2ac"
+      },
+      "counts": {
+        "nodes": 47,
+        "beams": 815,
+        "collision_triangles": 44
+      },
+      "off": [
+        47,
+        859
+      ],
+      "actualMassKg": 1.0294100104694353,
+      "massFitAccepted": true,
+      "qualification": "provisional",
+      "buildReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+      "buildZipSha256": "494e1609ba13e6a07c7c5a2fdf13b6be96c2bb612c0ca7ac24b996595469140b"
+    },
+    "solidworks": {
+      "operation": "component.preview",
+      "version": 1,
+      "projectPin": "bf7481084d300b85e86f413c3a7b9b59a4cd86ff489ce690476c465e3e771e30",
+      "workerInputSha256": "43c95e8bfb0ff52c8726953bd064ed87707510d0388461b991e7173505f35086",
+      "receiptSha256": "d90a924918523951ad274ad395d58523f304c4eac4a0a862e4d8fe52b2c79129",
+      "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+      "bodies": [
+        "body_30396bf71cd343a3b98023b1",
+        "body_a3b8700b3ccedbb3ecc841ad",
+        "body_bdb7fde8c8905eea4ba7ee50",
+        "body_e659ed0e359d5f2ef7db8cb8"
+      ],
+      "configuration": "Default",
+      "surfaceAreaM2": {
+        "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+        "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+        "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+        "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+      },
+      "mountCount": 4,
+      "parent": null,
+      "parentFiles": {},
+      "textures": [
+        "4f0117f4ea57716ee1fbc7432eae8f788e0b6108b281ff2532594ef6ead78048"
+      ],
+      "outputs": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "3ad81f495b4b2d7196f005dc34b81d02953e9adf1bc0ed74c4e59a429850876a",
+        "component.jbeam": "e1d0455f2435abe67f49954e555ce14e3bd74fb027a32885c092177561432860",
+        "preview.off": "6d537d4247d29bbb2a5b8fd22e4743f5b6e802842aeaacd779d11ad020b6c89f",
+        "report.json": "f9412ef8062070cddad152acfa54f263f1b6df14412a468fc1ed5cba922ed2ac"
+      },
+      "replay": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "3ad81f495b4b2d7196f005dc34b81d02953e9adf1bc0ed74c4e59a429850876a",
+        "component.jbeam": "e1d0455f2435abe67f49954e555ce14e3bd74fb027a32885c092177561432860",
+        "preview.off": "6d537d4247d29bbb2a5b8fd22e4743f5b6e802842aeaacd779d11ad020b6c89f",
+        "report.json": "f9412ef8062070cddad152acfa54f263f1b6df14412a468fc1ed5cba922ed2ac"
+      },
+      "counts": {
+        "nodes": 47,
+        "beams": 815,
+        "collision_triangles": 44
+      },
+      "off": [
+        47,
+        859
+      ],
+      "actualMassKg": 1.0294100104694353,
+      "massFitAccepted": true,
+      "qualification": "provisional",
+      "buildReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+      "buildZipSha256": "494e1609ba13e6a07c7c5a2fdf13b6be96c2bb612c0ca7ac24b996595469140b"
+    }
+  },
+  "visual": {
+    "nativeRun": "preview-visual-20261202-193610-b8950a9a",
+    "blockers": [
+      "missing_component",
+      "wrong_configuration",
+      "stale_project",
+      "cancelled",
+      "wrong_document",
+      "stale_mount"
+    ],
+    "externalSta": "wrong_thread",
+    "api": {
+      "operation": "component.preview",
+      "version": 1,
+      "projectPin": "fa62f24216bc5ea2b6c9cf5c8c275e0703522221e9a2c5882a46869cc39e3138",
+      "workerInputSha256": "9081e7109d0fff41da8baacd2eed2401fb340183d4eb5e64cbe85394da45ae1e",
+      "receiptSha256": "202e4147ca0132ac26752877b6cc467379fb08d7f72d1fb0bd96c058c597de03",
+      "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+      "bodies": [
+        "body_30396bf71cd343a3b98023b1",
+        "body_a3b8700b3ccedbb3ecc841ad",
+        "body_bdb7fde8c8905eea4ba7ee50",
+        "body_e659ed0e359d5f2ef7db8cb8"
+      ],
+      "configuration": "Default",
+      "surfaceAreaM2": {
+        "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+        "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+        "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+        "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+      },
+      "mountCount": 0,
+      "parent": "aeec4069f65c46499a9c181ee557d6fe",
+      "parentFiles": {
+        "body_bc29cd2b3ff64c71af479ad9.stl": "57e3e01a32d1d4a4417d30bd52b623039b55617f36242dd94fc62446dc62bf7e",
+        "geometry.json": "7c94b7841222e77192480cf08771cd75c9cb1e11d81bc1aca243e469113d7865"
+      },
+      "textures": [
+        "4f0117f4ea57716ee1fbc7432eae8f788e0b6108b281ff2532594ef6ead78048"
+      ],
+      "outputs": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "189c052c884a9b2c3f9b71a2683e21c25365075406fe0aaf184601632058d8f0",
+        "component.jbeam": "9e9232d4d67f061a350ce66b8c5f746e7455d74bdd2f9f9674cd7fbadb33fe08",
+        "preview.off": "36ad41676170e5cd5bce9f9c00af4be044db4c666a6bb0bea3352783712094d6",
+        "report.json": "26631142317f53c70c022ad6599215f83045523d9b84e872cbf3cd88007eb86d"
+      },
+      "replay": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "189c052c884a9b2c3f9b71a2683e21c25365075406fe0aaf184601632058d8f0",
+        "component.jbeam": "9e9232d4d67f061a350ce66b8c5f746e7455d74bdd2f9f9674cd7fbadb33fe08",
+        "preview.off": "36ad41676170e5cd5bce9f9c00af4be044db4c666a6bb0bea3352783712094d6",
+        "report.json": "26631142317f53c70c022ad6599215f83045523d9b84e872cbf3cd88007eb86d"
+      },
+      "counts": {
+        "nodes": 0,
+        "beams": 0,
+        "collision_triangles": 0
+      },
+      "off": [
+        746,
+        1319
+      ],
+      "actualMassKg": 1.0294100104694353,
+      "massFitAccepted": true,
+      "qualification": "visual_only",
+      "buildReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+      "buildZipSha256": "494e1609ba13e6a07c7c5a2fdf13b6be96c2bb612c0ca7ac24b996595469140b"
+    },
+    "solidworks": {
+      "operation": "component.preview",
+      "version": 1,
+      "projectPin": "fa62f24216bc5ea2b6c9cf5c8c275e0703522221e9a2c5882a46869cc39e3138",
+      "workerInputSha256": "f18d2c653c7a384fca518730afafb2d908aedca4a792bef1db1bda0e4e9f12bc",
+      "receiptSha256": "8256da2cd99eaadb2ef4f9d2bd4fdabade825afd26716cd8ea06395a38156192",
+      "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+      "bodies": [
+        "body_30396bf71cd343a3b98023b1",
+        "body_a3b8700b3ccedbb3ecc841ad",
+        "body_bdb7fde8c8905eea4ba7ee50",
+        "body_e659ed0e359d5f2ef7db8cb8"
+      ],
+      "configuration": "Default",
+      "surfaceAreaM2": {
+        "body_30396bf71cd343a3b98023b1": 0.02259804504356205,
+        "body_bdb7fde8c8905eea4ba7ee50": 0.02421458070968223,
+        "body_e659ed0e359d5f2ef7db8cb8": 0.25681037065026524,
+        "body_a3b8700b3ccedbb3ecc841ad": 0.024214586548539963
+      },
+      "mountCount": 0,
+      "parent": "aeec4069f65c46499a9c181ee557d6fe",
+      "parentFiles": {
+        "body_bc29cd2b3ff64c71af479ad9.stl": "57e3e01a32d1d4a4417d30bd52b623039b55617f36242dd94fc62446dc62bf7e",
+        "geometry.json": "7c94b7841222e77192480cf08771cd75c9cb1e11d81bc1aca243e469113d7865"
+      },
+      "textures": [
+        "4f0117f4ea57716ee1fbc7432eae8f788e0b6108b281ff2532594ef6ead78048"
+      ],
+      "outputs": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "189c052c884a9b2c3f9b71a2683e21c25365075406fe0aaf184601632058d8f0",
+        "component.jbeam": "9e9232d4d67f061a350ce66b8c5f746e7455d74bdd2f9f9674cd7fbadb33fe08",
+        "preview.off": "36ad41676170e5cd5bce9f9c00af4be044db4c666a6bb0bea3352783712094d6",
+        "report.json": "26631142317f53c70c022ad6599215f83045523d9b84e872cbf3cd88007eb86d"
+      },
+      "replay": {
+        "cad_texture_5161e83662549a5c193c3e00.color.png": "5161e83662549a5c193c3e00c2fa24a9b96cabfe3ba35a4fc39305342fdc4061",
+        "component.dae": "189c052c884a9b2c3f9b71a2683e21c25365075406fe0aaf184601632058d8f0",
+        "component.jbeam": "9e9232d4d67f061a350ce66b8c5f746e7455d74bdd2f9f9674cd7fbadb33fe08",
+        "preview.off": "36ad41676170e5cd5bce9f9c00af4be044db4c666a6bb0bea3352783712094d6",
+        "report.json": "26631142317f53c70c022ad6599215f83045523d9b84e872cbf3cd88007eb86d"
+      },
+      "counts": {
+        "nodes": 0,
+        "beams": 0,
+        "collision_triangles": 0
+      },
+      "off": [
+        746,
+        1319
+      ],
+      "actualMassKg": 1.0294100104694353,
+      "massFitAccepted": true,
+      "qualification": "visual_only",
+      "buildReceiptSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+      "buildZipSha256": "494e1609ba13e6a07c7c5a2fdf13b6be96c2bb612c0ca7ac24b996595469140b"
+    }
+  },
+  "workerSha256": "041abbbe0c8b57d4a7c31067c20f7b8eb004172071c97bbdfe5214f5f315a467",
+  "mountReferenceSha256": "68ea0038a5ff76dd09f8bc7ab05aa160f89d58e319dc9f1dc1f38314f46029a3"
+}

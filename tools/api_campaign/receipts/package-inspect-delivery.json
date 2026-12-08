@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "operation": "package.inspectDelivery",
+  "cases": {
+    "A": {
+      "selection": "explicit",
+      "receipt": "f4ee5158405a38f94137bbb4eddd7f5f06b9ac8925fb8d0ed6995b0720586c3e",
+      "archive": "f0e1c2c0388cdec077716279636b8840a7b20f5bad7af7b169a5ae8649c4e79c",
+      "installed": "f0e1c2c0388cdec077716279636b8840a7b20f5bad7af7b169a5ae8649c4e79c",
+      "state": "matching",
+      "title": "Fixture Revision A",
+      "project": "e87a222198824b5897a93b72879be950",
+      "namespace": "inspection_e87a2221",
+      "projectSha256": "1fbcde4cb7066b9c9d6b90facfb58a9b60006a1cf0ba7d5962d3f5b7627674d1",
+      "preview": false,
+      "uiTextSha256": "538daf38a187d156aab507f5869cb0aed8a753862857f29bd671dc41d4029270"
+    },
+    "B": {
+      "selection": "latest",
+      "receipt": "a636061f02f4491a8adc1bb652a063df1e867bb2a65adb35e6c9bdc3a7d7296a",
+      "archive": "027c6454908aa8be379ada22b305cabe3d75fea19777c4e0067185ba29daa19b",
+      "installed": "f0e1c2c0388cdec077716279636b8840a7b20f5bad7af7b169a5ae8649c4e79c",
+      "state": "different",
+      "title": "Fixture Revision B",
+      "project": "e87a222198824b5897a93b72879be950",
+      "namespace": "inspection_e87a2221",
+      "projectSha256": "709777889dca93ab3f5cb915ed8867578581d95657f5700f8d4d59de7d6f80bb",
+      "preview": false,
+      "uiTextSha256": "9354be0744f2fc0fa939bddf19b5d9805e3247ceec2dc485624de68f61087884"
+    }
+  },
+  "legacy": "unattributed",
+  "build": "ed26899d6db2bd1f2b3893a56b9a9fa49a33a30628c658c02bf9c348c2e0fd2f",
+  "guards": {
+    "api": [
+      "stale_receipt",
+      "wrong_identity"
+    ],
+    "ui": [
+      "wrong_identity"
+    ]
+  },
+  "preservation": {
+    "api": 10,
+    "ui": 10
+  },
+  "run": "delivery-proof-20261204-133135-096a157d",
+  "raw": {
+    "api": "4897b9c06bee7a4e88dcc5c45eb26a56c8a526e378ae19126f8c73e9752938de",
+    "ui": "430623546a989948e68094ef210ae668a29c1b5cd3d2c7556993f896fd29f7e6"
+  }
+}

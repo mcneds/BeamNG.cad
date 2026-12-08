@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "operation": "component.excludeCopiedBodies",
+  "nativeRun": "companion-exclusion-clean-parity-20261203-104318-f2e99aca",
+  "cases": {
+    "exclusion": {
+      "button": {
+        "group": "bb2b912ab80a4e13887e0f7e09d8826b",
+        "configuration": "Default",
+        "removedSourceBody": "body_9464837e73289192ceafc6dd",
+        "retainedSourceBody": "body_abdbcd3ecdd8ce5002415bf6",
+        "retainedWorkingBody": "body_887e26591db75059c11b825d",
+        "removedCopy": "TaggedBody_0002",
+        "retainedCopy": "TaggedBody_0001",
+        "nativeProcess": 30448,
+        "addInSha256": "db2fc83912f487acca534332fe5b494969146f11fe2d33c55cbfeed57f8f4be0",
+        "pins": {
+          "InputReceiptSha256": "053fad284a05554af4da851c64b49b0c0ccd487b826c7cfa82947d7d57ca9572",
+          "InputSourceProjectSha256": "a6e172dc09423abfe8196ef9fb01b7cc824eb3b60190f42f1b931ff9983a2dd2",
+          "InputWorkingProjectSha256": "52a64ae19b6ec17a50cf6a84157b3cab369ae46d0ea329ecbfbad13f97445ca1",
+          "SavedReceiptSha256": "da4f04c3ea074ffdc675e7ecb9583c1b874ba3cdf7531c8ecbe36e965d53e189",
+          "SavedSourceProjectSha256": "3f1141115ae49abd541229ac0c1672661c3a87472489c8f7349ad0dfcaba379b",
+          "SavedWorkingProjectSha256": "52a64ae19b6ec17a50cf6a84157b3cab369ae46d0ea329ecbfbad13f97445ca1"
+        },
+        "receiptSha256": "fb628d6f6ec3ae09b44198deefd2382036be2fbae2ce255672d4f9221f099da8",
+        "recovered": false,
+        "previousReceiptSha256": null,
+        "reopenedNativeChecks": [
+          "hidden body and native identities persist after reopening",
+          "native mate stays solved with both entities",
+          "native 3D sketch relations stay external and resolved",
+          "physical export contains only the retained body"
+        ],
+        "blockers": [],
+        "fixtureLogSha256": "5dc6e238a83df93f2396658239c456650ae5e883d26e788135055d4501bf6d10"
+      },
+      "api": {
+        "group": "0ad0a54f3e7941acbca57765e90b09be",
+        "configuration": "Default",
+        "removedSourceBody": "body_9464837e73289192ceafc6dd",
+        "retainedSourceBody": "body_abdbcd3ecdd8ce5002415bf6",
+        "retainedWorkingBody": "body_425c770e8bf3415bf2abe57e",
+        "removedCopy": "TaggedBody_0002",
+        "retainedCopy": "TaggedBody_0001",
+        "nativeProcess": 23080,
+        "addInSha256": "db2fc83912f487acca534332fe5b494969146f11fe2d33c55cbfeed57f8f4be0",
+        "pins": {
+          "InputReceiptSha256": "44d254507bcdd576069538255d519f1cf52e03c4fa2ff6acb2aab21ed8a0d473",
+          "InputSourceProjectSha256": "cc266c7f4805a45334d0df1b55f7a81a734aa23f8bcf6c5eb0f3114de611d578",
+          "InputWorkingProjectSha256": "9b90593b89d82215f1254fb9bf50c0b5c6a692e643344c52df75dfaf5ceaa79a",
+          "SavedReceiptSha256": "45ffac0aa53c4875ee15e410dc5b3f5312001702d3882d6456c4dd811b1ebeb1",
+          "SavedSourceProjectSha256": "fb396e6783bbff185c01c67855a95c3d6397bf8ca12f2ccfdecad2bffbcb4c98",
+          "SavedWorkingProjectSha256": "9b90593b89d82215f1254fb9bf50c0b5c6a692e643344c52df75dfaf5ceaa79a"
+        },
+        "receiptSha256": "386a1fc1b774adc0b66ed860b1aa73cc885ffa0923226d41347168df94e4c76a",
+        "recovered": false,
+        "previousReceiptSha256": null,
+        "reopenedNativeChecks": [
+          "hidden body and native identities persist after reopening",
+          "native mate stays solved with both entities",
+          "native 3D sketch relations stay external and resolved",
+          "physical export contains only the retained body"
+        ],
+        "blockers": [
+          "foreign owner rejected",
+          "cancelled exclusion returned before saving",
+          "different selected body rejected",
+          "stale source project rejected",
+          "stale companion rejected",
+          "negative cases preserved source, working project, CAD and receipt"
+        ],
+        "fixtureLogSha256": "77889208e4bad259669f07ac22bf60a353a4f628d562ad20da2d6856342659a8"
+      }
+    },
+    "recovery": {
+      "button": {
+        "group": "b04a9105da314ba98ea0314a629e17be",
+        "configuration": "Default",
+        "removedSourceBody": "body_9464837e73289192ceafc6dd",
+        "retainedSourceBody": "body_abdbcd3ecdd8ce5002415bf6",
+        "retainedWorkingBody": "body_bcea74d60de41187db4f4b37",
+        "removedCopy": "TaggedBody_0002",
+        "retainedCopy": "TaggedBody_0001",
+        "nativeProcess": 31916,
+        "addInSha256": "db2fc83912f487acca534332fe5b494969146f11fe2d33c55cbfeed57f8f4be0",
+        "pins": {
+          "InputReceiptSha256": "72b74dbb73d79d246b019823db884d78262b9d205e902d2625f554d59f292401",
+          "InputSourceProjectSha256": "e2020129071228162d90f057b18a9dd05affa1f6f187924eee509672c72064fb",
+          "InputWorkingProjectSha256": "7f35a7f570ebcffb498dcbe726f6f1f2d1b892bbd2a5f41fc82e726ec88dbbd1",
+          "SavedReceiptSha256": "a0d7c8f838314718a0e7db81467544ccea99f486b17a794fea05a89f8d42defe",
+          "SavedSourceProjectSha256": "e2020129071228162d90f057b18a9dd05affa1f6f187924eee509672c72064fb",
+          "SavedWorkingProjectSha256": "7f35a7f570ebcffb498dcbe726f6f1f2d1b892bbd2a5f41fc82e726ec88dbbd1"
+        },
+        "receiptSha256": "865343067d019adba7998578e19a85d22c843e365e83dd429dba9c7d76f808ce",
+        "recovered": true,
+        "previousReceiptSha256": "0808ffc2a65921336e94b346bb2b53a65e147dcffe93e193539b6c3e983aedce",
+        "reopenedNativeChecks": [
+          "hidden body and native identities persist after reopening",
+          "native mate stays solved with both entities",
+          "native 3D sketch relations stay external and resolved",
+          "physical export contains only the retained body"
+        ],
+        "blockers": [],
+        "fixtureLogSha256": "f94e654272f7a25c95dc8a2beefea2b1b939c4c50a77eb8c924e4a8339308cc7"
+      },
+      "api": {
+        "group": "2328da8324eb4bf5a35c003443d71404",
+        "configuration": "Default",
+        "removedSourceBody": "body_9464837e73289192ceafc6dd",
+        "retainedSourceBody": "body_abdbcd3ecdd8ce5002415bf6",
+        "retainedWorkingBody": "body_16c0db264eea2f3d4c59705d",
+        "removedCopy": "TaggedBody_0002",
+        "retainedCopy": "TaggedBody_0001",
+        "nativeProcess": 27592,
+        "addInSha256": "db2fc83912f487acca534332fe5b494969146f11fe2d33c55cbfeed57f8f4be0",
+        "pins": {
+          "InputReceiptSha256": "ba29ea6680142b0d7d350c2254b90c323533793a4ce7ddc3b740dd73d956edc3",
+          "InputSourceProjectSha256": "72c441856606286c625e3b036d8b909a354f1949aa351d7c53624ed6e4f973d5",
+          "InputWorkingProjectSha256": "fb95c17a22296bb0b6ed97f8884179331b1a5414389e148ca6366ac8ab416fed",
+          "SavedReceiptSha256": "f1325f1d7e910a2dcc7167755800cbfdbb60a35d573a3a9276701377756a0500",
+          "SavedSourceProjectSha256": "72c441856606286c625e3b036d8b909a354f1949aa351d7c53624ed6e4f973d5",
+          "SavedWorkingProjectSha256": "fb95c17a22296bb0b6ed97f8884179331b1a5414389e148ca6366ac8ab416fed"
+        },
+        "receiptSha256": "e5fb6d9f30f9ae77848b88e7720bbddaa6c11b694e8309e6f071c006aef0ccd3",
+        "recovered": true,
+        "previousReceiptSha256": "04de6817634d5cd210441641c6b0f3a75bf16c5103303cd658cae6d051813d3c",
+        "reopenedNativeChecks": [
+          "hidden body and native identities persist after reopening",
+          "native mate stays solved with both entities",
+          "native 3D sketch relations stay external and resolved",
+          "physical export contains only the retained body"
+        ],
+        "blockers": [
+          "foreign owner rejected",
+          "cancelled exclusion returned before saving",
+          "different selected body rejected",
+          "stale source project rejected",
+          "stale companion rejected",
+          "negative cases preserved source, working project, CAD and receipt"
+        ],
+        "fixtureLogSha256": "4af2332a348604da971ccd3e94a029ecd602a74c4d11ca078d86b44758481321"
+      }
+    }
+  }
+}

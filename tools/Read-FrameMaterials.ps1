@@ -8,6 +8,15 @@ param(
  [switch]$ExportGeometry
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+if (!$OwnedSession -and !$ProcessId) {
+ $instances=@(Get-Process SLDWORKS -ErrorAction Stop)
+ if($instances.Count -ne 1){throw 'Specify the SolidWorks ProcessId when multiple instances are running'}
+ $ProcessId=$instances[0].Id
+}
+$attachId=if($OwnedSession){0}else{$ProcessId}
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory -ExistingProcessId $attachId
+try {
 $geometry=$null
 if(-not $AssemblyDocument){
  if($Generation){$geometry=Join-Path $Generation 'source\geometry.json'}
@@ -17,7 +26,6 @@ if(-not $AssemblyDocument){
 }
 if($OwnedSession){if(Get-Process SLDWORKS -ErrorAction SilentlyContinue){throw 'An owned read-only session requires no existing SolidWorks process'}}
 else {
- if(-not $ProcessId){$instances=@(Get-Process SLDWORKS -ErrorAction Stop);if($instances.Count -ne 1){throw 'Specify the SolidWorks ProcessId when multiple instances are running'};$ProcessId=$instances[0].Id}
  . (Join-Path $PSScriptRoot 'Connect-SolidWorks.ps1') -ProcessId $ProcessId
 }
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
@@ -66,3 +74,4 @@ public static class ReadFrameMaterials {
 '@
 if($OwnedSession){[ReadFrameMaterials]::RunOwned((Join-Path $OutputDirectory 'beamng.cad.dll'),$geometry,$Destination,$ExportGeometry.IsPresent,$AssemblyDocument)}
 else{[ReadFrameMaterials]::Run([SwConnection]::Connect($ProcessId),(Join-Path $OutputDirectory 'beamng.cad.dll'),$geometry,$Destination,$ExportGeometry.IsPresent,$AssemblyDocument)}
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

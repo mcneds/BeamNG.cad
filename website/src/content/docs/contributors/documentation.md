@@ -9,7 +9,7 @@ The handbook uses standard [Astro Starlight](https://starlight.astro.build/) con
 
 ## Local setup
 
-Install Node.js 22.12+ (Node 24 is used for the initial build), then from `website/`:
+Install Node.js 22.12+ (CI uses Node 24), then from `website/`:
 
 ```powershell
 npm ci
@@ -33,6 +33,8 @@ sidebar:
 
 The directory selects a navigation group. Give guides prerequisites, steps, expected outputs and recovery guidance. Use root-relative site links with a trailing slash. Put essential context in text as well as screenshots, and add meaningful alt text.
 
+Describe actions and behaviour, place limitations where they affect the task, and keep test-run narratives in developer records.
+
 Use the label visible in the add-in for controls. In prose, name the user's task
 and what the software supports. Preserve exact filenames and saved field names
 when readers need to find them. Distinguish supported behaviour, experimental
@@ -44,11 +46,11 @@ user's hardware specification.
 
 ### Interactive explanations
 
-Concept pages use MDX to embed the Astro components in `src/components/explainers/`. These use browser scripts and custom elements, so they do not need React or a `client:` directive. The development toolbar is disabled; its “No islands detected” message is an inspector notice, not a missing-script error.
+Use MDX to embed the Astro components in `src/components/explainers/`. Their browser scripts and custom elements need no React or `client:` directive.
 
 Keep diagrams readable without JavaScript. Use labelled buttons and sliders, keyboard focus, text readouts, and theme-aware colours. The frame explorer uses Three.js WebGPURenderer, TSL node materials and its WebGL2 fallback. It loads on request and renders on changes, with no continuous animation loop. CGAL results are computed offline, not approximated by the renderer.
 
-The dated verification graph uses `src/data/checkpoint.json`, a selected extract with source hashes. Run `node scripts/extract-explainer-evidence.mjs` from `website/` in the full project checkout to regenerate it. Review the chart's dates, limits and captions alongside any data change. Builds use the checked-in extract and do not publish raw evidence.
+Regenerate `src/data/checkpoint.json` with `node scripts/extract-explainer-evidence.mjs` from `website/` in the full checkout. Review the verification chart's dates, limits, captions and source hashes with each data change.
 
 Add new UI screenshots once the generation workflow and its controls are stable.
 Keep existing screenshots dated. Use animations and output graphs to explain
@@ -71,7 +73,7 @@ Commit the whole website source, its lockfile and reviewed public datasets. Igno
 | Other selected `public/` assets and downloads | Keep reviewed images and examples used by the pages. |
 | `src/data/doc-evidence.json` | Records which implementation snapshot was reviewed; update only after reviewing affected documentation. |
 
-Normal builds consume these saved inputs. They do not regenerate the datasets or require SolidWorks, BeamNG, Blender, CGAL or raw experiment recordings. Regeneration requires the relevant local source data and tools; source hashes are provenance, not downloadable copies of excluded recordings.
+Builds use the committed datasets without SolidWorks, BeamNG, Blender, CGAL or raw recordings. Regenerating a dataset requires its local source data and tools.
 
 For a full GitHub checkout, retain `beamng.cad/`, vendored `dependencies/cad-calibration/` source and the documentation exporter scripts in `tools/`: the evidence checker fingerprints them. A website-only checkout can also build using the saved snapshots, but cannot run the full implementation review check. Preserve both the JSON datasets under `src/data/` and their public copies under `public/assets/wrapping/` when refreshing them.
 
@@ -79,7 +81,7 @@ From the project root, `python tools/prepare-github.py --output artifacts/github
 
 ## Changing implementation details
 
-Every page identifies its reviewed implementation snapshot. Numeric prose, tables, code settings, screenshots and plots carry a `data-doc-evidence` tag linked to a source group below. This marks values that need review when implementation or optimization changes. Mathematical identities and historical measurements keep their stated meaning; a changed solver does not rewrite an old recording.
+Keep numeric prose, tables, code settings, screenshots and plots within a `data-doc-evidence` source group. Review affected content when implementation changes. Preserve historical measurement dates and hashes; a solver change alone does not update their qualification.
 
 Numeric Markdown blocks and images receive explicit tags; a page-level scope covers generated code blocks and other rendered content. Figures can override that scope with their own source group. The build rejects untagged numeric blocks and figures. In browser tools, find the nearest `data-doc-evidence` ancestor to identify the applicable sources.
 
@@ -110,7 +112,11 @@ Group: `vehicle-generation`. Review component defaults, support mass policies, c
 
 ### Verification
 
-Group: `verification`. Review scenarios, repeat counts, measured limits and telemetry contracts. Historical plots retain their original dates and hashes. New qualification claims require new recordings; code changes alone do not update the evidence.
+Group: `verification`. Review scenarios, repeat counts, measured limits and telemetry contracts. New qualification claims require new recordings.
+
+### Automation reference
+
+The `automation-reference` group tracks the public operation catalog, button descriptions, help implementation and portable handbook extract. Follow the [API reference maintenance procedure](../api-reference/) when a public operation or add-in control changes.
 
 ### Application
 

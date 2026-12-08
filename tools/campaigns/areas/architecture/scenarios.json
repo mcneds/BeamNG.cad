@@ -1,0 +1,477 @@
+[
+  {
+    "id": "saved-project",
+    "owner": "beamng.cad/Preparation/VehicleProject.cs",
+    "fixture": "tests/test_configuration_capture.py",
+    "rule": "Load compatible project bytes and pin the selected project before applying an edit. Saved-project opening reports the identity of the bytes loaded and the adjacent profile without saving; a remembered selection must still match its project and source assembly. Linked companion opening verifies the saved family receipt and activates its target on the owning SolidWorks thread.",
+    "loophole": "Mutable project fields can be populated directly; deserialization supplies no live CAD identity.",
+    "counterexample": "Reopen a legacy saved project and try to overwrite a conflicting newer edit, or open a remembered selection whose project ID, namespace, profile hash or source assembly no longer matches. A replaced companion family receipt must refuse before changing the active document.",
+    "operations": [
+      "project.createFresh",
+      "project.importPhysicsTemplate",
+      "project.resetImportedTemplate",
+      "project.openSaved",
+      "companion.openLinked"
+    ],
+    "records": [
+      "Preparation.VehicleProject",
+      "Preparation.ProjectIdentity",
+      "Preparation.ComponentDefinition",
+      "Preparation.PreparationFile",
+      "Preparation.CompanionAssemblyLink+Link"
+    ],
+    "factories": [
+      "Preparation.FreshProjectCreation.Review",
+      "Preparation.SavedProjectOpening.Open",
+      "Preparation.CompanionOpening.Open"
+    ]
+  },
+  {
+    "id": "vehicle-configuration",
+    "owner": "beamng.cad/Preparation/VehicleConfiguration.cs",
+    "fixture": "tools/LimitStrapFixture.cs",
+    "rule": "Seat and brake edits require the saved project pin. Caliper faces and both strap ends must belong to the selected physical components. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
+    "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
+    "counterexample": "Replace a mount reference after reopening the assembly, or pick a face on another body.",
+    "operations": [
+      "project.setSeatCamera",
+      "component.setBrakeType",
+      "component.measureCaliperFaces",
+      "suspension.setLimitStrap"
+    ],
+    "records": [
+      "Preparation.SeatCameraSettings",
+      "Preparation.BrakeComponentSettings",
+      "Preparation.BrakeContactFace",
+      "Preparation.BrakeContactPatch",
+      "Preparation.LimitStrap"
+    ]
+  },
+  {
+    "id": "native-assignment",
+    "owner": "beamng.cad/Preparation/PhysicalAssignmentEdit.cs",
+    "fixture": "tools/api_campaign/check_physical_assignment.py",
+    "rule": "Begin binds an edit to a component and project context. Commit checks the selected input before saving.",
+    "loophole": "Older workspace controls can still call private selection or write helpers; only migrated paths have a shared entry point.",
+    "counterexample": "Change the bound document or project between selection and commit.",
+    "operations": [
+      "component.createGroup",
+      "component.excludeCopiedBodies",
+      "component.editPhysicalAssignment",
+      "component.showAssignment"
+    ],
+    "records": [
+      "Preparation.FrameAssignment",
+      "Preparation.SelectionReference",
+      "Preparation.AssociationAssembly+Group",
+      "Preparation.AssociationAssembly+Receipt"
+    ],
+    "factories": [
+      "Preparation.ComponentGroupCreation.Begin",
+      "Preparation.CompanionBodyExclusion.Begin",
+      "Preparation.PhysicalAssignmentEdit.Begin"
+    ]
+  },
+  {
+    "id": "mount-capture",
+    "owner": "beamng.cad/Preparation/MountPointCapture.cs",
+    "fixture": "tools/Test-ProjectWorkspace.ps1",
+    "rule": "Begin is the constructor boundary for a native selection. Commit rechecks the document, configuration and saved project.",
+    "loophole": "A restored MountAnchor identifies a saved reference; its presence alone cannot establish that it still resolves.",
+    "counterexample": "Switch documents during naming and verify the original project bytes are preserved.",
+    "operations": [
+      "component.captureMountPoints"
+    ],
+    "records": [
+      "Preparation.MountAnchor",
+      "Preparation.MountConnection"
+    ],
+    "factories": [
+      "Preparation.MountPointCapture.Begin"
+    ]
+  },
+  {
+    "id": "appearance",
+    "owner": "beamng.cad/Preparation/AppearancePackaging.cs",
+    "fixture": "tools/api_campaign/check_appearance_package.py",
+    "rule": "Visual assignment and package operations bind saved visual geometry to a component or completed package.",
+    "loophole": "The mesh records are mutable. A geometry record alone establishes no collision ownership or current package identity.",
+    "counterexample": "Pair an appearance edit with another project pin or a different physical package.",
+    "operations": [
+      "component.saveVisualAssignment",
+      "component.packageAppearances",
+      "component.alignAppearance",
+      "capture.exportStep"
+    ],
+    "records": [
+      "Preparation.GeometryPackage",
+      "Preparation.MeshRecord",
+      "Preparation.VisualAppearance",
+      "Preparation.AppearanceRange",
+      "Preparation.SteeringAppearance"
+    ],
+    "factories": [
+      "Preparation.VisualAssignmentEdit.Begin"
+    ]
+  },
+  {
+    "id": "native-intake",
+    "owner": "beamng.cad/Preparation/TaggedCadApi.cs",
+    "fixture": "tools/api_campaign/check_tagged_refresh.py",
+    "rule": "Native estimate, preview, refresh and publication must use the requested CAD context.",
+    "loophole": "External hosts pass document and configuration as strings; the native operation must establish their relation to the live model.",
+    "counterexample": "Request an estimate or refresh after activating another configuration.",
+    "operations": [
+      "capture.native",
+      "project.refreshTaggedCad",
+      "component.preview",
+      "component.estimateFromCad"
+    ],
+    "records": [
+      "Preparation.BodyMaterial",
+      "Preparation.MaterialSnapshot",
+      "Preparation.BodyMaterialFallback",
+      "Preparation.SavedSheetDensity"
+    ],
+    "workers": [
+      "preview_search_worker.py"
+    ]
+  },
+  {
+    "id": "joints-driveline",
+    "owner": "beamng.cad/Preparation/JointWorkspace.cs",
+    "fixture": "tools/Test-NativeJoints.ps1",
+    "rule": "Hardpoints, mates, shafts and ports carry stable owners through native editing and compilation.",
+    "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
+    "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
+    "operations": [],
+    "records": [
+      "Preparation.JointWorkspace",
+      "Preparation.RackMotionSettings",
+      "Preparation.NativePlacement",
+      "Preparation.JointDefinition",
+      "Preparation.HardpointBinding",
+      "Preparation.MovingMember",
+      "Preparation.NativeMateRecord",
+      "Preparation.NativeMateEntity",
+      "Preparation.DriveConnection",
+      "Preparation.DriveDevice",
+      "Preparation.DriveEndpoint",
+      "Preparation.Driveline",
+      "Preparation.DrivePort",
+      "Preparation.DriveShaft",
+      "Preparation.DriveShaftMeasurement",
+      "Preparation.SteeringWheelAxisBinding",
+      "Preparation.WheelBodyRole",
+      "UI.DrivelineCanvasLayout+Placement"
+    ]
+  },
+  {
+    "id": "coilover",
+    "owner": "beamng.cad/Preparation/CoiloverAppearance.cs",
+    "fixture": "tools/Test-CoiloverAssignments.ps1",
+    "rule": "Resolved spring, shock, seats and measured geometry must describe the selected physical assembly.",
+    "loophole": "Persisted fit and selection records can outlive their CAD context; revalidation is required when geometry is reused.",
+    "counterexample": "Replace the assigned spring body or invalidate a seat reference before rebuilding.",
+    "operations": [],
+    "records": [
+      "Preparation.CoiloverAppearance",
+      "Preparation.CoiloverFit",
+      "Preparation.CoiloverFitSpring",
+      "Preparation.CoiloverHelixSpec",
+      "Preparation.CoiloverMassMaterial",
+      "Preparation.CoiloverMeshAssignment",
+      "Preparation.CoiloverNativeSpringRecord",
+      "Preparation.CoiloverNativeSpringState",
+      "Preparation.CoiloverNativeVisibility",
+      "Preparation.CoiloverProcedure",
+      "Preparation.CoiloverReference",
+      "Preparation.CoiloverSpring"
+    ]
+  },
+  {
+    "id": "attachments",
+    "owner": "beamng.cad/Preparation/AttachmentBuildIntake.cs",
+    "fixture": "tools/api_campaign/check_attachment_parity.py",
+    "rule": "Keep authored attachment inputs, fallbacks and packaged test evidence tied to their component and archive.",
+    "loophole": "Preview, authored weld and build-report records share primitive IDs. Preview completion alone cannot establish physical attachment.",
+    "counterexample": "Submit a different archive for an existing attachment check.",
+    "operations": [
+      "package.checkAttachments"
+    ],
+    "records": [
+      "Preparation.AttachmentBuildReport",
+      "Preparation.AttachmentFallback",
+      "Preparation.WeldSeam",
+      "UI.ComponentWorkflow+AutoConnectReport",
+      "UI.ComponentWorkflow+AutoConnectRow",
+      "UI.ComponentWorkflow+WeldPreviewPanel",
+      "UI.ComponentWorkflow+WeldPreviewReport",
+      "UI.ComponentWorkflow+WeldSeamResult"
+    ],
+    "workers": [
+      "attachment_check.py"
+    ]
+  },
+  {
+    "id": "capture-inventory",
+    "owner": "beamng.cad/FramePipeline/capture_manifest.py",
+    "fixture": "tools/Test-PortableCapture.ps1",
+    "rule": "Manifest verification must check the version, relative artifacts and bytes for the requested snapshot.",
+    "loophole": "A manifest or successful metadata inspection is distinct from verified input bytes. Callers still exchange JSON.",
+    "counterexample": "Change the bytes at a listed path while preserving its filename.",
+    "operations": [
+      "capture.inspect",
+      "capture.saved",
+      "capture.verify"
+    ],
+    "records": [],
+    "workers": [
+      "capture_manifest.py",
+      "capture_query.py",
+      "vehicle_capture.py"
+    ]
+  },
+  {
+    "id": "calibration-generation",
+    "owner": "beamng.cad/FramePipeline/calibration_worker.py",
+    "fixture": "tools/Test-CalibrationWorker.ps1",
+    "rule": "The selected calibration, generation inputs and reference must belong to the same build.",
+    "loophole": "A numeric parameter table can be constructed independently of the offline acceptance that justifies its use.",
+    "counterexample": "Change the selected calibration or reuse acceptance for different inputs.",
+    "operations": [
+      "project.clearVehicleCalibration",
+      "project.selectVehicleCalibration"
+    ],
+    "records": [
+      "Preparation.VehicleCalibrationSelection",
+      "Preparation.HullOptions",
+      "FramePipeline.ModCalibrationRecord"
+    ],
+    "workers": [
+      "calibration_worker.py",
+      "generation/AlphaWrap.py",
+      "generation/BeamNGVehicleInfoGenerator.py",
+      "generation/JBeamShellGenerator.py",
+      "prepare_frame.py"
+    ]
+  },
+  {
+    "id": "templates-wizard",
+    "owner": "beamng.cad/Preparation/MvpCatalog.cs",
+    "fixture": "tests/test_vehicle_template_graph.py",
+    "rule": "The authored graph, reviewed template and selected wizard resources determine generated roles.",
+    "loophole": "Primitive role names cross C#, JSON and Python; introducing a role can leave an adapter or template behind.",
+    "counterexample": "Supply an unknown role or a template with an unresolved device connection.",
+    "operations": [],
+    "records": [
+      "Preparation.MvpCatalog",
+      "Preparation.MvpRole",
+      "Preparation.MvpTemplateChoice",
+      "Preparation.MvpTemplateOption",
+      "Preparation.MvpTemplateSet",
+      "Preparation.JointRequest"
+    ]
+  },
+  {
+    "id": "package-build",
+    "owner": "beamng.cad/FramePipeline/build_jobs.py",
+    "fixture": "tests/test_package_identity.py",
+    "rule": "Exports, completed ZIPs and installs require an exact project, manifest and package identity. Delivery inspection verifies the selected receipt and archive and reports installed identity without changing package bytes.",
+    "loophole": "PreparedBuild now checks the manifest, snapshot and ratio before the store accepts it. Package bytes can still change after submission; execution and receipt reads must verify them.",
+    "counterexample": "Submit a raw build plan without the manifest, or swap a completed archive before installation.",
+    "operations": [
+      "build.run",
+      "build.result",
+      "variant.build",
+      "package.inspectDelivery"
+    ],
+    "records": [
+      "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModProfile",
+      "FramePipeline.ModSelectorInfo"
+    ],
+    "workers": [
+      "build_static_frame.py",
+      "component_worker.py",
+      "synthetic_vehicle.py"
+    ],
+    "factories": [
+      "FramePipeline.PackageDeliveryInspection.Open"
+    ]
+  },
+  {
+    "id": "vehicle-jobs",
+    "owner": "beamng.cad/FramePipeline/harness_jobs.py",
+    "fixture": "tests/test_harness_jobs.py",
+    "rule": "Vehicle submission requires a package-verified plan. The executor checks it again and compares observed identity before crediting repeats.",
+    "loophole": "A test receipt and a physical qualification have different meanings. External receipts must pass the reader at use.",
+    "counterexample": "Forge the effective ratio, retry the same request ID, or return a recording from another vehicle.",
+    "operations": [
+      "test.plan",
+      "test.run",
+      "job.status",
+      "job.cancel",
+      "test.result",
+      "runtime.record"
+    ],
+    "records": [],
+    "workers": [
+      "harness_jobs.py",
+      "runtime_record.py"
+    ]
+  },
+  {
+    "id": "sweeps",
+    "owner": "beamng.cad/FramePipeline/sweep_jobs.py",
+    "fixture": "tests/test_api_extensions.py",
+    "rule": "Pin the ordered overrides and bind each child job and its evidence to the parent.",
+    "loophole": "PreparedSweep now freezes the ordered request before insertion. Selected packages and the scorer environment are external inputs that must remain pinned at child execution.",
+    "counterexample": "Try to submit an empty sweep plan or credit a child for a different ratio.",
+    "operations": [
+      "sweep.run",
+      "sweep.result"
+    ],
+    "records": []
+  },
+  {
+    "id": "fixture-scenarios",
+    "owner": "beamng.cad/FramePipeline/fixture_jobs.py",
+    "fixture": "tests/test_scenario_suite.py",
+    "rule": "Verify the fixture inputs and versioned protocol for the requested screen or packaged scenario.",
+    "loophole": "Vehicle scenarios and frame instrument screens use different inputs. Fixture success is insufficient for vehicle qualification.",
+    "counterexample": "Replace the calibrated vehicle or protocol after fixture planning; a run must refuse before scoring.",
+    "operations": [
+      "fixture.plan",
+      "fixture.run",
+      "package.checkSpawn",
+      "package.checkScenarios"
+    ],
+    "records": [],
+    "workers": [
+      "fixture_jobs.py",
+      "scenario_suite.py",
+      "verification_receipts.py"
+    ]
+  },
+  {
+    "id": "runtime-scene",
+    "owner": "beamng.cad/FramePipeline/scene_runtime.py",
+    "fixture": "tests/test_api_extensions.py",
+    "rule": "Resolve the supported runtime and match telemetry to the requested scene and vehicle session.",
+    "loophole": "Instance, revision and telemetry travel as strings across Lua, JSON and Python. Only runtime acknowledgement establishes the loaded vehicle.",
+    "counterexample": "Request Drive with a Tech-only setting or query another session's recording.",
+    "operations": [
+      "scene.runTech",
+      "scene.run",
+      "scene.inspect",
+      "runtime.sceneSetup"
+    ],
+    "records": [],
+    "workers": [
+      "scene_runtime.py"
+    ]
+  },
+  {
+    "id": "variant-tuning",
+    "owner": "beamng.cad/FramePipeline/game_variant.py",
+    "fixture": "tests/test_harness_jobs.py",
+    "rule": "Save the child from the observed parent and device. Activating it requires a new instance acknowledgement.",
+    "loophole": "A current project selection and the observed revision may differ. The live client supplies observations across an untyped boundary.",
+    "counterexample": "Save a tune observed on A after CAD produces B; verify B cannot silently become the parent.",
+    "operations": [
+      "variant.saveObserved",
+      "runtime.inspect",
+      "runtime.previewRatio",
+      "runtime.activate"
+    ],
+    "records": [],
+    "workers": [
+      "game_variant.py"
+    ]
+  },
+  {
+    "id": "recording-decisions",
+    "owner": "tools/mochi_campaign/recording_reduction.py",
+    "fixture": "tests/test_reserve_decision.py",
+    "rule": "Hash the recording inputs before reduction and apply the named campaign protocol to the resulting evidence.",
+    "loophole": "A completed recording, a passing metric and an accepted campaign decision are still independently representable facts.",
+    "counterexample": "Change a pinned recording or try to carry acceptance forward after the baseline is withdrawn.",
+    "operations": [
+      "recording.planReduction",
+      "recording.reduce",
+      "campaign.reserveDecision"
+    ],
+    "records": []
+  },
+  {
+    "id": "artifact-retirement",
+    "owner": "dependencies/cad-calibration/Test Harness/frame_harness/profile_artifacts.py",
+    "fixture": "tests/test_profile_artifacts.py",
+    "rule": "The owning harness session may retire staged artifacts once the process and active references release them.",
+    "loophole": "A path or old timestamp alone cannot establish exclusive ownership; profile contention and interrupted writes require runtime checks.",
+    "counterexample": "Open a second session on the same profile or replace a managed file with user data before cleanup.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "ui-handbook",
+    "owner": "beamng.cad/UI/ButtonHandbook.cs",
+    "fixture": "tests/test_button_reference.py",
+    "rule": "A migrated native action uses the same catalog identity for dispatch, hover help and its handbook anchor.",
+    "loophole": "Only Components Capture uses the generated native action factory in this milestone. Other WinForms controls retain their existing construction and caption lookup; no whole-UI constructor ban is asserted.",
+    "counterexample": "Rename a control or remove its description; verify the migrated action retains its anchor or fails the build.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "handbook-evidence",
+    "owner": "website/scripts/doc-evidence.mjs",
+    "fixture": "website/scripts/check-links.mjs",
+    "rule": "Reviewed source hashes and portable extracts keep handbook claims traceable to implementation.",
+    "loophole": "Refreshing a hash cannot establish that a paragraph or measurement is correct. Dated engineering evidence still needs review.",
+    "counterexample": "Change a documented default without reviewing the affected source group, or remove a referenced anchor.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "campaign-directory",
+    "owner": "tools/campaigns/policy.py",
+    "fixture": "tests/test_campaign_git_workflow.py",
+    "rule": "Validate campaign owners, checkpoint and procedure references, path policy and reviewed revision.",
+    "loophole": "A registered campaign and its reviewed source can still lack native evidence. Shared-main acceptance, open source changes and historical native receipts must be reported separately.",
+    "counterexample": "Register a new area and compare its audit listing with the dashboard routes.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "dashboard",
+    "owner": "tools/mochi_campaign/dashboard/worker.mjs",
+    "fixture": "tools/mochi_campaign/dashboard/worker.test.mjs",
+    "rule": "Publish a validated projection to its intended store and preserve the last accepted snapshot.",
+    "loophole": "A validated report is a projection of submitted evidence. It does not create a native receipt or qualify a vehicle.",
+    "counterexample": "Send an invalid report to the API milestone endpoint and verify the previous accepted report survives.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "solidworks-slot",
+    "owner": "tools/SolidWorksSlot.ps1",
+    "fixture": "tests/test_solidworks_slot.py",
+    "rule": "Guarded clients retain the exclusive development reservation and selected DLL read pin through the native call and cleanup. Dialog observation uses the live lease and exact native PID/start time; disposal waits for an admitted button dispatch to return before release.",
+    "loophole": "Raw COM or shell commands, previously loaded scripts, installers and unmodified checkouts can bypass this cooperative lease. The requested DLL digest does not prove which assembly CAD loaded. A surviving CAD process blocks a new owned launch; exclusive native use requires acknowledged handoffs from unguarded owners.",
+    "counterexample": "Request another build while the first owner holds the lease; pause a real synthetic BM_CLICK handler while disposing the observer; interrupt an owner and leave a simulated CAD process present before reacquisition.",
+    "operations": [],
+    "records": []
+  },
+  {
+    "id": "development-tools",
+    "owner": "tools/check-project-map.py",
+    "fixture": "tests/test_architecture.py",
+    "rule": "The runtime bundle and maintained clients must use shipped owners; diagnostics and CI tooling stay outside the runtime.",
+    "loophole": "An exploratory script can reproduce a calculation without supplying a supported API receipt or qualifying a vehicle.",
+    "counterexample": "Import a development-only module into a shipped worker or omit a shipped sidecar from the package.",
+    "operations": [],
+    "records": []
+  }
+]

@@ -9,7 +9,8 @@ export function surfaceGeometry(data: {positions: number[][]; triangles: number[
   return mesh;
 }
 
-export async function createCadViewport(root: HTMLElement, bounds: number[][], label: string, signal: AbortSignal, orthographic?: {direction: THREE.Vector3; fill: number}) {
+export async function createCadViewport(root: HTMLElement, bounds: number[][], label: string, signal: AbortSignal, orthographic?: {direction: THREE.Vector3; fill: number},
+  nativeCamera?: {offset: THREE.Vector3; horizontalFov: number; aspect: number}) {
   const viewport = root.querySelector<HTMLElement>('[data-viewport]')!;
   const fallback = root.querySelector<HTMLElement>('[data-fallback]')!;
   const status = root.querySelector<HTMLElement>('[data-status]')!;
@@ -48,7 +49,13 @@ export async function createCadViewport(root: HTMLElement, bounds: number[][], l
   scene.add(sun);
   const render = () => { if (!disposed && !document.hidden && !canvas.hidden) renderer.render(scene, camera); };
   function setAspect(aspect: number) {
-    if (camera instanceof THREE.PerspectiveCamera) camera.aspect = aspect;
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.aspect = aspect;
+      if (nativeCamera) {
+        const halfWidth = Math.tan(THREE.MathUtils.degToRad(nativeCamera.horizontalFov / 2));
+        camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfWidth / Math.min(aspect, nativeCamera.aspect)));
+      }
+    }
     else {
       const halfHeight = extent / (2 * orthographic!.fill * Math.min(aspect,1));
       camera.left = -halfHeight * aspect; camera.right = -camera.left;
@@ -72,6 +79,13 @@ export async function createCadViewport(root: HTMLElement, bounds: number[][], l
       camera.zoom = 1;
       camera.position.copy(center).addScaledVector(direction,extent*2);
       controls.target.copy(center); camera.updateProjectionMatrix(); controls.update(); render(); return;
+    }
+    if (nativeCamera && name === 'perspective') {
+      camera.position.copy(center).add(nativeCamera.offset);
+      controls.target.copy(center);
+      controls.update();
+      render();
+      return;
     }
     camera.position.copy(center).add(direction);camera.lookAt(center);
     const inverse=camera.quaternion.clone().invert(),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));

@@ -1,0 +1,10 @@
+{
+  "gate": "package-archive-spawn",
+  "decision": "passed",
+  "checks": [
+    "The WinForms Verify-page button and the CLI loaded the same pinned ZIP and manifest in separate native Drive sessions. Both spawned instances reported the requested revision, stable device and effective ratio.",
+    "The failure fixture supplied the same ZIP, model and ratio with a different requested revision. Drive finished its native node/device checks and the API rejected the observation.",
+    "The original static build receipt retained its SHA-256. The three accepted test runs disposed their profiles and retained readable evidence. A transient Windows diagnostic write was reproduced separately and exercised in a disposal regression.",
+    "The add-in read a relocated receipt and refused modified evidence. Hover and bidirectional handbook anchors passed. Recording and numerical scoring were outside the spawn protocol, and all results remained physically unqualified."
+  ]
+}

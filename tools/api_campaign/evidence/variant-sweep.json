@@ -1,0 +1,43 @@
+{
+  "gate": "variant-sweep",
+  "decision": "passed",
+  "checks": [
+    "All three archives were built with SolidWorks closed. The sweep audit independently read each compiled ratio and verified the same captured frame receipt in all three packages.",
+    "A cancelled add-in worker published no output. Retrying the identical request reproduced all 78 assets, revision and physics SHA-256 of CLI ratio 7. A prior published ZIP retained its hash.",
+    "A 10 mm shock-mount change returned stale_frame and left the selected output absent.",
+    "Repacking the independent add-in and CLI outputs with normalized ZIP metadata gives identical archive bytes."
+  ],
+  "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+  "frameReceiptSha256": "c17c553e2ab3c674a3ff0a4bfa251317be7963e3b362b05d7c21ef77e2c696f6",
+  "revisions": [
+    "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+    "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac",
+    "812bde6d1368cab4ae0c92bc7a30477883f1b530453f942ea6488010cc44a660"
+  ],
+  "ratios": [
+    7.0,
+    8.0,
+    9.0
+  ],
+  "sweepRun": "api-frozen-sweep-20261201-235635-dc64d4ce",
+  "addinRun": "api-sweep-addin-parity-20261202-002040-05ffa97f",
+  "addinResult": {
+    "physicsSha256": "2a8ddd46de3a904d9af70e79d06b72e39c8e11f30c97c1e8d68fca59a7d8c51b",
+    "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+    "priorZip": "7165d8f04a7ce24618b199cfcaced9567bf4568ca4fc7e4b0933f0e368e0dda2",
+    "retrySucceeded": true,
+    "cancelledBeforePublication": true
+  },
+  "matchingAssets": 78,
+  "frameIncompatibility": "changed-mount.json",
+  "repackageRun": "api-archive-parity-20261202-001839-3acd9756",
+  "normalizedArchive": "6c2dbd7b6dc8fc85e1148a44c51f4ab9c649cb80ee15b6b4655204dc06578a79",
+  "freshNativeParity": {
+    "run": "api-fresh-addin-parity-20261202-015719-0af2467c",
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "zipSha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d",
+    "entries": 78,
+    "result": "The add-in cancelled before publication, retried to the same destination and produced identical bytes to CLI for the full ZIP and all 78 members. A separate audit followed the exact receipt-relative ZIP and verified the original control digest."
+  }
+}

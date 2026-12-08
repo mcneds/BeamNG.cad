@@ -18,6 +18,7 @@ from prepare_frame import dae_materials
 from appearance_textures import dae_texture_assets
 from frame_harness.build import node_table, beam_table
 from frame_harness.cad import read_bodies
+from capture_bindings import bound_files, external_file
 from frame_attachments import (active_points, build_project, component_mount_points, mode, package_source,
                                project_record, reviewed_template, validate as validate_frame_attachments, welded)
 import numpy as np
@@ -52,12 +53,28 @@ def geometry_inputs(project):
 
 
 def preview(project_path,component_id,output,cgal=None):
-    project=read(project_path);component=next(v for v in project['Components'] if v['Id']==component_id)
-    part,report=c.generate_component(component,[a for a in component_mount_points(project) if a['ComponentId']==component_id],Path(output),cgal)
-    if report.get('qualification')=='visual_only':
-        parent=next((v for v in project['Components'] if v['Id']==report['visual_parent']),None)
-        if parent is None or c.read_geometry(parent)[1][0]<=0:raise ValueError('Choose an existing physical parent with positive mass for this weightless visual')
-    return part,report
+    project=read(project_path)
+    component, index = assigned_geometry(project, component_id)
+    if component.get("Representation") == "visual_only":
+        parent, parent_index = assigned_geometry(project, component.get("VisualParentId"))
+        if parent['Configuration'] != component['Configuration']:
+            raise ValueError(f"wrong_configuration: refresh the physical parent in {component['Configuration']}.")
+        if (parent['Id'] == component_id or parent.get('Representation') == 'visual_only'
+                or c.read_geometry(parent, geometry_index=parent_index)[1][0] <= 0):
+            raise ValueError('missing_parent: choose a physical parent with positive mass for this visual.')
+    anchors = [a for a in component_mount_points(project) if a["ComponentId"] == component_id]
+    return c.generate_component(component, anchors, Path(output), cgal, geometry_index=index)
+
+
+def preview_texture_bindings(manifest):
+    root = manifest.parent.resolve()
+    result = {}
+    for source, relative in read(manifest).items():
+        staged = (root / relative).resolve()
+        if staged.parent != root / "textures" or not staged.is_file():
+            raise ValueError(f"missing_texture: recapture the texture for {source}")
+        result[str(Path(source))] = staged
+    return result
 
 
 def validate_project(project,driveline=None,attachment_source=None):
@@ -98,43 +115,52 @@ def validate_project(project,driveline=None,attachment_source=None):
         validate_saved_connection(connection,anchors[connection['AnchorA']],anchors[connection['AnchorB']],active_owners,geometry_hashes)
 
 
+class FrameCompatibilityError(ValueError):
+    """The selected calibrated frame cannot be reused with these inputs."""
+
+
+def same_frame_mesh(current, calibrated):
+    if current.shape != calibrated.shape:
+        return False
+    if np.allclose(current, calibrated, atol=2e-8, rtol=1e-7):
+        return True
+
+    from auto_connect import sorted_facets
+    return np.allclose(sorted_facets(current, preserve_winding=True),
+                       sorted_facets(calibrated, preserve_winding=True), atol=2e-8, rtol=1e-7)
+
+
 def verify_current_frame(component,record,project=None):
-    if not record.get('calibration'):raise ValueError('Select a CAD-calibrated frame package first')
+    if not record.get('calibration'):raise FrameCompatibilityError('Select a CAD-calibrated frame package first')
     source=Path(record['calibration']['generation'])/'source'
-    original=source/'cad_source.dae'
+    original=external_file(source/'cad_source.dae')
     expected=record['calibration']['input_sha256'].get('cad_source.dae')
-    if not original.is_file() or digest(original)!=expected:raise ValueError('Frame CAD snapshot is unavailable or changed; regenerate the calibrated frame')
+    if not original.is_file() or digest(original)!=expected:raise FrameCompatibilityError('Frame CAD snapshot is unavailable or changed; regenerate the calibrated frame')
     original_bodies={b.name:b for b in read_bodies(original)}
     weld_source=source/'welded-panels.json'
     weld_hash=record['calibration']['input_sha256'].get(weld_source.name)
     if weld_hash:
+        weld_source=external_file(weld_source)
         if not weld_source.is_file() or digest(weld_source)!=weld_hash:
-            raise ValueError('Welded-panel calibration snapshot changed; recalibrate the frame')
+            raise FrameCompatibilityError('Welded-panel calibration snapshot changed; recalibrate the frame')
         snapshot=read(weld_source)
         saved=snapshot['panels']
     else:snapshot={};saved=[]
     if saved or (project and any(welded(c) for c in project['Components'])):
         from welded_panels import matching_fingerprints
         if not matching_fingerprints(project,snapshot):
-            raise ValueError('Welded panels or their material changed; regenerate and calibrate the frame')
+            raise FrameCompatibilityError('Welded panels or their material changed; regenerate and calibrate the frame')
         for panel in saved:original_bodies.pop(panel['body'])
     meshes,_,geometry=c.read_geometry(component)
-    if set(original_bodies)!={r['Id'] for r,_ in meshes}:raise ValueError('Frame ownership changed; recalibrate the frame first')
-    from auto_connect import sorted_facets
+    if set(original_bodies)!={r['Id'] for r,_ in meshes}:raise FrameCompatibilityError('Frame ownership changed; recalibrate the frame first')
     for record,triangles in meshes:
         body=original_bodies[record['Id']]
         vertices=body.vertices[body.faces]
-        if triangles.shape!=vertices.shape:
-            raise ValueError('Frame geometry moved or changed; recalibrate the frame first')
-        if not np.allclose(triangles,vertices,atol=2e-8,rtol=1e-7):
-            # Preserve facet orientation while accepting native face and cyclic vertex ordering.
-            if not np.allclose(sorted_facets(triangles,preserve_winding=True),
-                               sorted_facets(vertices,preserve_winding=True),atol=2e-8,rtol=1e-7):
-                raise ValueError('Frame geometry moved or changed; recalibrate the frame first')
+        if not same_frame_mesh(triangles,vertices):raise FrameCompatibilityError('Frame geometry moved or changed; recalibrate the frame first')
     native=read(Path(component['GeometryDirectory'])/'material-snapshot.json')
-    previous=read(source/'material-snapshot.json')
+    previous=read(external_file(source/'material-snapshot.json'))
     if saved:previous['bodies']=[b for b in previous['bodies'] if b['body_id'] in original_bodies]
-    if native!=previous:raise ValueError('Frame material assignments changed; recalibrate the frame first')
+    if native!=previous:raise FrameCompatibilityError('Frame material assignments changed; recalibrate the frame first')
 
 
 def build(project_path,output,cgal=None,source_project_path=None):
@@ -145,6 +171,7 @@ def build(project_path,output,cgal=None,source_project_path=None):
     project,attachment_fallbacks=package_source(intake,reviewed,check_physical=True)
     require_fallback_review(intake,attachment_fallbacks)
     validate_project(intake,attachment_source=project);output=Path(output).resolve()
+    if project.get('LimitStraps'):raise ValueError('Use vehicle generation to package suspension limit straps')
     if project.get('Driveline'):raise ValueError('Use vehicle generation for a driveline graph; a component-only package cannot preserve its torque topology')
     if output.exists():raise FileExistsError('Use a fresh component build directory')
     frame=next((v for v in project['Components'] if v['Template']=='calibrated_frame'),None)
@@ -297,6 +324,39 @@ def build(project_path,output,cgal=None,source_project_path=None):
     return result
 
 
+def assigned_geometry(project, component_id):
+    component = next((item for item in project['Components'] if item['Id'] == component_id), None)
+    if component is None:
+        raise ValueError(f'missing_component: reload the project and select the component {component_id!r}.')
+    name = component['Name']
+    if not component.get('GeometryDirectory'):
+        raise ValueError(f'missing_geometry: refresh the tagged bodies for {name}.')
+    index_path = Path(component['GeometryDirectory']) / 'geometry.json'
+    try:
+        index = read(index_path)
+    except (OSError, ValueError) as error:
+        raise ValueError(f'missing_geometry: refresh the tagged bodies for {name}.') from error
+    source = index.get('SourceDocument')
+    expected = project.get('SourceDocument')
+    configuration = component.get('Configuration')
+    meshes = index.get('Meshes') or []
+    bodies = component.get('BodyIds') or []
+    if (index.get('Format') != 'beamng-cad-frame-geometry' or index.get('Version') != 1
+            or index.get('Units') != 'metres' or index.get('CoordinateSystem') != 'assembly'
+            or not source or not expected or Path(source) != Path(expected)
+            or not configuration or index.get('Configuration') != configuration
+            or (index.get('Assignment') or {}).get('Id') != component_id
+            or not bodies or sorted(bodies) != sorted(mesh.get('Id', '') for mesh in meshes)):
+        raise ValueError(f'wrong_geometry: refresh the tagged bodies for {name} in configuration {configuration}.')
+    return component, index
+
+
+def estimate_component(project, component_id):
+    component, index = assigned_geometry(project, component_id)
+    triangles, moments, _ = c.read_geometry(component, geometry_index=index)
+    return c.suggest(np.concatenate([points for _, points in triangles]), moments[0])
+
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('action',choices=['preview','build','suggest','verify','inventory','appearance','vehicle','mount-plan','fork-template','properties','joint-scan','joint-definition','auto-connect','weld-preview','weld-check','acknowledge-mass','frame-current','driveline-check','attachment-review','vehicle-calibration-info'])
     parser.add_argument('--corner-inset',type=float,default=.01);parser.add_argument('--support-distance',type=float,default=.05)
@@ -312,6 +372,7 @@ def main():
     parser.add_argument('--mounts-only',action='store_true',help='Verify attachments, including release, on either a component or complete vehicle package')
     parser.add_argument('--spawn-only',action='store_true',help='Check spawn from the original archive in an isolated profile')
     parser.add_argument('--manifest',type=Path);parser.add_argument('--game');parser.add_argument('--profile');parser.add_argument('--repeats',type=int,default=3);parser.add_argument('--cancel-file');parser.add_argument('--save-report',action='store_true')
+    parser.add_argument('--texture-bindings', type=Path)
     args=parser.parse_args()
     if args.cancel_file:os.environ['BEAMNG_CAD_CANCEL']=args.cancel_file
     if args.action=='vehicle-calibration-info':
@@ -407,7 +468,7 @@ def main():
         from welded_panels import matching_fingerprints
         prepared = read(args.output) if args.output.is_file() else {}
         if not matching_fingerprints(read(args.project),prepared):
-            raise ValueError('Welded panels changed since preparation. Prepare the frame again.')
+            raise FrameCompatibilityError('Welded panels changed since preparation. Prepare the frame again.')
     elif args.action=='joint-scan':
         from joint_authoring import proposals
         c.write(args.output,proposals(read(args.project).get('JointWorkspace') or {}))
@@ -452,10 +513,11 @@ def main():
         c.write(args.output,inventory(read(args.project),args.source_project or args.project))
         print('CAD inventory: '+str(args.output),flush=True)
     elif args.action=='build':build(args.project,args.output,args.cgal,args.source_project)
-    elif args.action=='preview':preview(args.project,args.component,args.output,args.cgal)
+    elif args.action=='preview':
+        with bound_files(preview_texture_bindings(args.texture_bindings) if args.texture_bindings else None):
+            preview(args.project,args.component,args.output,args.cgal)
     else:
-        component=next(v for v in read(args.project)['Components'] if v['Id']==args.component)
-        meshes,moments,_=c.read_geometry(component);c.write(args.output,c.suggest(np.concatenate([t for _,t in meshes]),moments[0]))
+        c.write(args.output, estimate_component(read(args.project), args.component))
 
 
 if __name__=='__main__':main()

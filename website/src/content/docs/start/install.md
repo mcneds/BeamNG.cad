@@ -12,7 +12,7 @@ sidebar:
 The installer registers the add-in for **64-bit SolidWorks on Windows**. The download follows the published release selected as latest. To install a specific release, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**. Newer development builds are available separately from Actions, as described below.
 
 :::caution[Check your SolidWorks version before installing]
-**SolidWorks 2023 is the only tested major version.** Other major versions are untested and may encounter instability, API incompatibilities or unsupported behaviour. Untested does not mean known-incompatible. The exact tested service pack is not recorded; this is not a claim that every 2023 service pack has passed verification. Read the selected release's compatibility notes and the [version matrix and support policy](/reference/solidworks-compatibility/).
+**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested and may have API or stability problems. Check the release's compatibility notes and the [version matrix](/reference/solidworks-compatibility/).
 :::
 
 1. Save your work and close SolidWorks.
@@ -26,7 +26,7 @@ If you installed the offline handbook, open **BeamNG.cad Handbook** from the Win
 
 Open the [Windows installer workflow](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), choose a successful packaging run for the commit or pull request you want, and download its **Artifacts** entry beginning `BeamNG.cad-development-`. Extract the archive and run its MSI. Artifact and MSI names include `pr-N`, `main` or `manual`, the run number, attempt and shortened built commit. A manual run remains a development build even when it targets a release tag.
 
-These packages install as **BeamNG.cad Development**. They can contain changes newer than the latest published release; successful CI does not establish additional native SolidWorks compatibility. Check the run and its changes before installing. The installed `build-info.json` beside `beamng.cad.dll` identifies the channel, version, actual built commit and CI run. The downloaded copy also records the MSI SHA-256. Include it when reporting a problem; pull request merge and source-head commits are identified separately.
+These packages install as **BeamNG.cad Development**. They can contain changes newer than the latest published release. CI verifies packaging and offline checks; native SolidWorks compatibility and physical accuracy require separate evidence. Check the run and its changes before installing. The installed `build-info.json` beside `beamng.cad.dll` identifies the channel, version, actual built commit and CI run. The downloaded copy also records the MSI SHA-256. Include it when reporting a problem; pull request merge and source-head commits are identified separately.
 
 ### Update, change features, or uninstall
 
@@ -74,13 +74,10 @@ py -3.11 -m venv .venv
 & .\.venv\Scripts\python.exe beamng.cad/FramePipeline/calibration_worker.py doctor
 ```
 
-The local package manifests supply their numerical and wizard dependencies.
-The bundled hull worker specifically needs the CGAL alpha-wrap binding; a generic
-Python installation is insufficient. If the binding is unavailable for your
-interpreter, configure a separate compatible **CGAL Python** environment.
-Select the actual environment executable in Settings, and install/configure
-Blender separately. These commands prepare dependencies; they do not test native
-CAD export or game behaviour.
+The package manifests supply the numerical and wizard dependencies. The hull
+worker needs the CGAL alpha-wrap binding; if unavailable for your interpreter,
+configure a separate **CGAL Python** environment. Select its executable in
+Settings, and install/configure Blender separately.
 
 ## Build from a developer checkout
 
@@ -96,10 +93,13 @@ To package a local development MSI, follow the [installer build instructions](ht
 
 ## Register a developer checkout
 
-A first installation needs the machine-wide SolidWorks add-in entry. From an administrator terminal, build without the registration override:
+A first installation needs the machine-wide SolidWorks add-in entry. Close CAD, then reserve the workstation for the registering build from an administrator PowerShell terminal:
 
 ```powershell
-dotnet build beamng.cad.slnx -c Debug
+& .\tools\Invoke-WithSolidWorksSlot.ps1 -Purpose 'First add-in registration' -Action {
+    dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=true --disable-build-servers
+    if ($LASTEXITCODE) { throw 'Registration build failed.' }
+}
 ```
 
 The add-in GUID is `CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60`. The build's xCAD registration creates the native entry.
@@ -110,7 +110,7 @@ For an existing installation, point this user's COM registration at the current 
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/Register-CurrentUser.ps1
 ```
 
-Use 64-bit Windows PowerShell. The script requires the machine-wide entry to exist and backs up prior per-user registration keys. For a different output directory, pass `-OutputDirectory 'C:\path\to\net472'`.
+Use 64-bit Windows PowerShell. The script reserves the session, requires the machine-wide entry to exist and backs up prior per-user registration keys. For a different output directory, pass `-OutputDirectory 'C:\path\to\net472'`. Ordinary builds keep registration disabled. The Windows installer retains its own installation workflow.
 
 ## Load and confirm
 

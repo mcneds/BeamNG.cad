@@ -97,7 +97,7 @@ namespace BeamNG.Cad.UI
                 var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
                 var joints=project.Driveline.CompatiblePortJoints(project,endpoint).ToList();
                 if(joints.Count==0)throw new InvalidOperationException("Review a native joint on this owner first, or capture the centre and a separate axis point.");
-                using(var picker=new Form {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
+                using(var picker=new HandbookForm {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
                 {
                     var list=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=joints};var button=new Button {Text="Bind joint centre and axis",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};picker.Controls.Add(list);picker.Controls.Add(button);
                     if(picker.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;

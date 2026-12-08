@@ -61,13 +61,13 @@ onPhysicsStep=function(dt)
 end
 '''
 
-def instrument(source):
+def instrument(source, hook=HOOK):
     replacements={
         "controller.mainController.shiftToGearIndex(job.scenario=='reverse' and -1 or 2)":"controller.mainController.shiftToGearIndex(0)",
         'electrics.setIgnitionLevel(3)':'electrics.setIgnitionLevel(0)',
         'if t>1 and t<1.2 then electrics.setIgnitionLevel(2) end':'electrics.setIgnitionLevel(0)',
         "input.event('steering',steering,'FILTER_AI',nil,nil,nil,'cadHarness')":"input.event('steering',job.excitation.steering,'FILTER_AI',nil,nil,nil,'cadHarness')",
-        'M.start=protected(start);M.onPhysicsStep=protected(onPhysicsStep);M.updateGFX=protected(updateGFX)':HOOK+'\nM.start=protected(start);M.onPhysicsStep=protected(onPhysicsStep);M.updateGFX=protected(updateGFX)'}
+        'M.start=protected(start);M.onPhysicsStep=protected(onPhysicsStep);M.updateGFX=protected(updateGFX)':hook+'\nM.start=protected(start);M.onPhysicsStep=protected(onPhysicsStep);M.updateGFX=protected(updateGFX)'}
     for before,after in replacements.items():
         if source.count(before)!=1:raise ValueError('Production recorder hook changed: '+before)
         source=source.replace(before,after)

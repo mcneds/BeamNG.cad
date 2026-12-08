@@ -1,0 +1,142 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using SolidWorks.Interop.sldworks;
+
+[assembly: ComVisible(false)]
+namespace BeamNG.Cad.Campaign
+{
+#if !CAPTURE_WORKER
+    [ComVisible(true), Guid("RUN_CLASS_ID"), ProgId("RUN_PROG_ID"), ClassInterface(ClassInterfaceType.AutoDispatch)]
+    public sealed class CaptureHost
+    {
+        public void Capture(object application, string configuration)
+        {
+            string root = Path.GetDirectoryName(typeof(CaptureHost).Assembly.Location);
+            string bin = File.ReadAllText(Path.Combine(root, "branch-bin.txt")).Trim();
+            var domain = AppDomain.CreateDomain("BeamNG.cad native capture check", null,
+                new AppDomainSetup { ApplicationBase = bin });
+            // Keep the native application alive across the isolated managed load context.
+            IntPtr appReference = Marshal.GetIUnknownForObject(application);
+            try
+            {
+                domain.SetData("NativeApplication", appReference.ToInt64());
+                int result = domain.ExecuteAssembly(Path.Combine(root, "NativeCaptureCheck.exe"),
+                    new string[] { root, bin, configuration });
+                if (result != 0) throw new InvalidOperationException("Native capture check exited " + result);
+            }
+            catch (Exception error)
+            {
+                File.WriteAllText(Path.Combine(root, "capture-error.txt"), error.ToString());
+                throw;
+            }
+            finally
+            {
+                try
+                {
+                    // The hull viewport uses native graphics. Release that domain with its dedicated host process.
+                    string owner = Path.Combine(root, "estimate-host-pid.txt");
+                    if (!File.Exists(owner) || File.ReadAllText(owner).Trim() != Process.GetCurrentProcess().Id.ToString())
+                        AppDomain.Unload(domain);
+                }
+                finally { Marshal.Release(appReference); }
+            }
+        }
+    }
+#else
+    internal static class InProcessCheck
+    {
+        public static void Main(string[] args)
+        {
+            string root = args[0], bin = args[1], configuration = args[2];
+            var address = new IntPtr((long)AppDomain.CurrentDomain.GetData("NativeApplication"));
+            var app = (ISldWorks)Marshal.GetObjectForIUnknown(address);
+            int host = Process.GetCurrentProcess().Id;
+            if (host != app.GetProcessID() || Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+                throw new InvalidOperationException("Capture check did not run on the native SolidWorks STA.");
+            string library = typeof(Preparation.SolidWorksCaptureApi).Assembly.Location;
+            if (!String.Equals(library, Path.Combine(bin, "beamng.cad.dll"), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Unexpected add-in assembly loaded: " + library);
+            Action<string> write = line => File.AppendAllText(Path.Combine(root, "capture-host.log"),
+                line + System.Environment.NewLine);
+            write("SolidWorks process " + host + "; STA; branch assembly " + library);
+            string other = Path.Combine(root, "switch-document.txt");
+#if COMPANION_OPENING_CHECK
+            CompanionOpeningCheck.Run(app,root);
+            return;
+#endif
+#if VEHICLE_CONFIGURATION_CHECK
+            VehicleConfigurationCheck.Run(app,root,configuration);
+            return;
+#endif
+#if SAVED_PROJECT_CHECK
+            SavedProjectCheck.Run(app,root,configuration);
+            return;
+#endif
+#if FRESH_PROJECT_CHECK
+            FreshProjectCheck.Run(app,root,configuration);
+            return;
+#endif
+#if TEMPLATE_RESET_CHECK
+            TemplateResetCheck.Run(app,root,configuration);
+            return;
+#endif
+#if APPEARANCE_PACKAGE_CHECK
+            AppearancePackageCheck.Run(app,root,configuration);
+            return;
+#endif
+#if ALIGNMENT_CHECK
+            AppearanceAlignmentCheck.Run(app,root,configuration);
+            return;
+#endif
+#if GROUP_CREATION_CHECK
+            if (File.Exists(Path.Combine(root,"group-blockers.json"))) {
+                ComponentGroupCheck.Button(app,root,configuration);
+                return;
+            }
+#endif
+#if COMPANION_EXCLUSION_CHECK
+            using (var log = File.CreateText(Path.Combine(root,"fixture.log"))) {
+                log.AutoFlush = true;
+                var previous = Console.Out;
+                Console.SetOut(log);
+                try { WorkingAssemblyTest.BodyRemoval(app, library, root, configuration=="recovery"); }
+                finally { Console.SetOut(previous); }
+            }
+            return;
+#endif
+#if VISUAL_ASSIGNMENT_CHECK
+            VisualAssignmentCheck.Run(app,root,configuration,File.ReadAllText(other).Trim());
+            return;
+#endif
+#if PHYSICAL_EDIT_CHECK
+            if (File.Exists(Path.Combine(root,"edit-assignment.txt"))) {
+                PhysicalAssignmentCheck.Run(app,root,configuration);
+                return;
+            }
+#endif
+#if ASSIGNMENT_CHECK
+            if (File.Exists(Path.Combine(root,"assignment-component.txt")))
+            {
+                AssignmentInspectionCheck.Run(app,root,configuration,File.ReadAllText(other).Trim());
+                return;
+            }
+#endif
+            if (File.Exists(other) || File.Exists(Path.Combine(root,"preview-component.txt")) || File.Exists(Path.Combine(root,"estimate-component.txt")))
+            {
+                NativeCaptureCheck.CheckTaggedCad(app, Path.Combine(root,"native-project.json"),
+                    File.ReadAllText(Path.Combine(root,"document.txt")).Trim(), configuration,
+                    Path.Combine(root,"settings.xml"), File.Exists(other) ? File.ReadAllText(other).Trim() : null);
+                return;
+            }
+            string pin = NativeCaptureCheck.Run(app, Path.Combine(root, "native-project.json"),
+                File.ReadAllText(Path.Combine(root, "document.txt")).Trim(), configuration,
+                Path.Combine(root, "capture"), Path.Combine(root, "settings.xml"), write);
+            File.WriteAllText(Path.Combine(root, "snapshot.txt"), pin);
+        }
+    }
+#endif
+}

@@ -7,7 +7,7 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class FastenerEditor : Form
+    internal sealed class FastenerEditor : HandbookForm
     {
         private const double MaximumPointGap = 0.001;
         internal const string WholeFastenerChoice = "The complete fastener (experimental)";

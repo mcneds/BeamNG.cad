@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Recording desk</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101918;
+      --line: #354640;
+      --ink: #f3f0e5;
+      --mute: #a5b6b0;
+      --green: #99e0c3;
+      --orange: #ffc999;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        16px/1.48 "Inter",
+        "Segoe UI",
+        sans-serif;
+    }
+    main {
+      max-width: 1600px;
+      margin: auto;
+      padding: clamp(18px, 3vw, 54px);
+    }
+    header,
+    .bench,
+    .controls,
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(22px, 2.4vw, 36px);
+      font-weight: 550;
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+    time,
+    .digits {
+      font:
+        600 19px/1.1 Consolas,
+        monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .bench {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      align-items: start;
+      gap: 4vw;
+      margin: 4vh 0 2vh;
+    }
+    .top {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: baseline;
+      color: var(--green);
+    }
+    h2 {
+      font-size: 22px;
+      font-weight: 550;
+      margin: 0;
+    }
+    #current {
+      font-size: clamp(30px, min(3.55vw, 5.3vh), 64px);
+      line-height: 1.19;
+      letter-spacing: -0.035em;
+      margin: 22px 0 19px;
+      color: #a6b0a9;
+    }
+    #current span.spoken {
+      color: var(--ink);
+    }
+    #current span.now {
+      color: var(--orange);
+      text-decoration: underline;
+      text-underline-offset: 0.14em;
+      text-decoration-thickness: 2px;
+    }
+    #breathCue {
+      padding: 0.3em 0.65em;
+      border-radius: 0.4em;
+      color: var(--bg);
+      background: var(--orange);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    #next {
+      color: var(--mute);
+      font-size: 19px;
+      min-height: 2em;
+    }
+    #next b {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+    video {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: contain;
+      background: #0a0c0b;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: block;
+    }
+    aside label {
+      display: block;
+      color: var(--mute);
+      margin: 14px 0 6px;
+    }
+    select,
+    button,
+    a.action {
+      background: #20302b;
+      color: var(--ink);
+      border: 1px solid #51625c;
+      border-radius: 6px;
+      padding: 10px 15px;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    select {
+      width: 100%;
+    }
+    button:disabled,
+    select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    #go {
+      background: var(--green);
+      color: #08261d;
+      border-color: var(--green);
+      font-weight: 640;
+    }
+    #rec {
+      border-color: var(--orange);
+    }
+    button:focus-visible,
+    select:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--orange);
+      outline-offset: 3px;
+    }
+    .controls {
+      margin-top: 16px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--green);
+      margin: 12px 0;
+    }
+    .line {
+      justify-content: space-between;
+      color: var(--mute);
+    }
+    #status {
+      color: var(--green);
+      min-height: 1.5em;
+      margin: 12px 0;
+    }
+    .takes audio {
+      height: 34px;
+    }
+    .takes a,
+    footer a {
+      color: var(--green);
+    }
+    footer {
+      margin-top: 1.5rem;
+      color: var(--mute);
+      font-size: 15px;
+    }
+    .takes div {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    #count {
+      position: fixed;
+      inset: 0;
+      background: #0a120ff2;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      z-index: 5;
+      font-size: min(25vw, 28vh);
+      line-height: 1.12;
+      color: var(--orange);
+    }
+    #count small {
+      font-size: 18px;
+      color: var(--ink);
+    }
+    #count[hidden] {
+      display: none;
+    }
+    @media (max-width: 850px) {
+      .bench {
+        grid-template-columns: 1fr;
+        margin-top: 18px;
+        gap: 15px;
+      }
+      #current {
+        font-size: 32px;
+      }
+      aside video {
+        max-height: 30vh;
+      }
+      #next {
+        margin-bottom: 4px;
+      }
+      main {
+        padding: 16px;
+      }
+      .controls button {
+        padding: 9px 11px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>
+        <span id="project"></span>
+        <span style="color: var(--mute)">/</span> Voiceover desk
+      </h1>
+      <time id="clock">0:00.0</time>
+    </header>
+    <section class="bench">
+      <article>
+        <div class="top">
+          <h2 id="scene"></h2>
+          <strong id="breathCue" hidden></strong>
+          <span class="digits" id="left"></span>
+        </div>
+        <p id="current"></p>
+        <p id="next"></p>
+      </article>
+      <aside>
+        <video id="film" muted playsinline preload="auto"></video
+        ><label for="jump">Jump to a shot</label
+        ><select id="jump"></select>
+      </aside>
+    </section>
+    <div class="controls">
+      <label for="micInput">Microphone</label
+      ><select id="micInput" style="width: auto; max-width: 100%">
+        <option value="">System default</option></select
+      ><label for="level">Input level</label
+      ><meter
+        id="level"
+        min="-80"
+        max="0"
+        value="-80"
+        style="width: 9rem"
+      ></meter>
+    </div>
+    <div class="line">
+      <label for="seek">Timeline</label><span id="mode">Rehearsal</span>
+    </div>
+    <input id="seek" type="range" min="0" max="1" value="0" step=".05" />
+    <div class="controls">
+      <button id="go">Rehearse</button><button id="rec">Record voice</button
+      ><label for="pace">Word guide</label
+      ><select
+        id="pace"
+        style="width: auto"
+        aria-label="Word guide pace"
+      ></select
+      ><button id="restart">From the top</button
+      ><button id="full">Full screen</button>
+      <label for="breathSeconds">Break between clips (seconds)</label>
+      <input
+        id="breathSeconds"
+        type="number"
+        min="0"
+        max="60"
+        step="0.1"
+        value="1"
+        style="width: 5em"
+      />
+    </div>
+    <p id="status" role="status">
+      Choose your microphone and press Record voice. Say a few words to start
+      the three-second count-in.
+    </p>
+    <div id="takes" class="takes"></div>
+    <footer>
+      Space plays or pauses rehearsal. Left and right move between shots. Save
+      each microphone take before closing this page.
+      <a href="Script-and-shot-list.md">Full script and shot list</a>
+    </footer>
+  </main>
+  <div id="count" hidden>
+    <span id="number"></span><small>Get ready · Esc cancels</small>
+  </div>
+  <script type="application/json" id="desk-data">
+    __DESK_DATA__
+  </script>
+  <script>
+    const desk = JSON.parse(document.getElementById("desk-data").textContent);
+    const shots = desk.shots;
+    const wordStarts = desk.wordStarts;
+    const $ = (id) => document.getElementById(id);
+    const video = $("film"),
+      total = shots.at(-1)[1];
+    $("project").textContent = desk.title;
+    document.title = desk.title + " · Recording desk";
+    video.src = desk.video;
+    $("seek").max = total;
+    for (const pace of [...new Set([170, 185, 200, 220, desk.wpm])].sort(
+      (a, b) => a - b,
+    )) {
+      $("pace").add(
+        new Option(pace + " words/min", String(pace), false, pace === desk.wpm),
+      );
+    }
+    $("pace").add(new Option("Read freely", "off"));
+    const paceKey = "voiceover-guide:" + desk.title + ":" + desk.wpm;
+    const breathInput = $("breathSeconds");
+    const breathKey = "voiceover-breath-seconds:" + desk.title;
+    function breakSeconds() {
+      const value = breathInput.valueAsNumber;
+      return Number.isFinite(value) ? Math.min(60, Math.max(0, value)) : 1;
+    }
+    try {
+      const saved = localStorage.getItem(breathKey);
+      if (saved !== null) breathInput.value = saved;
+      breathInput.value = breakSeconds();
+    } catch {}
+    breathInput.onchange = () => {
+      breathInput.value = breakSeconds();
+      try {
+        localStorage.setItem(breathKey, breathInput.value);
+      } catch {}
+    };
+    const stamp = (t) =>
+      Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+    let phase = "idle",
+      timer = 0,
+      stream = null,
+      recorder = null,
+      last = -1,
+      word = -1,
+      serial = 0,
+      token = 0,
+      takeStart = 0;
+    function indexAt(t) {
+      const i = shots.findIndex((x) => t < x[1]);
+      return i < 0 ? shots.length - 1 : i;
+    }
+    shots.forEach(([a, b, n], i) =>
+      $("jump").add(new Option(stamp(a) + "  " + n, i)),
+    );
+    function status(s) {
+      $("status").textContent = s;
+    }
+    let activeShot = -1;
+    let breakEnd = 0;
+    let breakTimer = 0;
+    function clearBreak() {
+      clearTimeout(breakTimer);
+      breakEnd = 0;
+      if (!$("breathCue").hidden) $("breathCue").hidden = true;
+    }
+    async function checkBoundary() {
+      if (
+        breakEnd ||
+        video.paused ||
+        video.seeking ||
+        !["play", "record"].includes(phase)
+      )
+        return;
+      const shot = indexAt(video.currentTime);
+      if (shot === activeShot) return;
+      activeShot = shot;
+      const seconds = breakSeconds();
+      if (seconds === 0) return;
+      const mic = phase === "record";
+      const ticket = token;
+      breakEnd = Infinity;
+      video.pause();
+      if (mic) await recorder.pause(video.currentTime);
+      if (ticket !== token || !breakEnd) return;
+      breakEnd = performance.now() + seconds * 1000;
+      $("breathCue").hidden = false;
+      breakTimer = setTimeout(async () => {
+        try {
+          $("breathCue").hidden = true;
+          if (mic) {
+            // Let the input pipeline drain the last breath before the next clip.
+            const latency = stream.getAudioTracks()[0].getSettings().latency || 0;
+            await new Promise(resolve => setTimeout(resolve, Math.max(100, latency * 1000 + 40)));
+            if (ticket !== token || !breakEnd) return;
+          }
+          await video.play();
+          if (ticket !== token || !breakEnd) return;
+          if (mic) recorder.resume();
+          clearBreak();
+        } catch (error) {
+          if (ticket !== token) return;
+          finish();
+          status(error.message);
+        }
+      }, seconds * 1000);
+    }
+    function paint() {
+      checkBoundary();
+      if (breakEnd)
+        $("breathCue").textContent =
+          "Breathe · " +
+          (Math.max(0, breakEnd - performance.now()) / 1000).toFixed(1) +
+          " s";
+      const t = video.currentTime,
+        i = indexAt(t),
+        [a, b, n, v, s] = shots[i];
+      $("clock").textContent =
+        stamp(t) + "." + Math.floor((t % 1) * 10) + " / " + stamp(total);
+      $("left").textContent = Math.max(0, b - t).toFixed(1) + " s";
+      $("seek").value = t;
+      if (i !== last) {
+        last = i;
+        word = -1;
+        $("scene").textContent = n;
+        $("jump").value = i;
+        $("current").replaceChildren(
+          ...s.split(/\s+/).map((w) => {
+            let e = document.createElement("span");
+            e.textContent = w + " ";
+            return e;
+          }),
+        );
+        $("next").replaceChildren();
+        if (i + 1 < shots.length) {
+          let b = document.createElement("b");
+          b.textContent = "UP NEXT   ";
+          $("next").append(
+            b,
+            document.createTextNode(shots[i + 1][4].split(/(?<=[.!?])\s/)[0]),
+          );
+        }
+      }
+      const words = $("current").children,
+        pace = $("pace").value;
+      const starts = wordStarts[i],
+        local = ((t - a) * Number(pace)) / desk.wpm;
+      let k = -2;
+      if (pace !== "off") {
+        k = starts.findIndex((at) => at > local);
+        k = (k < 0 ? starts.length : k) - 1;
+        if (local >= starts.at(-1) + 60 / desk.wpm) k = starts.length;
+      }
+      if (k !== word) {
+        for (let j = 0; j < words.length; j++)
+          words[j].className =
+            k === -2 || j < k ? "spoken" : j === k ? "now" : "";
+        word = k;
+      }
+    }
+    try {
+      const saved = localStorage.getItem(paceKey);
+      if ([...$("pace").options].some((o) => o.value === saved))
+        $("pace").value = saved;
+    } catch {}
+    $("pace").onchange = () => {
+      try {
+        localStorage.setItem(paceKey, $("pace").value);
+      } catch {}
+      word = -1;
+      paint();
+    };
+    function setPhase(value) {
+      phase = value;
+      $("micInput").disabled = ["arming", "count", "record", "saving"].includes(
+        value,
+      );
+      const locked = ["count", "arming", "record", "saving"].includes(value);
+      $("jump").disabled = locked;
+      $("seek").disabled = locked;
+      $("restart").disabled = locked;
+      $("go").disabled = locked;
+      $("go").textContent =
+        value === "play"
+          ? "Pause"
+          : video.currentTime > 0 && !video.ended
+            ? "Rehearse from here"
+            : "Rehearse";
+      $("rec").disabled = ["count", "arming", "saving"].includes(value);
+      $("rec").textContent =
+        value === "record" ? "Finish take" : "Record voice";
+      $("mode").textContent =
+        value === "record"
+          ? "Recording microphone"
+          : value === "saving"
+            ? "Saving take"
+            : "Rehearsal";
+    }
+    let audioContext = null,
+      meterFrame = 0;
+    async function microphones() {
+      if (!navigator.mediaDevices?.enumerateDevices) return;
+      const devices = await navigator.mediaDevices.enumerateDevices(),
+        select = $("micInput"),
+        value = select.value;
+      const eligible = devices.filter(
+        (d) =>
+          d.kind === "audioinput" && d.deviceId && d.deviceId !== "default",
+      );
+      select.replaceChildren(
+        new Option("System default", ""),
+        ...eligible.map(
+          (d, i) => new Option(d.label || "Microphone " + (i + 1), d.deviceId),
+        ),
+      );
+      if (eligible.some((d) => d.deviceId === value)) select.value = value;
+    }
+    microphones().catch(() => {});
+    navigator.mediaDevices?.addEventListener("devicechange", () =>
+      microphones().catch(() => {}),
+    );
+    async function checkInput(input, ticket, context) {
+      const analyser = context.createAnalyser();
+      const source = context.createMediaStreamSource(input);
+      source.connect(analyser);
+      analyser.fftSize = 2048;
+      const samples = new Float32Array(analyser.fftSize);
+      let voiced = 0;
+      function sample() {
+        analyser.getFloatTimeDomainData(samples);
+        let energy = 0;
+        for (const x of samples) energy += x * x;
+        const db = 10 * Math.log10(Math.max(1e-8, energy / samples.length));
+        $("level").value = db;
+        if (db > -60) voiced++;
+        meterFrame = requestAnimationFrame(sample);
+      }
+      sample();
+      status(
+        "Say a few words now. The count-in starts when the input meter picks up sound.",
+      );
+      const deadline = performance.now() + 8000;
+      while (ticket === token && voiced < 4) {
+        if (performance.now() > deadline)
+          throw Error(
+            "No microphone signal. Check mute and the selected microphone, then press Record voice again.",
+          );
+        await new Promise((resolve) => setTimeout(resolve, 70));
+      }
+    }
+    // Capture PCM only while a shot is playing. Each segment is placed on the
+    // picture clock so device latency cannot accumulate across breath breaks.
+    async function createTakeRecorder(ctx, input, startTime) {
+      const processor = `class ShotMicrophone extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.recording = false;
+          this.port.onmessage = ({ data }) => {
+            if (data === "start") {
+              this.recording = true;
+              this.blocks = [];
+              this.block = new Float32Array(4096);
+              this.used = 0;
+            } else if (this.recording) {
+              this.recording = false;
+              this.blocks.push(this.block.slice(0, this.used));
+              this.port.postMessage(this.blocks, this.blocks.map(block => block.buffer));
+              this.blocks = [];
+            }
+          };
+        }
+        process(inputs) {
+          const samples = inputs[0][0];
+          if (this.recording && samples) {
+            let at = 0;
+            while (at < samples.length) {
+              const count = Math.min(samples.length - at, this.block.length - this.used);
+              this.block.set(samples.subarray(at, at + count), this.used);
+              this.used += count;
+              at += count;
+              if (this.used === this.block.length) {
+                this.blocks.push(this.block);
+                this.block = new Float32Array(4096);
+                this.used = 0;
+              }
+            }
+          }
+          return true;
+        }
+      }
+      registerProcessor("shot-microphone", ShotMicrophone);`;
+      await ctx.audioWorklet.addModule("data:text/javascript;charset=utf-8," + encodeURIComponent(processor));
+      const node = new AudioWorkletNode(ctx, "shot-microphone", {
+        channelCount: 1,
+        channelCountMode: "explicit",
+        outputChannelCount: [1],
+      });
+      const source = ctx.createMediaStreamSource(input);
+      source.connect(node);
+      // The worklet leaves its output silent.
+      node.connect(ctx.destination);
+      const segments = [];
+      const pending = [];
+      let written = 0;
+      let active = false;
+      node.port.onmessage = ({ data }) => pending.shift()(data);
+      function start() {
+        active = true;
+        node.port.postMessage("start");
+      }
+      function closeSegment(endTime) {
+        if (!active) return;
+        active = false;
+        const endSample = Math.round((endTime - startTime) * ctx.sampleRate);
+        const length = Math.max(0, endSample - written);
+        written += length;
+        const blocks = new Promise((resolve) => pending.push(resolve));
+        segments.push({ length, blocks });
+        node.port.postMessage("end");
+        return blocks;
+      }
+      async function stop(endTime) {
+        closeSegment(endTime);
+        const buffer = new ArrayBuffer(44 + written * 2);
+        const view = new DataView(buffer);
+        const tag = (offset, text) =>
+          Array.from(text).forEach((ch, i) =>
+            view.setUint8(offset + i, ch.charCodeAt(0)),
+          );
+        tag(0, "RIFF");
+        view.setUint32(4, buffer.byteLength - 8, true);
+        tag(8, "WAVE");
+        tag(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, ctx.sampleRate, true);
+        view.setUint32(28, ctx.sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        tag(36, "data");
+        view.setUint32(40, written * 2, true);
+        let offset = 44,
+          audible = false;
+        for (const segment of segments) {
+          const blocks = await segment.blocks;
+          const samples = new Float32Array(
+            blocks.reduce((n, b) => n + b.length, 0),
+          );
+          let pos = 0;
+          for (const block of blocks) {
+            samples.set(block, pos);
+            pos += block.length;
+          }
+          // Interpolate at the two measured endpoints of this clip.
+          for (let i = 0; i < segment.length; i++) {
+            const x =
+              (i * Math.max(0, samples.length - 1)) /
+              Math.max(1, segment.length - 1);
+            const left = Math.floor(x),
+              fraction = x - left;
+            const value =
+              (samples[left] || 0) * (1 - fraction) +
+              (samples[Math.min(left + 1, samples.length - 1)] || 0) * fraction;
+            if (Math.abs(value) > 0.0001) audible = true;
+            view.setInt16(
+              offset,
+              Math.round(Math.max(-1, Math.min(1, value)) * 32767),
+              true,
+            );
+            offset += 2;
+          }
+        }
+        source.disconnect();
+        node.disconnect();
+        node.port.close();
+        return { blob: new Blob([buffer], { type: "audio/wav" }), audible };
+      }
+      return { start, pause: closeSegment, resume: start, stop };
+    }
+    function release() {
+      cancelAnimationFrame(meterFrame);
+      $("level").value = -80;
+      if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+      }
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    function cancel() {
+      ++token;
+      clearTimeout(timer);
+      $("count").hidden = true;
+      release();
+      setPhase("idle");
+      status("Count-in cancelled.");
+    }
+    async function finish() {
+      if (phase === "saving") return;
+      clearBreak();
+      video.pause();
+      if (phase === "record" && recorder) {
+        setPhase("saving");
+        try {
+          const { blob, audible } = await recorder.stop(video.currentTime);
+          save(blob, takeStart);
+          status(
+            audible
+              ? "Take ready below. Play it back, then save the audio."
+              : "This take is silent. Check the microphone and record again.",
+          );
+        } catch (error) {
+          status("Could not save this take. " + error.message);
+        } finally {
+          release();
+          recorder = null;
+          setPhase("idle");
+        }
+      } else setPhase("idle");
+      paint();
+    }
+    function save(blob, start) {
+      const row = document.createElement("div"),
+        listen = document.createElement("audio"),
+        link = document.createElement("a"),
+        url = URL.createObjectURL(blob);
+      const id = ++serial;
+      listen.controls = true;
+      listen.src = url;
+      link.href = url;
+      link.download =
+        "Voiceover-take-" + id + "-from-" + start.toFixed(2) + "s.wav";
+      link.textContent =
+        "Save take " +
+        id +
+        " · starts at " +
+        stamp(start) +
+        " (" +
+        start.toFixed(2) +
+        " s)";
+      row.append(link, listen);
+      $("takes").prepend(row);
+    }
+    async function begin(mic) {
+      if (phase === "record") {
+        finish();
+        return;
+      }
+      if (phase === "play") {
+        clearBreak();
+        video.pause();
+        setPhase("idle");
+        if (!mic) return;
+      }
+      if (phase !== "idle") return;
+      if (video.error || video.readyState < 1) {
+        status(
+          "Video unavailable. Keep the picture cut beside this page and reload.",
+        );
+        return;
+      }
+      if (video.ended || video.currentTime >= total - 0.08)
+        video.currentTime = 0;
+      const ticket = ++token;
+      takeStart = video.currentTime;
+      activeShot = indexAt(takeStart);
+      try {
+        if (mic) {
+          setPhase("arming");
+          status("Choose your microphone in the browser.");
+          if (!navigator.mediaDevices || !window.AudioWorkletNode)
+            throw Error("Use Chrome or Edge for microphone recording.");
+          audioContext = new AudioContext();
+          const ctx = audioContext;
+          await ctx.resume();
+          if (ticket !== token) return;
+          const id = $("micInput").value;
+          const input = await navigator.mediaDevices.getUserMedia({
+            audio: id ? { deviceId: { exact: id } } : true,
+          });
+          if (ticket !== token) {
+            input.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          stream = input;
+          await microphones().catch(() => {});
+          if (ticket !== token) return;
+          await checkInput(input, ticket, ctx);
+          if (ticket !== token) return;
+          recorder = await createTakeRecorder(ctx, input, takeStart);
+          if (ticket !== token) return;
+        }
+        setPhase("count");
+        $("count").hidden = false;
+        let n = 3;
+        $("number").textContent = n;
+        const tick = async () => {
+          if (ticket !== token) return;
+          if (--n > 0) {
+            $("number").textContent = n;
+            timer = setTimeout(tick, 1000);
+            return;
+          }
+          $("count").hidden = true;
+          try {
+            await video.play();
+            if (ticket !== token) {
+              video.pause();
+              return;
+            }
+            if (mic) {
+              recorder.start();
+              setPhase("record");
+              status(
+                "Recording. Finish take also works before the end of the video.",
+              );
+            } else {
+              setPhase("play");
+              status("Follow the highlighted words.");
+            }
+          } catch (e) {
+            release();
+            setPhase("idle");
+            status(e.message);
+          }
+        };
+        timer = setTimeout(tick, 1000);
+      } catch (e) {
+        if (ticket !== token) return;
+        release();
+        setPhase("idle");
+        status(
+          e.name === "NotAllowedError"
+            ? "Microphone permission was declined. Rehearsal is available."
+            : e.message,
+        );
+      }
+    }
+    function seek(t) {
+      if (!["idle", "play"].includes(phase)) return;
+      if (breakEnd) {
+        clearBreak();
+        setPhase("idle");
+      }
+      video.currentTime = Math.max(0, Math.min(total, t));
+      activeShot = indexAt(video.currentTime);
+      paint();
+    }
+    $("go").onclick = () => begin(false);
+    $("rec").onclick = () => begin(true);
+    $("jump").onchange = (e) => seek(shots[+e.target.value][0]);
+    $("seek").oninput = (e) => seek(+e.target.value);
+    $("restart").onclick = () => {
+      clearBreak();
+      video.pause();
+      setPhase("idle");
+      seek(0);
+    };
+    $("full").onclick = () =>
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement
+            .requestFullscreen()
+            .catch((e) => status(e.message));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ["count", "arming"].includes(phase)) {
+        cancel();
+        return;
+      }
+      if (
+        /INPUT|SELECT|BUTTON|A|AUDIO/.test(e.target.tagName) ||
+        !["idle", "play"].includes(phase)
+      )
+        return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        begin(false);
+      }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        seek(
+          shots[
+            Math.max(
+              0,
+              Math.min(
+                shots.length - 1,
+                indexAt(video.currentTime) + (e.key === "ArrowRight" ? 1 : -1),
+              ),
+            )
+          ][0],
+        );
+      }
+    });
+    video.addEventListener("ended", () => {
+      finish();
+      if (phase === "idle") status("Rehearsal complete.");
+    });
+    video.addEventListener("timeupdate", checkBoundary);
+    video.addEventListener("error", () =>
+      status("Video unavailable. Keep the MP4 beside this page and reload."),
+    );
+    window.addEventListener("pagehide", release);
+    function draw() {
+      paint();
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</html>

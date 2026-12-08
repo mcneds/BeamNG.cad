@@ -1,0 +1,25 @@
+{
+  "gate": "portable-contract",
+  "decision": "passed",
+  "fixture": "capture-v1",
+  "snapshot": "a5db0bcf7764fdd81c550cc891dc081e4bb25e07d0822852a9aa34b950038b27",
+  "verifiedArtifacts": 3,
+  "readers": [
+    "add-in DLL",
+    "Python CLI"
+  ],
+  "checks": [
+    "relocation",
+    "pinned identity",
+    "unsupported version",
+    "path escape",
+    "changed bytes",
+    "failed publication",
+    "missing input",
+    "existing project load without rewrite"
+  ],
+  "build": "Debug, net472, COM registration and push-on-build disabled",
+  "buildRun": "api-capture-contract-20261201-225120-d74b5297",
+  "verificationRun": "api-capture-final-20261201-225737-abe95d40",
+  "verificationLogSha256": "c9e192b4e999a14ba8437f2942d560feeb0c222cb43f5f4a28be0c3be4226333"
+}

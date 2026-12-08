@@ -313,7 +313,7 @@ namespace BeamNG.Cad.UI
             }
         }
 
-        private sealed class AttachmentChecklist : Form
+        private sealed class AttachmentChecklist : HandbookForm
         {
             private readonly TextBox search = new TextBox { Name = "AttachmentChecklistSearch", AccessibleName = "Find a component", Dock = DockStyle.Fill };
             private readonly ComboBox filter = new ComboBox { Name = "AttachmentChecklistFilter", AccessibleName = "Attachment status filter",

@@ -7,6 +7,9 @@ param(
 # Explicit, reversible probe of an already-open assembly. Never opens, saves,
 # closes, activates or rebuilds a document; restores the original selection.
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $ProjectPath=(Resolve-Path -LiteralPath $ProjectPath).Path
@@ -74,3 +77,4 @@ public static class CurrentAssignmentInspectionTest {
 }
 '@
 [CurrentAssignmentInspectionTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ProjectPath,[IO.Path]::GetFullPath($Destination))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

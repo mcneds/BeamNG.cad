@@ -22,26 +22,19 @@ point. Browsing the reference does not change the assignment.
 - Select a part to highlight its visible CAD mesh in blue on the test car.
 - Select a hardpoint request to show its orange marker and label. Wheel
   axes use two declared points. Separate housing/panel mounts appear as separate
-  points. The guide is illustrative; capture the corresponding point on your CAD.
+  points. Capture the corresponding point on your CAD.
 - Right-drag to orbit, use the mouse wheel to zoom, or choose **Top**, **Front**
   or **Side**. **Focus part** frames a small component; **Reset view** restores
   the whole vehicle. Coordinates use BeamNG metres: +X left, -Y front, +Z up.
 - The guide matches the primary trailing-arm/AWD, alternate rear-wishbone/RWD,
-  or optional trailing-arm/radius-rod/toe-link AWD configuration. The latter has
-  three focused native tests; older archived configurations also have driving-test evidence. Those results apply only to their recorded builds.
-  Other combinations explicitly show no tested reference.
+  or optional trailing-arm/radius-rod/toe-link AWD configuration.
+  Other combinations show no tested reference.
   A request marked **not located** has no coordinates in the example
   assembly. For example, capture the engine bearing axis or a separate caliper
   mount from your own CAD when the guide has no marker.
 
 ![Reference skeleton with the rear-left trailing-arm pivot highlighted](/assets/reference-skeleton.png)
 
-This is a read-only synthetic reference, not a view of your generated vehicle or
-a hardpoint assignment tool. Markers describe attachment definitions, not every
-generated simulation node. It loads local illustration assets without launching
-BeamNG, Python or another SolidWorks document.
-
-The component window separates **CAD assignment**, **Appearance**, **Physical
-properties**, and **Hull preview** under Components. **Build / test** groups the
-export, generation and verification steps; **Log** has its own page. Task progress
-and **Stop task** appear only while an operation is running.
+The reference uses local synthetic assets. Its markers show attachment definitions,
+not every generated simulation node. See the [workspace reference](/reference/workspace-panels/)
+for the other component controls.

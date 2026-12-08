@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "recordingCompleted": true,
+  "recordingStatus": "completed",
+  "scenarioStatus": "failed",
+  "qualificationStatus": "not_qualified",
+  "requestedRevision": "3333333333333333333333333333333333333333333333333333333333333333",
+  "scenario": "acceleration",
+  "snapshot": "2222222222222222222222222222222222222222222222222222222222222222",
+  "zipSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+  "spawned": {
+    "vehicleId": 2,
+    "job_id": "repeat-1",
+    "session_id": "session"
+  },
+  "observed": {
+    "vehicleId": 2,
+    "revision": "3333333333333333333333333333333333333333333333333333333333333333",
+    "deviceId": "rear",
+    "runtimeDevice": "drive_rear",
+    "effectiveRatio": -7
+  },
+  "telemetry": "vehicle.csv",
+  "telemetrySha256": "c24edfd5d9a839c8e6d21ba822a5f0780c8efe68b513a5dd5a97fc08640264e5"
+}

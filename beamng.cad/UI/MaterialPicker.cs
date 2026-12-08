@@ -11,7 +11,7 @@ using ISldWorks = SolidWorks.Interop.sldworks.ISldWorks;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class MaterialPicker : Form
+    internal sealed class MaterialPicker : HandbookForm
     {
         private readonly TextBox search = new TextBox
         {

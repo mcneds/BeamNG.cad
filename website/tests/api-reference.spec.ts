@@ -1,0 +1,65 @@
+import { test, expect } from '@playwright/test';
+
+test('look up an add-in button and follow its public counterpart', async ({ page }) => {
+  await page.goto('/reference/add-in-buttons/');
+  await page.getByRole('searchbox', { name: 'Find a button' }).fill('test.plan');
+  await expect(page.locator('#submit-package')).toBeVisible();
+  await expect(page.locator('#scan-native-mates')).toBeHidden();
+  await page.locator('#submit-package').getByRole('link', { name: 'test.plan' }).click();
+  await expect(page).toHaveURL(/\/reference\/automation-api\/#test-plan$/);
+  await expect(page.locator('#test-plan').getByRole('link', { name:'Submit package' })).toBeVisible();
+});
+
+for (const [anchor, id, label] of [
+  ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
+  ['open-companion', 'companion.openLinked', 'Open companion'],
+  ['brake-component-settings', 'component.setBrakeType', 'Brake component settings...'],
+  ['set-caliper-contact-faces', 'component.measureCaliperFaces', 'Set caliper contact faces'],
+  ['remeasure-caliper-faces', 'component.measureCaliperFaces', 'Remeasure caliper faces'],
+  ['add-limit-strap', 'suspension.setLimitStrap', 'Add limit strap'],
+  ['edit-limit-strap', 'suspension.setLimitStrap', 'Edit limit strap'],
+  ['remove-limit-strap', 'suspension.setLimitStrap', 'Remove limit strap'],
+  ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
+  ['refresh-status', 'package.inspectDelivery', 'Refresh status'],
+  ['open-saved-project', 'project.openSaved', 'Open saved project…'],
+  ['open-saved-project-from-template', 'project.openSaved', 'Open saved project'],
+  ['resume-current-assembly', 'project.openSaved', 'Resume current assembly'],
+  ['new-from-cad', 'project.createFresh', 'New from CAD…'],
+  ['choose-project-location', 'project.createFresh', 'Choose project location…'],
+  ['start-fresh-from-cad', 'project.createFresh', 'Start fresh from CAD'],
+  ['import-physics-template', 'project.importPhysicsTemplate', 'Import physics template'],
+  ['reset-to-imported-template', 'project.resetImportedTemplate', 'Reset to imported template'],
+  ['package-saved-appearances', 'component.packageAppearances', 'Package saved appearances'],
+  ['align-appearance', 'component.alignAppearance', 'Align appearance'],
+  ['apply-alignment', 'component.alignAppearance', 'Apply alignment'],
+  ['save-visual-assignment', 'component.saveVisualAssignment', 'Save visual assignment'],
+  ['new-component', 'component.createGroup', 'New component'],
+  ['create-new-group', 'component.createGroup', 'Create new group'],
+  ['set-to-selected', 'component.editPhysicalAssignment', 'Set to selected'],
+  ['add-to-component', 'component.editPhysicalAssignment', 'Add to component'],
+  ['assign-whole-components', 'component.editPhysicalAssignment', 'Assign whole components'],
+  ['remove-selected', 'component.editPhysicalAssignment', 'Remove selected'],
+  ['remove-selected', 'component.excludeCopiedBodies', 'Remove selected'],
+  ['clear-bodies', 'component.editPhysicalAssignment', 'Clear bodies'],
+  ['show-in-solidworks', 'component.showAssignment', 'Show in SolidWorks'],
+  ['generate-component-preview', 'component.preview', 'Generate / preview'],
+  ['estimate-from-cad', 'component.estimateFromCad', 'Estimate from CAD'],
+  ['refresh-tagged-cad', 'project.refreshTaggedCad', 'Refresh tagged CAD'],
+  ['capture', 'component.captureMountPoints', 'Capture'],
+  ['verify-scenarios', 'package.checkScenarios', 'Verify scenarios'],
+  ['verify-package', 'package.checkAttachments', 'Verify package'],
+  ['check-archive-spawn', 'package.checkSpawn', 'Check archive spawn'],
+  ['choose-vehicle-calibration', 'project.selectVehicleCalibration', 'Choose vehicle calibration'],
+  ['clear-calibration', 'project.clearVehicleCalibration', 'Clear calibration'],
+]) {
+  test(`${label} links to ${id} and back`, async ({ page }) => {
+    await page.goto('/reference/add-in-buttons/#' + anchor);
+    await page.locator('#' + anchor).getByRole('link', { name: id }).click();
+    const operation = page.locator('[id="' + id.replace('.', '-') + '"]');
+    await expect(operation).toBeInViewport();
+    const buttonLink = operation.locator('a[href="../add-in-buttons/#' + anchor + '"]');
+    await expect(buttonLink).toContainText(label);
+    await buttonLink.click();
+    await expect(page).toHaveURL(new RegExp('#' + anchor + '$'));
+  });
+}

@@ -1,0 +1,16 @@
+{
+  "gate": "project-create-from-cad",
+  "decision": "passed",
+  "nativeRun": "fresh-native-picker-parity-20261204-072840-fe26ffc7",
+  "solidWorksRevision": "31.2.1",
+  "checks": [
+    "The real New from CAD button created authored and reviewed-template projects. The standalone Start fresh from CAD button created the selected layout in the same isolated SolidWorks session.",
+    "An independent client pinned the same source assembly and catalog. All six saved project/profile pairs reopened. Their normalized project and profile hashes agreed by mode. The runs created six distinct project identities and 21, 30 and 28 unassigned groups respectively.",
+    "The layout preserved the seed profile and explicit template choices. Wrong document, stale assembly, stale seed, stale profile, invalid mode, invalid layout and cancellation left the destination empty. Concurrent creation produced one winner and preserved an occupied profile."
+  ],
+  "addInSha256": "a5c3a2330863d131315a730c81b3cf1b83c1d30ffdf0ab5698ce5aae0ef0bf46",
+  "documentSha256": "5e2949bb6aee07fb85281a2c860c0e5960f7c229afd92838195dafa61248776d",
+  "catalogSha256": "b9b4ea629dd5d646e2a96867cfb713b53df0da9361d09aa86f1c74fd9f3b3b0d",
+  "seedSha256": "19f1e8341b0de8708219d538b1dc3c43163b4ef78f635d2de1a245de818bbd50",
+  "seedProfileSha256": "f3822d93fff77a78412148b46d1a8cbb2128a4fdc5e9181136456c1bf18f27a2"
+}

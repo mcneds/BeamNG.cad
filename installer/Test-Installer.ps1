@@ -4,6 +4,7 @@ Extract the MSI and check its offline handbook, or exercise the install lifecycl
 .DESCRIPTION
 Lifecycle mode requires the candidate's adjacent build-info.json and a <fixture-basename>.build-info.json
 receipt for each optional fixture. Fixtures and their receipts are created by Build-Installer.ps1.
+LegacyPackage accepts only the pinned original v0.1.0 release MSI, which predates build-info.json.
 #>
 param(
     [Parameter(Mandatory)][string]$Package,
@@ -13,7 +14,8 @@ param(
     [string]$SameVersionPackage,
     [string]$OtherChannelPackage,
     [string]$RerunPreviousPackage,
-    [string]$RerunPackage
+    [string]$RerunPackage,
+    [string]$LegacyPackage
 )
 $ErrorActionPreference = 'Stop'
 $Package = (Resolve-Path -LiteralPath $Package).Path
@@ -86,19 +88,27 @@ function Release-ComObject($value) {
 function ConvertTo-ProductGuid([string]$value) {
     return ([guid]$value).ToString('B').ToUpperInvariant()
 }
-function Read-Package([string]$path, [switch]$Fixture) {
+function Read-Package([string]$path, [switch]$Fixture, [switch]$Legacy) {
     $path = (Resolve-Path -LiteralPath $path).Path
-    $receiptName = if ($Fixture) { [IO.Path]::GetFileNameWithoutExtension($path) + '.build-info.json' } else { 'build-info.json' }
-    $receiptPath = Join-Path (Split-Path $path -Parent) $receiptName
-    $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
-    $missing = @($buildInfoFields | Where-Object { $_ -notin $receipt.PSObject.Properties.Name })
-    $extra = @($receipt.PSObject.Properties.Name | Where-Object { $_ -notin ($buildInfoFields + 'msi_sha256') })
-    if ($missing.Count -or $extra.Count -or $receipt.schema_version -ne 1 -or $receipt.channel -notin $channels.Keys) {
-        throw "Invalid build-info receipt: $receiptPath"
-    }
-    if ($receipt.PSObject.Properties.Name -contains 'msi_sha256') {
-        if ($receipt.msi_sha256 -notmatch '^[0-9a-fA-F]{64}$' -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $receipt.msi_sha256) {
-            throw "MSI hash does not match $receiptPath"
+    $receipt = $null
+    if ($Legacy) {
+        $legacyHash = '4f61f64d0a9d863f78ccdcfc44ec2a4075aaa935caaa83852915fb3fb8965a56'
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $legacyHash) {
+            throw 'LegacyPackage must be the original v0.1.0 release MSI with the pinned SHA256.'
+        }
+    } else {
+        $receiptName = if ($Fixture) { [IO.Path]::GetFileNameWithoutExtension($path) + '.build-info.json' } else { 'build-info.json' }
+        $receiptPath = Join-Path (Split-Path $path -Parent) $receiptName
+        $receipt = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
+        $missing = @($buildInfoFields | Where-Object { $_ -notin $receipt.PSObject.Properties.Name })
+        $extra = @($receipt.PSObject.Properties.Name | Where-Object { $_ -notin ($buildInfoFields + 'msi_sha256') })
+        if ($missing.Count -or $extra.Count -or $receipt.schema_version -ne 1 -or $receipt.channel -notin $channels.Keys) {
+            throw "Invalid build-info receipt: $receiptPath"
+        }
+        if ($receipt.PSObject.Properties.Name -contains 'msi_sha256') {
+            if ($receipt.msi_sha256 -notmatch '^[0-9a-fA-F]{64}$' -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $receipt.msi_sha256) {
+                throw "MSI hash does not match $receiptPath"
+            }
         }
     }
     $installer = $database = $view = $record = $null
@@ -127,17 +137,25 @@ function Read-Package([string]$path, [switch]$Fixture) {
     foreach ($name in 'ProductName', 'ProductVersion', 'ProductCode', 'UpgradeCode') {
         if (!$properties[$name]) { throw "Missing MSI property $name in $path" }
     }
-    $channel = $channels[$receipt.channel]
-    if ($properties.ProductName -cne $channel.ProductName -or $receipt.product_name -cne $properties.ProductName -or
-        $receipt.version -cne $properties.ProductVersion -or $receipt.msi_name -cne [IO.Path]::GetFileName($path) -or
-        (ConvertTo-ProductGuid $properties.UpgradeCode) -ne $channel.UpgradeCode -or
-        (ConvertTo-ProductGuid $receipt.upgrade_code) -ne $channel.UpgradeCode) {
-        throw "MSI identity does not match its channel and build-info receipt: $path"
+    $channelName = if ($Legacy) { 'release' } else { $receipt.channel }
+    $channel = $channels[$channelName]
+    if ($Legacy) {
+        if ($properties.ProductName -cne $channel.ProductName -or $properties.ProductVersion -cne '0.1.0' -or
+            (ConvertTo-ProductGuid $properties.UpgradeCode) -ne $channel.UpgradeCode) {
+            throw "Legacy MSI identity does not match the original v0.1.0 release: $path"
+        }
+    } else {
+        if ($properties.ProductName -cne $channel.ProductName -or $receipt.product_name -cne $properties.ProductName -or
+            $receipt.version -cne $properties.ProductVersion -or $receipt.msi_name -cne [IO.Path]::GetFileName($path) -or
+            (ConvertTo-ProductGuid $properties.UpgradeCode) -ne $channel.UpgradeCode -or
+            (ConvertTo-ProductGuid $receipt.upgrade_code) -ne $channel.UpgradeCode) {
+            throw "MSI identity does not match its channel and build-info receipt: $path"
+        }
     }
     return [pscustomobject]@{
         Path = $path; ProductName = $properties.ProductName; Version = [version]$properties.ProductVersion
         ProductVersion = $properties.ProductVersion; ProductCode = ConvertTo-ProductGuid $properties.ProductCode
-        UpgradeCode = $channel.UpgradeCode; Channel = $receipt.channel; BuildInfo = $receipt
+        UpgradeCode = $channel.UpgradeCode; Channel = $channelName; BuildInfo = $receipt; Legacy = [bool]$Legacy
     }
 }
 function Get-RegisteredProducts {
@@ -200,7 +218,7 @@ function Assert-Installed($expected, [bool]$handbook) {
             throw "Installed Windows Installer identity does not match $($expected.Path)."
         }
     } finally { Release-ComObject $installer }
-    foreach ($path in @($dll, $worker, $addin, $com, $progId, $installedInfo)) {
+    foreach ($path in @($dll, $worker, $addin, $com, $progId)) {
         if (!(Test-Path -LiteralPath $path)) { throw "Missing installed file or registration: $path" }
     }
     if (Test-Path -LiteralPath $userCom) { throw 'Installation created an unexpected per-user COM override.' }
@@ -210,6 +228,11 @@ function Assert-Installed($expected, [bool]$handbook) {
     if ((Test-Path -LiteralPath $server) -ne $handbook -or (Test-Path -LiteralPath $shortcut) -ne $handbook) {
         throw "Handbook feature selection does not match the expected state ($handbook)."
     }
+    if ($expected.Legacy) {
+        if (Test-Path -LiteralPath $installedInfo) { throw 'The original v0.1.0 release must not have installed build-info.json.' }
+        return
+    }
+    if (!(Test-Path -LiteralPath $installedInfo)) { throw "Missing installed build-info receipt: $installedInfo" }
     $actual = Get-Content -LiteralPath $installedInfo -Raw | ConvertFrom-Json
     if (@(Compare-Object -ReferenceObject $buildInfoFields -DifferenceObject @($actual.PSObject.Properties.Name) -CaseSensitive).Count) {
         throw 'Installed build-info.json has unexpected or missing fields.'
@@ -276,16 +299,61 @@ if ($RerunPackage) {
         if ($rerunPrevious.BuildInfo.$field -cne $rerun.BuildInfo.$field) { throw "Rerun fixtures must share $field." }
     }
 }
-$packages = @($candidate, $previous, $sameVersion, $otherChannel, $rerunPrevious, $rerun) | Where-Object { $null -ne $_ }
+$legacy = if ($LegacyPackage) { Read-Package $LegacyPackage -Legacy } else { $null }
+$legacyDevelopment = $legacyReleaseUpgrade = $null
+if ($legacy) {
+    $legacyDevelopment = @($candidate, $otherChannel) | Where-Object { $null -ne $_ -and $_.Channel -eq 'development' } | Select-Object -First 1
+    $legacyReleaseUpgrade = @($candidate, $otherChannel) | Where-Object { $null -ne $_ -and $_.Channel -eq 'release' -and $_.Version -gt $legacy.Version } | Select-Object -First 1
+}
+$packages = @($candidate, $previous, $sameVersion, $otherChannel, $rerunPrevious, $rerun, $legacy) | Where-Object { $null -ne $_ }
 if (@($packages | Group-Object ProductCode | Where-Object Count -ne 1).Count) { throw 'Every lifecycle package must have a distinct ProductCode.' }
 Assert-CleanMachine
 $current = if ($previous) { $previous } else { $candidate }
 $downgradeMessage = 'A newer version of BeamNG.cad is already installed.'
 $sameVersionMessage = 'This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build.'
 $channelMessage = 'Uninstall the other BeamNG.cad channel before switching between development and release builds.'
+$legacyRegistrationMessage = 'An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package.'
 $failure = $null
 $cleanupFailures = @()
 try {
+    if ($legacy) {
+        Invoke-Msi 'legacy-install' "/i `"$($legacy.Path)`""
+        Assert-Installed $legacy $false
+        Invoke-Msi 'legacy-add-handbook' "/i `"$($legacy.Path)`" ADDLOCAL=Handbook"
+        Assert-Installed $legacy $true
+        Remove-Item -LiteralPath $worker
+        Invoke-Msi 'legacy-repair' "/fp `"$($legacy.Path)`""
+        Assert-Installed $legacy $true
+        Write-Output 'PASS original v0.1.0 install, handbook maintenance and missing-file repair without build-info.json'
+        if ($legacyDevelopment) {
+            Assert-Rejected 'legacy-reject-development' $legacyDevelopment $legacy $true $channelMessage
+            Invoke-Msi 'legacy-uninstall-for-development' "/x $($legacy.ProductCode)"
+            Assert-CleanMachine
+            Invoke-Msi 'legacy-switch-to-development' "/i `"$($legacyDevelopment.Path)`""
+            Assert-Installed $legacyDevelopment $false
+            Assert-Rejected 'legacy-reject-original' $legacy $legacyDevelopment $false $legacyRegistrationMessage
+            Invoke-Msi 'legacy-uninstall-development' "/x $($legacyDevelopment.ProductCode)"
+            Assert-CleanMachine
+            Invoke-Msi 'legacy-switch-back' "/i `"$($legacy.Path)`""
+            Assert-Installed $legacy $false
+            Invoke-Msi 'legacy-restore-handbook' "/i `"$($legacy.Path)`" ADDLOCAL=Handbook"
+            Assert-Installed $legacy $true
+            Write-Output 'PASS original v0.1.0 and development reject coexistence and switch in both directions after uninstall'
+        } else {
+            Write-Output 'SKIP original v0.1.0 development transition: no development package was supplied'
+        }
+        if ($legacyReleaseUpgrade) {
+            Invoke-Msi 'legacy-release-upgrade' "/i `"$($legacyReleaseUpgrade.Path)`""
+            Assert-Installed $legacyReleaseUpgrade $true
+            Invoke-Msi 'legacy-uninstall-release-upgrade' "/x $($legacyReleaseUpgrade.ProductCode)"
+            Assert-CleanMachine
+            Write-Output 'PASS original v0.1.0 release upgrade retained the handbook, one ProductCode and current build-info.json; uninstall left a clean machine'
+        } else {
+            Invoke-Msi 'legacy-uninstall-original' "/x $($legacy.ProductCode)"
+            Assert-CleanMachine
+            Write-Output 'SKIP original v0.1.0 same-channel upgrade: no newer release package was supplied'
+        }
+    }
     Invoke-Msi 'install' "/i `"$($current.Path)`""
     Assert-Installed $current $false
     Invoke-Msi 'add-handbook' "/i `"$($current.Path)`" ADDLOCAL=Handbook"

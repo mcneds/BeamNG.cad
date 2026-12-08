@@ -1,5 +1,8 @@
-param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest)
+param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest,[ValidateSet('button','api')][string]$BodyRemovalClient='button')
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -208,6 +211,33 @@ public static class WorkingAssemblyTest {
   app.ActivateDoc3(working.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref error);
   if(working.GetSaveFlag())Save(working,working.GetPathName());
  }
+ public static void FinishOwned(object app){
+  // Closing an isolated native fixture can block in COM after its last document closes.
+  var thread=new System.Threading.Thread(()=>{try{SyntheticNativeCad.Finish(app);}catch(Exception e){Console.Error.WriteLine(e.Message);}});
+  thread.IsBackground=true;
+  thread.SetApartmentState(System.Threading.ApartmentState.STA);
+  thread.Start();
+  thread.Join(10000);
+ }
+ static void SaveExclusionReceipt(Form window,string folder){
+  var field=window.GetType().GetField("log",BindingFlags.Instance|BindingFlags.NonPublic);
+  var receipt=((Control)field.GetValue(window)).Text.Split(new[]{System.Environment.NewLine},StringSplitOptions.RemoveEmptyEntries)
+   .Last(line=>line.StartsWith("{")&&line.Contains("component.excludeCopiedBodies"));
+  SaveCommitEvidence(folder,receipt);
+ }
+ static void SaveCommitEvidence(string folder,string receipt){
+  var rootReceipt=System.IO.Path.Combine(folder,"working","working-assembly.json");
+  var root=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(rootReceipt));
+  var result=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(receipt);
+  var paths=new[]{rootReceipt,(string)root["Project"],(string)root["SourceProject"]};
+  var keys=new[]{"SavedReceiptSha256","SavedWorkingProjectSha256","SavedSourceProjectSha256"};
+  var copies=new[]{"companion-after.json","working-after.json","source-after.json"};
+  for(int i=0;i<paths.Length;i++){
+   Check(Hash(paths[i])==(string)result[keys[i]],"receipt pins "+copies[i]);
+   File.Copy(paths[i],System.IO.Path.Combine(folder,copies[i]));
+  }
+  File.WriteAllText(System.IO.Path.Combine(folder,"exclusion-receipt.json"),receipt);
+ }
  public static void BodyRemoval(object application,string dll,string folder,bool recovery){
   var app=(ISldWorks)application;app.CommandInProgress=true;var code=Assembly.LoadFrom(dll);int error=0;
   System.Threading.SynchronizationContext.SetSynchronizationContext(new CadContext());
@@ -277,6 +307,57 @@ public static class WorkingAssemblyTest {
   var prefs=Create(code,"UI.ExporterSettings",System.IO.Path.Combine(folder,"body-removal-settings.xml"));
   Call(prefs,"SelectProject",local);Call(prefs,"Save");
   var workflowType=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");
+#if COMPANION_EXCLUSION_CHECK
+  if(File.ReadAllText(System.IO.Path.Combine(folder,"exclusion-client.txt")).Trim()=="api"){
+   if(!recovery){Set(GroupById(sourceProject,otherId),"Name","Pending fixture rename");Call(sourceProject,"Save");}
+   var token=System.Threading.CancellationToken.None;
+   Func<System.Threading.CancellationToken,BeamNG.Cad.Preparation.CompanionBodyExclusion> begin=t=>
+    BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin(app,localPath,Hash(localPath),workingPath,configuration,tabsId,t);
+   var files=new[]{sourceProjectPath,localPath,rootReceipt,workingPath,tabsPartPath};
+   var pins=files.ToDictionary(file=>file,Hash);
+   PickFace(working,otherBody,false);
+   try {begin(token);throw new Exception("Foreign owner accepted");}
+   catch(InvalidOperationException failure){Check(failure.Message.Contains("copied part"),"foreign owner rejected");}
+   PickFace(working,omitted,false);
+   using(var cancelled=new System.Threading.CancellationTokenSource()){
+    var pending=begin(cancelled.Token);cancelled.Cancel();
+    try {pending.Commit();throw new Exception("Cancelled edit committed");} catch(OperationCanceledException){Check(true,"cancelled exclusion returned before saving");}
+   }
+   PickFace(working,omitted,false);
+   var changedSelection=begin(token);
+   PickFace(working,copied[0].Item2,false);
+   try {changedSelection.Commit();throw new Exception("Different selected body accepted");}
+   catch(InvalidOperationException failure){Check(failure.Message.Contains("stale_selection"),"different selected body rejected");}
+   PickFace(working,omitted,false);
+   var staleSource=begin(token);
+   var originalSourceBytes=File.ReadAllBytes(sourceProjectPath);
+   try {
+    File.AppendAllText(sourceProjectPath," ");
+    var changedSource=Hash(sourceProjectPath);
+    try {staleSource.Commit();throw new Exception("Changed source project accepted");}
+    catch(InvalidOperationException failure){Check(failure.Message.Contains("stale_companion")&&Hash(sourceProjectPath)==changedSource,"stale source project rejected");}
+   } finally {File.WriteAllBytes(sourceProjectPath,originalSourceBytes);}
+   PickFace(working,omitted,false);
+   var stale=begin(token);
+   var originalBytes=File.ReadAllBytes(rootReceipt);
+   try {
+    File.AppendAllText(rootReceipt," ");
+    var changed=Hash(rootReceipt);
+    try {stale.Commit();throw new Exception("Stale receipt accepted");}
+    catch(InvalidOperationException failure){Check(failure.Message.Contains("stale_companion")&&Hash(rootReceipt)==changed,"stale companion rejected");}
+   } finally {File.WriteAllBytes(rootReceipt,originalBytes);}
+   Check(pins.All(p=>Hash(p.Key)==p.Value),"negative cases preserved source, working project, CAD and receipt");
+   PickFace(working,omitted,false);
+   var approve=begin(token);
+   Check(approve.IsRecovery==recovery&&approve.SelectedSourceBodyIds.Length==1,"review identifies one selected source body");
+   var result=approve.Commit();
+   Check(result.SavedSourceProjectSha256==Hash(sourceProjectPath)&&result.SavedWorkingProjectSha256==Hash(localPath)
+    &&result.SavedReceiptSha256==Hash(rootReceipt)&&result.RemovedSourceBodyIds.SequenceEqual(approve.SelectedSourceBodyIds),
+    "receipt matches both saved projects and companion receipt");
+   SaveCommitEvidence(folder,new JavaScriptSerializer().Serialize(result));
+   if(recovery)Check(pins[sourceProjectPath]==Hash(sourceProjectPath)&&laterRecoveryFiles.All(p=>Hash(p.Key)==p.Value),"recovery kept source and newer revision");
+  } else
+#endif
   if(recovery){
    using(var window=(Form)Create(code,"UI.ComponentWorkflow",app,working,prefs)){
     window.Show();Application.DoEvents();ShowWorkflowTab(window,"Components");
@@ -285,6 +366,7 @@ public static class WorkingAssemblyTest {
     var originalSourceProject=Hash(sourceProjectPath);
     PickFace(working,omitted,false);
     var summary=ClickWorkflow(window,"RemoveSelectedBodies",DialogResult.OK);
+    SaveExclusionReceipt(window,folder);
     var recovered=links.GetMethod("Read").Invoke(null,new object[]{rootReceipt});
     var instance=ResolveNative(working,instanceReference) as Component2;
     Check(summary.Contains("Recover the previous working copy")&&(string)Get(recovered,"Assembly")==workingPath&&
@@ -293,10 +375,8 @@ public static class WorkingAssemblyTest {
      "recovery relinks the original working copy and hides its omitted body while preserving the newer revision and source assignment");
     ValidateRemovalReferences(working,nativeMate.Item2);
    }
-   File.WriteAllText(System.IO.Path.Combine(folder,"body-removal-result.txt"),"PASS earlier companion recovery with native references");
-   return;
   }
-  using(var window=(Form)Create(code,"UI.ComponentWorkflow",app,working,prefs)){
+  else using(var window=(Form)Create(code,"UI.ComponentWorkflow",app,working,prefs)){
    window.Show();Application.DoEvents();ShowWorkflowTab(window,"Components");
    var list=(ListBox)window.Controls.Find("Components",true).Single();
    list.SelectedItem=list.Items.Cast<object>().Single(group=>(string)Get(group,"Id")==tabsId);
@@ -328,6 +408,7 @@ public static class WorkingAssemblyTest {
     Hash(workingPath)==originalCompanion&&Hash(localPath)==originalLocalProject,"Cancel preserves the source, working copy, and link");
    PickFace(working,omitted,false);
    ClickWorkflow(window,"RemoveSelectedBodies",DialogResult.OK);
+   SaveExclusionReceipt(window,folder);
    var saved=LoadProject(code,sourceProjectPath);
    var currentReceipt=links.GetMethod("Read").Invoke(null,new object[]{rootReceipt});
    var actual=(ModelDoc2)app.ActiveDoc;
@@ -373,6 +454,10 @@ public static class WorkingAssemblyTest {
   var meshes=(IList)Get(export,"Meshes");
   Check(meshes.Count==1&&(string)Get(meshes[0],"Body")==visibleBody.Item2.Name,"physical export contains only the retained body");
 
+  if(recovery){
+   File.WriteAllText(System.IO.Path.Combine(folder,"body-removal-result.txt"),"PASS earlier companion recovery with native references");
+   return;
+  }
   var sourceNoOp=LoadProject(code,sourceProjectPath);
   Set(GroupById(sourceNoOp,otherId),"Name","Other group");Call(sourceNoOp,"Save");
   SaveDirtyFixtureCad(app,working);
@@ -918,7 +1003,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp\SOLIDWORKS\sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+ $process=Start-OwnedSolidWorks
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing user process'}
  $until=(Get-Date).AddSeconds(120)
@@ -930,7 +1015,10 @@ try {
   [WorkingAssemblyTest]::AssignmentRecovery($app,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination)
  }
  elseif($BodyRemovalTest -or $BodyRemovalRecoveryTest){
-  [WorkingAssemblyTest]::BodyRemoval($app,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination,[bool]$BodyRemovalRecoveryTest)
+  Set-Content -LiteralPath (Join-Path $Destination 'WorkingAssemblyTest.cs') -Value $source -Encoding UTF8
+  Set-Content -LiteralPath (Join-Path $Destination 'exclusion-client.txt') -Value $BodyRemovalClient -Encoding Ascii
+  $mode=if($BodyRemovalRecoveryTest){'recovery'}else{'exclusion'}
+  & (Join-Path $PSScriptRoot 'api_campaign/Invoke-NativeCaptureMacro.ps1') -Application $app -BuildDirectory $OutputDirectory -Document $Destination -Configuration $mode -RunDirectory $Destination
  }
  elseif($SyncFixture){
   if(-not (Test-Path -LiteralPath (Join-Path $SyncFixture 'result.txt'))){throw 'SyncFixture must be an owned completed native fixture'}
@@ -943,8 +1031,13 @@ try {
  throw
  } finally {
  if($ownedPid -and $existing -notcontains $ownedPid){
-  try{if($app){[SyntheticNativeCad]::Finish($app)}}catch{Write-Warning ('Owned test cleanup: '+$_.Exception.Message)}
-  $remaining=Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
-  if($remaining -and -not $remaining.WaitForExit(10000)){Stop-Process -Id $ownedPid -ErrorAction SilentlyContinue}
+  try {
+   if($app -and !$process.HasExited){
+    if($BodyRemovalTest -or $BodyRemovalRecoveryTest){[WorkingAssemblyTest]::FinishOwned($app)}
+    else{[SyntheticNativeCad]::Finish($app)}
+   }
+  } catch {Write-Warning ('Owned test cleanup: '+$_.Exception.Message)}
+  if(!$process.HasExited -and !$process.WaitForExit(10000)){$process.Kill();$process.WaitForExit()}
  }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

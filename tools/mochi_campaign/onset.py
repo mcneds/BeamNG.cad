@@ -20,7 +20,7 @@ def main():
     names=[n.replace(manifest['model']+'__',spec['model']+'__') for n in manifest['nodes']]
     with DriveSession(profile,'vehicle') as session:
         session.visible_for_evidence=False
-        shutil.copyfile(a.archive,session.root/'mods/landing.zip')
+        session.artifacts.stage(a.archive, 'landing.zip', spec['baseline_sha256'])
         shutil.copyfile(HERE/'onset.lua',session.root/'mods/unpacked/vehicle_harness/lua/vehicle/extensions/vehicleharness/recorder.lua')
         for h in (0,.2,.4,.65,1.,1.5,2.,3.,4.,6.):
             results=[]

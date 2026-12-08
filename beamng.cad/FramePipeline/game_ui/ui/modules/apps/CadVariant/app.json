@@ -1,0 +1,14 @@
+{
+  "name": "BeamNG.cad variants",
+  "author": "BeamNG.cad",
+  "version": "0.1",
+  "description": "Inspect a loaded CAD revision, preview a reduction and save a variant.",
+  "directive": "cadVariant",
+  "domElement": "<cad-variant></cad-variant>",
+  "css": {
+    "width": "360px",
+    "height": "220px",
+    "top": "100px",
+    "left": "100px"
+  }
+}

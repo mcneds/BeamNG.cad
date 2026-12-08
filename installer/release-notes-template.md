@@ -14,6 +14,7 @@ Copy this file to `installer/release-notes/vMAJOR.MINOR.PATCH.md` and complete e
 
 - Historical boundary: SolidWorks 2023 is the only tested major; the exact tested service pack is not recorded. Other majors are untested. Change this boundary only with reviewed native evidence.
 - REPLACE BEFORE TAGGING: Give this artifact's tested host/service-pack/build pairs, verification date, checks and sanitized evidence links or digests. Identify carried-forward results, skipped checks and untested or known-incompatible hosts explicitly. Successful MSI checks alone do not qualify a host.
+- REPLACE BEFORE TAGGING: Separate offline numerical checks, simulator recordings and physical validation. State outstanding native or physical qualification and the affected workflows; successful compilation or packaging does not establish physical accuracy.
 
 ## Dependencies
 

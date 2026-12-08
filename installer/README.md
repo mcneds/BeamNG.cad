@@ -2,7 +2,7 @@
 
 Build on x64 Windows with the project's .NET and website toolchains, **Python 3.11+**, Go 1.20+ and WiX 6 with its matching `WixToolset.UI.wixext` extension. Install the website dependencies with `npm ci` in `website` if needed. The finished package runs without the build toolchains. SolidWorks and the add-in's external workflow tools are installed separately.
 
-**SolidWorks 2023 is the only tested major version; the exact tested service pack is not recorded.** Other major versions are untested and may exhibit instability or API incompatibilities. Untested does not mean known-incompatible. MSI lifecycle checks do not establish native CAD compatibility. Follow the [compatibility matrix and verification suite](../website/src/content/docs/reference/solidworks-compatibility.md) before making a wider support claim.
+**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested. Follow the [compatibility matrix, verification suite and release policy](../website/src/content/docs/reference/solidworks-compatibility.md) before extending coverage. MSI checks cover packaging and Windows installation; native compatibility and physical qualification need their own evidence.
 
 ## Channels and build identity
 
@@ -10,14 +10,16 @@ The [Windows installer workflow](../.github/workflows/installer.yml) distinguish
 
 | Trigger | Channel and Windows app name | Download |
 | --- | --- | --- |
-| Pull request into `main` or `integration/**`, push to `main`, or manual run, including a manual run targeting a tag | Development — **BeamNG.cad Development** | Actions artifact from that run |
+| Pull request into `main` or `integration/**` | PR preview — **BeamNG.cad Development** | Actions artifact labelled `development-pr-N` |
+| Push to `main` | Development snapshot — **BeamNG.cad Development** | Actions artifact labelled `development-main` |
+| Manual run, including one targeting a tag | Manual development build — **BeamNG.cad Development** | Actions artifact labelled `development-manual` |
 | Push of an exact `vMAJOR.MINOR.PATCH` tag | Release — **BeamNG.cad** | GitHub Release, published after the tested assets are verified |
 
 The shared [verification policy](../CONTRIBUTING.md#pull-requests-and-review) can omit installer packaging for plain Markdown edits. Tag and manual runs always build the installer; other runs provide a download only when their `package-build` job succeeds.
 
 Development artifact names are `BeamNG.cad-development-{pr-N|main|manual}-rRUN-aATTEMPT-g12SHA-windows-x64`; their MSI uses the same identity with an `-x64.msi` suffix in place of `-windows-x64`. Release artifacts use `BeamNG.cad-release-vMAJOR.MINOR.PATCH-rRUN-aATTEMPT-g12SHA-windows-x64`. `RUN` is the workflow run number, `ATTEMPT` its attempt, and `12SHA` the first twelve characters of the built commit. The public release MSI keeps the stable asset name **BeamNG.cad-x64.msi**. A development build does not advance the [latest release download](https://github.com/mcneds/BeamNG.cad/releases/latest/download/BeamNG.cad-x64.msi).
 
-Installed `build-info.json`, beside `beamng.cad.dll`, records the channel, product version and actual built commit, plus the workflow run URL and identifiers for CI builds. A pull request's built merge commit and source head are recorded separately. The distribution copy adds `msi_sha256`, the digest of the packaged MSI. Keep that receipt with the download when reporting a problem; local builds identify their source as local.
+Installed `build-info.json`, beside `beamng.cad.dll`, records the channel, product version and actual built commit, plus the workflow run URL and identifiers for CI builds. A pull request's built merge commit and source head are recorded separately. The distribution copy adds `msi_sha256`, the digest of the packaged MSI. Keep that receipt with the download when reporting a problem; local builds identify their source as local. Diagnostics can read this public build identity independently of vehicle capture, package and recording identities; its presence grants no engineering qualification.
 
 Development MSI versions use `(run_number // 256).(run_number % 256).run_attempt`. Both counters must be in `1..65535`; overflow fails rather than wrapping. A rerun has a higher version than its earlier attempt, while every later run remains newer than an earlier run's reruns. These counters come from [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/variables). Release versions must be greater than `0.0.0`, with each component within Windows Installer's [ProductVersion limits](https://learn.microsoft.com/en-us/windows/win32/msi/productversion): major/minor at most 255 and patch at most 65535. Suffixes, fourth components and leading-zero variants are not release tags.
 
@@ -53,4 +55,4 @@ Before tagging, the chosen commit must pass the applicable CI and installer life
 2. Push that exact version tag to intentionally publish the release. The workflow builds and tests the MSI, stages a draft, uploads **BeamNG.cad-x64.msi** and **build-info.json**, verifies both assets, then publishes automatically. It combines the checked-in notes with the source commit, MSI digest, CI run link and GitHub's generated change list. A failed upload leaves the draft unpublished for retry.
 3. Check the published result. A new version becomes latest only when numerically higher than the current recommended release, so an older maintenance release preserves the existing latest download.
 
-On retry, existing release notes are preserved and an asset with an identical digest is reused. Different bytes under an existing asset name fail; use a new version instead of replacing released bytes or moving its tag. Successful packaging does not extend native host coverage: review the applicable installation, activation, capture and generation evidence before tagging.
+For an interrupted publication, rerun the failed release job so it reuses the successful packaging job's artifact. Existing release notes are preserved and an asset with an identical digest is reused. Rerunning the packaging job produces a new build identity and may produce different MSI bytes. Different bytes under an existing asset name fail; use a new version instead of replacing released bytes or moving its tag. Review the applicable installation, activation, capture, generation and physical evidence before tagging; report outstanding qualification in the release notes.

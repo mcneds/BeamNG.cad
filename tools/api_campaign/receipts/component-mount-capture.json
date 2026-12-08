@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "operation": "component.captureMountPoints",
+  "button": "capture",
+  "configuration": "Default",
+  "component": "1a211e020f904106b153ffbf161ec94a",
+  "fixtureSha256": "bdcca8e6bba1df449c1106888ffbb16700db7293a0651e8f11bf972cd9569043",
+  "selectionSha256": "7075e4fea5a37125c54cc5b254c3799805d6d5c3adea438780a96dd756777d0e",
+  "apiReceipt": {
+    "Version": 1,
+    "Operation": "component.captureMountPoints",
+    "Document": "native-fixture.SLDASM",
+    "Configuration": "Default",
+    "ComponentId": "1a211e020f904106b153ffbf161ec94a",
+    "InputProjectSha256": "bdcca8e6bba1df449c1106888ffbb16700db7293a0651e8f11bf972cd9569043",
+    "AnchorIds": [
+      "ef209dac43814ddf88ca39583fc7b0b1",
+      "b06fa72fbd1540b89ffe05d2b0846fdd",
+      "a6e8e82ef54442b7a7de72d4ab44e8a2",
+      "0426e3b0e0204d3cb708dc32c5c28ebe"
+    ]
+  },
+  "uiAnchorIds": [
+    "7a8f21263003434199b784651357c808",
+    "5eea3703b04849a3b71169c3a225d7fb",
+    "f8c5837fd4b341998903366beb112ffe",
+    "5c1beaf0f5114b0885217f1161937705"
+  ],
+  "apiAnchorIds": [
+    "ef209dac43814ddf88ca39583fc7b0b1",
+    "b06fa72fbd1540b89ffe05d2b0846fdd",
+    "a6e8e82ef54442b7a7de72d4ab44e8a2",
+    "0426e3b0e0204d3cb708dc32c5c28ebe"
+  ],
+  "uiFactsSha256": "a308d1059fb9066915cc98f2e0cfe556b0183af29b834909b031461d3fb4a104",
+  "apiFactsSha256": "a308d1059fb9066915cc98f2e0cfe556b0183af29b834909b031461d3fb4a104",
+  "wrongDocument": true,
+  "wrongConfiguration": true,
+  "rawSha256": "f942d3894c2f6f2a98a2754b150581dbab54313615ad427fd72450b740e8e185",
+  "run": "mount-capture-release-20261202-152746-fcc2e2e7",
+  "runtime": "SolidWorks 31.2.1.0001"
+}

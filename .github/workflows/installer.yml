@@ -97,9 +97,16 @@ jobs:
           "MSI_PATH=$msi" >> $env:GITHUB_ENV
           "FIXTURE_PATH=$stage/fixtures" >> $env:GITHUB_ENV
           "DISTRIBUTION_PATH=$stage/distribution" >> $env:GITHUB_ENV
+      - name: Fetch the original release for migration checks
+        shell: pwsh
+        run: |
+          $legacy = Join-Path $env:RUNNER_TEMP 'BeamNG.cad-v0.1.0-x64.msi'
+          Invoke-WebRequest 'https://github.com/mcneds/BeamNG.cad/releases/download/v0.1.0/BeamNG.cad-x64.msi' -OutFile $legacy
+          if ((Get-FileHash -LiteralPath $legacy -Algorithm SHA256).Hash.ToLowerInvariant() -ne '4f61f64d0a9d863f78ccdcfc44ec2a4075aaa935caaa83852915fb3fb8965a56') { throw 'Original release fixture digest changed.' }
+          "LEGACY_MSI_PATH=$legacy" >> $env:GITHUB_ENV
       - name: Verify identity, upgrades, channel switching, repair and uninstall
         shell: powershell
-        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage "$env:FIXTURE_PATH/previous.msi" -SameVersionPackage "$env:FIXTURE_PATH/same-version.msi" -OtherChannelPackage "$env:FIXTURE_PATH/other-channel.msi" -RerunPreviousPackage "$env:FIXTURE_PATH/rerun-previous.msi" -RerunPackage "$env:FIXTURE_PATH/rerun.msi" -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
+        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage "$env:FIXTURE_PATH/previous.msi" -SameVersionPackage "$env:FIXTURE_PATH/same-version.msi" -OtherChannelPackage "$env:FIXTURE_PATH/other-channel.msi" -RerunPreviousPackage "$env:FIXTURE_PATH/rerun-previous.msi" -RerunPackage "$env:FIXTURE_PATH/rerun.msi" -LegacyPackage $env:LEGACY_MSI_PATH -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.identity.outputs.artifact_name }}
