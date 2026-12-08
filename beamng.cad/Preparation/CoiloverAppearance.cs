@@ -119,14 +119,90 @@ namespace BeamNG.Cad.Preparation
         public static FrameAssignment Assignment(CoiloverMeshAssignment piece)=>new FrameAssignment {Configuration=piece.Configuration,Selections=piece.Selections};
         public static void Assign(ComponentDefinition c,string kind,FrameAssignment selection,List<string> ids,string source)
         {
-            if(!Supported(c)||!KindsFor(c).Contains(kind))throw new InvalidOperationException("Choose a coilover group and a moving piece.");
-            if(selection==null||selection.Selections==null||selection.Selections.Count==0||ids==null||ids.Count==0)throw new InvalidOperationException("Select the bodies belonging to this coilover piece.");
-            var value=c.AppearanceCoilover??new CoiloverAppearance();
-            if(value.Pieces.Any(p=>p.Kind!=kind && (kind=="housing"||kind=="shaft"||KindsFor(c).Contains(p.Kind)) && p.BodyIds.Intersect(ids).Any()))
-                throw new InvalidOperationException("These bodies already belong to another piece of this coilover. Assign separate bodies to each piece.");
-            value.Pieces.RemoveAll(p=>p.Kind==kind);
-            value.Pieces.Add(new CoiloverMeshAssignment {Kind=kind,Configuration=selection.Configuration,SourceDocument=source,Selections=selection.Selections.Select(s=>new SelectionReference {Kind=s.Kind,Name=s.Name,Reference=s.Reference,ComponentReference=s.ComponentReference}).ToList(),BodyIds=ids.ToList()});
-            c.AppearanceCoilover=value;Pending(c);
+            PreparedAssignment.Create(c,kind,selection,ids,source).Apply();
+        }
+
+        internal static void Rebind(ComponentDefinition owner,IEnumerable<CoiloverMeshAssignment> replacements)
+        {
+            PreparedAssignment.Rebind(owner,replacements).Apply();
+        }
+
+        // Saved assignments remain editable records. Only this owner can prepare a replacement.
+        private sealed class PreparedAssignment
+        {
+            private readonly ComponentDefinition owner;
+            private readonly CoiloverAppearance appearance;
+            private readonly List<CoiloverMeshAssignment> pieces;
+
+            private PreparedAssignment(ComponentDefinition owner,CoiloverAppearance appearance,List<CoiloverMeshAssignment> pieces)
+            { this.owner=owner;this.appearance=appearance;this.pieces=pieces; }
+
+            internal static PreparedAssignment Create(ComponentDefinition owner,string kind,FrameAssignment selection,List<string> ids,string source)
+            {
+                if(!Supported(owner)||!KindsFor(owner).Contains(kind))
+                    throw new InvalidOperationException("Choose a coilover group and a moving piece.");
+                var candidate=CopyPiece(kind,selection,ids,source);
+                var value=owner.AppearanceCoilover??new CoiloverAppearance();
+                var existing=Existing(value);
+                if(existing.Any(p=>p.Kind!=kind && (kind=="housing"||kind=="shaft"||KindsFor(owner).Contains(p.Kind)) && p.BodyIds.Intersect(ids).Any()))
+                    throw new InvalidOperationException("These bodies already belong to another piece of this coilover. Assign separate bodies to each piece.");
+                var next=existing.Where(p=>p.Kind!=kind).ToList();
+                next.Add(candidate);
+                return new PreparedAssignment(owner,value,next);
+            }
+
+            internal static PreparedAssignment Rebind(ComponentDefinition owner,IEnumerable<CoiloverMeshAssignment> replacements)
+            {
+                if(!Supported(owner)||replacements==null)
+                    throw new InvalidOperationException("Choose a saved coilover group to rebind.");
+                var drafts=replacements.ToArray();
+                if(drafts.Length==0||drafts.Any(p=>p==null||
+                    !(p.Kind=="housing"||p.Kind=="shaft"||p.Kind=="spring"||p.Kind=="separator"))||
+                    drafts.Select(p=>p.Kind).Distinct().Count()!=drafts.Length)
+                    throw new InvalidOperationException("Rebind each saved coilover piece once with a supported kind.");
+                var candidates=drafts.Select(p=>CopyPiece(p.Kind,Assignment(p),p.BodyIds,p.SourceDocument)).ToArray();
+                var value=owner.AppearanceCoilover??new CoiloverAppearance();
+                var replaced=new HashSet<string>(candidates.Select(p=>p.Kind));
+                var next=Existing(value).Where(p=>!replaced.Contains(p.Kind)).Concat(candidates).ToList();
+                // Retain dormant legacy spring/separator records; check overlap only among active pieces.
+                var active=next.Where(p=>KindsFor(owner).Contains(p.Kind)).ToArray();
+                if(active.SelectMany(p=>p.BodyIds).Distinct().Count()!=active.Sum(p=>p.BodyIds.Count))
+                    throw new InvalidOperationException("Active coilover pieces share a body after rebinding.");
+                return new PreparedAssignment(owner,value,next);
+            }
+
+            private static List<CoiloverMeshAssignment> Existing(CoiloverAppearance value)
+            {
+                var existing=value.Pieces??new List<CoiloverMeshAssignment>();
+                if(existing.Any(p=>p==null||p.BodyIds==null))
+                    throw new InvalidOperationException("Repair the saved coilover assignments before replacing a piece.");
+                return existing;
+            }
+
+            private static CoiloverMeshAssignment CopyPiece(string kind,FrameAssignment selection,List<string> ids,string source)
+            {
+                if(selection?.Selections==null||selection.Selections.Count==0||ids==null||ids.Count==0)
+                    throw new InvalidOperationException("Select the bodies belonging to this coilover piece.");
+                if(string.IsNullOrWhiteSpace(source)||string.IsNullOrWhiteSpace(selection.Configuration))
+                    throw new InvalidOperationException("Capture the coilover piece in its saved assembly configuration.");
+                if(selection.Selections.Any(s=>s==null||string.IsNullOrWhiteSpace(s.Reference))||
+                    ids.Any(string.IsNullOrWhiteSpace)||ids.Distinct().Count()!=ids.Count)
+                    throw new InvalidOperationException("Choose saved body references and unique body identities for this coilover piece.");
+                return new CoiloverMeshAssignment {
+                    Kind=kind,Configuration=selection.Configuration,SourceDocument=source,
+                    Selections=selection.Selections.Select(s=>new SelectionReference {
+                        Kind=s.Kind,Name=s.Name,Reference=s.Reference,ComponentReference=s.ComponentReference
+                    }).ToList(),
+                    BodyIds=ids.ToList()
+                };
+            }
+
+            internal void Apply()
+            {
+                appearance.Pieces=pieces;
+                owner.AppearanceCoilover=appearance;
+                Pending(owner);
+            }
         }
         // Older project files retained the context on the geometry index only.
         internal static void RestoreCaptureContext(ComponentDefinition owner, CoiloverMeshAssignment piece)

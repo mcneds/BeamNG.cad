@@ -700,7 +700,7 @@ namespace BeamNG.Cad.UI
             var points=includeDormant
                 ?project.Anchors.Where(a=>!project.IsRackAxisPoint(a.Id)).Concat(active.Where(a=>project.IsRackAxisPoint(a.Id)))
                 :active;
-            foreach(var a in points)try{service.Update(a);}catch(Exception e){errors.Add(a.Name+": "+e.Message);}
+            foreach(var a in points)try{service.Update(a);}catch(Exception e){a.Status="needs_repair";errors.Add(a.Name+": "+e.Message);}
             Save();if(errors.Count>0)throw new InvalidOperationException(string.Join(Environment.NewLine,errors));
         }
         private void SelectMountOwner(ComponentDefinition component)
@@ -753,15 +753,37 @@ namespace BeamNG.Cad.UI
             replacement.Id=selected.Id;
             replacement.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();
             service.Update(replacement);
-            project.Anchors[project.Anchors.IndexOf(selected)]=replacement;
-            Save();RefreshLists();
+            PersistMountEdit(selected,replacement,false);RefreshLists();
         }
         private void SaveOffsets()
         {
-            var a=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
-            a.Name=anchorName.Text.Trim();a.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();new MountAnchors(app,model).Update(a);
-            foreach(var connection in project.Connections.Where(c=>c.AnchorA==a.Id||c.AnchorB==a.Id))connection.UserEdited=true;Save();
+            var previous=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
+            var a=previous.CopyForResolution();
+            a.Name=anchorName.Text.Trim();a.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();
+            new MountAnchors(app,model).Update(a);
+            PersistMountEdit(previous,a,true);
             status.Text="Mount resolved in BeamNG metres: "+string.Join(", ",a.Position.Select(v=>v.ToString("F4",CultureInfo.InvariantCulture)));RefreshLists();
+        }
+
+        private void PersistMountEdit(MountAnchor previous,MountAnchor replacement,bool markConnections)
+        {
+            var index=project.Anchors.IndexOf(previous);
+            if(index<0)throw new InvalidOperationException("The selected mount changed. Select it again.");
+            var connections=project.Connections.Where(c=>markConnections&&(c.AnchorA==previous.Id||c.AnchorB==previous.Id)).ToArray();
+            var edited=connections.Select(c=>c.UserEdited).ToArray();
+            project.Anchors[index]=replacement;
+            try
+            {
+                foreach(var connection in connections)connection.UserEdited=true;
+                PersistProject();
+            }
+            catch
+            {
+                project.Anchors[index]=previous;
+                for(var i=0;i<connections.Length;i++)connections[i].UserEdited=edited[i];
+                throw;
+            }
+            ProjectChanged?.Invoke();
         }
         private Task WorkerRun(string action,string output,string component=null,VehicleProject input=null)
         {
