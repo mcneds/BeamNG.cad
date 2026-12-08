@@ -40,7 +40,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Combines boundary edges, internal supports and attachments into the generated node graph.',
       },
     ],
-    chapter: { href: '/concepts/wrapping/#why-use-alpha-wrapping', label: 'Frame discretization' },
+    chapter: { href: '/math/methods/alpha-wrapping/', label: 'Frame discretization' },
     reference: { href: 'https://doc.cgal.org/latest/Alpha_wrap_3/index.html', label: 'CGAL Alpha Wrap documentation' },
   },
   {
@@ -71,7 +71,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Applies fixture supports and loads, returning compliance and the elastic first-yield proxy.',
       },
     ],
-    chapter: { href: '/concepts/physical-models/#timoshenko-tube-reference', label: 'Timoshenko tube reference' },
+    chapter: { href: '/math/methods/timoshenko/', label: 'Timoshenko tube reference' },
     reference: { href: 'https://teachbooks.tudelft.nl/computational-modelling/structural_linear/timoshenko.html', label: 'TU Delft — Timoshenko beam theory' },
   },
   {
@@ -102,7 +102,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Prepares the declared structural sheets, their thickness and reviewed frame contact inputs.',
       },
     ],
-    chapter: { href: '/concepts/components/#welded-sheet-reference', label: 'Welded sheet reference' },
+    chapter: { href: '/math/methods/cst-membrane/', label: 'Welded sheet reference' },
     reference: { href: 'https://ethz.ch/content/dam/ethz/special-interest/baug/ibk/structural-mechanics-dam/education/femI/Lecture_6_ch.pdf', label: 'ETH — triangular membrane elements' },
   },
   {
@@ -133,7 +133,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Assembles the locally oriented facet matrices into the sheet-reference operator.',
       },
     ],
-    chapter: { href: '/concepts/components/#formed-sheet-reference', label: 'Formed sheet reference' },
+    chapter: { href: '/math/methods/mitc3-shell/', label: 'Formed sheet reference' },
     reference: { href: 'https://web.mit.edu/kjb/www/Principal_Publications/The_MITC3%2B_shell_element_and_its_performance.pdf', label: 'Lee, Lee and Bathe — MITC3+' },
   },
   {
@@ -158,7 +158,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Separately eliminates two internal bubble tilts within each shell element.',
       },
     ],
-    chapter: { href: '/concepts/components/#static-condensation', label: 'Structural model reduction' },
+    chapter: { href: '/math/solvers/static-condensation/', label: 'Structural model reduction' },
     reference: { href: 'https://docs.mfem.org/4.8/classmfem_1_1StaticCondensation.html', label: 'MFEM — static condensation' },
   },
   {
@@ -183,7 +183,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Applies the frequency limit during the production fit; frames with torsion bars also receive the combined stiffness/damping screen.',
       },
     ],
-    chapter: { href: '/concepts/calibration/#modal-stability-and-damping', label: 'Modal stability and damping' },
+    chapter: { href: '/math/solvers/modal-analysis/', label: 'Modal stability and damping' },
     reference: { href: 'https://www.sandia.gov/files/sierra/SM_Theory_5_30/main/dynamics.html', label: 'Sandia — explicit dynamics and stability' },
   },
   {
@@ -214,7 +214,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Runs the declared reference cases and successive timestep refinement for the scored maneuvers.',
       },
     ],
-    chapter: { href: '/concepts/mechanisms/#reduced-vehicle-dynamics', label: 'Reduced vehicle dynamics' },
+    chapter: { href: '/math/solvers/reduced-vehicle/', label: 'Reduced vehicle dynamics' },
     reference: { href: 'https://underactuated.mit.edu/multibody.html', label: 'MIT — multibody dynamics' },
   },
   {
@@ -245,7 +245,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Calls the suspension-load configuration in the supported vehicle-generation path.',
       },
     ],
-    chapter: { href: '/concepts/wheels-drivetrain/#virtual-work-and-spring-load', label: 'Virtual work and spring load' },
+    chapter: { href: '/math/methods/virtual-work/', label: 'Virtual work and spring load' },
     reference: { href: 'https://underactuated.mit.edu/multibody.html', label: 'MIT — generalized forces' },
   },
   {
@@ -276,7 +276,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Independently reduces component gravity and kinetic contributions for the vehicle-reference fixture.',
       },
     ],
-    chapter: { href: '/concepts/mechanisms/#effective-suspension-inertia', label: 'Effective suspension inertia' },
+    chapter: { href: '/math/methods/kinetic-energy/', label: 'Effective suspension inertia' },
     reference: { href: 'https://underactuated.mit.edu/multibody.html', label: 'MIT — generalized kinetic energy' },
   },
   {
@@ -307,7 +307,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Validates the parameter order and front/rear rows for supplied idealized tire cases.',
       },
     ],
-    chapter: { href: '/concepts/wheels-drivetrain/#modified-pacejka-type-force-law', label: 'Modified Pacejka-type force law' },
+    chapter: { href: '/math/methods/compact-tire/', label: 'Modified Pacejka-type force law' },
     reference: { href: 'https://doi.org/10.1080/00423119208969994', label: 'Pacejka and Bakker — Magic Formula' },
   },
   {
@@ -338,7 +338,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Interpolates the saved curves with boundary clamping and prescribed combined-slip attenuation.',
       },
     ],
-    chapter: { href: '/concepts/wheels-drivetrain/#tabulated-empirical-tire-forces', label: 'Tabulated empirical tire forces' },
+    chapter: { href: '/math/methods/tabulated-tire/', label: 'Tabulated empirical tire forces' },
     reference: { href: 'https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/tire_protocol.json', label: 'BeamNG.cad characterization protocol' },
   },
   {
@@ -369,7 +369,7 @@ export const modelMethods: ModelMethod[] = [
         detail: 'Independently assembles vehicle moments from the reference component properties.',
       },
     ],
-    chapter: { href: '/concepts/components/#mass-com-and-inertia', label: 'Mass, COM and inertia' },
+    chapter: { href: '/math/methods/parallel-axis/', label: 'Mass, COM and inertia' },
     reference: { href: 'https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/dd277ec654440f4c2b5b07d6c286c3fd_MIT16_07F09_Lec26.pdf', label: 'MIT — inertia tensor' },
   },
 ];

@@ -14,6 +14,8 @@ Watch the front-left wheel move through a solved double-wishbone sweep. Follow t
 
 ## Ideal linkage
 
+Follow the constraint equations and a solved example in [linkage constraints](/math/solvers/linkage-constraints/).
+
 Two inner pivots define each arm’s hinge axis. The ball centres locate the upright while allowing rotation. The solver checks the remaining freedom, then computes toe, camber and shock travel over the reachable positions.
 
 [`vehicle_wizard.kinematics.Mechanism`](https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Vehicle%20Wizard/vehicle_wizard/kinematics.py)
@@ -67,6 +69,8 @@ alongside the intended degrees of freedom. See [joint conversion](/concepts/join
 and [component representations](/concepts/components/).
 
 ## Effective suspension inertia
+
+The [kinetic-energy reduction chapter](/math/methods/kinetic-energy/) derives each contribution and compares gravitational loading with moving inertia.
 
 The mass moving with a wheel is not generally the sum of all nearby component
 masses. An arm rotating about a chassis pivot moves slowly near the pivot and
@@ -131,6 +135,8 @@ an arbitrary fixed fraction of arm mass to the wheel, while remaining much
 smaller than a flexible-body model of every component.
 
 ## Reduced vehicle dynamics
+
+The dedicated [reduced vehicle solver chapter](/math/solvers/reduced-vehicle/) follows the states, force calculation, integration and numerical checks.
 
 The development reference in
 [`tools/mochi_campaign/dynamics.py`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py)

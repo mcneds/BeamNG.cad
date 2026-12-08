@@ -15,6 +15,8 @@ Change the motion ratio below and watch the spring rate needed to support the sa
 
 ### Virtual work and spring load
 
+The [virtual work chapter](/math/methods/virtual-work/) derives the force and displacement relationship from a hinge example.
+
 [`suspension_loads.corner_masses`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/suspension_loads.py)
 first balances the assembled mass and horizontal centre of mass over the declared
 wheel positions:
@@ -123,6 +125,8 @@ recordings at the chosen resolution.
 
 ## Modified Pacejka-type force law
 
+See the [compact tire-force chapter](/math/methods/compact-tire/) for the full force law, a combined-slip example and implementation details.
+
 The independent vehicle reference uses a compact tire law in
 [`dynamics.tire_force`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py).
 This law runs in the development reference, separately from BeamNG's pressure
@@ -165,6 +169,8 @@ velocity and torque. Those extra parameters remain separate assumptions; adding
 a transient state does not identify it from measured tire data.
 
 ## Tabulated empirical tire forces
+
+The [tabulated tire chapter](/math/methods/tabulated-tire/) follows normalized force samples through interpolation and combined-slip attenuation.
 
 The alternative in
 [`characterize.curve` and `characterize.main`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/characterize.py)

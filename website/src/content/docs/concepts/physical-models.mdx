@@ -6,13 +6,12 @@ sidebar:
 ---
 
 import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
-import PhysicalModelFigure from '../../../components/explainers/PhysicalModelFigure.astro';
-import ModelCatalog from '../../../components/explainers/ModelCatalog.astro';
+import MethodIndex from '../../../components/MethodIndex.astro';
 
-A captured vehicle has several useful representations. CAD supplies geometry and
-physical inputs. The generator builds a node-and-beam vehicle that BeamNG can
-execute. Independent structural and vehicle models predict selected responses
-for calibration and comparison.
+Use [Understanding the math](/math/) for the dedicated method and solver
+chapters. Each explains the physical question, equations, choice of model,
+worked visual and implementation. This overview locates those models in the
+CAD-to-vehicle workflow.
 
 <ExpoFigures shots={[
   {image:'frame-owner',alt:'The selected tube-frame owner in the Mochi CAD assembly.',caption:'Engineering inputs · geometry, sections, materials and ownership'},
@@ -22,122 +21,40 @@ for calibration and comparison.
 
 ## The twelve methods and their implementations
 
-These are all twelve methods in the [contributor guide's methods table](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#mathematical-and-numerical-methods).
-Each entry identifies its place in the project, why the formulation suits that
-job, an alternative with a different tradeoff, and the functions that implement
-it. The diagrams explain the operation schematically; they are not recorded
-vehicle results. Follow the chapter link for equations and verification.
+Each contributor-table entry now has a dedicated chapter in the math guide.
+The [worked calibration example](/concepts/calibration/#worked-calibration-example)
+remains separate from the model explanations.
 
-The role label matters: geometry generation constructs the simulation graph;
-structural and vehicle references calculate independent targets or comparisons.
-They are not all algorithms run by BeamNG. The separate
-[worked calibration example](/concepts/calibration/#worked-calibration-example)
-shows how a generated graph is fitted once a reference has been chosen.
-
-<ModelCatalog />
+<div id="model-method-list"><MethodIndex /></div>
 
 ## Choose the model by the question
 
-Follow a method below for its equations, assumptions, alternatives, code owners
-and verification checks. The selection rationale describes the engineering
-tradeoff made by the current implementation.
-
-| Question | Implemented method | Main idealization |
-| --- | --- | --- |
-| Where should simulation nodes and contacts go? | [CGAL Alpha Wrapping, projected lattice and graph bracing](/concepts/wrapping/#why-use-alpha-wrapping) | A coarse enclosing hull bridges some real openings; its graph edges need not follow individual tubes. |
-| How should the frame resist a load? | [3D Timoshenko tube reference](#timoshenko-tube-reference) and [calibrated graph response](/concepts/calibration/#fitting-stiffness-to-several-loads) | Member-level elastic bending, shear, extension and torsion; tube-wall detail and weld stress concentrations are unresolved. |
-| How does a welded sheet stiffen the frame? | [Constant-strain membrane, MITC3+ shell and static condensation](/concepts/components/#welded-sheet-reference) | Small-strain sheet response is reduced to its declared frame connections. |
-| How do mass and inertia survive discretization? | [Positive node mass fitting](/concepts/calibration/#positive-node-masses) and the [parallel axis theorem](/concepts/components/#mass-com-and-inertia) | Point masses reproduce selected moments; numerical support mass is reported separately. |
-| Which motions may two owners share? | [Mate constraint matrices, joint realizations and mounts](/concepts/joints/) | Supported kinematic freedoms and declared attachment capacities; no local bolt-thread or weld-bead model. |
-| How do suspension motion and loads transform? | [Rigid-link kinematics, virtual work and kinetic-energy reduction](/concepts/mechanisms/) | Hardpoints define the ideal linkage; flexibility and play require separate models or measurements. |
-| What motion should a driving maneuver produce? | [Reduced vehicle dynamics](/concepts/mechanisms/#reduced-vehicle-dynamics) | A limited set of body, suspension, frame and wheel states predicts the scored responses. |
-| What limits tire forces? | [Pressure wheels, modified Pacejka-type forces and characterized tables](/concepts/wheels-drivetrain/) | BeamNG's deformable tire and the offline force laws serve different purposes; simulation characterization is not a physical tire measurement. |
-| Where do drive and brake torques react? | [Powertrain devices, shaft ratios and housing reactions](/concepts/wheels-drivetrain/#torque-paths) | Lumped devices and selected losses represent the driveline, without gear-tooth contact stresses. |
-| When does structural failure start? | [Yield and rupture capacity targets](/concepts/calibration/#failure-initiation) and [breakable attachments](/concepts/joints/) | Initiation thresholds and release topology; no detailed fracture propagation or post-failure reconstruction. |
+Start with the [question-to-chapter table](/math/#start-with-the-question-you-have).
+The [solver chapters](/math/solvers/cad-reference/) explain how the method's
+coordinates, material law, loads and supports become a computable system.
 
 ## Why use several representations?
 
-The generated structure must express its mechanics through BeamNG's supported
-nodes, beams, torsion bars, hydros, pressure wheels and powertrain devices.
-Resolving every CAD face or fastener would increase the graph and its numerical
-cost without automatically giving the correct stiffness, inertia or failure
-load.
-
-The structural reference instead starts from engineering sections, materials and
-connections. It can calculate the response to a load before the generated graph
-is fitted. The reduced vehicle solver starts from hardpoints and component
-properties to predict selected motion and force channels. These smaller models
-make specific discrepancies easier to diagnose: a mass mismatch, an incorrect
-motion ratio, a tire-force limitation or an overly compliant frame.
-
-A reference is independent in its formulation or calculation, not necessarily
-in every input. Both sides can share incorrect CAD geometry or estimated material
-properties. Physical measurements are needed to resolve those common input
-errors. The [Mochi reference](/reference/mochi/) lists the vehicle's evidence
-boundaries; the [Analytic Roadster](/reference/vehicle-benchmarks/) provides
-redistribution-safe synthetic inputs for offline development.
+CAD describes engineering inputs and geometry. Independent references predict
+selected responses. The generator produces the nodes, connections, constraints,
+contact geometry and powertrain that BeamNG executes. Those representations
+use different coordinates and serve different questions; sharing their inputs
+does not make their predictions physically validated.
 
 ## Tube, reference element and graph
 
-Use these names to distinguish the physical member from the two numerical
-representations:
-
-| Term | Meaning here |
+| Term | Meaning |
 | --- | --- |
-| CAD / physical tube | A structural member of the vehicle, represented in CAD by its path, cross-section and material. |
-| Timoshenko reference beam element | A line element that represents a tube segment's extension, bending, shear and torsion, with translation and rotation at each end. |
-| JBeam axial connection | A spring connection between two generated nodes. Its axial force depends on their separation; the connection has no independent end-rotation degrees of freedom. |
-| Generated graph | The complete arrangement of nodes, axial connections and angular constraints that carries loads in the exported frame. Its connections need not trace the individual CAD tubes. |
-
-A Timoshenko reference beam element and a JBeam axial connection therefore have
-different degrees of freedom and stiffness laws. The native JBeam field
-`beamSpring` is the axial connection stiffness, measured in N/m.
+| Physical tube | A member with a path, cross-section and material. |
+| Timoshenko reference element | A line element with translations and rotations at each end, representing extension, bending, shear and torsion. |
+| JBeam axial connection | A connection that resists changes of distance between generated nodes. |
+| Generated graph | The complete arrangement of nodes, axial connections and angular constraints; its edges need not trace the individual physical tubes. |
 
 ## Timoshenko tube reference
 
-[`build_frame` and `element_matrix`][reference] assemble a three-dimensional
-Timoshenko beam model from the measured tube paths. Each member end has
-`[u, v, w, θx, θy, θz]`: three translations and three rotations. Continuous
-segments of one bent member share their joint; inferred contacts between
-different members are treated as fully welded. Fixture forces act through a
-rigid offset from their application point to the reference member, preserving
-the corresponding moment.
-
-Young's modulus `E` controls axial extension and bending; shear modulus `G`
-controls shear and torsion. Both are material properties in pascals (N/m²). The
-implementation uses the captured `G` when supplied, otherwise
-`G = E / [2(1 + ν)]`, where `ν` is Poisson's ratio.
-
-The tube section supplies area `A` in m², bending second moments `Iy` and `Iz`
-and torsion constant `J` in m⁴. These are geometric section properties, distinct
-from the [whole-part mass inertia](/concepts/components/#mass-com-and-inertia).
-Together with member length `L` in metres, they determine the element stiffness:
-
-```text
-axial stiffness = E A / L
-torsional stiffness = G J / L
-shear parameter for either bending plane: φ = 12 E I / (κ G A L²)
-cantilever tip compliance = L³ / (3 E I) + L / (κ G A)
-```
-
-Here `I` is the second moment for the chosen bending plane. The code uses the
-circular-section shear factor `κ = 0.9`. The second term in the cantilever
-formula is shear deflection. [Timoshenko theory][timoshenko-theory]
-allows the section rotation to differ from the slope of the deflected axis;
-Euler–Bernoulli theory neglects that shear contribution. Keeping it is useful
-for shorter tube segments around joints, while a line-element reference remains
-small enough to solve many mounting cases. A solid-element model could resolve
-local wall and weld stresses but would require a different mesh and contact
-description. The current reference does not resolve tube ovalization, local
-buckling or weld flexibility.
-
-Reviewed welded sheets add their [membrane or shell stiffness](/concepts/components/#welded-sheet-reference)
-to this same reference before the fixture solves.
-
-Follow the tube from its section geometry to a reference beam element, then
-apply a cantilever load to see the calculated elastic response.
-
-<PhysicalModelFigure kind="beam-model" />
+Follow the [Timoshenko chapter](/math/methods/timoshenko/) from a physical tube
+to the element coordinates, bending/shear equations and a loaded response.
+The [CAD reference solver](/math/solvers/cad-reference/) explains frame assembly.
 
 ### Numerical rigid-frame reference
 
@@ -151,63 +68,20 @@ material stiffness and fracture behaviour and explicitly reports
 `material_response_qualified=False`. It cannot substitute for the Timoshenko
 material calibration.
 
+
 ## From structural graph to elastic response
 
-Each generated graph node has three translations. A JBeam axial connection
-resists extension along its endpoint direction. Its spring stiffness `kⱼ` is a
-force per extension, in N/m. A straight physical member has axial stiffness
-`E A / L`, but a generated connection need not follow any one physical tube. The
-graph's arrangement of connections and angular constraints supplies its frame
-bending response.
-
-For a small displacement vector `u`, an axial connection measures the relative
-motion along its original direction. Its gradient `bⱼ` has equal and opposite
-direction vectors at its endpoints. The assembled linear tangent is:
-
-```text
-extensionⱼ = bⱼᵀ u
-K = Σⱼ kⱼ bⱼ bⱼᵀ = B diag(k) Bᵀ
-Kfree ufree = ffree
-compliance = fᵀ u
-```
-
-`B` collects the gradients, `K` is stiffness, and `f` is the fixture's normalized
-load pattern. Here `u` is the displacement per unit applied force, so compliance
-has units m/N. For an applied force amplitude `F`, displacement is `F u` and
-elastic energy is `½ F² × compliance`.
-Supports remove the fixed coordinates before the solve. The implementation is
-[`axial_columns`][projection] and [`graph_response` / `graph_responses`][calibration].
-
-Mounted frames also declare [native four-node torsion bars][beamng-torsion] before
-fitting. Their angle gradients enter `B` alongside axial extension gradients.
-Angular stiffness has units N·m/rad and damping N·m·s/rad. Broad lever triangles
-provide out-of-plane restraint without adding mass; consecutive support beams
-provide BeamNG's native break relationship. Adding axial diagonals alone can
-leave a thin graph too compliant within the same modal limit. For this pipeline,
-the engineering advantage of [`torsion.py`][torsion] is a compact combination of
-axial and angular constraints that can fit the reference without assigning a
-continuum beam to every collision edge.
+The [graph response chapter](/math/solvers/graph-response/) derives the axial
+and angular stiffness contributions and the supported solve. Connection
+stiffness has defined units and an explicit role in that operator.
+[Calibration fitting](/math/solvers/calibration-fitting/) explains how its
+coefficients are chosen against the separate reference.
 
 ## Read the evidence at the right level
 
-| Evidence | What it answers | What to identify |
-| --- | --- | --- |
-| Mathematical verification | Does the implemented calculation recover an independently computed result or invariant? | Equation, fixture, units, numerical tolerance and source revision. |
-| Simulation comparison | Does the generated vehicle match the selected reference under equivalent inputs? | Package revision, runtime, control inputs, loads, recording channels and acceptance limits. |
-| Physical validation | Does the model reproduce measured hardware behaviour within the intended use and uncertainty? | Vehicle configuration, instruments, calibration, repeatability, uncertainty and measurements withheld from fitting. |
+The [math guide's evidence table](/math/#what-the-evidence-can-establish)
+distinguishes mathematical checks, simulation comparisons and physical
+measurements. Keep a generated package's input identity, implementation
+revision and runtime recording together when comparing results.
 
-A build receipt answers which inputs and implementation produced a package. A
-calibration result answers whether its declared reference cases passed. A
-recording and score answer which runtime conditions were tested. Keep those
-identities together when changing a model, and compare the candidate with the
-same baseline and criteria. [Read a recorded test](/concepts/verification/) ·
-[Run the verification workflow](/guides/verification/) ·
-[Contribute an engineering change](/contributors/development/)
-
-[reference]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/reference.py
 [rigid-reference]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/frame_reference.py
-[calibration]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py
-[projection]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/projection.py
-[torsion]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/torsion.py
-[timoshenko-theory]: https://teachbooks.tudelft.nl/computational-modelling/structural_linear/timoshenko.html
-[beamng-torsion]: https://documentation.beamng.com/modding/vehicle/sections/torsionbars/

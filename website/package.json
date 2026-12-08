@@ -8,23 +8,30 @@
   },
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
-    "check": "npm run check:models && astro check",
-    "check:models": "node --experimental-strip-types --test scripts/beam-model-example.test.mjs scripts/suspension-model-example.test.mjs",
-    "build": "node scripts/doc-evidence.mjs && astro build && node scripts/check-links.mjs",
+    "check": "npm run check:models && npm run check:preview && astro check",
+    "check:models": "node --experimental-strip-types --test scripts/beam-model-example.test.mjs scripts/suspension-model-example.test.mjs scripts/dynamics-math-example.test.mjs scripts/math-rendering.test.mjs",
+    "build": "node scripts/doc-evidence.mjs && astro build && node scripts/stamp-source-links.mjs && node scripts/check-links.mjs",
     "docs:check": "node scripts/doc-evidence.mjs --strict",
     "docs:review": "node scripts/doc-evidence.mjs --review",
     "preview": "astro preview --host 127.0.0.1",
     "test": "playwright test",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "preview:build": "node scripts/preview-build.mjs",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
+    "check:preview": "node --test scripts/preview-build.test.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.2",
     "@astrojs/starlight": "0.42.6",
     "astro": "7.3.8",
+    "katex": "0.19.1",
+    "rehype-katex": "7.0.1",
+    "remark-math": "6.0.0",
     "three": "0.186.1"
   },
   "overrides": {
-    "postcss-nested": "7.0.2"
+    "postcss-nested": "7.0.2",
+    "katex": "$katex"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",

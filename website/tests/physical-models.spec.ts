@@ -81,47 +81,34 @@ test('model pages and interactive diagrams fit both themes and viewport sizes', 
         await figure.screenshot({ path: testInfo.outputPath(`${slug}-${theme}.png`) });
       }
       if (slug === 'physical-models') {
-        const methods = page.locator('[data-model-method]');
-        await expect(methods).toHaveCount(modelMethods.length);
-        for (const method of modelMethods) {
-          const entry = methods.filter({ has: page.locator(`#method-${method.id}`) });
-          await expect(entry.getByRole('img')).toHaveCount(1);
-          await expect(entry.getByRole('heading', { name: 'Implementation in this project' })).toBeVisible();
-          await entry.screenshot({ path: testInfo.outputPath(`method-${method.id}-${theme}.png`) });
-        }
+        await expect(page.locator('[data-method-index] tbody tr')).toHaveCount(modelMethods.length);
       }
     }
   }
   expect(errors).toEqual([]);
 });
 
-test('the model index and explanatory diagrams work without JavaScript', async ({ browser, baseURL }) => {
+test('legacy model index preserves every method destination without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
     await page.goto('/concepts/physical-models/');
     await expect(page.getByRole('heading', { name: 'Choose the model by the question' })).toBeVisible();
-    await expect(page.getByRole('link', { name: '3D Timoshenko tube reference', exact: true })).toHaveAttribute('href', '#timoshenko-tube-reference');
-    await expect(page.locator('[data-model-method]')).toHaveCount(12);
     for (const method of modelMethods) {
-      const entry = page.locator(`[data-model-method="${method.id}"]`);
-      await expect(entry.getByRole('img')).toBeVisible();
-      await expect(entry.getByText('Why this method', { exact: true })).toBeVisible();
-      await expect(entry.getByText('Alternative and tradeoff', { exact: true })).toBeVisible();
+      await expect(page.locator(`#method-${method.id} a`)).toHaveAttribute('href', method.chapter.href);
     }
-    for (const slug of ['physical-models', 'calibration', 'components', 'mechanisms']) {
-      await page.goto(`/concepts/${slug}/`);
+    for (const [route, images] of [['/math/methods/timoshenko/', 2], ['/concepts/calibration/', 2], ['/concepts/mechanisms/', 1]] as const) {
+      await page.goto(route);
       const figure = page.locator('[data-model-figure]');
       await expect(figure).toBeVisible();
-      await expect(figure.getByRole('img')).toHaveCount(slug === 'mechanisms' ? 1 : 2);
-      await expect(figure.locator('summary')).toHaveText('Example assumptions and calculation');
+      await expect(figure.getByRole('img')).toHaveCount(images);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }
   } finally { await context.close(); }
 });
 
 test('the tube lesson separates geometry, element degrees of freedom and elastic response from calibration', async ({ page }, testInfo) => {
-  await page.goto('/concepts/physical-models/');
+  await page.goto('/math/methods/timoshenko/');
   const explorer = page.locator('cad-physical-model[data-kind="beam-model"]');
   await expect(explorer).toHaveAttribute('data-ready', 'true');
   await expect(explorer.locator('[data-topology], [data-stiffness]')).toHaveCount(0);
@@ -163,7 +150,7 @@ test('the tube lesson separates geometry, element degrees of freedom and elastic
   await expect(load).toBeFocused();
   await expect(load).toHaveAttribute('aria-valuetext', '150 newtons');
   await explorer.screenshot({ path: testInfo.outputPath('tube-loaded-maximum.png') });
-  await expect(page.getByRole('link', { name: 'worked calibration example', exact: true })).toHaveAttribute('href', '/concepts/calibration/#worked-calibration-example');
+  await expect(page.locator('.sl-markdown-content a[href="/concepts/calibration/#worked-calibration-example"]').first()).toBeVisible();
 });
 
 test('the separate calibration example changes response while preserving its supports and topology', async ({ page }, testInfo) => {
@@ -208,24 +195,6 @@ test('the separate calibration example changes response while preserving its sup
   await expect(load).toBeFocused();
   await expect(load).toHaveAttribute('aria-valuetext', '150 newtons');
   await explorer.screenshot({ path: testInfo.outputPath('beam-maximum.png') });
-});
-
-test('changing sheet load direction distinguishes a missing response from stiffness', async ({ page }, testInfo) => {
-  await page.goto('/concepts/components/');
-  const explorer = page.locator('cad-physical-model');
-  await expect(explorer).toHaveAttribute('data-ready', 'true');
-  await expect(explorer.locator('[data-sheet-response=absent]')).toContainText('No transverse solution');
-  await expect(explorer.locator('[data-sheet-response=absent] .model-surface')).toHaveCount(0);
-  await expect(explorer.locator('[data-sheet-response=push]')).toContainText('Bending + transverse shear');
-  await explorer.getByRole('button', { name: '2. Pull in plane' }).click();
-  await expect(explorer.locator('[data-sheet-response=pull]')).toHaveCount(2);
-  await expect(explorer.locator('[data-sheet-response=absent]')).toHaveCount(0);
-  await explorer.screenshot({ path: testInfo.outputPath('sheet-pull.png') });
-  await explorer.getByRole('button', { name: '1. See the plane' }).click();
-  await expect(explorer.getByText('Out of plane', { exact: true })).toHaveCount(2);
-  await explorer.getByRole('button', { name: '3. Push across plane' }).click();
-  await expect(explorer.locator('[data-model-observation]')).toContainText('starting geometry');
-  await explorer.screenshot({ path: testInfo.outputPath('sheet-push.png') });
 });
 
 test('moving the spring inward changes travel and force but the mass view uses its reference pose', async ({ page }, testInfo) => {

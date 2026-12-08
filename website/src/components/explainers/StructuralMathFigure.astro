@@ -1,0 +1,48 @@
+---
+import './structural-math.css';
+import { structuralLessons, structuralScene, type StructuralKind } from '../../lib/structural-math-scenes';
+interface Props { kind: StructuralKind; }
+const { kind } = Astro.props;
+const lesson = structuralLessons[kind];
+const initial = structuralScene(kind, lesson.initial);
+---
+
+<figure class="structural-math-figure" data-structural-figure={kind} data-doc-evidence="model-reference">
+  <figcaption><strong>{lesson.title}</strong><span>{lesson.prompt}</span></figcaption>
+  <cad-structural-math data-kind={kind} data-state={lesson.initial}>
+    <div class="structural-choices" role="group" aria-label={lesson.title}>
+      {lesson.choices.map((choice, index) => <button type="button" data-state={index} aria-pressed={index === lesson.initial} disabled>{choice}</button>)}
+    </div>
+    <p class="structural-scroll-hint">Scroll the diagram horizontally to inspect both panels. The calculated result is written below.</p>
+    <div data-structural-scene tabindex="0" role="region" aria-label={`${lesson.title}: scrollable diagram`} set:html={initial.html}/>
+    <p class="structural-observation" data-structural-observation aria-live="polite">{initial.description}</p>
+    <noscript>The initial solved state remains visible. Enable JavaScript to compare the other saved states.</noscript>
+  </cad-structural-math>
+  <p class="structural-provenance">Public synthetic fixtures evaluated offline by the production solvers. <a href="https://github.com/mcneds/BeamNG.cad/blob/main/tools/generate-docs-structural.py">Exporter</a> · <a href="https://github.com/mcneds/BeamNG.cad/blob/main/website/src/data/structural-examples.json">Inputs, numerical results and source hashes</a>. Normal page builds use the reviewed extract.</p>
+</figure>
+
+<script>
+  import { structuralLessons, structuralScene, type StructuralKind } from '../../lib/structural-math-scenes';
+  class StructuralMath extends HTMLElement {
+    private events?: AbortController;
+    connectedCallback() {
+      this.events?.abort();
+      this.events = new AbortController();
+      const { signal } = this.events;
+      const kind = this.dataset.kind as StructuralKind;
+      if (!(kind in structuralLessons)) return;
+      this.querySelectorAll<HTMLButtonElement>('button[data-state]').forEach(button => {
+        button.disabled = false;
+        button.addEventListener('click', () => {
+          const state = Number(button.dataset.state), scene = structuralScene(kind, state);
+          this.querySelector<HTMLElement>('[data-structural-scene]')!.innerHTML = scene.html;
+          this.querySelector<HTMLElement>('[data-structural-observation]')!.textContent = scene.description;
+          this.querySelectorAll<HTMLButtonElement>('button[data-state]').forEach(choice => choice.setAttribute('aria-pressed', String(Number(choice.dataset.state) === state)));
+          this.dataset.state = String(state);
+        }, { signal });
+      });
+    }
+    disconnectedCallback() { this.events?.abort(); }
+  }
+  if (!customElements.get('cad-structural-math')) customElements.define('cad-structural-math', StructuralMath);
+</script>

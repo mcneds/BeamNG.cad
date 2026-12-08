@@ -8,7 +8,7 @@ export default function evidenceTags(){
     const text=node=>node.value??node.children?.map(text).join(' ')??'';
     const walk=(node)=>{
       const numeric=['paragraph','table','code'].includes(node.type)&&/\d/.test(text(node));
-      if(numeric||node.type==='image'){
+      if(numeric||['image','math','inlineMath'].includes(node.type)){
         node.data??={};node.data.hProperties??={};
         Object.assign(node.data.hProperties,{'data-doc-evidence':group,'data-reviewed':record?.reviewed??'unreviewed',
           title:`Implementation snapshot: ${group}. Reviewed ${record?.reviewed??'not yet'}. See documentation maintenance for sources.`});

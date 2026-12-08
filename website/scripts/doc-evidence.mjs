@@ -81,6 +81,14 @@ definitions['vehicle-reference'] = {
     'website/src/lib/physical-model-controller.ts',
     'website/src/lib/suspension-model-example.ts',
     'website/scripts/suspension-model-example.test.mjs',
+    'tools/generate-docs-dynamics.py',
+    'website/src/data/dynamics-math-example.json',
+    'website/src/lib/dynamics-math-example.ts',
+    'website/src/lib/dynamics-math-scenes.ts',
+    'website/src/components/explainers/DynamicsMathExplorer.astro',
+    'website/src/components/explainers/dynamics-math.css',
+    'website/scripts/dynamics-math-example.test.mjs',
+    'website/tests/dynamics-math.spec.ts',
     'website/tests/physical-models.spec.ts',
     'website/public/assets/coilover-dual-rate.png',
   ],
@@ -108,8 +116,9 @@ definitions['model-reference'] = {
     ...definitions['vehicle-reference'].sources,
     'website/src/lib/beam-model-example.ts',
     'website/src/lib/physical-model-catalog.ts',
-    'website/src/components/explainers/ModelCatalog.astro',
-    'website/src/lib/model-catalog-scenes.ts',
+    'website/src/components/MethodIndex.astro',
+    'website/src/components/MethodSources.astro',
+    'website/src/components/WrapRunTable.astro',
     'website/scripts/beam-model-example.test.mjs',
     'website/tests/engineering.spec.ts',
   ],
@@ -119,6 +128,8 @@ definitions['model-reference'] = {
 };
 export function groupFor(slug){
   const page = slug.replace(/\.mdx?$/, '');
+  if(/^math\/methods\/(virtual-work|kinetic-energy|parallel-axis|compact-tire|tabulated-tire)$/.test(page) || /^math\/solvers\/(linkage-constraints|reduced-vehicle)$/.test(page))return 'vehicle-reference';
+  if(page==='math' || page.startsWith('math/'))return 'model-reference';
   if(definitions['vehicle-reference'].pages.includes(page))return 'vehicle-reference';
   if(definitions['model-reference'].pages.includes(page))return 'model-reference';
   if(/reference\/vehicle-benchmarks/.test(slug))return 'portable-benchmark';
@@ -140,6 +151,22 @@ definitions.verification.sources.push('website/src/data', 'website/src/component
 for(const group of ['frame-generation','frame-calibration','mate-compilation'])definitions[group].sources.push('website/src/components/explainers/explorers.css');
 definitions.website.sources.push('website/scripts/application-evidence.mjs','website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro','website/playwright.config.ts');
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/CapturedPanel.astro','website/src/handbook/panels.ts','website/src/handbook/reference-navigation.ts','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
+// Teaching examples are checked independently of historical vehicle captures.
+definitions['model-reference'].sources.push(
+  'tools/generate-docs-structural.py', 'tests/test_docs_structural.py',
+  'website/src/data/structural-examples.json', 'website/src/lib/structural-math-scenes.ts',
+  'website/src/components/explainers/StructuralMathFigure.astro',
+  'website/src/components/explainers/structural-math.css', 'website/tests/structural-math.spec.ts',
+  'website/tests/math-handbook.spec.ts',
+);
+definitions.website.sources.push(
+  'website/package-lock.json', 'website/scripts/math-rendering.mjs',
+  'website/scripts/math-rendering.test.mjs', 'website/scripts/stamp-source-links.mjs',
+  'website/src/components/Equation.astro', 'website/src/styles/math.css',
+  'website/src/styles/custom.css', 'website/scripts/preview-artifact.mjs',
+  'website/scripts/preview-build.mjs', 'website/scripts/deploy-preview.mjs',
+  'website/scripts/preview-build.test.mjs', 'website/public/licenses/katex.txt',
+);
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
   const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|png|webp|mp4)$/.test(file);

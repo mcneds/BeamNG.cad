@@ -42,6 +42,72 @@ settings and dated results. Replace developer-machine paths with clearly labelle
 examples. Never present synthetic hardpoints or provisional material values as a
 user's hardware specification.
 
+## Mathematics and teaching figures
+
+The shared Markdown/MDX processor renders LaTeX with `remark-math` and KaTeX
+during the website build. Use `$...$` for inline expressions and a separate
+`$$` block for a displayed equation. Code spans and code fences keep literal
+dollar signs. The renderer is configured in `scripts/math-rendering.mjs`;
+`src/styles/math.css` bundles the matching local font and stylesheet assets.
+The installed versions are pinned together in the package manifest and lockfile.
+
+```md
+For a linear supported system, $\mat K\vect u=\vect f$.
+
+$$
+\mat K_c=\mat K_{bb}-\mat K_{bi}\mat K_{ii}^{-1}\mat K_{ib}.
+$$
+```
+
+Define every symbol near its first use, give the coordinate convention and
+units, and explain what changes in the visible example. Shared macros are
+`\vect{x}` for vectors, `\mat{K}` for matrices and `\unit{N}` for units.
+Keep material parameters, physical section properties, connection coefficients
+and dimensionless fitting multipliers distinct.
+
+For an equation that needs a stable link, use `Equation.astro` in MDX:
+
+```mdx
+import Equation from '../../../components/Equation.astro';
+
+<Equation
+  id="static-equilibrium"
+  latex={String.raw`\mat K_{ff}\vect u_f=\vect f_f`}
+  caption="Equilibrium of the free coordinates after applying supports."
+/>
+```
+
+The component includes a permalink and copyable LaTeX source. Ordinary prose
+equations need no component. Both routes emit HTML and MathML; the build rejects
+malformed or unsupported notation. Keep equation labels descriptive and stable
+when prose moves. The page's evidence scope covers the equation, and a figure
+may supply its own `data-doc-evidence` group when it uses a different dataset.
+
+New model explanations belong under `src/content/docs/math/methods/`; assembly,
+reduction, solving and fitting explanations belong under `math/solvers/`.
+Declare their sidebar entry in `astro.config.mjs` and their evidence group in
+`scripts/doc-evidence.mjs`. The method index and implementation tables share
+`physical-model-catalog.ts` so the twelve contributor entries remain traceable.
+Update source links and their declaration-line checks when implementation
+symbols move.
+
+Use the existing CAD viewport for spatial geometry. For a new calculation,
+prefer a small example executed by the production implementation and publish
+only the reviewed result needed by the figure. Teach one relationship with each
+control, identify the input held fixed, and show a measured quantity with units.
+State deformation magnification. Distinguish a saved calculation, an analytical
+example and a schematic beside the figure.
+
+Teaching datasets may use synthetic geometry or parameters; name them as such.
+A smooth interpolation or animated view must not imply a solver result that
+was never computed. Keep fitting examples separate from a model's basic law.
+
+Run `npm run check`, the production build and the relevant browser checks.
+Review complete pages in both themes and on narrow screens, including labels,
+math fonts, plotted values and the no-JavaScript fallback. Use the
+[complete-site preview workflow](/contributors/deployment/#preview-a-pull-request)
+to share the same built site that was checked.
+
 ## Assets and history
 
 ### Interactive explanations
@@ -100,12 +166,15 @@ mathematical tests are included in the model source groups. `npm run check`
 runs the calculation tests before checking the site. Preserve the distinction
 between these examples and recorded vehicle or finite-element results.
 
-`ModelCatalog.astro` presents all methods from the contributor table using
-`physical-model-catalog.ts` and `model-catalog-scenes.ts`. Keep the method names,
-implementation symbols, selection tradeoffs and schematic captions aligned;
-the browser checks enforce contributor-table coverage and source ownership.
-Keep the worked calibration example on the calibration page, separate from the
-model catalog and reference-beam lesson.
+The [math guide](/math/) gives each contributor-table method its own chapter.
+`MethodIndex.astro` and `MethodSources.astro` use `physical-model-catalog.ts` to
+keep chapter destinations and implementation links aligned. The structural
+teaching figures consume the reviewed output of
+`tools/generate-docs-structural.py`; the vehicle figures consume the output of
+`tools/generate-docs-dynamics.py`. Review their numerical fixtures, units and
+source hashes with the affected chapters. The browser checks enforce complete
+method coverage, source ownership, readable diagrams and separation of the
+worked calibration example from the reference-beam lesson.
 
 Existing frame, calibration, mate and expo figures keep their separate source
 groups and historical datasets. Reviewing the explanatory text does not

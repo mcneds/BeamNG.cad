@@ -1,0 +1,20 @@
+---
+import { modelMethods } from '../lib/physical-model-catalog';
+---
+<div class="method-index" data-method-index>
+  <table>
+    <thead><tr><th>Method</th><th>Where it is used</th><th>Question it answers</th></tr></thead>
+    <tbody>{modelMethods.map(method => <tr id={'method-'+method.id} data-method={method.id}>
+      <th scope="row"><a href={method.chapter.href}>{method.name}</a></th>
+      <td>{method.role}</td>
+      <td>{method.purpose}</td>
+    </tr>)}</tbody>
+  </table>
+</div>
+<style>
+  .method-index{max-width:100%;overflow-x:auto;}
+  .method-index table{display:table;width:100%;font-size:.875rem;}
+  .method-index th{font-weight:600;}
+  .method-index td,.method-index th{vertical-align:top;min-width:9rem;}
+  .method-index td:last-child{min-width:15rem;}
+</style>

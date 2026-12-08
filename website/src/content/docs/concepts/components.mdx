@@ -6,7 +6,6 @@ sidebar:
 ---
 
 import ComponentSections from '../../../components/explainers/ComponentSections.astro';
-import PhysicalModelFigure from '../../../components/explainers/PhysicalModelFigure.astro';
 
 A housing and a sheet with a cutout need different collision geometry. Select the physical owner first, then inspect the suggested representation.
 
@@ -39,6 +38,8 @@ inputs. The membrane and shell elements are reference calculations. The shipped
 vehicle still uses BeamNG nodes, beams, torsion bars and collision triangles.
 
 ## Mass, COM and inertia
+
+For the derivation and moving-axis example, see the [parallel axis theorem](/math/methods/parallel-axis/).
 
 Mass determines translation under force. The centre of mass determines the
 lever arm of that force, while the inertia tensor describes the resistance to
@@ -107,7 +108,11 @@ before it is exported.
 
 ## Welded sheet reference
 
-<PhysicalModelFigure kind="sheet" />
+The dedicated [CST membrane chapter](/math/methods/cst-membrane/) shows a
+solved triangular patch and its in-plane strain. Use the
+[MITC3+ shell chapter](/math/methods/mitc3-shell/) for transverse bending and
+shear, and [static condensation](/math/solvers/static-condensation/) for how the
+sheet's interior coordinates reduce to its frame boundary.
 
 A flat sheet welded to several tubes can carry shear across the bay. The
 reference in [`membrane.stiffness`][membrane] represents this with a

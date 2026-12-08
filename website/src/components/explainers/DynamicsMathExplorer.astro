@@ -1,0 +1,106 @@
+---
+import './dynamics-math.css';
+import { dynamicsScene, type DynamicsKind, type Controls } from '../../lib/dynamics-math-scenes';
+
+interface Props { kind: DynamicsKind; }
+const { kind } = Astro.props;
+interface Input { key: string; label: string; min: number; max: number; step: number; value: number; unit: string; }
+const inputs: Record<DynamicsKind, Input[]> = {
+  'virtual-work': [
+    { key: 'mount', label: 'Spring position from pivot', min: 30, max: 85, step: 5, value: 80, unit: '%' },
+    { key: 'travel', label: 'Prescribed wheel lift', min: 0, max: 60, step: 1, value: 0, unit: ' mm' },
+  ],
+  'kinetic-energy': [{ key: 'speed', label: 'Vertical hub speed at the flat pose', min: .1, max: 1.2, step: .1, value: 1, unit: ' m/s' }],
+  'parallel-axis': [
+    { key: 'axis', label: 'Chosen axis from the arm’s first end', min: 0, max: 600, step: 25, value: 0, unit: ' mm' },
+    { key: 'translation', label: 'Translate assembly and chosen axis together', min: 0, max: 200, step: 25, value: 0, unit: ' mm' },
+  ],
+  'compact-tire': [
+    { key: 'slip', label: 'Longitudinal slip κ', min: -20, max: 20, step: .5, value: 6, unit: '%' },
+    { key: 'angle', label: 'Lateral slip angle α', min: -15, max: 15, step: .5, value: 6, unit: '°' },
+    { key: 'load', label: 'Actual normal load N', min: 500, max: 1500, step: 50, value: 1000, unit: ' N' },
+  ],
+  'tabulated-tire': [
+    { key: 'slip', label: 'Longitudinal slip κ', min: -18, max: 18, step: .5, value: 4.5, unit: '%' },
+    { key: 'angle', label: 'Lateral slip angle α', min: -15, max: 15, step: .5, value: 4.5, unit: '°' },
+    { key: 'speed', label: 'Forward speed magnitude', min: 2, max: 8, step: .25, value: 4.5, unit: ' m/s' },
+    { key: 'load', label: 'Actual normal load N', min: 500, max: 1300, step: 25, value: 825, unit: ' N' },
+  ],
+  'linkage-constraints': [{ key: 'sample', label: 'Saved prescribed-travel sample', min: 0, max: 3, step: 1, value: 2, unit: '' }],
+  'reduced-vehicle': [{ key: 'time', label: 'Saved simulation time', min: 0, max: 2, step: .04, value: 1, unit: ' s' }],
+};
+const titles: Record<DynamicsKind, string> = {
+  'virtual-work': 'Move the spring mount; follow displacement and force',
+  'kinetic-energy': 'Follow velocity before assigning an equivalent mass',
+  'parallel-axis': 'Move the axis; then translate the whole assembly',
+  'compact-tire': 'Trade longitudinal and lateral force within one budget',
+  'tabulated-tire': 'Interpolate four curves, then apply mixed-slip attenuation',
+  'linkage-constraints': 'Inspect saved solutions of a prescribed linkage pose',
+  'reduced-vehicle': 'Follow states and forces through the actual integrator',
+};
+const values: Controls = Object.fromEntries(inputs[kind].map(input => [input.key, input.value]));
+if (kind === 'reduced-vehicle') values.channel = 0;
+const scene = dynamicsScene(kind, values);
+const outputLabel = (input: Input) => input.key === 'sample' ? `${input.value * 20} mm` : `${input.value}${input.unit}`;
+---
+
+<figure class="dynamics-math-explorer" data-doc-evidence="vehicle-reference" data-dynamics-figure={kind}>
+  <figcaption><strong>{titles[kind]}</strong><span>Illustrative mathematics with explicit synthetic inputs.</span></figcaption>
+  <cad-dynamics-math data-kind={kind}>
+    <div class="dm-controls">
+      {inputs[kind].map(input => <div>
+        <label for={`dynamics-${kind}-${input.key}`}>{input.label} <output data-value={input.key}>{outputLabel(input)}</output></label>
+        <input id={`dynamics-${kind}-${input.key}`} type="range" data-control={input.key} data-unit={input.unit}
+          min={input.min} max={input.max} step={input.step} value={input.value} disabled />
+      </div>)}
+      {kind === 'reduced-vehicle' && <div>
+        <label for="dynamics-reduced-channel">Trace to inspect</label>
+        <select id="dynamics-reduced-channel" data-control="channel" disabled>
+          <option value="0">Forward speed</option><option value="1">Body pitch</option>
+          <option value="2">Front-left hub travel</option><option value="3">Front-left normal load</option>
+        </select>
+      </div>}
+    </div>
+    <p class="dm-mobile-note">Swipe the diagram sideways to read all labels. The calculated values are also listed below.</p>
+    <div class="dm-canvas" tabindex="0" role="region" aria-label="Mathematics diagram and calculated values" data-dynamics-scene set:html={scene.html} />
+    <p class="dm-observation" data-dynamics-observation aria-live="polite">{scene.description}</p>
+    <noscript>The initial calculation and diagram remain visible. Enable JavaScript to change the selected inputs or saved samples.</noscript>
+  </cad-dynamics-math>
+  <details>
+    <summary>Source, units and evidence status</summary>
+    <p>The suspension examples use a uniform 6 kg rod, 0.6 m long, with a 2 kg point hub. The separate reduced-vehicle fixture uses declared disk-wheel moments. Tire curve values and reduced-plant inputs are hypothetical. Linkage samples and the reduced trace were computed by the production Python methods; browser tire calculations are checked against saved Python outputs. No measured tire fit or native vehicle recording is included. Each lesson below gives the definitions and limits.</p>
+    <p><a href="https://github.com/mcneds/BeamNG.cad/blob/main/tools/generate-docs-dynamics.py">Reproduction script</a> · <a href="https://github.com/mcneds/BeamNG.cad/blob/main/website/src/data/dynamics-math-example.json">Selected numerical inputs, outputs and source hashes</a></p>
+  </details>
+</figure>
+
+<script>
+  import { dynamicsScene, type DynamicsKind, type Controls } from '../../lib/dynamics-math-scenes';
+  class DynamicsMathExplorer extends HTMLElement {
+    private events?: AbortController;
+    connectedCallback() {
+      this.events?.abort();
+      this.events = new AbortController();
+      const inputs = [...this.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-control]')];
+      const update = () => {
+        const values: Controls = {};
+        for (const input of inputs) {
+          const key = input.dataset.control!;
+          values[key] = Number(input.value);
+          const output = this.querySelector<HTMLOutputElement>(`[data-value="${key}"]`);
+          if (output) output.value = key === 'sample' ? `${values[key] * 20} mm` : `${input.value}${input.dataset.unit ?? ''}`;
+        }
+        const scene = dynamicsScene(this.dataset.kind as DynamicsKind, values);
+        this.querySelector<HTMLElement>('[data-dynamics-scene]')!.innerHTML = scene.html;
+        this.querySelector<HTMLElement>('[data-dynamics-observation]')!.textContent = scene.description;
+      };
+      for (const input of inputs) {
+        input.disabled = false;
+        input.addEventListener('input', update, { signal: this.events.signal });
+      }
+      update();
+      this.dataset.ready = 'true';
+    }
+    disconnectedCallback() { this.events?.abort(); }
+  }
+  if (!customElements.get('cad-dynamics-math')) customElements.define('cad-dynamics-math', DynamicsMathExplorer);
+</script>

@@ -1,0 +1,213 @@
+---
+title: "Constant-strain triangular membranes"
+description: "Derive a welded sheet's plane-stress stiffness, verify a four-triangle shear patch, and identify the motions a membrane cannot represent."
+sidebar:
+  order: 3
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+
+A thin welded sheet can stop a rectangular tube frame from shearing into a
+parallelogram. For a reviewed planar sheet whose intended contribution is
+in-plane stretching and shear, the reference uses **constant-strain triangles**,
+usually shortened to CSTs. Each vertex has two translations in the sheet's
+plane. The triangle's energy comes from those translations and the captured
+material and thickness.
+
+This contribution enters the independent [CAD reference](/math/solvers/cad-reference/).
+The triangles are not exported as shell finite elements into BeamNG. The
+generated vehicle has its own graph, subsequently fitted to the reference.
+
+## What plane stress assumes
+
+Take local sheet axes $x,y$ and thickness direction $z$. The membrane assumes
+small strains, linear isotropic material, negligible through-thickness normal
+stress and in-plane loading. Its displacement field is
+$\mathbf u(x,y)=[u(x,y),v(x,y)]^T$. The engineering strain vector is
+
+$$
+\boldsymbol\epsilon=
+\begin{bmatrix}\epsilon_x\\\epsilon_y\\\gamma_{xy}\end{bmatrix}
+=\begin{bmatrix}u_{,x}\\v_{,y}\\u_{,y}+v_{,x}\end{bmatrix}.
+$$
+
+The last entry is **engineering shear strain**. It is twice the off-diagonal
+small-strain tensor entry. Keeping that convention consistent is necessary for
+the shear term in the material matrix and the energy calculation.
+
+Eliminating the through-thickness normal stress from isotropic elasticity gives
+the plane-stress constitutive relation
+
+$$
+\boldsymbol\sigma=\mathbf D\boldsymbol\epsilon,
+\qquad
+\mathbf D=\frac{E}{1-\nu^2}
+\begin{bmatrix}
+1&\nu&0\\
+\nu&1&0\\
+0&0&(1-\nu)/2
+\end{bmatrix}.
+$$
+
+Its shear entry is $G=E/[2(1+\nu)]$, so $\tau_{xy}=G\gamma_{xy}$.
+The [ETH finite-element notes][theory] develop the plane-stress assumption and
+triangular interpolation. Here the exact implemented convention is visible in
+[`membrane.stiffness`][membrane].
+
+## Linear displacement makes strain constant
+
+Let a triangle's vertices be $(x_i,y_i)$ for $i=1,2,3$, and let $A_s$ denote its
+signed area. Each linear shape function has the form
+
+$$
+N_i(x,y)=\frac{a_i+b_i x+c_i y}{2A_s},
+\qquad
+b_i=y_j-y_k,\qquad c_i=x_k-x_j,
+$$
+
+where $(i,j,k)$ cycles around the triangle and
+$a_i=x_jy_k-x_ky_j$. Interpolation gives
+$u=\sum_iN_i u_i$ and $v=\sum_iN_i v_i$. Since the derivatives of a linear shape
+function are constants, the strain-displacement matrix is constant:
+
+$$
+\boldsymbol\epsilon=\mathbf B\mathbf q_e,\qquad
+\mathbf q_e=[u_1,v_1,u_2,v_2,u_3,v_3]^T,
+$$
+
+$$
+\mathbf B=\frac{1}{2A_s}
+\begin{bmatrix}
+b_1&0&b_2&0&b_3&0\\
+0&c_1&0&c_2&0&c_3\\
+c_1&b_1&c_2&b_2&c_3&b_3
+\end{bmatrix}.
+$$
+
+The stiffness follows from elastic energy over thickness $t$:
+
+$$
+U_e=\frac12\int_{A_e}t\,\boldsymbol\epsilon^T\mathbf D\boldsymbol\epsilon\,dA
+=\frac12\mathbf q_e^T\underbrace{(t|A_s|\mathbf B^T\mathbf D\mathbf B)}_{\mathbf K_e}\mathbf q_e.
+$$
+
+No numerical integration is needed for this constant integrand. The source
+keeps the signed area in the shape derivatives and uses positive area in the
+energy. This makes consistently reversing a triangle's vertex order harmless
+to its assembled physical stiffness. A triangle with zero area has no usable
+shape-function derivatives and is rejected.
+
+Each $\mathbf K_e$ is $6\times6$. Shared vertices cause neighbouring triangles'
+contributions to accumulate in the same global coordinates. The sparse matrix
+for $n$ vertices is $2n\times2n$ before weld-boundary reduction.
+
+## Work a four-triangle shear patch
+
+Use the exact synthetic fixture from
+[`test_plane_stress_shear_and_frame_compliance`][tests]. Its five vertices are
+the corners of a one-metre square plus the centre:
+
+| Vertex | $(x,y)$ in metres | Imposed $(u,v)$ in millimetres |
+| --- | --- | --- |
+| 0 | $(0,0)$ | $(0,0)$ |
+| 1 | $(1,0)$ | $(0,0)$ |
+| 2 | $(1,1)$ | $(0.1,0)$ |
+| 3 | $(0,1)$ | $(0.1,0)$ |
+| 4 | $(0.5,0.5)$ | $(0.05,0)$ |
+
+The triangles are $(0,1,4)$, $(1,2,4)$, $(2,3,4)$ and $(3,0,4)$. Give the
+material $E=205$ GPa, $\nu=0.29$ and thickness $t=2$ mm. The imposed field
+
+$$
+u(x,y)=\gamma y,\qquad v(x,y)=0,\qquad \gamma=10^{-4}
+$$
+
+is affine, so every triangle represents it exactly. It gives
+$\epsilon_x=\epsilon_y=0$ and $\gamma_{xy}=10^{-4}$. Therefore
+
+$$
+G=79.457364\ \mathrm{GPa},\qquad
+\tau_{xy}=7.945736\ \mathrm{MPa},
+$$
+
+$$
+U=\frac12GA_{\mathrm{sheet}}t\gamma^2
+=0.794573643\ \mathrm{J}.
+$$
+
+The exporter assembles the actual production matrix, computes
+$\tfrac12\mathbf u^T\mathbf K\mathbf u$, and checks this independently derived
+energy. It also checks that the centre has zero net nodal force in the affine
+field. The boundary forces are the forces required to impose this displacement;
+this is an imposed-motion patch test, not a separately prescribed traction solve.
+
+<StructuralMathFigure kind="membrane" />
+
+Passing this patch test verifies a useful combination of interpolation,
+engineering-shear convention, material matrix, thickness and assembly. It does
+not establish accuracy for every nonuniform stress field. Near holes, seam ends
+or concentrated supports, the solution may need a finer mesh because each
+triangle still has only one constant strain state.
+
+## Transfer sheet stiffness through reviewed welds
+
+The sheet's outer geometry alone does not say where it is welded. The prepared
+panel supplies reviewed weld spans and the contacted tube members.
+[`membrane.add_panels`][membrane] retains the associated sheet coordinates and
+eliminates the remaining interior coordinates by
+[static condensation](/math/solvers/static-condensation/).
+
+At a weld point offset by $\mathbf r$ from the tube axis, a tube translation
+$\mathbf u_c$ and rotation $\boldsymbol\theta$ produce
+
+$$
+\mathbf u_{\mathrm{weld}}=\mathbf u_c+\boldsymbol\theta\times\mathbf r.
+$$
+
+The membrane mapping projects this motion into the sheet plane and interpolates
+between the contacted tube element's ends. Thus tube rotation can move the sheet
+through its geometric offset even though the membrane has no independent
+rotation coordinates. The mapping preserves a common rigid motion instead of
+artificially stretching the sheet when the whole assembly rotates.
+
+After condensation, the sheet contribution is mapped into the tube's coordinate
+space. The reference then solves the combined frame under the fixture loads.
+The [CAD assembly example](/math/solvers/cad-reference/#work-through-a-tube-and-sheet-reference)
+uses this same patch and shows the change in calculated shear compliance.
+
+## What refinement cannot add
+
+This planar membrane has no transverse displacement coordinate and no bending
+rotation. Pushing normal to an isolated sheet is consequently outside this
+model's independent response space. The absent motion must not be interpreted
+as infinite bending stiffness, zero deflection or an unusually strong plate.
+
+Subdividing the triangles improves in-plane resolution. It does not introduce
+the missing bending energy. Use the reviewed
+[MITC3+ shell reference](/math/methods/mitc3-shell/) when formed geometry and
+transverse bending affect the intended load path. A shell costs more per vertex
+because it retains three translations and three rotations; a solid mesh costs
+more again and needs through-thickness geometry and appropriate material data.
+
+CSTs suit the planar in-plane contribution because the CAD triangulation is
+already available and the local matrix is small and explicit. Their limitations
+include small-strain elasticity, no sheet plasticity, no weld damage and no
+large-displacement membrane stiffening. Those limitations belong to the physical
+idealization and remain separate from any fitted graph coefficient.
+
+## Implementation and checks
+
+| Responsibility | Existing implementation or check |
+| --- | --- |
+| Triangle strain, plane stress and sparse assembly | [`membrane.stiffness`][membrane] |
+| Offset-preserving tube-to-sheet motion | [`membrane.tube_mapping`][membrane] |
+| Weld boundary, condensation and frame contribution | [`membrane.add_panels`][membrane] |
+| Authored sheet preparation and contact ownership | [`welded_panels.prepare`][preparation] |
+| Analytical shear energy and assembled frame compliance | [`test_plane_stress_shear_and_frame_compliance`][tests] |
+| Figure inputs and production-generated results | [Structural teaching exporter][exporter] |
+
+[membrane]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/membrane.py
+[preparation]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/welded_panels.py
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_welded_panels.py#L573
+[theory]: https://ethz.ch/content/dam/ethz/special-interest/baug/ibk/structural-mechanics-dam/education/femI/Lecture_6_ch.pdf
+[exporter]: https://github.com/mcneds/BeamNG.cad/blob/main/tools/generate-docs-structural.py
