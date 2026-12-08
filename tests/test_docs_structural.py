@@ -24,7 +24,16 @@ class StructuralDocumentationTests(unittest.TestCase):
             for key, value in expected.items():
                 # The published runtime is historical provenance; numerical
                 # compatibility is checked when another supported runtime runs.
-                if key != "runtime":
+                if key == "runtime":
+                    continue
+                if key == "relative_error" and path.startswith("/shell/"):
+                    # The primary compliance is compared across runtimes below.
+                    # Subtracting nearly equal normalized values magnifies
+                    # relative round-off in this derived diagnostic.
+                    for label, result in (("actual", actual), ("expected", expected)):
+                        self.assertEqual(result[key], abs(result["compliance_m_n"] / result["beam_limit_m_n"] - 1),
+                                         f"{path}/{key} ({label})")
+                else:
                     self.compare_tree(actual[key], value, f"{path}/{key}")
         elif isinstance(expected, list):
             self.assertEqual(len(actual), len(expected), path)
@@ -39,6 +48,27 @@ class StructuralDocumentationTests(unittest.TestCase):
 
     def test_published_data_reproduces_production_solutions_and_hashes(self):
         self.compare_tree(self.regenerated, self.published)
+
+    def test_shell_comparison_accepts_primary_roundoff_but_rejects_drift(self):
+        for index, expected in enumerate(self.published["shell"]):
+            path = f"/shell/{index}"
+            with self.subTest(path=path):
+                # The failed hosted run had 1.49e-9 relative compliance variation,
+                # within its unchanged 2e-8 relative comparison tolerance.
+                compatible = dict(expected, compliance_m_n=expected["compliance_m_n"] * (1 + 1.5e-9))
+                compatible["relative_error"] = abs(compatible["compliance_m_n"] / compatible["beam_limit_m_n"] - 1)
+                self.compare_tree(compatible, expected, path)
+
+                drifted = dict(expected, compliance_m_n=expected["compliance_m_n"] * (1 + 1e-6))
+                drifted["relative_error"] = abs(drifted["compliance_m_n"] / drifted["beam_limit_m_n"] - 1)
+                with self.assertRaises(AssertionError):
+                    self.compare_tree(drifted, expected, path)
+
+                inconsistent = dict(expected, relative_error=expected["relative_error"] + 1e-6)
+                with self.assertRaises(AssertionError):
+                    self.compare_tree(inconsistent, expected, path)
+                with self.assertRaises(AssertionError):
+                    self.compare_tree(expected, inconsistent, path)
 
     def test_condensation_preserves_work_and_reconstructs_an_unloaded_interior(self):
         patch = self.published["membrane"]

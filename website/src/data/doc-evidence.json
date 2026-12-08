@@ -902,7 +902,7 @@
         "dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/kinematics.py": "c56fcd0c7df057ebebb7b0a63f40582eadbd49f43427882cc3925957ef3b2879",
         "tests/test_brake_reaction.py": "9f717cebc14425cca8770c54e85e754980ecbd7363a3c83b04deab16ec820b13",
         "tests/test_calibration_seed.py": "90087d05431937417300b26037cf443905059149a7c56771c0cbd9f6c20ecef8",
-        "tests/test_docs_structural.py": "8bd9a023c7710aebcdae9723454876ea46373e0301e55464ba978744be1cfdc8",
+        "tests/test_docs_structural.py": "3cd4f61679941935a584cdc6545b95aa0cd69deb0c146a7534d5abcfb462a220",
         "tests/test_driveline.py": "43afd496a1fa905ecf34a9bc580c2fb4a9cc5893c2e0efee957bc54b871931ba",
         "tests/test_frame_reference.py": "cacad045726ae88c80fdcc4070bc444c762254d8f4a61e358f0754fdb2477bce",
         "tests/test_joint_authoring.py": "57bbd36cf17897c050e2ba1ce652722f722dbd361ffb0a8219a26cac7c0b3b0b",
