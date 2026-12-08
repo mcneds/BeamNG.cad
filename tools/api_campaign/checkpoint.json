@@ -309,6 +309,13 @@
       "evidence": "evidence/companion-open-linked.json",
       "evidenceSha256": "f3fa4616d9ab4ba520daee45ad11692559632129d5aef52b6c1890d5d74bac9a",
       "receiptSha256": "d0e687268c937273013c3597a0ac7a59eb5f203325aabbf083927912de23bbab"
+    },
+    {
+      "id": "offline-experiments",
+      "label": "Offline telemetry import and experiment preparation",
+      "acceptance": "Use synthetic CSV and numeric JSON MCAP through the four offline operations; verify exact associations, units, clock offsets and refusal cases; prepare existing owner plans without execution or physical qualification.",
+      "evidence": "evidence/offline-experiments.json",
+      "evidenceSha256": "450afb63c3e811d003ed3d66178d8680be8b14ece6eb32d70bd134f7cf7ff7f0"
     }
   ],
   "addinJob": {

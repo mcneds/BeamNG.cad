@@ -619,17 +619,17 @@
         "website/src/data/api-reference.json"
       ],
       "refresh": "Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.",
-      "reviewed": "2026-12-07",
+      "reviewed": "2026-12-08",
       "hashes": {
-        "beamng.cad/FramePipeline/api_operations.json": "84e3a23a1c6efeb18fbf2eb075f7e5a9ccd3a6a88f61de2bda9e981d26784b33",
+        "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
+        "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
+        "beamng.cad/FramePipeline/api_operations.json": "d6204b720430afc6bb873c0162562517e43df11dbb1e03a6f800d38229efc8c7",
+        "beamng.cad/Preparation/CompanionOpening.cs": "35f83d7458cccbd863fff76b3eefdfb2d974ce760417e3a4fcb75673aeec9f1a",
+        "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
         "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
         "beamng.cad/UI/button_help.json": "dfd7b1b899b09cfc381301e74a00008c1994f2805b344825da21381d4461f7fc",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "d092724a76c023d873b721de6cc38c49f0f073adfe0eee249f7e31056d076fb5",
-        "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
-        "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
-        "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
-        "beamng.cad/Preparation/CompanionOpening.cs": "35f83d7458cccbd863fff76b3eefdfb2d974ce760417e3a4fcb75673aeec9f1a"
+        "website/src/data/api-reference.json": "7d47a6d0b07fba3c0d26c6be17f18a09ebe09c4d245ec52ffb9bc2e4bfa7d204"
       }
     },
     "hull-comparison": {

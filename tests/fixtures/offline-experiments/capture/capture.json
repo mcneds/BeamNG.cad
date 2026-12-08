@@ -1,0 +1,26 @@
+{
+  "format": "beamng.cad.capture",
+  "version": 1,
+  "projectId": "cccccccccccccccccccccccccccccccc",
+  "configuration": "Synthetic offline fixture",
+  "files": [
+    {
+      "id": "project",
+      "kind": "vehicle-project",
+      "path": "project.json",
+      "sha256": "979d4fde042413f19e4f35e5993bf2b13893b30199f0a155e3f28afff3a13f7d"
+    },
+    {
+      "id": "panel",
+      "kind": "geometry",
+      "path": "panel/geometry.json",
+      "sha256": "dadd75e56bc08fb3f76a975aa977a0ae066754e5d8be8d8dfe552ba7ee801478"
+    },
+    {
+      "id": "panel-body",
+      "kind": "mesh",
+      "path": "panel/panel.stl",
+      "sha256": "12c548dc8531f2e7f6facf05a98f7b155f2bd6c56af671e5b511254784a3bf07"
+    }
+  ]
+}

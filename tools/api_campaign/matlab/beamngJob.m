@@ -1,11 +1,15 @@
 function receipt = beamngJob(python, operation, varargin)
-% Call the repository's public job CLI and decode its JSON receipt.
+% Call public job or offline experiment operations and decode the JSON receipt.
 % receipt = beamngJob(python,"job.status",jobId,"--store",store)
 % receipt = beamngJob(python,"build.result",jobId,"--store",store)
 root = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 cli = fullfile(root,'beamng.cad','FramePipeline','harness_jobs.py');
 allowed = ["test.plan","test.run","test.result","build.run","build.result","sweep.run","sweep.result","job.status","job.cancel"];
-if ~isscalar(string(operation)) || ~any(string(operation) == allowed)
+offline = ["recording.importTelemetry","recording.compare","experiment.prepare","recording.prepareReplay"];
+if any(string(operation) == offline)
+    cli = fullfile(root,'tools','api_campaign','offline_experiments.py');
+end
+if ~isscalar(string(operation)) || ~any(string(operation) == [allowed,offline])
     error('beamng:operation','Unknown public job operation.');
 end
 args = java.util.ArrayList;

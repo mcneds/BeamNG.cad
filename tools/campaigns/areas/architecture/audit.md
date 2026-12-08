@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 24 routes in `ARCHITECTURE.md`, 26 scenario families, 55 public operations and 20 executable Python workers. It declares 75 saved CLR types and nine owner-issued operation factories for comparison with the compiled add-in. Run the audit to obtain the counts for the current revision; the compiled inventories require a Windows build.
+The source inventory covers 25 routes in `ARCHITECTURE.md`, 27 scenario families, 59 public operations and 21 executable Python workers. It declares 75 saved CLR types and nine owner-issued operation factories for comparison with the compiled add-in. Run the audit to obtain the counts for the current revision; the compiled inventories require a Windows build.
 
 The combined inventory assigns `project.openSaved` and its `SavedProjectOpening.Open` factory to saved-project, and `package.inspectDelivery` and its `PackageDeliveryInspection.Open` factory to package-build. Their Resume and Latest variants share the same operation owners. `companion.openLinked` and its `CompanionOpening.Open` factory also belong to saved-project and require the owning SolidWorks thread. These additions declare no new saved `DataContract` type. The Drive frame profiler remains development tooling and supplies no public operation or native acceptance receipt.
 

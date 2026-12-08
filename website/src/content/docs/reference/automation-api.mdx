@@ -7,6 +7,25 @@ export const catalog = reference.catalog;
 
 Run `python -B vehicle_capture.py describe` in the shipped FramePipeline directory to read the same operation catalog. Choose an entry by the input you have and the host that can verify it. Use [the SolidWorks button index](../add-in-buttons/) to look up an action from the add-in.
 
+## Analyze recordings and prepare experiments offline
+
+From a repository checkout, use `tools/api_campaign/offline_experiments.py` for
+`recording.importTelemetry`, `recording.compare`, `experiment.prepare`, and
+`recording.prepareReplay`. These operations require saved inputs and Python.
+They do not start SolidWorks or BeamNG or submit jobs.
+
+The [complete example and mapping guide](https://github.com/mcneds/BeamNG.cad/blob/main/tools/api_campaign/offline-experiments.md)
+imports CSV and JSON MCAP data, produces aligned response overlays, and prepares
+normalized controls and a final-drive sweep. Supply explicit units, coordinate
+conventions, clock offsets and expected configuration/revision associations.
+Use the existing MCP server with `--offline` to expose the same operations without
+a job store. The MATLAB `beamngJob` adapter accepts the same JSON CLI operations.
+
+Prepared `plan.json` can later be supplied to `test.run --plan` or
+`sweep.run --plan`; changed pins are refused before submission. Imported control
+schedules have no native replay executor yet. Numerical agreement reports do not
+award physical qualification.
+
 ## Plan, submit and retrieve a vehicle test
 
 Use the calibration Python interpreter for planning and execution. Here `PACKAGE` contains the completed build, and `REVISION` is the identity from its build receipt. Replace the uppercase placeholders with paths or IDs. Save the first command's JSON output as UTF-8.

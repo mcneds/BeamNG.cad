@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "format": "csv",
+  "association": {
+    "projectId": "cccccccccccccccccccccccccccccccc",
+    "configuration": "Synthetic offline fixture",
+    "snapshot": "1f0279a5e7ca703e89896b6859b77822d76e51d563f7213cdb8426f0aa4c8aaa",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "provenance": {
+    "kind": "synthetic",
+    "description": "Four hand-authored control samples for offline API contract tests; no physical recording."
+  },
+  "coordinates": {
+    "frame": "initial-vehicle",
+    "forward": "forward",
+    "lateral": "left",
+    "vertical": "up",
+    "yaw": "left",
+    "roll": "left-up",
+    "pitch": "nose-up",
+    "steer": "left"
+  },
+  "time": {
+    "field": "time_ms",
+    "unit": "ms"
+  },
+  "channels": {
+    "steer": {
+      "field": "steering",
+      "unit": "1"
+    },
+    "throttle": {
+      "field": "pedal",
+      "unit": "1"
+    },
+    "brake": {
+      "field": "brake",
+      "unit": "1"
+    },
+    "clutch": {
+      "field": "clutch",
+      "unit": "1"
+    }
+  }
+}

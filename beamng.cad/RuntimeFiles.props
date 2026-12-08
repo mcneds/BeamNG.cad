@@ -68,6 +68,8 @@
     <CadRuntimeFile Include="FramePipeline\scene_runtime.py" />
     <CadRuntimeFile Include="FramePipeline\fixture_jobs.py" />
     <CadRuntimeFile Include="FramePipeline\sweep_jobs.py" />
+    <CadRuntimeFile Include="FramePipeline\telemetry_import.py" />
+    <CadRuntimeFile Include="FramePipeline\experiment_authoring.py" />
     <CadRuntimeFile Include="FramePipeline\game_ui\lua\vehicle\extensions\cadTune.lua" />
     <CadRuntimeFile Include="FramePipeline\game_ui\ui\modules\apps\CadVariant\app.js" />
     <CadRuntimeFile Include="FramePipeline\game_ui\ui\modules\apps\CadVariant\app.json" />
