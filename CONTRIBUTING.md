@@ -75,6 +75,8 @@ This avoids unintentionally replacing an installed add-in registration. Native C
 
 Much of the engineering implementation and verification tooling is written in Python. Mathematical models, geometry processing, numerical analysis and saved fixtures can often be developed offline. Use the existing subsystem toolchain and vendored [calibration and vehicle kinematics implementations](dependencies/cad-calibration/) rather than creating parallel implementations without justification.
 
+Use the [portable development workflow](tools/api_campaign/portable-development.md) to inspect, validate, relocate and edit captured vehicle inputs, then generate packages through the production worker with SolidWorks and BeamNG closed. The guide identifies the required capture contents, supported edits and verification boundaries.
+
 ### Simulation development
 
 Native verification requires an appropriate BeamNG environment. BeamNG.tech and BeamNGpy are optional development tools, not dependencies of the distributed add-in, generated vehicles or supported BeamNG.drive runtime. Use isolated profiles and output directories. See [native testing](tools/mochi_campaign/native-testing.md) and [vehicle verification](https://beamng-cad.mcneds.dev/guides/verification/).
@@ -154,11 +156,20 @@ The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json)
 
 ### Making physical modelling easier to contribute to
 
-Work on physical accuracy often needs your own vehicle model and real reference data.
+Use the [portable synthetic benchmark](tools/benchmarks/README.md) to work on
+capture integrity, geometry, mass properties, calibration and complete vehicle
+generation without SolidWorks, BeamNG or private vehicle inputs. Its pinned
+receipt includes a second build from relocated inputs and keeps the source
+mass separate from the generator's added numerical support mass. The
+[handbook reference](https://beamng-cad.mcneds.dev/reference/vehicle-benchmarks/)
+explains the checks and limits.
 
-[#51](https://github.com/mcneds/BeamNG.cad/issues/51) tracks a downloadable, CAD-independent benchmark that anyone can regenerate and test. [#52](https://github.com/mcneds/BeamNG.cad/issues/52) tracks gaps in Mochi's physical reference data.
-
-Both remain unfinished. Approved exported geometry and engineering data can be shared; the original team's SolidWorks assemblies cannot.
+Physical accuracy still needs configuration-matched measurements.
+[#51](https://github.com/mcneds/BeamNG.cad/issues/51) retains the native and
+physical benchmark qualification work; [#52](https://github.com/mcneds/BeamNG.cad/issues/52)
+tracks Mochi's physical evidence gaps. The synthetic assets have a separate
+distribution grant. Team SolidWorks files and unapproved Mochi records remain
+excluded from public contributions.
 
 ### Physical data and demonstrating an improvement
 

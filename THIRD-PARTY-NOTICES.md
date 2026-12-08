@@ -30,6 +30,13 @@ The Mochi team retains its separate rights to the CAD model and derived material
 
 Generated vehicle geometry is not automatically licensed under GPL merely because this software generated it. Copies of project software embedded in output, such as Lua runtime controllers, retain their GPL license and the applicable host-linking exception. Preserve the software license and exception when distributing those copied components.
 
+The original **Analytic Roadster v1** synthetic benchmark has a separate
+[GPL-3.0-or-later asset grant](tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt)
+covering its recipe, generated geometry, calibration inputs and numerical
+baseline. This grant contains no Mochi or third-party vehicle assets and does
+not change the rights to other datasets. See the [benchmark input audit](tools/benchmarks/AUDIT.md)
+for the source and distribution boundary.
+
 ## Xarial.xCAD 0.8.0 MIT notice
 
 The following notice is reproduced verbatim from `LICENSE.md` in the installed `Xarial.XCad.SolidWorks` 0.8.0 NuGet package:

@@ -114,7 +114,8 @@ def check_opposing_body_ownership(components, inputs):
                              f"{label(left,lhs[key])} and {label(right,rhs[key])}. "
                              "Keep each body on its moving corner in CAD assignment, then refresh tagged CAD.")
 
-def build(project_path,output,cgal=None,save_report=False,source_project_path=None,*,api_variant=None,check_cancel=None):
+def build(project_path,output,cgal=None,save_report=False,source_project_path=None,*,api_variant=None,check_cancel=None,
+          validate_only=False):
     output=Path(output).resolve()
     if output.exists():raise FileExistsError('Use a fresh revision directory')
     from frame_harness import build as harness_build
@@ -165,6 +166,11 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
         definition=calibrated_definition(definition,profile)
         template_bytes=canonical(definition)
         emit('Review vehicle calibration',completed=1,total=1,detail=profile['name']+' matches the current inputs')
+    if validate_only:
+        return dict(format='beamng.cad.vehicle-readiness', version=1, projectId=project['Identity']['id'],
+                    components=len(project['Components']), geometryInputs=len(inputs), frameCompatible=True,
+                    vehicleCalibration=profile['name'] if profile is not None else None,
+                    generationExecuted=False, nativeCaptureExecuted=False, runtimeExecuted=False)
     scratch=output.with_name(output.name+'.generation');scratch.mkdir(parents=True,exist_ok=False)
     try:
         from component_representation import physical_project,visual,refit_existing_part

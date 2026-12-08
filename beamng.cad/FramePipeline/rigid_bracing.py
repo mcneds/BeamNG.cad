@@ -193,6 +193,7 @@ def angle(points):
 
 
 def gradient(points):
+    points=np.asarray(points,dtype=float)
     h=max(np.linalg.norm(np.ptp(points,axis=0))*1e-6,1e-8);result=np.zeros((4,3))
     for i,j in itertools.product(range(4),range(3)):
         plus=points.copy();minus=points.copy();plus[i,j]+=h;minus[i,j]-=h

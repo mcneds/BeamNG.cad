@@ -1,0 +1,28 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Analytic Roadster v1 benchmark assets
+
+The original procedural recipe, benchmark configuration, analytic expectations,
+generated geometry, capture data, calibration inputs and numerical baseline
+created for Analytic Roadster v1 are licensed under GNU GPL version 3 or,
+at your option, any later version. The complete terms are in the repository's
+LICENSE file. This is the separate asset grant for this named synthetic
+benchmark, including its generated copies. The corresponding source is the
+recipe and tools/benchmarks/vehicle_benchmark.py at the recorded revision.
+
+The geometry is constructed from mathematical primitives and the project's
+independent synthetic recipe. It contains no Mochi CAD, team measurements,
+third-party vehicle geometry, native application assets or private records.
+
+Copied BeamNG.cad software, including Lua controllers in generated packages,
+retains its existing GPL-3.0-or-later license and host-linking exception.
+Distributions of the generated package must retain LICENSE,
+LICENSE-EXCEPTION.txt and the applicable third-party notices for copied code.
+External tools are not included in this benchmark asset grant.
+
+This grant applies only to Analytic Roadster v1. It does not change the rights
+to Mochi, the other archived fixtures, documentation images or any other asset.
+
+The benchmark is supplied without warranty under the GNU GPL. Its assigned
+material and operating parameters are synthetic engineering inputs, not
+measurements or a qualification of a physical vehicle.
