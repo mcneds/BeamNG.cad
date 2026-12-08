@@ -75,6 +75,8 @@ This avoids unintentionally replacing an installed add-in registration. Native C
 
 Much of the engineering implementation and verification tooling is written in Python. Mathematical models, geometry processing, numerical analysis and saved fixtures can often be developed offline. Use the existing subsystem toolchain and vendored [calibration and vehicle kinematics implementations](dependencies/cad-calibration/) rather than creating parallel implementations without justification.
 
+Use the [portable development workflow](tools/api_campaign/portable-development.md) to inspect, validate, relocate and edit captured vehicle inputs, then generate packages through the production worker with SolidWorks and BeamNG closed. The guide identifies the required capture contents, supported edits and verification boundaries.
+
 ### Simulation development
 
 Native verification requires an appropriate BeamNG environment. BeamNG.tech and BeamNGpy are optional development tools, not dependencies of the distributed add-in, generated vehicles or supported BeamNG.drive runtime. Use isolated profiles and output directories. See [native testing](tools/mochi_campaign/native-testing.md) and [vehicle verification](https://beamng-cad.mcneds.dev/guides/verification/).

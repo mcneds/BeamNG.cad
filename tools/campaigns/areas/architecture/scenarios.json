@@ -217,13 +217,16 @@
     "id": "capture-inventory",
     "owner": "beamng.cad/FramePipeline/capture_manifest.py",
     "fixture": "tools/Test-PortableCapture.ps1",
-    "rule": "Manifest verification must check the version, relative artifacts and bytes for the requested snapshot.",
+    "rule": "Manifest verification checks the version, relative artifacts and bytes for the requested snapshot. Full vehicle admission checks binding closure and ownership, and a derived capture replays every pinned ancestor before inspection or production validation.",
     "loophole": "A manifest or successful metadata inspection is distinct from verified input bytes. Callers still exchange JSON.",
-    "counterexample": "Change the bytes at a listed path while preserving its filename.",
+    "counterexample": "Change listed bytes, bind geometry to another physical owner, or rehash an undeclared edit in a derivative ancestor before selected inspection or a build.",
     "operations": [
       "capture.inspect",
       "capture.saved",
-      "capture.verify"
+      "capture.verify",
+      "capture.validate",
+      "capture.relocate",
+      "capture.derive"
     ],
     "records": [],
     "workers": [

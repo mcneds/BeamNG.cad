@@ -1556,15 +1556,15 @@ public static class ProjectWorkspaceTest {
    }finally{app.CloseDoc(secondDoc.GetTitle());}
    int activation=0;app.ActivateDoc3(model.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref activation);
    select(points);
-   var anchor=Call(batch[0],"CopyForResolution");
+   var resolutionAnchor=Call(batch[0],"CopyForResolution");
    var occurrence=((object[])((AssemblyDoc)model).GetComponents(false)).Cast<Component2>().First();
-   SetField(anchor,"ComponentReference",Convert.ToBase64String((byte[])model.Extension.GetPersistReference3(occurrence)));
-   SetField(anchor,"CoordinateSpace","component");
+   SetField(resolutionAnchor,"ComponentReference",Convert.ToBase64String((byte[])model.Extension.GetPersistReference3(occurrence)));
+   SetField(resolutionAnchor,"CoordinateSpace","component");
    var resolver=New("Preparation.MountAnchors",app,model);
-   var positionBefore=Field(anchor,"Position");var statusBefore=Field(anchor,"Status");
-   try { Call(resolver,"Update",anchor);throw new Exception("Accepted assembly datum as component geometry"); }
+   var positionBefore=Field(resolutionAnchor,"Position");var statusBefore=Field(resolutionAnchor,"Status");
+   try { Call(resolver,"Update",resolutionAnchor);throw new Exception("Accepted assembly datum as component geometry"); }
    catch(TargetInvocationException ex){Check(ex.GetBaseException().Message.Contains("occurrence"),"assembly datum rejects a false component occurrence");}
-   Check(Object.ReferenceEquals(positionBefore,Field(anchor,"Position")) && Equals(statusBefore,Field(anchor,"Status")) &&
+   Check(Object.ReferenceEquals(positionBefore,Field(resolutionAnchor,"Position")) && Equals(statusBefore,Field(resolutionAnchor,"Status")) &&
        manager.GetSelectedObjectCount2(-1)==points.Length && File.ReadAllBytes(clone).SequenceEqual(pin),
        "datum rejection preserves geometry, status, current selection and project bytes");
    var staleProject=prepare(config);

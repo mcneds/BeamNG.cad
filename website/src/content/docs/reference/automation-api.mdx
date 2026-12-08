@@ -7,6 +7,22 @@ export const catalog = reference.catalog;
 
 Run `python -B vehicle_capture.py describe` in the shipped FramePipeline directory to read the same operation catalog. Choose an entry by the input you have and the host that can verify it. Use [the SolidWorks button index](../add-in-buttons/) to look up an action from the add-in.
 
+## Work offline from a capture
+
+With a complete vehicle capture and its snapshot SHA-256, use the calibration Python interpreter to inspect inputs, check production build readiness and copy the inventory to a new location. These commands run from the shipped FramePipeline directory with SolidWorks and BeamNG closed.
+
+```text
+python -B vehicle_capture.py inspect CAPTURE/capture.json --snapshot SNAPSHOT
+python -B vehicle_capture.py validate CAPTURE/capture.json --snapshot SNAPSHOT
+python -B vehicle_capture.py relocate CAPTURE/capture.json --snapshot SNAPSHOT --output MOVED_CAPTURE
+python -B vehicle_capture.py derive MOVED_CAPTURE/capture.json --snapshot SNAPSHOT --edits edits.json --output CHILD_CAPTURE
+python -B vehicle_capture.py build CHILD_CAPTURE/capture.json --snapshot CHILD_SNAPSHOT --output NEW_BUILD --cgal CGAL_PYTHON
+```
+
+Relocation preserves the snapshot. Derivation returns a child snapshot, keeps the original inputs and records a replayable edit request. Supported edits cover final-drive ratio, non-frame component mass, surface thickness/mass mode and explicit removal of selected vehicle calibration. Geometry, body ownership and mount changes require their capture or calibration owner. Validation uses the production worker's input checks; generation and runtime verification remain separate steps.
+
+The [portable development guide](https://github.com/mcneds/BeamNG.cad/blob/main/tools/api_campaign/portable-development.md) includes complete inputs, exact edit requests, refusal cases and reproducibility checks. The [edit schema](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/capture_edits.schema.json) defines the supported fields. Use `inspect --attribute joints` or `inspect --component COMPONENT_ID --body BODY_ID` to query resolved engineering data through the same CLI.
+
 ## Plan, submit and retrieve a vehicle test
 
 Use the calibration Python interpreter for planning and execution. Here `PACKAGE` contains the completed build, and `REVISION` is the identity from its build receipt. Replace the uppercase placeholders with paths or IDs. Save the first command's JSON output as UTF-8.
@@ -283,12 +299,12 @@ var receipt = await AppearancePackaging.PackageAsync(app, projectPath, projectSh
 
 The receipt identifies the updated groups, the selected parent package, the new ZIP and its physics hash. A successful save selects the new build in the project. If the project or baseline changed, review the current revision before resubmitting. A worker failure retains the previous build and records an error on the affected assignments so you can correct them and retry.
 
-## Tunable parameters
+## Editable parameters
 
 {catalog.parameters.map(p => <section>
   <h3>{p.id}</h3>
-  <p>{p.target}. {p.input}. Live preview requires {p.previewRequires.toLowerCase()}.</p>
-  <p>{[p.inspect,p.preview,p.build,p.saveFromObservation].map((id,i) => <>{i > 0 ? ', ' : ''}<a href={'#'+id.replaceAll('.', '-')}>{id}</a></>)}</p>
+  <p>{p.target}. {p.input}.{p.previewRequires && <> Live preview requires {p.previewRequires.toLowerCase()}.</>}</p>
+  <p>{[p.inspect,p.preview,p.build,p.saveFromObservation,p.edit].filter(id => typeof id === 'string').map((id,i) => <>{i > 0 ? ', ' : ''}<a href={'#'+id.replaceAll('.', '-')}>{id}</a></>)}</p>
 </section>)}
 
 {catalog.operations.map(op => <section id={op.id.replaceAll('.', '-')}>

@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "gate": "portable-recovery",
+  "observed": "2026-12-08T00:26:50Z",
+  "decision": "passed_offline",
+  "recovery": {
+    "reviewedSource": "df4468da9958cf20a7beff20e89304fcbf802255",
+    "originalBase": "17b964561e88daaeb862c493f03d0091c8228993",
+    "verificationBase": "8456124123a2a0797aeb001e2598236a7f84e1bd",
+    "originalReview": "https://github.com/mcneds/BeamNG.cad/pull/86#issuecomment-7496289759",
+    "historicalReceipt": "portable-development.json",
+    "historicalReceiptSha256": "bb29c8d9fd678921a6ff0d031c2da995ebebf617e165f20614a4729ad27ddb0a"
+  },
+  "scope": "Inspect, validate, relocate and derive full portable captures; preserve current production admission and sidecar parity.",
+  "runtime": {
+    "platform": "Linux",
+    "python": "3.12.16",
+    "dependencies": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "Pillow": "13.0.0"
+    },
+    "PYTHONHASHSEED": "0",
+    "OPENBLAS_NUM_THREADS": "1",
+    "solidWorksExecuted": false,
+    "beamNGExecuted": false,
+    "cgalExecuted": false,
+    "dotnetBuildExecuted": false
+  },
+  "checks": {
+    "focused": {
+      "patterns": [
+        "test_capture_validation.py",
+        "test_capture_edits.py",
+        "test_api_workflow.py",
+        "test_api_extensions.py",
+        "test_harness_jobs.py",
+        "test_architecture.py",
+        "test_engineering_contracts.py",
+        "test_project_map.py",
+        "test_components.py",
+        "test_cad_calibration.py",
+        "test_rigid_bracing.py",
+        "test_button_reference.py",
+        "test_configuration_capture.py",
+        "test_limit_straps.py",
+        "test_vehicle_revisions.py"
+      ],
+      "tests": 195,
+      "failures": 0,
+      "errors": 0,
+      "skipped": [
+        {
+          "test": "test_real_compiled_surface_distinguishes_drafts_helpers_and_sessions (test_engineering_contracts.EngineeringContracts.test_real_compiled_surface_distinguishes_drafts_helpers_and_sessions)",
+          "reason": "Windows PowerShell inspects the net472 add-in"
+        }
+      ],
+      "elapsedSeconds": 48.686,
+      "status": "passed"
+    },
+    "production": {
+      "pattern": "test_portable_generation.py",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "builds": 6,
+      "elapsedSeconds": 80.204,
+      "status": "passed"
+    },
+    "stagedParity": {
+      "stagedFiles": 180,
+      "matchedAssets": 40,
+      "physicsSha256": "bc5b3fed86bf9c420ec43b5fbdb712cc09da14b4092abd24dbfa760d5e0a6a3e",
+      "revision": "91bcca8e205a724227e006db210f89d9f24cd38f4cbc618514dec6718f77d0e0",
+      "originalInputsRemoved": true,
+      "stagedRepositoryReadsDenied": true,
+      "pythonPathRemoved": true
+    },
+    "cliDerive": {
+      "status": "passed",
+      "explicitEditRequestPin": true,
+      "generationExecuted": false
+    },
+    "architecture": {
+      "operations": 58,
+      "workers": 20,
+      "savedTypes": 75,
+      "operationFactories": 9,
+      "status": "passed_source"
+    },
+    "documentation": {
+      "astroErrors": 0,
+      "astroWarnings": 0,
+      "astroHints": 0,
+      "htmlPages": 50,
+      "linksAssetsSearchEvidencePublication": "passed",
+      "changedSourceEvidence": "passed_strict",
+      "automationReference": "passed_strict",
+      "historicalStaleGroupsRetained": 15
+    }
+  },
+  "reproduce": [
+    "python -B -m unittest discover -s tests -p test_capture_validation.py",
+    "python -B -m unittest discover -s tests -p test_capture_edits.py",
+    "python -B -m unittest discover -s tests -p test_portable_generation.py",
+    "python -B tools/campaigns/areas/architecture/audit.py",
+    "python -B tools/check-project-map.py"
+  ],
+  "hostedVerification": "Verify/python-tests runs test_portable_generation.py through ordinary unittest discovery; Windows add-in CI independently verifies the compiled runtime inventory.",
+  "implementationSha256": {
+    "beamng.cad/FramePipeline/capture_bindings.py": "6ee23267c78c10a0588f46a9bbc90c1ac4aad3a4077b899304acf2495ce9ee3b",
+    "beamng.cad/FramePipeline/capture_manifest.py": "190b8a170befe6388e6ef7e14424139e5208b62b4b0673189a2ed3b84bb2ae5f",
+    "beamng.cad/FramePipeline/capture_query.py": "b96ba2c817292eea2a1ff3c5989b24696b39b75598ea1d7c30fd336a43702c42",
+    "beamng.cad/FramePipeline/capture_validation.py": "952ac688002d58940e78a9b8c386159836547201f26238b9c38661671f87e02c",
+    "beamng.cad/FramePipeline/capture_variant.py": "f23d2045fbf63c99b3342162cfcc9124a44e9bd3c830eb9615cf10be2fa50344",
+    "beamng.cad/FramePipeline/vehicle_capture.py": "80243bdb94e5898e4ba77fa2985306978285f88a43dfe30aee26a672ed496788",
+    "beamng.cad/FramePipeline/full_vehicle_worker.py": "a8913f9ff0c21b8f635e568220f8003ed7c8ed26d27b098fd583f4e68c40e16b",
+    "beamng.cad/FramePipeline/rigid_bracing.py": "e3e19eecd8154aa74f6392c8bc4eb53a48ad9a88a76e9f36e7b2ec4ece9ed5fb",
+    "tests/portable_vehicle_fixture.py": "590e4ff5130a0c2701c6244bf9f00d0d8ef7d5c7b3db5b7322c98e12859be82b",
+    "tests/test_portable_generation.py": "3da184ba243d5c7c0ef72983247abb2b523d9eb3f3fd94beff039f7a4939bc1d",
+    "beamng.cad/FramePipeline/api_operations.json": "ef0bd83b29e390047f8ffdc445b10a36af46a6bf52b82be5a6263801ecf27e71",
+    "beamng.cad/FramePipeline/capture_edits.schema.json": "d2091f4daaef7db539ee07ffa7826811ce6994c8d9390f04e5775d43daaa9481",
+    "beamng.cad/RuntimeFiles.props": "c90134baedcf907913d0f77cd4a6e25fc7e54fdec4176d27069c7977c51a7457",
+    "beamng.cad/Preparation/CaptureManifest.cs": "3be0ea950b660c293d13558dfb78cc77d1917d08bd46be79e2b989f62e9dabfc",
+    "tests/test_capture_validation.py": "42e5bec33edcbc2453715f5c67ba0e7b8b6384ba603a44fce161c5956fd044ce",
+    "tests/test_capture_edits.py": "2cc0f24355cafc01b4288bbd38f39cf19c69401231ab41f5657668eb9015eb07",
+    "tests/test_rigid_bracing.py": "7f4973d71fbe8b661669b190044153b003da35cbb89dc559879636e354cf74fe",
+    "tools/campaigns/areas/architecture/scenarios.json": "4c16a5907749e3e60a29d8990cba3ecfa73131e87b58890d42d1ab7a871a8c1a",
+    "website/src/data/api-reference.json": "009bab9ff692ba1f9e38315dadee1f42e422aa2e8a0c4620da0ce189c85a29bc"
+  },
+  "preservedContracts": [
+    "Unchanged capture-v1 inventory reader and C# CaptureManifest reader.",
+    "Current main seat, brake, contact and strap operations and sidecar registration.",
+    "Existing frame, mount, ownership and selected-calibration checks execute before validate_only returns.",
+    "Native session reservation, storage ownership and runtime identity remain with their current owners.",
+    "The reviewed ancestor replay and selected-inspection refusal fixes are retained."
+  ],
+  "remaining": [
+    "Run protected current-head CI and a fresh independent review before main integration.",
+    "Current compiled add-in, SolidWorks and BeamNG checks remain unexecuted locally.",
+    "Coordinate any later accepted-definition migration with the issue #58 owner before changing the shared intake contract.",
+    "Benchmark dataset and physical-reference acceptance remain with issue #51; this fixture is synthetic and diagnostic."
+  ]
+}
