@@ -1,4 +1,4 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="$(var.ProductName)" Manufacturer="BeamNG.cad" Version="$(var.Version)"
            UpgradeCode="$(var.UpgradeCode)" Scope="perMachine">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of BeamNG.cad is already installed." />
@@ -11,13 +11,15 @@
     <Launch Condition="Installed OR NOT OTHER_CHANNEL_FOUND" Message="Uninstall the other BeamNG.cad channel before switching between development and release builds." />
     <Launch Condition="Installed OR NOT SAME_VERSION_FOUND" Message="This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build." />
     <MediaTemplate EmbedCab="yes" />
-    <ui:WixUI Id="WixUI_FeatureTree" />
+    <UIRef Id="BeamngWixUI_FeatureTree" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <Property Id="INSTALLLEVEL" Value="1" />
+    <Property Id="MsiLogging" Value="voicewarmupx" />
     <!-- Registration is checked when Install, Repair or Remove is requested, not
          while opening setup. The embedded helper also works with a missing DLL. -->
     <Property Id="MIGRATE_DEV_REGISTRATION" Secure="yes" />
     <Property Id="RESTORE_DEV_REGISTRATION" Secure="yes" />
+    <Property Id="BEAMNG_REGISTRATION_UI_REVIEWED" Secure="yes" />
     <Property Id="BeamngAssemblyIdentity" Value="$(var.AssemblyIdentity)" />
     <Property Id="BeamngAssemblyVersion" Value="$(var.AssemblyVersion)" />
     <Property Id="BeamngRegistrationApply" Hidden="yes" />
@@ -72,4 +74,5 @@
       </File>
     </Component>
   </Package>
+  <?include RegistrationUI.wxi ?>
 </Wix>

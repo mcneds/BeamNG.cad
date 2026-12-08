@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -19,6 +20,7 @@ namespace BeamNG.Cad.Installer
         [CustomAction]
         public static ActionResult PlanRegistration(Session session)
         {
+            string stage = "reading the requested setup operation";
             try
             {
                 var plan = new RegistrationPlan { TransactionId = RegistrationContract.Id(), ProductCode = session["ProductCode"],
@@ -29,15 +31,17 @@ namespace BeamNG.Cad.Installer
                     var registry = new WindowsRegistrationRegistry();
                     try
                     {
+                        stage = "reading the existing machine registration";
                         plan.PreMachine = registry.Capture("machine", "");
+                        stage = "reading the initiating user's registration";
                         if (plan.UserSid != "" && registry.UserHiveAvailable(plan.UserSid))
                             plan.PreUser = registry.Capture("user", plan.UserSid);
                     }
-                    catch (Exception) when (plan.Operation == "remove")
+                    catch (Exception error) when (plan.Operation == "remove")
                     {
                         // A damaged/locked registration must not prevent opening maintenance UI
                         // or removing files. Without a verified preimage, preserve registration.
-                        session.Log("Registration capture unavailable; removal will preserve registration and backups.");
+                        session.Log("Registration capture unavailable while {0} ({1}); removal will preserve registration and backups.", stage, ErrorCode(error));
                         plan.Operation = "noop";
                     }
                     if (plan.Operation == "install")
@@ -45,13 +49,23 @@ namespace BeamNG.Cad.Installer
                         if (plan.UserSid != "" && plan.PreUser == null)
                             return Failure(session, "The initiating user's registry hive is not loaded. Retry setup from that user's signed-in session. No developer registration was changed.");
                         string identity = session["BeamngAssemblyIdentity"], version = session["BeamngAssemblyVersion"];
+                        stage = "resolving the MSI registration target";
                         plan.Desired = RegistrationContract.DesiredMachine(identity, version, session.Format("[#AddinDll]"));
-                        plan.PreMachineMsiOwned = InstalledComponentPaths().Any(path => MatchesInstalledMsi(plan.PreMachine, path, identity, version));
+                        stage = "identifying the previous MSI registration";
+                        plan.PreMachineMsiOwned = !plan.PreMachine.IsEmpty
+                            && InstalledComponentPaths().Any(path => MatchesInstalledMsi(plan.PreMachine, path, identity, version));
                         if (session["RollbackDisabled"] == "1" || session["DISABLEROLLBACK"] == "1")
                             return Failure(session, "Registration migration requires Windows Installer rollback to be enabled. No migration was started.");
                         plan.Migrate = session["MIGRATE_DEV_REGISTRATION"] == "1";
                         if (RegistrationEngine.NeedsMigration(plan) && !plan.Migrate)
                         {
+                            stage = "confirming the registration backup choice";
+                            if (session["BEAMNG_REGISTRATION_UI_REVIEWED"] == "1"
+                                && session["MIGRATE_DEV_REGISTRATION"] == "0")
+                            {
+                                session.Log("Developer registration replacement was declined on the backup page; installation was cancelled without registration changes.");
+                                return ActionResult.UserExit;
+                            }
                             if (session["MIGRATE_DEV_REGISTRATION"] == "" && Interactive(session))
                             {
                                 if (!Ask(session, "Migrate developer registration?\n\nSetup found a developer registration for this add-in. "
@@ -65,6 +79,7 @@ namespace BeamNG.Cad.Installer
                     }
                     else if (plan.Operation == "remove")
                     {
+                        stage = "confirming the developer restoration choice";
                         plan.Restore = !plan.Upgrading && session["RESTORE_DEV_REGISTRATION"] == "1";
                         if (!plan.Upgrading && session["RESTORE_DEV_REGISTRATION"] == "" && Interactive(session)
                             && WindowsRegistrationBackups.HasBackupHint(plan.UserSid))
@@ -78,7 +93,9 @@ namespace BeamNG.Cad.Installer
                         }
                     }
                 }
+                stage = "validating the registration plan";
                 plan.Validate();
+                stage = "preparing the registration transaction";
                 string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonData.Write(plan)));
                 foreach (string id in DeferredIds) session[id] = data;
                 session.Log("Registration transaction planned without changing registry state.");
@@ -87,9 +104,9 @@ namespace BeamNG.Cad.Installer
             catch (InstallCanceledException) { return ActionResult.UserExit; }
             catch (Exception error)
             {
-                session.Log("Registration planning failed safely ({0}).", error.GetType().Name);
-                return Failure(session, "Registration migration could not be completed safely. No registration was changed by the planning action. "
-                    + "Check access to the fixed registration keys and protected backup store, then retry the requested action.");
+                session.Log("Registration planning failed safely while {0} ({1}).", stage, ErrorCode(error));
+                return Failure(session, "Registration migration could not be completed safely while " + stage + ". "
+                    + "No registration was changed by the planning action. Error: " + ErrorCode(error) + ".");
             }
         }
 
@@ -131,12 +148,27 @@ namespace BeamNG.Cad.Installer
         private static ActionResult Failure(Session session, string message)
         {
             session.Log(message);
-            using (var record = new Record(0))
+            using (var record = new Record(1))
             {
-                record.FormatString = message;
+                // Deferred handles cannot read arbitrary MSI properties.
+                string log = session.GetMode(InstallRunMode.Scheduled) || session.GetMode(InstallRunMode.Rollback)
+                    || session.GetMode(InstallRunMode.Commit) ? "" : session["MsiLogFileLocation"];
+                record.FormatString = "[1]";
+                record.SetString(1, message + (string.IsNullOrEmpty(log) ? "" : "\n\nSetup log: " + log));
                 session.Message(InstallMessage.Error, record);
             }
             return ActionResult.Failure;
+        }
+
+        // Never log arbitrary exception text: registry values, assembly metadata and
+        // developer paths can contain private information. The stage and numeric code
+        // locate the failing operation without publishing the captured registration.
+        private static string ErrorCode(Exception error)
+        {
+            var native = error as Win32Exception;
+            return error.GetType().Name + (native == null
+                ? " / HRESULT 0x" + error.HResult.ToString("X8", CultureInfo.InvariantCulture)
+                : " / Windows " + native.NativeErrorCode.ToString(CultureInfo.InvariantCulture));
         }
 
         private static RegistrationPlan DeferredPlan(Session session)
@@ -163,7 +195,7 @@ namespace BeamNG.Cad.Installer
             }
             catch (Exception error)
             {
-                session.Log("Registration migration could not be completed safely ({0}); Windows Installer rollback will restore the transaction preimage.", error.GetType().Name);
+                session.Log("Registration migration could not be completed safely ({0}); Windows Installer rollback will restore the transaction preimage.", ErrorCode(error));
                 return Failure(session, "Registration migration could not be completed safely. Existing registration and protected backups are retained or restored by rollback.");
             }
         }
@@ -210,7 +242,7 @@ namespace BeamNG.Cad.Installer
                     var product = new StringBuilder(39);
                     uint error = MsiEnumRelatedProducts(upgrade, 0, index, product);
                     if (error == 259) { complete = true; break; }
-                    if (error != 0) throw new InvalidOperationException("BeamNG MSI product ownership could not be enumerated.");
+                    if (error != 0) throw new Win32Exception((int)error, "BeamNG MSI product ownership could not be enumerated.");
                     products.Add(product.ToString());
                 }
                 RegistrationContract.Require(complete, "BeamNG MSI product ownership exceeds its supported limit.");
@@ -226,7 +258,7 @@ namespace BeamNG.Cad.Installer
                 var product = new StringBuilder(39);
                 uint error = MsiEnumClients(RegistrationContract.ComponentId, index, product);
                 if (error == 259 || (index == 0 && error == 1607)) yield break;
-                if (error != 0) throw new InvalidOperationException("Installed component ownership could not be enumerated.");
+                if (error != 0) throw new Win32Exception((int)error, "Installed component ownership could not be enumerated.");
                 if (!known.Contains(product.ToString())) continue;
                 var path = new StringBuilder(32768); uint length = (uint)path.Capacity;
                 int state = MsiGetComponentPath(product.ToString(), RegistrationContract.ComponentId, path, ref length);

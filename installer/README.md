@@ -44,9 +44,11 @@ For unattended installation use `msiexec /i package.msi /qn`. To include the han
 
 An existing developer DLL or COM registration does not block the welcome or maintenance screens. Use the original MSI or Windows Settings to reach **Repair** or **Remove**, including when the installed DLL is missing.
 
-When installation or repair would replace a developer registration, setup offers to back it up and register the MSI copy. **Yes** preserves the displaced registration before changing it; **No** or **Cancel** cancels that installation without changing registration. The backup covers only BeamNG.cad's 64-bit machine registration and the installing user's per-user override. It does not copy the developer DLL, dependencies or CAD files. Keep the developer build if you want to use it again.
+The **Developer registration** wizard page appears before the final installation or repair confirmation. Choose **Yes** to allow setup to back up and replace an existing developer registration. **No** is selected by default: it cancels installation or repair if developer registration would be replaced; ordinary MSI installation and upgrade continue normally. **Cancel** leaves setup without applying changes. A detected earlier MSI is identified on the page and upgraded through the normal Windows Installer transaction.
 
-Normal interactive uninstall offers to restore a saved developer registration, with **No** as the default. **Yes** restores eligible backups after removing the MSI-owned registration. **No** removes the MSI copy and retains the backups; **Cancel** leaves the installation in place. Setup preserves a newer registration rather than replacing it with an older backup. A per-user backup belongs to its original account and is not restored into another account. Upgrades never restore developer overrides between versions.
+The backup covers only BeamNG.cad's 64-bit machine registration and the installing user's per-user override. It does not copy the developer DLL, dependencies or CAD files. Keep the complete developer build if you want to use it again. Existing MSI-owned registration is not archived as a developer build.
+
+Normal interactive uninstall shows **Restore developer registration** before its final removal confirmation, with **No** as the default. **Yes** restores eligible backups after removing the MSI-owned registration. **No** removes the MSI copy and retains the backups; **Cancel** leaves the installation in place. Setup preserves a newer registration rather than replacing it with an older backup. A per-user backup belongs to its original account and is not restored into another account. Upgrades never restore developer overrides between versions. Basic UI uses a confirmation prompt; quiet operations use the explicit properties below.
 
 The embedded helper handles registration without loading the add-in DLL or invoking SolidWorks. Backups and ownership records are kept in a protected machine registry store, separate from the installed files. Failed transactions use rollback snapshots; repairs and upgrades retain developer archives. Closing setup before execution does not create a backup or change registration.
 
@@ -64,6 +66,10 @@ msiexec /x package.msi /qn RESTORE_DEV_REGISTRATION=0
 ```
 
 Without a migration choice, quiet installation refuses a conflicting developer registration. Quiet uninstall defaults to no restoration. Migration and restoration use Windows Installer rollback; disabling rollback prevents a registration-changing transaction. Older MSI packages still use their original blocking messages; download a new build to use this migration path. See the [installation guide](../website/src/content/docs/start/install.md) for the developer workflow.
+
+### Diagnose a setup failure
+
+Setup writes a verbose Windows Installer log automatically. A registration-planning error identifies the failed step, its error code and the log location. Include that log and the downloaded `build-info.json` when reporting a failure. For a predictable log location, run `msiexec /i package.msi /L*V setup.log`. Logs can include local account and installation paths; review them before publishing them publicly.
 
 ## When to publish a release
 

@@ -61,6 +61,11 @@ if ($IncludeUpgradeFixture) {
     if ($LASTEXITCODE) { throw 'Registration transaction tests did not build.' }
     & (Join-Path $registrationTests 'BeamNG.Cad.RegistrationActions.Tests.exe')
     if ($LASTEXITCODE) { throw 'Registration transaction tests failed.' }
+    $registryTests = Join-Path $stage 'registration-registry-tests'
+    & dotnet build "$PSScriptRoot\RegistrationActions.RegistryTests\RegistrationActions.RegistryTests.csproj" -c Release -p:Platform=x64 -p:PlatformTarget=x64 "-p:OutputPath=$registryTests" -p:AppendTargetFrameworkToOutputPath=false
+    if ($LASTEXITCODE) { throw 'Restricted-token registration tests did not build.' }
+    & (Join-Path $registryTests 'BeamNG.Cad.RegistrationActions.RegistryTests.exe')
+    if ($LASTEXITCODE) { throw 'Read-only registration planning requires excessive registry permissions.' }
 }
 
 & dotnet build "$repo\beamng.cad\beamng.cad.csproj" -c Release -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:OutputPath=$payload" -p:AppendTargetFrameworkToOutputPath=false -p:DebugType=None

@@ -6,13 +6,15 @@ Lifecycle mode requires the candidate's adjacent build-info.json and a <fixture-
 receipt for each optional fixture. Fixtures and their receipts are created by Build-Installer.ps1.
 LegacyPackage accepts only the pinned original v0.1.0 release MSI, which predates build-info.json.
 Registration failure fixtures exercise rollback after Apply and immediately after legacy removal.
-Native MSI Basic UI callbacks exercise consent; visual wizard navigation and alternate-account UAC
-still require a separate interactive check. No developer DLL or native CAD application is loaded.
+Native MSI Basic UI callbacks exercise consent. FullWizard also drives the actual WiX setup and
+maintenance pages on an elevated disposable desktop runner. Alternate-account UAC remains a separate
+interactive check. No developer DLL or native CAD application is loaded.
 #>
 param(
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$WorkDirectory,
     [switch]$InstallOnCleanMachine,
+    [switch]$FullWizard,
     [string]$PreviousPackage,
     [string]$SameVersionPackage,
     [string]$OtherChannelPackage,
@@ -23,6 +25,7 @@ param(
     [string]$RegistrationPrearchiveFailurePackage
 )
 $ErrorActionPreference = 'Stop'
+if ($FullWizard -and !$InstallOnCleanMachine) { throw 'FullWizard requires InstallOnCleanMachine.' }
 $Package = (Resolve-Path -LiteralPath $Package).Path
 if (Test-Path -LiteralPath $WorkDirectory) { throw 'Use a fresh installer test directory.' }
 $work = (New-Item $WorkDirectory -ItemType Directory).FullName
@@ -79,6 +82,8 @@ if (!$InstallOnCleanMachine) {
     return
 }
 if (![Environment]::Is64BitProcess) { throw 'Run the lifecycle check in 64-bit PowerShell.' }
+. (Join-Path $PSScriptRoot 'Test-InstallerWizard.ps1')
+if ($FullWizard) { Assert-FullWizardRunner }
 $channels = @{
     release = @{ ProductName = 'BeamNG.cad'; UpgradeCode = '{40A6355E-E55E-4EBD-9421-04DB79F1EE98}' }
     development = @{ ProductName = 'BeamNG.cad Development'; UpgradeCode = '{90A498C5-0BB0-4869-BDD2-63C4949B7DD4}' }
@@ -211,6 +216,7 @@ $registrationRoots = @(
 )
 $registrationFixtureOwned = $false
 $registrationLinkActive = $false
+$registrationWizardCleanupUnsafe = $false
 $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'BeamNG.cad Handbook.lnk'
 $server = Join-Path $install 'BeamNG.cad.Handbook.exe'
 $dll = Join-Path $install 'beamng.cad.dll'
@@ -830,6 +836,7 @@ foreach ($path in @($registrationStore, $registrationStatus)) {
 }
 $registrationFixtureOwned = $true
 Assert-RegistrationAuthoring $candidate
+Assert-WizardAuthoring $candidate
 $current = if ($previous) { $previous } else { $candidate }
 $downgradeMessage = 'A newer version of BeamNG.cad is already installed.'
 $sameVersionMessage = 'This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build.'
@@ -1046,12 +1053,17 @@ try {
     # Keep adversarial link probes after the core consent/restore/rollback evidence.
     Clear-RegistrationFixture
     Test-RegistrationLinkRefusal $candidate
-    Write-Output 'NOT RUN visual full-wizard navigation and alternate-account UAC; MSI basic-UI USER callbacks were exercised directly'
+    if ($FullWizard) { Test-InstallerWizard $candidate $previous }
+    else { Write-Output 'NOT RUN full-wizard navigation; use -FullWizard on an elevated disposable desktop runner' }
+    Write-Output 'NOT RUN alternate-account UAC'
 } catch {
     $failure = $_
 } finally {
     # Uninstall by every known ProductCode, including an unexpectedly accepted negative fixture.
     try {
+        if ($registrationWizardCleanupUnsafe) {
+            throw 'The full-wizard client required forced cleanup; its Windows Installer transaction may still be active. Synthetic fixture state was retained on this disposable runner.'
+        }
         $cleanupIndex = 0
         foreach ($product in @(Get-RegisteredProducts)) {
             if ($product.ProductCode -notin $packages.ProductCode) {

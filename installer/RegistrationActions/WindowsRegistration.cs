@@ -40,10 +40,27 @@ namespace BeamNG.Cad.Installer
             public int InheritHandle;
         }
 
+        internal static RegistryKey OpenHive(RegistryHive hive)
+        {
+            RegistrationContract.Require(hive == RegistryHive.LocalMachine || hive == RegistryHive.Users,
+                "Unsupported registration hive.");
+            using (var predefined = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
+            {
+                // In .NET Framework, Handle on an OpenBaseKey wrapper reopens the
+                // predefined root with READ | WRITE. Immediate MSI planning runs as
+                // the initiating user, so that fails before even a read-only capture.
+                // Open it read-only first; the non-system wrapper uses its existing
+                // handle for the no-follow, per-segment native operations below.
+                var root = predefined.OpenSubKey(string.Empty, false);
+                if (root == null) throw new IOException("Cannot open the fixed registration hive for reading.");
+                return root;
+            }
+        }
+
         public bool UserHiveAvailable(string sid)
         {
             if (RegistrationContract.UserSid(sid) != sid || sid == "") return false;
-            using (var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64))
+            using (var users = OpenHive(RegistryHive.Users))
             using (var user = OpenSingle(users, sid, false))
             using (var classes = OpenSingle(users, sid + "_Classes", false)) return user != null && classes != null;
         }
@@ -124,10 +141,10 @@ namespace BeamNG.Cad.Installer
 
         private static RegistryKey OpenBase(string scope, string sid, bool writable)
         {
-            if (scope == "machine") return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            if (scope == "machine") return OpenHive(RegistryHive.LocalMachine);
             RegistrationContract.Require(scope == "user" && sid != "" && RegistrationContract.UserSid(sid) == sid,
                 "Invalid initiating user hive.");
-            using (var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64))
+            using (var users = OpenHive(RegistryHive.Users))
             {
                 using (var user = OpenSingle(users, sid, false))
                     if (user == null) throw new InvalidOperationException("The initiating user's hive is not loaded.");
@@ -298,7 +315,7 @@ namespace BeamNG.Cad.Installer
 
         private static RegistryKey Root(bool create)
         {
-            using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var machine = WindowsRegistrationRegistry.OpenHive(RegistryHive.LocalMachine))
             {
                 var root = WindowsRegistrationRegistry.OpenChain(machine, RegistrationContract.BackupRoot, true, create, Security(false));
                 if (root == null) return null;
@@ -348,7 +365,7 @@ namespace BeamNG.Cad.Installer
         {
             // Validate both fixed stores before persisting any journal/archive, including a
             // pre-existing status link or writable key planted before the first installation.
-            using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var machine = WindowsRegistrationRegistry.OpenHive(RegistryHive.LocalMachine))
             using (var marker = WindowsRegistrationRegistry.OpenChain(machine, RegistrationContract.StatusRoot, false, false))
                 if (marker != null) VerifyProtection(marker, true, true);
             string json = ReadData("State");
@@ -361,7 +378,7 @@ namespace BeamNG.Cad.Installer
             state.Validate(); WriteData("State", JsonData.Write(state), false);
             // This public-read hint is for the consent prompt only. Deferred restoration reads
             // and validates the protected state and archive, never this marker's contents.
-            using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var machine = WindowsRegistrationRegistry.OpenHive(RegistryHive.LocalMachine))
             using (var marker = WindowsRegistrationRegistry.OpenChain(machine, RegistrationContract.StatusRoot, true, true, Security(true)))
             {
                 VerifyProtection(marker, true, true);
@@ -375,7 +392,7 @@ namespace BeamNG.Cad.Installer
         {
             try
             {
-                using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var machine = WindowsRegistrationRegistry.OpenHive(RegistryHive.LocalMachine))
                 using (var marker = WindowsRegistrationRegistry.OpenChain(machine, RegistrationContract.StatusRoot, false, false))
                     return marker != null && (Equals(marker.GetValue("MachineBackup"), 1)
                         || (sid != "" && RegistrationContract.UserSid(sid) == sid && Equals(marker.GetValue("UserBackup_" + sid), 1)));
