@@ -182,5 +182,111 @@
     "tools/api_campaign/offline_example.py": "add9aac3bdb087f898c7baf3f334bbe6717bd96e4f97298f814e08bf0346a26b",
     "tools/api_campaign/offline_experiments.py": "1ea09bf0f4378e887cbef1c280151ab8433ec662336b3c40b446cb22045dcc82",
     "tools/api_campaign/recording_compare.py": "483f7d4db35483605b93571be30c79ddcd9d968fc897f1494605530edfb66705"
+  },
+  "finalIntegration": {
+    "base": "8def2f943ff3a6f06e04f842fab14726702c2dce",
+    "recoveredHead": "09cc13ac12f497fb6f52e0891063835667db3355",
+    "testedSourceCommit": "869b803ba877dd8081db87f856eda039c0e5c424",
+    "testedSourceTree": "94a4d29fece73c6b995bf8f62ce18c79ddcdd701",
+    "locallyTestedEquivalent": "fbb3006b58113787609852aa5dad5f461572b107",
+    "status": "offline-verified-for-protected-review",
+    "historicalEvidence": "All earlier cohorts and source hashes above retain their original revisions and do not describe this combined base.",
+    "coordination": "https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097",
+    "inventory": {
+      "routes": 28,
+      "scenarioFamilies": 28,
+      "operations": 62,
+      "executablePythonWorkers": 21,
+      "savedClrTypes": 79,
+      "operationFactories": 9,
+      "runtimeSidecars": 182
+    },
+    "focusedTests": {
+      "modules": [
+        "test_telemetry_import",
+        "test_experiment_authoring",
+        "test_offline_analysis",
+        "test_offline_clients",
+        "test_offline_packaging",
+        "test_harness_jobs",
+        "test_vehicle_scoring_contracts",
+        "test_capture_edits",
+        "test_capture_validation",
+        "test_configuration_capture",
+        "test_api_extensions",
+        "test_api_workflow",
+        "test_scenario_suite",
+        "test_recording_batch",
+        "test_button_reference",
+        "test_package_identity",
+        "test_engineering_contracts",
+        "test_architecture",
+        "test_template_contracts",
+        "test_portable_generation"
+      ],
+      "tests": 201,
+      "failures": 0,
+      "errors": 0,
+      "skips": 1,
+      "seconds": 81.58759669699793,
+      "log_sha256": "9899a5a8ac47e60c3fe0a4ad7c32cbede3fcb55527e51765e370420406631684",
+      "skip_reasons": [
+        "Windows PowerShell inspects the net472 add-in"
+      ]
+    },
+    "bundle": {
+      "assemblySha256": "0a5793ded2d3685f551a5fc044f7550b50ea7d051c6b2ba94cb25a4db75f0b23",
+      "net472Errors": 0,
+      "net472Warnings": 55,
+      "runtimeSidecars": 182,
+      "allSourceHashesMatch": true,
+      "inventorySha256": "a573fa867fe7225beaf57d6ba0d9acb42077205dd11edee8e0afabae3fbef2f8"
+    },
+    "stagedOwnerProbe": {
+      "repositoryReads": 0,
+      "guardSelfChecks": 1,
+      "csvMcapIdentical": true,
+      "sweepValues": [
+        7,
+        8,
+        9
+      ],
+      "replaySamples": 4,
+      "submitted": false
+    },
+    "recordingRefusals": {
+      "clientSha256": "0bac4510bfc7a4cb7aa11b61bf4e7e3fa266b5ee61a7c164029b3caff0db4267",
+      "sourceResultSha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
+      "bundleResultSha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
+      "identical": true,
+      "invalidCases": 10,
+      "invalidCasesCredited": 0,
+      "completedFailedScore": "recorded; not_qualified",
+      "evidenceAndBuildUnchanged": true,
+      "nativeLaunches": 0
+    },
+    "captureIntegration": "The read-only ratio description shares strict non-boolean numeric admission with the existing mutation owner. Authored overrides preserve direction; stored template child ratios and child-of-child edits are asserted explicitly.",
+    "documentation": "Four repository guides, API extract, architecture audit, project map and changed-application evidence pass. Historical documentation snapshots remain unchanged.",
+    "hostedAndReview": "Required hosted checks and fresh exact-base/head independent review are recorded on PR100.",
+    "sourceSha256": {
+      ".github/workflows/verify.yml": "01bf5c4eb20095936bbeaf10ba12c49e5333cd04ba2cb240335a6a013cec5fce",
+      "beamng.cad/FramePipeline/capture_variant.py": "9e57ec0d40e2b285143e3b44d316d1e7e3709deb9228513a0f39efdf865e3f12",
+      "beamng.cad/FramePipeline/experiment_authoring.py": "617d7eb40f08e82fbe140e5b418fd83b6ce4a71e868f01b5e8fb063ea0b57931",
+      "beamng.cad/FramePipeline/harness_jobs.py": "d0620916ac0806af0f91f1e3ce6728537e38a41ad602b0067611046d409f1760",
+      "beamng.cad/FramePipeline/sweep_jobs.py": "9935e1e547540d3063b3790779b1ff454bb7ba66b3009ec9aa83c2c487a51ce7",
+      "beamng.cad/FramePipeline/telemetry_import.py": "de9bbd650a82b49bf740e41fb377955669f8e8c4ea8191bdb878d2fcc629a202",
+      "tests/test_capture_edits.py": "48ba92d912378a868a73737e3aa77001c699da46c4a4cae9e00f3000cc1a6f38",
+      "tests/test_experiment_authoring.py": "e17a3a52ddb8eda233dcb98fb2cdbb9b37a41e10e8c7810f321d9b40b06445a1",
+      "tests/test_offline_analysis.py": "09c60299315b556e82f33d2faa9dc08903e906c7d23f0b94c033f9389e567707",
+      "tests/test_offline_clients.py": "603f2dfa31ea1262d7b41686a5b0a74afe50156d4a4a3ea0f62506cbd2b7ada2",
+      "tests/test_offline_packaging.py": "f9561235ae5ae82a9d79c18c24b7b8a8e455718aa18e3ba446e576816db60a07",
+      "tests/test_telemetry_import.py": "18687b3e348fcd9cc8520ce037727f6617ef812b47bbc9ddeac5f7abbf9cf919",
+      "tools/api_campaign/harness_mcp.py": "3bb3cf41faff583163945db2f1292522c37e687f829a76406dce3dbb99cf5aca",
+      "tools/api_campaign/matlab/beamngJob.m": "3cf0d9bfa363817f8caa92e641ba8e6a91f919501af01bff872bcc98e64191b8",
+      "tools/api_campaign/offline_example.py": "add9aac3bdb087f898c7baf3f334bbe6717bd96e4f97298f814e08bf0346a26b",
+      "tools/api_campaign/offline_experiments.py": "1ea09bf0f4378e887cbef1c280151ab8433ec662336b3c40b446cb22045dcc82",
+      "tools/api_campaign/recording_compare.py": "483f7d4db35483605b93571be30c79ddcd9d968fc897f1494605530edfb66705"
+    },
+    "nativeApplicationsLaunched": false
   }
 }

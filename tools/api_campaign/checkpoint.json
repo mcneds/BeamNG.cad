@@ -315,7 +315,7 @@
       "label": "Offline telemetry import and experiment preparation",
       "acceptance": "Use synthetic CSV and numeric JSON MCAP through the four offline operations; verify exact associations, units, clock offsets and refusal cases; prepare existing owner plans without execution or physical qualification.",
       "evidence": "evidence/offline-experiments.json",
-      "evidenceSha256": "450afb63c3e811d003ed3d66178d8680be8b14ece6eb32d70bd134f7cf7ff7f0"
+      "evidenceSha256": "b02012149dd59599b8f51268327cd4202e4d6a5a7a916fd9310257f064620296"
     }
   ],
   "addinJob": {
@@ -382,5 +382,12 @@
     "browserSkipped": 2,
     "preSpawnDiagnostics": "api-pre-spawn-regression-20261202-022932-83a5fac8",
     "finalHandbookRun": "api-release-site-check-20261202-025811-f6de4dbe"
+  },
+  "finalIntegration": {
+    "sourceCommit": "869b803ba877dd8081db87f856eda039c0e5c424",
+    "base": "8def2f943ff3a6f06e04f842fab14726702c2dce",
+    "evidence": "evidence/offline-experiments.json",
+    "coordination": "https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097",
+    "next": "Complete protected PR100 integration, then installer channels and a fresh combined public-checkout demonstration. The existing native companion and recording acceptance queue remains separate."
   }
 }
