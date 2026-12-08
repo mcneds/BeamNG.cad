@@ -248,7 +248,42 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install the recorded benchmark environment
-        run: python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
+        run: python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt threadpoolctl==3.6.0
+      - name: Record the numerical runtime without changing its settings
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/analytic-roadster-runtime.json"
+          import hashlib, json, math, os, platform, sys
+          from importlib.metadata import version
+          from pathlib import Path
+          import numpy as np
+          import scipy.linalg
+          from threadpoolctl import threadpool_info
+
+          def library(path):
+              path = Path(path)
+              return {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+          backends = threadpool_info()
+          for backend in backends:
+              backend["library"] = library(backend.pop("filepath"))
+          cpu = Path("/proc/cpuinfo")
+          print(json.dumps({
+              "python": sys.version, "compiler": platform.python_compiler(),
+              "platform": {"system": platform.system(), "release": platform.release(),
+                           "machine": platform.machine(), "libc": platform.libc_ver()},
+              "cpu_models": sorted({line.partition(":")[2].strip() for line in cpu.read_text().splitlines()
+                                    if line.startswith("model name")}) if cpu.exists() else [],
+              "packages": {name: version(name) for name in ("numpy", "scipy", "Pillow", "matplotlib", "threadpoolctl")},
+              "environment": {name: os.environ.get(name) for name in ("OPENBLAS_NUM_THREADS", "OPENBLAS_CORETYPE",
+                  "PYTHONHASHSEED", "OMP_NUM_THREADS", "NPY_DISABLE_CPU_FEATURES", "NPY_ENABLE_CPU_FEATURES")},
+              "numpy_cpu_features": np._core._multiarray_umath.__cpu_features__,
+              "native_modules": {"python_executable": library(sys.executable),
+                                 "numpy_umath": library(np._core._multiarray_umath.__file__),
+                                 "scipy_flapack": library(scipy.linalg._flapack.__file__),
+                                 "python_math": library(math.__file__) if hasattr(math, "__file__") else {"built_in": True}},
+              "blas": backends
+          }, indent=2))
+          PY
       - name: Exercise the complete production vehicle workflow
         run: python -B tools/benchmarks/check_vehicle_workflow.py "$RUNNER_TEMP/analytic-roadster"
       - uses: actions/upload-artifact@v4
@@ -256,11 +291,20 @@ jobs:
         with:
           name: analytic-roadster-verification
           path: |
+            ${{ runner.temp }}/analytic-roadster-runtime.json
             ${{ runner.temp }}/analytic-roadster/result.json
             ${{ runner.temp }}/analytic-roadster/receipts
             ${{ runner.temp }}/analytic-roadster/logs
             ${{ runner.temp }}/analytic-roadster/baseline/result.json
             ${{ runner.temp }}/analytic-roadster/baseline/relocation-proof.json
+            ${{ runner.temp }}/analytic-roadster/baseline/first/physics.snapshot.json
+            ${{ runner.temp }}/analytic-roadster/baseline/first/manifest.json
+            ${{ runner.temp }}/analytic-roadster/baseline/first/capture-build.json
+            ${{ runner.temp }}/analytic-roadster/baseline/first/vehicles/analytic_roadster_v1/analytic_roadster_v1.jbeam
+            ${{ runner.temp }}/analytic-roadster/baseline/second/physics.snapshot.json
+            ${{ runner.temp }}/analytic-roadster/baseline/second/manifest.json
+            ${{ runner.temp }}/analytic-roadster/baseline/second/capture-build.json
+            ${{ runner.temp }}/analytic-roadster/baseline/second/vehicles/analytic_roadster_v1/analytic_roadster_v1.jbeam
           if-no-files-found: error
           retention-days: 7
 
