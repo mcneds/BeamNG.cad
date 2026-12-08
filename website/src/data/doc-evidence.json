@@ -292,7 +292,7 @@
         "beamng.cad/UI/button_help.json": "b77a636d9ffccef78b524578451a3ea3ebb8dff1ef908bb6c0018f3edbdd5dfa",
         "beamng.cad/UI/RegisteredButton.cs": "bb0a2885df6b5b011ae20c1b8b4b95eaaceeb1590234ddbcadfca5f44b19582f",
         "beamng.cad/Diagnostics/DiagnosticRecord.cs": "d0829d15c56313705b06e8c382b747aff9a05efc248507a86ae59c2ab8ca9708",
-        "beamng.cad/Diagnostics/DiagnosticSession.cs": "cfd4841fe687611531250a9ccd653a6cb1416c2b7b5f79b88152d1237fa0f017",
+        "beamng.cad/Diagnostics/DiagnosticSession.cs": "6b59fb2721c773e735767e99bd93da0d57fd92ae9e65fb713babc9c762fe698b",
         "beamng.cad/Diagnostics/DiagnosticStage.cs": "cca218f0e63ba076122c90c48b1804b1e27ec7a997587473aff600768c0d7484",
         "beamng.cad/Diagnostics/DiagnosticStore.cs": "83ac823c80fe2091a58591cd340ec09117a5d58fb304bda9d91fcbff0a0a6cd4",
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507"

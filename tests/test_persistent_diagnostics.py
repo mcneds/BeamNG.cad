@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -165,6 +166,233 @@ class PersistentDiagnosticsTests(unittest.TestCase):
             link.symlink_to(target, target_is_directory=directory)
         except (OSError, NotImplementedError) as error:
             self.skipTest("Host cannot create symbolic links: " + str(error))
+
+    def make_directory_link(self, target, link):
+        if os.name == "nt":
+            # Junctions do not depend on the symbolic-link privilege. A Windows
+            # regression in the real failing layout must fail instead of skipping.
+            result = subprocess.run(
+                [os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "mklink", "/J", str(link), str(target)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, "Could not create fixture junction: " + result.stdout)
+            self.assertEqual(link.lstat().st_reparse_tag, stat.IO_REPARSE_TAG_MOUNT_POINT)
+        else:
+            self.make_symlink(target, link, directory=True)
+        self.addCleanup(self.remove_directory_link, link)
+
+    @staticmethod
+    def remove_directory_link(link):
+        try:
+            metadata = link.lstat()
+        except FileNotFoundError:
+            return
+        if os.name == "nt":
+            if metadata.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                link.rmdir()
+        elif stat.S_ISLNK(metadata.st_mode):
+            link.unlink()
+
+    @staticmethod
+    def tree_snapshot(root):
+        return {
+            str(path.relative_to(root)): (path.is_dir(), path.stat().st_mtime_ns,
+                                          None if path.is_dir() else path.read_bytes())
+            for path in [root, *sorted(root.rglob("*"))]
+        }
+
+    def assert_bound_session(self, observed, selected, *, enabled):
+        expected = None if selected is None else str(selected)
+        self.assertEqual(observed["before_start"], expected)
+        self.assertEqual(observed["after_start"], expected)
+        self.assertEqual(observed["enabled"], enabled)
+        self.assertEqual((observed["calls"], observed["result"]), (2, 42))
+        self.assertTrue(observed["same_exception"])
+        self.assertTrue(observed["same_session"])
+        if enabled:
+            self.assertEqual(Path(observed["directory"]), selected / ("session-" + observed["id"]))
+            self.assertTrue(Path(observed["directory"]).is_dir())
+        else:
+            self.assertIsNone(observed["directory"])
+
+    def run_binding_cycle(self, local, phase, change):
+        ready_path = self.base / ("binding-ready-" + uuid.uuid4().hex + ".json")
+        continue_path = self.base / ("binding-continue-" + uuid.uuid4().hex)
+        process, ready = self.start_waiting_probe(
+            ("bound-cycle", local, ready_path, continue_path, phase), ready_path)
+        change(ready)
+        continue_path.write_text("continue", encoding="utf-8")
+        stdout, stderr = process.communicate(timeout=30)
+        self.assertEqual(process.returncode, 0, stderr or stdout)
+        return ready, json.loads(stdout)
+
+    def test_default_binding_keeps_normal_and_missing_local_storage(self):
+        for state in ("missing", "normal"):
+            with self.subTest(state=state):
+                local = self.base / state
+                if state == "normal":
+                    (local / "BeamNG.cad").mkdir(parents=True)
+                expected = local / "BeamNG.cad/Logs"
+                legacy = self.write(root=expected) if state == "normal" else None
+                result = self.run_probe("bound-write", local)
+                self.assertEqual(result["selected"], str(expected))
+                self.assertEqual(result["provider_calls"], 1)
+                self.assert_bound_session(result["session"], expected, enabled=True)
+                self.assertFalse((local / "BeamNG.cad.Diagnostics").exists())
+                expected_ids = {result["session"]["id"]}
+                if legacy is not None:
+                    expected_ids.add(legacy["id"])
+                summaries = self.summaries(expected)
+                self.assertEqual(set(summaries), expected_ids)
+                self.assertTrue(all(row["state"] == "Completed" for row in summaries.values()))
+                _, _, rows = self.export(root=expected)
+                self.assertEqual({row["session_id"] for row in rows}, expected_ids)
+
+    def test_known_local_junction_uses_fallback_without_touching_its_target(self):
+        local = self.base / "local"
+        local.mkdir()
+        target = self.base / "shared-cad"
+        target.mkdir()
+        foreign = self.write(root=target / "Logs")
+        (target / "private-project.sldprt").write_text(SECRET, encoding="utf-8")
+        before = self.tree_snapshot(target)
+        self.make_directory_link(target, local / "BeamNG.cad")
+
+        expected = local / "BeamNG.cad.Diagnostics/Logs"
+        result = self.run_probe("bound-write", local)
+        self.assertEqual(result["selected"], str(expected))
+        self.assertEqual(result["provider_calls"], 1)
+        self.assert_bound_session(result["session"], expected, enabled=True)
+        self.assertEqual(set(self.summaries(expected)), {result["session"]["id"]})
+        exported, entries, rows = self.export(root=expected)
+        self.assertEqual(exported["session_count"], 1)
+        self.assertEqual({row["session_id"] for row in rows}, {result["session"]["id"]})
+        self.assertNotIn(foreign["id"], {row["session_id"] for row in rows})
+        self.assertNotIn(SECRET, b"\n".join(entries.values()).decode("utf-8"))
+        self.assertEqual(self.summaries(local / "BeamNG.cad/Logs"), {})
+        denied_export = self.base / "linked-store-export.zip"
+        self.assertFalse(self.run_probe("export", local / "BeamNG.cad/Logs", denied_export)["success"])
+        self.assertFalse(denied_export.exists())
+        self.assertEqual(self.tree_snapshot(target), before)
+
+    def test_linked_fallback_parent_or_logs_leaf_remains_disabled(self):
+        for linked_part in ("parent", "leaf"):
+            with self.subTest(linked_part=linked_part):
+                local = self.base / ("local-" + linked_part)
+                local.mkdir()
+                primary_target = self.base / ("primary-target-" + linked_part)
+                primary_target.mkdir()
+                self.make_directory_link(primary_target, local / "BeamNG.cad")
+                target = self.base / ("fallback-target-" + linked_part)
+                target.mkdir()
+                (target / "untouched.txt").write_text(SECRET, encoding="utf-8")
+                before = self.tree_snapshot(target)
+                fallback = local / "BeamNG.cad.Diagnostics"
+                if linked_part == "leaf":
+                    fallback.mkdir()
+                self.make_directory_link(target, fallback if linked_part == "parent" else fallback / "Logs")
+                expected = fallback / "Logs"
+
+                result = self.run_probe("bound-write", local)
+                self.assertEqual(result["selected"], str(expected))
+                self.assertEqual(result["provider_calls"], 1)
+                self.assert_bound_session(result["session"], expected, enabled=False)
+                self.assertEqual(self.summaries(expected), {})
+                self.assertEqual(self.tree_snapshot(target), before)
+                self.assertEqual(list(primary_target.iterdir()), [])
+
+    def test_binding_does_not_bypass_a_linked_higher_ancestor(self):
+        target = self.base / "outside-profile"
+        target.mkdir()
+        (target / "Local/BeamNG.cad").mkdir(parents=True)
+        (target / "untouched.txt").write_text(SECRET, encoding="utf-8")
+        before = self.tree_snapshot(target)
+        profile = self.base / "profile-junction"
+        self.make_directory_link(target, profile)
+        local = profile / "Local"
+        expected = local / "BeamNG.cad/Logs"
+        result = self.run_probe("bound-write", local)
+        self.assertEqual(result["selected"], str(expected))
+        self.assert_bound_session(result["session"], expected, enabled=False)
+        self.assertEqual(self.summaries(expected), {})
+        self.assertEqual(self.tree_snapshot(target), before)
+
+    def test_ordinary_file_at_primary_parent_does_not_trigger_fallback(self):
+        local = self.base / "local"
+        local.mkdir()
+        blocker = local / "BeamNG.cad"
+        blocker.write_text(SECRET, encoding="utf-8")
+        expected = blocker / "Logs"
+        result = self.run_probe("bound-write", local)
+        self.assertEqual(result["selected"], str(expected))
+        self.assert_bound_session(result["session"], expected, enabled=False)
+        self.assertEqual(blocker.read_text(encoding="utf-8"), SECRET)
+        self.assertFalse((local / "BeamNG.cad.Diagnostics").exists())
+
+    def test_binding_pins_ui_directory_before_start_and_stop_reselects(self):
+        local = self.base / "local"
+        primary = local / "BeamNG.cad"
+        primary.mkdir(parents=True)
+        target = self.base / "shared-cad"
+        target.mkdir()
+        (target / "untouched.txt").write_text(SECRET, encoding="utf-8")
+        before = self.tree_snapshot(target)
+        expected = primary / "Logs"
+        fallback = local / "BeamNG.cad.Diagnostics/Logs"
+
+        def change(ready):
+            self.assertEqual(ready["selected"], str(expected))
+            self.assertEqual(ready["before_start"], str(expected))
+            self.assertEqual(ready["provider_calls"], 1)
+            self.assertIsNone(ready["initial"])
+            self.assertEqual(list(primary.iterdir()), [])
+            primary.rmdir()
+            self.make_directory_link(target, primary)
+
+        _, result = self.run_binding_cycle(local, "binding", change)
+        self.assertEqual(result["pinned"], str(expected))
+        self.assert_bound_session(result["after_change"], expected, enabled=False)
+        self.assertEqual(result["after_stop_selected"], str(fallback))
+        self.assert_bound_session(result["after_stop"], fallback, enabled=True)
+        self.assertEqual((result["calls_before_stop"], result["calls_after_stop"]), (1, 2))
+        self.assertEqual(self.tree_snapshot(target), before)
+
+    def test_disabled_admission_is_cached_until_stop_after_blocker_is_removed(self):
+        local = self.base / "local"
+        primary = local / "BeamNG.cad"
+        primary.mkdir(parents=True)
+        expected = primary / "Logs"
+        expected.write_text("Fixture blocks the log directory.", encoding="utf-8")
+
+        def change(ready):
+            self.assertEqual(ready["selected"], str(expected))
+            self.assert_bound_session(ready["initial"], expected, enabled=False)
+            expected.unlink()
+
+        _, result = self.run_binding_cycle(local, "admission", change)
+        self.assertEqual(result["pinned"], str(expected))
+        self.assert_bound_session(result["after_change"], expected, enabled=False)
+        self.assertTrue(result["same_admitted_session"])
+        self.assertEqual(result["initial"]["id"], result["after_change"]["id"])
+        self.assertEqual(result["after_stop_selected"], str(expected))
+        self.assert_bound_session(result["after_stop"], expected, enabled=True)
+        self.assertNotEqual(result["after_change"]["id"], result["after_stop"]["id"])
+        self.assertEqual((result["calls_before_stop"], result["calls_after_stop"]), (1, 2))
+        self.assertFalse((local / "BeamNG.cad.Diagnostics").exists())
+
+    def test_null_provider_and_selection_errors_are_pinned_until_stop(self):
+        for failure in ("null", "empty", "throw", "invalid"):
+            with self.subTest(failure=failure):
+                local = self.base / failure
+                result = self.run_probe("bound-provider", local, failure)
+                self.assertIsNone(result["selected"])
+                self.assertIsNone(result["repeated"])
+                self.assert_bound_session(result["first"], None, enabled=False)
+                self.assertEqual(result["calls_before_stop"], 1)
+                expected = local / "BeamNG.cad/Logs"
+                self.assertEqual(result["after_stop_selected"], str(expected))
+                self.assert_bound_session(result["after_stop"], expected, enabled=True)
+                self.assertEqual(result["calls_after_stop"], 2)
+                self.assertFalse((local / "BeamNG.cad.Diagnostics").exists())
 
     def test_completed_session_records_numeric_return_codes_and_correlation(self):
         writer = self.write(calls=2)

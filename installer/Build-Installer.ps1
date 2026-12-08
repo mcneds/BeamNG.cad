@@ -38,7 +38,8 @@ $payload = Join-Path $stage 'addin'
 $handbook = Join-Path $stage 'handbook'
 $site = Join-Path $handbook 'site'
 $distribution = Join-Path $stage 'distribution'
-New-Item $payload,$handbook,$distribution -ItemType Directory | Out-Null
+$registration = Join-Path $stage 'registration'
+New-Item $payload,$handbook,$distribution,$registration -ItemType Directory | Out-Null
 if ($buildInfo.channel -eq 'release') {
     Copy-Item -LiteralPath "$PSScriptRoot/release-notes/v$Version.md" -Destination "$distribution/release-notes.md"
 }
@@ -50,11 +51,30 @@ if ($env:BEAMNG_CAD_DEV_ROOT) {
 $goRoot = & $goExe env GOROOT
 if ($LASTEXITCODE) { throw 'Go toolchain unavailable.' }
 
+& dotnet build "$PSScriptRoot\RegistrationActions\RegistrationActions.csproj" -c Release -p:Platform=x64 -p:PlatformTarget=x64 "-p:OutputPath=$registration" -p:AppendTargetFrameworkToOutputPath=false
+if ($LASTEXITCODE) { throw 'Installer registration helper build failed.' }
+$registrationActions = Join-Path $registration 'BeamNG.Cad.RegistrationActions.CA.dll'
+if (-not (Test-Path -LiteralPath $registrationActions)) { throw 'Packaged x64 registration custom action is missing.' }
+if ($IncludeUpgradeFixture) {
+    $registrationTests = Join-Path $stage 'registration-tests'
+    & dotnet build "$PSScriptRoot\RegistrationActions.Tests\RegistrationActions.Tests.csproj" -c Release -p:Platform=x64 -p:PlatformTarget=x64 "-p:OutputPath=$registrationTests" -p:AppendTargetFrameworkToOutputPath=false
+    if ($LASTEXITCODE) { throw 'Registration transaction tests did not build.' }
+    & (Join-Path $registrationTests 'BeamNG.Cad.RegistrationActions.Tests.exe')
+    if ($LASTEXITCODE) { throw 'Registration transaction tests failed.' }
+    $registryTests = Join-Path $stage 'registration-registry-tests'
+    & dotnet build "$PSScriptRoot\RegistrationActions.RegistryTests\RegistrationActions.RegistryTests.csproj" -c Release -p:Platform=x64 -p:PlatformTarget=x64 "-p:OutputPath=$registryTests" -p:AppendTargetFrameworkToOutputPath=false
+    if ($LASTEXITCODE) { throw 'Restricted-token registration tests did not build.' }
+    & (Join-Path $registryTests 'BeamNG.Cad.RegistrationActions.RegistryTests.exe')
+    if ($LASTEXITCODE) { throw 'Read-only registration planning requires excessive registry permissions.' }
+}
+
 & dotnet build "$repo\beamng.cad\beamng.cad.csproj" -c Release -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:OutputPath=$payload" -p:AppendTargetFrameworkToOutputPath=false -p:DebugType=None
 if ($LASTEXITCODE) { throw 'Release build failed.' }
 foreach ($notice in 'LICENSE','LICENSE-EXCEPTION.txt','THIRD-PARTY-NOTICES.md') {
     Copy-Item -LiteralPath (Join-Path $repo $notice) -Destination $payload
 }
+$installerNotices = New-Item (Join-Path $payload 'installer') -ItemType Directory
+Copy-Item -LiteralPath "$PSScriptRoot\licenses" -Destination $installerNotices.FullName -Recurse
 Push-Location (Join-Path $repo 'website')
 try {
     & npm.cmd run build
@@ -87,7 +107,12 @@ function Write-Package($info, [string]$msi, [string]$receipt) {
     if ($info.upgrade_code -cne $upgradeCode -or $info.product_name -cne $productName) { throw 'Channel identity mismatch.' }
     $json = $info | ConvertTo-Json -Depth 10
     [IO.File]::WriteAllText((Join-Path $payload 'build-info.json'), $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
-    & wix build "$PSScriptRoot\Package.wxs" -arch x64 -pdbtype none -ext WixToolset.UI.wixext -d "Version=$($info.version)" -d "ProductName=$productName" -d "UpgradeCode=$upgradeCode" -d "OtherUpgradeCode=$otherUpgradeCode" -d "Payload=$payload" -d "HandbookExe=$server" -d "AssemblyIdentity=$($identity.FullName)" -d "AssemblyVersion=$($identity.Version)" -d "LicenseRtf=$license" -intermediateFolder (Join-Path $stage ('wix-' + [IO.Path]::GetFileNameWithoutExtension($msi))) -o $msi
+    $registrationFailureStage = switch ($info.build_id) {
+        'fixture-registration-failure' { 'applied' }
+        'fixture-registration-prearchive-failure' { 'prearchive' }
+        default { 'none' }
+    }
+    & wix build "$PSScriptRoot\Package.wxs" -arch x64 -pdbtype none -ext WixToolset.UI.wixext -d "Version=$($info.version)" -d "ProductName=$productName" -d "UpgradeCode=$upgradeCode" -d "OtherUpgradeCode=$otherUpgradeCode" -d "Payload=$payload" -d "HandbookExe=$server" -d "AssemblyIdentity=$($identity.FullName)" -d "AssemblyVersion=$($identity.Version)" -d "LicenseRtf=$license" -d "RegistrationActions=$registrationActions" -d "RegistrationFailureStage=$registrationFailureStage" -intermediateFolder (Join-Path $stage ('wix-' + [IO.Path]::GetFileNameWithoutExtension($msi))) -o $msi
     if ($LASTEXITCODE) { throw 'MSI build failed.' }
     $distributionInfo = $json | ConvertFrom-Json
     $distributionInfo | Add-Member -NotePropertyName msi_sha256 -NotePropertyValue (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -96,13 +121,17 @@ function Write-Package($info, [string]$msi, [string]$receipt) {
 }
 if ($IncludeUpgradeFixture) {
     $fixtures = (New-Item (Join-Path $stage 'fixtures') -ItemType Directory).FullName
-    foreach ($name in 'previous','same-version','other-channel','rerun-previous','rerun') {
+    foreach ($name in 'previous','same-version','other-channel','rerun-previous','rerun','registration-failure','registration-prearchive-failure') {
         $fixture = $buildInfo | ConvertTo-Json -Depth 10 | ConvertFrom-Json
         $fixture.build_id = "fixture-$name"
         $fixture.msi_name = "$name.msi"
         if ($name -eq 'previous') { $fixture.version = '0.0.0' }
         if ($name -eq 'other-channel') {
             $fixture.channel = if ($buildInfo.channel -eq 'development') { 'release' } else { 'development' }
+            $fixture.version = '1.0.0'
+        }
+        if ($name -eq 'registration-prearchive-failure') {
+            $fixture.channel = 'release'
             $fixture.version = '1.0.0'
         }
         if ($name -in @('rerun-previous', 'rerun')) {

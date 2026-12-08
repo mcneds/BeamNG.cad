@@ -34,7 +34,15 @@ Close SolidWorks and the handbook server before making changes. To update within
 
 **To switch between release and development:** uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app through **Settings > Apps > Installed apps**, then run the other channel's MSI. The channels share one installation and COM registration and cannot coexist. Uninstall first for an intentional downgrade, too. Older CI installers labelled `0.0.1` belong to the release family and must be uninstalled before installing a development build. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
-The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
+### Switch from a developer checkout
+
+A per-user developer registration takes precedence over the machine-wide MSI copy. The **Developer registration** page appears before the final installation or repair confirmation. Choose **Yes** to allow setup to back up an existing developer registration and register the MSI copy. The default **No** cancels installation only if a developer registration would be replaced; ordinary MSI upgrades continue normally. **Cancel** leaves setup without applying changes. The backup contains registry settings; keep the developer build folder and dependencies if you want to return to it.
+
+During a normal interactive uninstall, the **Restore developer registration** page appears before the final removal confirmation, with **No** selected by default. Choose **Yes** to restore an eligible backup, **No** to uninstall while retaining backups, or **Cancel** to keep the MSI installation. A newer developer registration is preserved rather than overwritten by an older backup. Per-user backups remain associated with their original Windows account. Upgrades retain the backups without restoring developer overrides between versions.
+
+The original MSI or Windows Settings can still remove the installed product when its DLL is missing. For unattended migration and restoration, see the [installer options](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md#developer-registration-and-restoration). Older installers that display a blocking developer-registration message need a new build or a separately backed-up developer unregistration; an existing download does not acquire the new installer behavior.
+
+If setup fails, include its Windows Installer log and the downloaded `build-info.json` with your report. Setup saves a log automatically; registration-planning errors display its location and the failed step. To choose a log location yourself, run `msiexec /i package.msi /L*V setup.log`.
 
 ## Prerequisites
 
