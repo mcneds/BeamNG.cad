@@ -48,6 +48,7 @@ A new add-in Python file, template or reference asset must also be registered in
 | `THIRD-PARTY-NOTICES.md` | build | Dependency and asset notices | `full` |
 | `assets/architecture/` | build | Maintained repository architecture diagrams | `full` |
 | `beamng.cad.slnx` | build | .NET solution | `full` |
+| `beamng.cad/Diagnostics/` | add-in | Persistent sanitized diagnostic sessions, native-boundary records and local export | `full` |
 | `beamng.cad/FramePipeline/` | add-in | Calibrated frame and vehicle generation, joints, packaging and verification | `full` |
 | `beamng.cad/FramePipeline/ballast_optimization.py` | test | Offline ballast studies | `full` |
 | `beamng.cad/FramePipeline/clutch_compliance.py` | test | Offline clutch compliance calculations | `full` |

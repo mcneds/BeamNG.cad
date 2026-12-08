@@ -228,16 +228,29 @@ namespace BeamNG.Cad.Preparation
         public void Update(MountAnchor anchor)
         {
             var candidate=anchor.CopyForResolution();
-            try {
-                if (candidate.Offset==null || candidate.Offset.Length!=3 ||
-                    candidate.Offset.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))
-                    throw new InvalidOperationException("Mount offsets require three finite coordinates.");
-                ResolveGeometry(candidate);
-                if (candidate.GeneratedSource=="auto_connect" || candidate.GeneratedSource=="joint_inference") {
-                    anchor.Position=candidate.Position;
-                    anchor.CircleAxis=null;
-                } else anchor.StoreResolvedGeometry(candidate);
-            } catch { anchor.Status="needs_repair"; throw; }
+            if (candidate.Offset==null || candidate.Offset.Length!=3 ||
+                candidate.Offset.Any(v=>double.IsNaN(v)||double.IsInfinity(v)))
+                throw new InvalidOperationException("Mount offsets require three finite coordinates.");
+            ResolveGeometry(candidate);
+            if (candidate.GeneratedSource=="auto_connect" || candidate.GeneratedSource=="joint_inference") {
+                anchor.Position=candidate.Position;
+                anchor.CircleAxis=null;
+            } else anchor.StoreResolvedGeometry(candidate);
+        }
+
+        private Component2 DatumOccurrence(object item)
+        {
+            // Datum references resolve through the assembly; ask the native selection owner.
+            var manager=(SelectionMgr)model.SelectionManager;
+            manager.SuspendSelectionList();
+            try
+            {
+                var selected=new[]{new System.Runtime.InteropServices.DispatchWrapper(item)};
+                if (model.Extension.MultiSelect2(selected,false,null)!=1)
+                    throw new InvalidOperationException("Mount datum occurrence is unavailable. Repair the mount.");
+                return manager.GetSelectedObjectsComponent4(1,-1) as Component2;
+            }
+            finally { manager.ResumeSelectionList2(false); }
         }
 
         private void ResolveGeometry(MountAnchor anchor)
@@ -263,12 +276,10 @@ namespace BeamNG.Cad.Preparation
             var bodies=new List<string>();
             for(var i=0;i<entities.Length;i++) {
                 var item=entities[i];
-                if(item is Vertex || item is Edge || item is Face2) {
-                    var occurrence=((Entity)item).GetComponent() as Component2;
-                    if(occurrence==null || component==null ||
-                       app.IsSame(occurrence,component)!=(int)swObjectEquality.swObjectSame)
-                        throw new InvalidOperationException("Mount geometry belongs to another component occurrence. Repair the mount.");
-                }
+                var occurrence=Datum(item) ? DatumOccurrence(item) : ((Entity)item).GetComponent() as Component2;
+                if (root ? occurrence!=null : occurrence==null ||
+                    app.IsSame(occurrence,component)!=(int)swObjectEquality.swObjectSame)
+                    throw new InvalidOperationException("Mount geometry belongs to another component occurrence. Repair the mount.");
                 var current=root?null:BodyReference(component,item);
                 var saved=anchor.BodyReferences?.Count>0?anchor.BodyReferences[i]:null;
                 if(saved!=null && (current==null || app.IsSame(Resolve(current),Resolve(saved))!=(int)swObjectEquality.swObjectSame))

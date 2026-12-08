@@ -55,6 +55,11 @@ A completed recording can contain a failed scenario. Result reads require both
 `recordingCompleted: true` and `recordingStatus: "completed"` before returning a
 scenario or named-check score. Interrupted or contradictory receipts are rejected.
 
+New repeat credit also checks the original saved scorer result, scored telemetry,
+dispatched runtime attempt and named checks. Keep the complete run folder with
+its package. Previously credited historical results remain readable under their
+stored pins; reading them does not grant new recording or qualification credit.
+
 ## Full driving acceptance
 
 **Verify scenarios** runs settle, supported drivetrain, articulation, acceleration, braking, reverse, left turn and right turn. Each scenario needs three passing recordings. The batch stops on the first failure. Read `scenario-suite.json` and `acceptance.json` in the returned run directory for the required and completed run counts, individual results and manual review items.

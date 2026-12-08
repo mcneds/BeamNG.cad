@@ -15,7 +15,8 @@ $Destination=[IO.Path]::GetFullPath($Destination)
 if(Test-Path -LiteralPath $Destination){throw 'Use a fresh owned fixture directory'}
 [void][IO.Directory]::CreateDirectory($Destination)
 $refs=@('System.Core','System.Drawing','System.Windows.Forms','System.Web.Extensions',
- (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'),(Join-Path $OutputDirectory 'SolidWorks.Interop.swconst.dll'))
+ (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'),(Join-Path $OutputDirectory 'SolidWorks.Interop.swconst.dll'),
+ 'System.IO.Compression')
 foreach($ref in $refs[4..5]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
 using System;
@@ -34,6 +35,13 @@ public static class ProjectWorkspaceTest {
  const BindingFlags Flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
  static readonly string[] LegacyShaftRoles={"fl_halfshaft","fr_halfshaft","rl_halfshaft","rr_halfshaft","front_propshaft","cvt_output_shaft"};
  static Assembly code;static string output;static List<string> passed=new List<string>();static List<string> uiErrors=new List<string>();
+ static string diagnosticRoot,diagnosticDestination,diagnosticOpened;
+ static object diagnosticSession,previousDiagnosticFactory;
+ static FieldInfo diagnosticFactory;
+ static int diagnosticExports;
+ static volatile bool diagnosticExportThrows,diagnosticDialogThrows,diagnosticOpenThrows;
+ static readonly System.Threading.ManualResetEventSlim diagnosticEntered=new System.Threading.ManualResetEventSlim(false);
+ static readonly System.Threading.ManualResetEventSlim diagnosticRelease=new System.Threading.ManualResetEventSlim(true);
  [DllImport("ole32.dll")] static extern int GetRunningObjectTable(int r,out IRunningObjectTable t);
  [DllImport("ole32.dll")] static extern int CreateBindCtx(int r,out IBindCtx c);
  delegate bool WindowCallback(IntPtr window,IntPtr data);
@@ -352,7 +360,128 @@ public static class ProjectWorkspaceTest {
    Check(Prop(picker,"Choice")==choice,"Apply confirms the scoped material choice");
   }
  }
- public static void Init(string dll,string folder){code=Assembly.LoadFrom(dll);output=folder;Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);Application.ThreadException+=(sender,args)=>{uiErrors.Add(args.Exception.ToString());Console.WriteLine("UI EXCEPTION: "+args.Exception);};Application.EnableVisualStyles();Control.CheckForIllegalCrossThreadCalls=true;}
+ public static void Init(string dll,string folder){code=Assembly.LoadFrom(dll);output=folder;Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);Application.ThreadException+=(sender,args)=>{uiErrors.Add(args.Exception.ToString());Console.WriteLine("UI EXCEPTION: "+args.Exception);};Application.EnableVisualStyles();Control.CheckForIllegalCrossThreadCalls=true;InitDiagnostics();}
+ static void InitDiagnostics(){
+  diagnosticRoot=Path.Combine(output,"diagnostic-store");
+  var sessionType=code.GetType("BeamNG.Cad.Diagnostics.DiagnosticSession",true);
+  diagnosticSession=sessionType.GetMethod("Start").Invoke(null,new object[]{diagnosticRoot,null});
+  Check((bool)Prop(diagnosticSession,"IsEnabled"),"managed diagnostic fixture owns an isolated session");
+  var kind=Enum.Parse(code.GetType("BeamNG.Cad.Diagnostics.DiagnosticOperationKind"),"CompanionCreation");
+  var source=Enum.Parse(code.GetType("BeamNG.Cad.Diagnostics.DiagnosticSource"),"NativeCaller");
+  using(var operation=(IDisposable)Call(diagnosticSession,"BeginOperation",kind,source)){
+   Call(operation,"Fail",new InvalidOperationException("private-diagnostic-canary: "+diagnosticRoot));
+  }
+  File.WriteAllText(Path.Combine(diagnosticRoot,"unrelated-private.log"),"private-diagnostic-canary");
+  diagnosticFactory=code.GetType("BeamNG.Cad.UI.DiagnosticActions",true).GetField("CreateOverride",BindingFlags.Static|BindingFlags.NonPublic);
+  previousDiagnosticFactory=diagnosticFactory.GetValue(null);
+  diagnosticFactory.SetValue(null,new Func<Control>(CreateFixtureDiagnostics));
+ }
+ static Control CreateFixtureDiagnostics(){
+  var type=code.GetType("BeamNG.Cad.UI.DiagnosticActions",true);
+  var create=type.GetMethods(BindingFlags.Static|BindingFlags.NonPublic).Single(m=>m.Name=="Create"&&m.GetParameters().Length==5);
+  var resultType=code.GetType("BeamNG.Cad.Diagnostics.DiagnosticExportResult",true);
+  var exporter=Delegate.CreateDelegate(typeof(Func<,,>).MakeGenericType(typeof(string),typeof(string),resultType),
+   typeof(ProjectWorkspaceTest).GetMethod("ExportFixtureDiagnostics",BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(resultType));
+  return (Control)create.Invoke(null,new object[]{diagnosticRoot,
+   new Func<bool>(()=>(bool)Prop(diagnosticSession,"IsEnabled")),
+   new Action<string>(path=>{if(diagnosticOpenThrows)throw new IOException("private-diagnostic-canary");diagnosticOpened=path;}),
+   new Func<IWin32Window,string>(owner=>{if(diagnosticDialogThrows)throw new IOException("private-diagnostic-canary");System.Threading.SynchronizationContext.SetSynchronizationContext(null);return diagnosticDestination;}),exporter});
+ }
+ static T ExportFixtureDiagnostics<T>(string root,string destination){
+  System.Threading.Interlocked.Increment(ref diagnosticExports);diagnosticEntered.Set();
+  if(!diagnosticRelease.Wait(TimeSpan.FromSeconds(15)))throw new TimeoutException("Diagnostic fixture did not release its export");
+  if(diagnosticExportThrows)throw new IOException("private-diagnostic-canary");
+  return (T)code.GetType("BeamNG.Cad.Diagnostics.DiagnosticStore",true).GetMethod("Export").Invoke(null,new object[]{root,destination});
+ }
+ static void WaitFor(Func<bool> ready,string message){
+  var until=DateTime.UtcNow.AddSeconds(10);
+  while(!ready()&&DateTime.UtcNow<until)Pump(10);
+  Check(ready(),message);
+ }
+ static string DiagnosticLogDigest(){
+  return string.Join("\n",Directory.GetFiles(diagnosticRoot,"*.jsonl",SearchOption.AllDirectories).OrderBy(path=>path).Select(path=>{
+   using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+   using(var sha=System.Security.Cryptography.SHA256.Create())return path+":"+Convert.ToBase64String(sha.ComputeHash(stream));
+  }));
+ }
+ static void ClickWithoutUiContext(Button button){
+  var previous=System.Threading.SynchronizationContext.Current;
+  System.Threading.SynchronizationContext.SetSynchronizationContext(null);
+  try{button.PerformClick();}finally{System.Threading.SynchronizationContext.SetSynchronizationContext(previous);}
+ }
+ static void CheckDiagnostics(Control panel){
+  var refresh=(Button)Named(panel,"RefreshDiagnostics");var export=(Button)Named(panel,"ExportDiagnostics");
+  var open=(Button)Named(panel,"OpenLogsFolder");var status=(Label)Named(panel,"DiagnosticsStatus");
+  var ownerThread=System.Threading.Thread.CurrentThread.ManagedThreadId;var wrongThread=false;var updates=0;
+  Action observe=()=>{if(System.Threading.Thread.CurrentThread.ManagedThreadId!=ownerThread)wrongThread=true;updates++;};
+  status.TextChanged+=(sender,args)=>observe();export.EnabledChanged+=(sender,args)=>observe();refresh.EnabledChanged+=(sender,args)=>observe();
+  WaitFor(()=>refresh.Enabled&&status.Text.StartsWith("Local diagnostics are available."),"initial diagnostic status settles before user actions");
+  ClickWithoutUiContext(refresh);
+  WaitFor(()=>refresh.Enabled&&status.Text.StartsWith("Local diagnostics are available."),"compiled Settings refreshes its owned diagnostic status");
+  open.PerformClick();Check(diagnosticOpened==diagnosticRoot,"Open Logs Folder passes only the owned directory to its shell boundary");
+  diagnosticOpenThrows=true;open.PerformClick();diagnosticOpenThrows=false;
+  Check(status.Text=="The diagnostic folder could not be opened.","folder-opening failure is contained by the compiled control");
+  var before=diagnosticExports;var previous=status.Text;diagnosticDestination=null;
+  ClickWithoutUiContext(export);
+  Check(export.Enabled&&diagnosticExports==before&&status.Text==previous&&!Directory.GetFiles(output,"diagnostics-*.zip").Any(),
+   "cancelled diagnostic selection starts no export and preserves status");
+  diagnosticDialogThrows=true;ClickWithoutUiContext(export);diagnosticDialogThrows=false;
+  Check(export.Enabled&&diagnosticExports==before&&status.Text=="Diagnostics could not be exported.",
+   "diagnostic destination-dialog failure leaves the control available without leaking exception text");
+  diagnosticDestination=Path.Combine(output,"diagnostics-success.zip");
+  var logDigest=DiagnosticLogDigest();diagnosticEntered.Reset();diagnosticRelease.Reset();
+  try{
+   ClickWithoutUiContext(export);
+   WaitFor(()=>diagnosticEntered.IsSet,"compiled export click reaches its background worker");
+   Check(!export.Enabled&&!File.Exists(diagnosticDestination),"Export Diagnostics stays disabled while its worker is pending");
+   diagnosticRelease.Set();
+   WaitFor(()=>export.Enabled&&status.Text.StartsWith("Exported "),"completed compiled export restores its control and reports counts");
+  }finally{diagnosticRelease.Set();}
+  Check(File.Exists(diagnosticDestination)&&DiagnosticLogDigest()==logDigest,"successful diagnostic export preserves its source records");
+  using(var stream=File.OpenRead(diagnosticDestination))
+  using(var archive=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read)){
+   Check(archive.Entries.Any(e=>e.FullName=="summary.json")&&archive.Entries.Any(e=>e.FullName.EndsWith("/events.jsonl")),
+    "compiled UI export contains the sanitized manifest and session records");
+   foreach(var entry in archive.Entries){
+    using(var reader=new StreamReader(entry.Open())){
+     var text=reader.ReadToEnd();
+     Check(!text.Contains("private-diagnostic-canary")&&!text.Contains(diagnosticRoot)&&
+      (entry.FullName=="summary.json"||entry.FullName.StartsWith("sessions/")),"compiled UI export excludes private text and unrelated files");
+    }
+   }
+  }
+  var published=File.ReadAllBytes(diagnosticDestination);var publishedPath=diagnosticDestination;
+  before=diagnosticExports;diagnosticDestination=Path.Combine(diagnosticRoot,"refused.zip");
+  ClickWithoutUiContext(export);
+  WaitFor(()=>diagnosticExports==before+1&&export.Enabled&&status.Text=="Diagnostics could not be exported. Choose a writable location outside the logs folder.",
+   "unsafe diagnostic destination is refused and the control becomes available again");
+  Check(!File.Exists(diagnosticDestination)&&DiagnosticLogDigest()==logDigest&&File.ReadAllBytes(publishedPath).SequenceEqual(published),
+   "refused diagnostic export preserves source records and the previous archive");
+  before=diagnosticExports;diagnosticDestination=publishedPath;diagnosticExportThrows=true;
+  try{
+   ClickWithoutUiContext(export);
+   WaitFor(()=>diagnosticExports==before+1&&export.Enabled&&status.Text=="Diagnostics could not be exported.",
+    "background diagnostic failure restores the compiled control and sanitized status");
+  }finally{diagnosticExportThrows=false;}
+  Check(File.ReadAllBytes(publishedPath).SequenceEqual(published),"background diagnostic failure preserves an existing archive");
+  ((IDisposable)diagnosticSession).Dispose();ClickWithoutUiContext(refresh);
+  WaitFor(()=>refresh.Enabled&&status.Text.StartsWith("Local diagnostics are unavailable; authoring can continue."),
+   "compiled Settings reports an unavailable session without disabling authoring");
+  Check(open.Enabled&&export.Enabled&&refresh.Enabled,"diagnostic status failure keeps the Settings actions usable");
+  diagnosticSession=code.GetType("BeamNG.Cad.Diagnostics.DiagnosticSession",true).GetMethod("Start").Invoke(null,new object[]{diagnosticRoot,null});
+  Check(!wrongThread&&updates>=6,"diagnostic status and enabled-state callbacks return to the owning STA without an ambient context");
+  CheckDefaultDiagnosticSessionUnused();
+ }
+ public static void CheckDefaultDiagnosticSessionUnused(){
+  Check(code.GetType("BeamNG.Cad.Diagnostics.DiagnosticLog",true).GetField("session",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null)==null,
+   "managed Settings fixture never starts the normal user diagnostic store");
+ }
+ static void FinishDiagnostics(){
+  diagnosticRelease.Set();
+  if(diagnosticFactory!=null)diagnosticFactory.SetValue(null,previousDiagnosticFactory);
+  if(diagnosticSession!=null)((IDisposable)diagnosticSession).Dispose();
+  diagnosticRelease.Dispose();diagnosticEntered.Dispose();
+ }
  static void CheckArchiveEvidenceReader(){
   var read=code.GetType("BeamNG.Cad.UI.ComponentWorkflow").GetMethod("ReadArchiveSpawn",BindingFlags.Static|BindingFlags.NonPublic);
   var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
@@ -426,6 +555,59 @@ public static class ProjectWorkspaceTest {
   Check((string)Field(((IList)Field(reopened,"Components"))[0],"Name")=="saved after publication",
    "fresh pair remains editable after atomic publication from staging");
  }
+ static void CheckMountEditPersistence(string document){
+  var project=Fresh(document,"mount-edit-project");
+  var owners=((IList)Field(project,"Components")).Cast<object>().ToArray();
+  var mounts=(IList)Field(project,"Anchors");var links=(IList)Field(project,"Connections");
+  var previous=PreviewAnchor(owners[0],"Original mount",new[]{.1,.2,.3},"resolved");
+  var other=PreviewAnchor(owners[1],"Other mount",new[]{.4,.5,.6},"resolved");
+  mounts.Add(previous);mounts.Add(other);
+  var unedited=PreviewConnection("Unedited connection",previous,other);
+  var edited=PreviewConnection("Already edited connection",other,previous);SetField(edited,"UserEdited",true);
+  var unrelated=PreviewConnection("Unrelated connection",other,other);
+  links.Add(unedited);links.Add(edited);links.Add(unrelated);Call(project,"Save");
+  var path=(string)Prop(project,"FilePath");var saved=File.ReadAllBytes(path);
+  // Exercise the production persistence method without constructing a CAD-bound window.
+  var type=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");
+  var workflow=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(type);
+  GC.SuppressFinalize(workflow);SetField(workflow,"project",project);
+  var changed=0;type.GetEvent("ProjectChanged",Flags).GetAddMethod(true).Invoke(workflow,new object[]{(Action)(()=>changed++)});
+  var replacement=Call(previous,"CopyForResolution");
+  SetField(replacement,"Name","Edited mount");SetField(replacement,"Offset",new[]{.01,.02,.03});
+  SetField(replacement,"Position",new[]{.11,.22,.33});
+  bool refused=false;
+  using(File.Open(path,FileMode.Open,FileAccess.Read,FileShare.None)){
+   try{Call(workflow,"PersistMountEdit",previous,replacement,true);}
+   catch(TargetInvocationException error){refused=error.GetBaseException() is IOException;}
+  }
+  Check(refused&&ReferenceEquals(mounts[0],previous)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&!(bool)Field(unrelated,"UserEdited")&&changed==0&&
+   File.ReadAllBytes(path).SequenceEqual(saved),
+   "failed mount edit save restores the original anchor, every connection flag and saved bytes without a change event");
+  Call(workflow,"PersistMountEdit",previous,replacement,true);
+  var reopened=ReadAttachmentProject(project,path);
+  var accepted=((IList)Field(reopened,"Anchors"))[0];
+  Check(ReferenceEquals(mounts[0],replacement)&&(string)Field(accepted,"Name")=="Edited mount"&&
+   ((double[])Field(accepted,"Offset")).SequenceEqual(new[]{.01,.02,.03})&&
+   (bool)Field(unedited,"UserEdited")&&(bool)Field(edited,"UserEdited")&&
+   !(bool)Field(unrelated,"UserEdited")&&changed==1,
+   "retry saves the reviewed mount replacement and marks only its connections once");
+  SetField(unedited,"UserEdited",false);Call(project,"Save");
+  var repair=Call(replacement,"CopyForResolution");SetField(repair,"Name","Repaired mount");
+  Call(workflow,"PersistMountEdit",replacement,repair,false);
+  Check(ReferenceEquals(mounts[0],repair)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&!(bool)Field(unrelated,"UserEdited")&&changed==2,
+   "mount reference repair preserves connection edit flags");
+  var writer=ReadAttachmentProject(project,path);
+  SetField(((IList)Field(writer,"Anchors"))[0],"Name","Concurrent mount edit");Call(writer,"Save");
+  var concurrent=File.ReadAllBytes(path);var stale=Call(repair,"CopyForResolution");
+  SetField(stale,"Name","Stale proposed edit");refused=false;
+  try{Call(workflow,"PersistMountEdit",repair,stale,true);}
+  catch(TargetInvocationException error){refused=error.GetBaseException().Message.StartsWith("stale_project:");}
+  Check(refused&&ReferenceEquals(mounts[0],repair)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&changed==2&&File.ReadAllBytes(path).SequenceEqual(concurrent),
+   "stale mount editor refusal keeps the pending original and the newer saved revision");
+ }
  public static void Offline(){
   CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
@@ -445,11 +627,13 @@ public static class ProjectWorkspaceTest {
    var other=Call(settings,"Reload");other.GetType().GetProperty("LastBuildReceipt").SetValue(other,"other-panel-receipt",null);Call(other,"Save");
    ((TextBox)Named(panel,"SettingsFrameOutput")).Text=Path.Combine(output,"new-builds");
    Check((bool)Call(panel,"ApplyChanges")&&(string)Prop(Call(settings,"Reload"),"LastBuildReceipt")=="other-panel-receipt","Apply preserves another panel's unrelated settings");
+   CheckDiagnostics(panel);
    Capture(form,"settings-explicit-apply");
   }
   var document=Path.Combine(output,"persistence-only.SLDASM");File.WriteAllText(document,"Never opened in CAD");var project=Fresh(document,"offline-project");
   Check((string)Field(Field(project,"JointWorkspace"),"Mode")=="authored"&&((IList)Field(project,"Components")).Count>0,"fresh CAD project has unassigned groups and explicit native authoring");
   CheckFreshProjectApi(document,project);
+  CheckMountEditPersistence(document);
   var graph=Field(project,"Driveline");var catalog=Catalog();
   var groups=((IList)Field(project,"Components")).Cast<object>().Select(c=>(string)Field(c,"MvpRole")).ToList();
   Check((int)Prop(graph,"Version")==3&&LegacyShaftRoles.All(role=>!groups.Contains(role)),
@@ -1502,6 +1686,17 @@ public static class ProjectWorkspaceTest {
    }finally{app.CloseDoc(secondDoc.GetTitle());}
    int activation=0;app.ActivateDoc3(model.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref activation);
    select(points);
+   var resolutionAnchor=Call(batch[0],"CopyForResolution");
+   var occurrence=((object[])((AssemblyDoc)model).GetComponents(false)).Cast<Component2>().First();
+   SetField(resolutionAnchor,"ComponentReference",Convert.ToBase64String((byte[])model.Extension.GetPersistReference3(occurrence)));
+   SetField(resolutionAnchor,"CoordinateSpace","component");
+   var resolver=New("Preparation.MountAnchors",app,model);
+   var positionBefore=Field(resolutionAnchor,"Position");var statusBefore=Field(resolutionAnchor,"Status");
+   try { Call(resolver,"Update",resolutionAnchor);throw new Exception("Accepted assembly datum as component geometry"); }
+   catch(TargetInvocationException ex){Check(ex.GetBaseException().Message.Contains("occurrence"),"assembly datum rejects a false component occurrence");}
+   Check(Object.ReferenceEquals(positionBefore,Field(resolutionAnchor,"Position")) && Equals(statusBefore,Field(resolutionAnchor,"Status")) &&
+       manager.GetSelectedObjectCount2(-1)==points.Length && File.ReadAllBytes(clone).SequenceEqual(pin),
+       "datum rejection preserves geometry, status, current selection and project bytes");
    var staleProject=prepare(config);
    var other=ReadAttachmentProject(project,clone);
    SetField(((IList)Field(other,"Components"))[0],"CustomMassKg",17d);
@@ -1996,12 +2191,18 @@ public static class ProjectWorkspaceTest {
    finally{pane.DeleteView();}
   }
  }
- public static void Finish(){if(uiErrors.Count>0)throw new Exception(string.Join("\n",uiErrors));File.WriteAllText(Path.Combine(output,"results.local.json"),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new {passed=passed,scope="Isolated UI fixtures; no geometry export, calibration, game launch, package installation or user project changes"}));}
+ public static void Finish(){
+  try{
+   if(uiErrors.Count>0)throw new Exception(string.Join("\n",uiErrors));
+   File.WriteAllText(Path.Combine(output,"results.local.json"),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new {passed=passed,scope="Isolated UI fixtures; no geometry export, calibration, game launch, package installation or user project changes"}));
+  }finally{FinishDiagnostics();}
+ }
 }
 '@
 [ProjectWorkspaceTest]::Init((Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination)
 try{
  [ProjectWorkspaceTest]::Offline()
+ [ProjectWorkspaceTest]::CheckDefaultDiagnosticSessionUnused()
  if($Native -or $NativeJoints){
   $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
   $ownedProcess=$null;$ownedApp=$null

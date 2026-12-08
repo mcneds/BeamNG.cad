@@ -1,0 +1,70 @@
+{
+  "format": "beamng.cad.benchmark-contract-observations",
+  "version": 1,
+  "pipeline_revision": "3d966f406beee793965c9d2ee6cfcfe72e97dfe5",
+  "benchmark": "analytic-roadster-v1",
+  "geometry_contract": {
+    "source_document": "recipe.json",
+    "coordinate_system": "assembly",
+    "assignment_ownership": "Each geometry index carries its exact component ID and AnalyticRoadster configuration",
+    "native_property_index_3": "Solid volume in cubic metres; sheet area in square metres",
+    "native_property_index_4": "Solid boundary area in square metres; sheet perimeter in metres",
+    "native_property_index_5": "Unit-density solid mass or unit-area-density sheet mass",
+    "layout_reference": "https://help.solidworks.com/2024/english/api/sldworksapi/solidworks.interop.sldworks~solidworks.interop.sldworks.ibody2~getmassproperties.html",
+    "audit": "Every emitted native property array, coordinate frame, source identity and body assignment is checked against the analytic recipe, including transport fields that the numerical generator currently ignores"
+  },
+  "observations": [
+    {
+      "id": "ordinary-zip-timestamps",
+      "scope": "Ordinary capture build at the pinned pipeline revision",
+      "observed": "Two complete builds of the same capture have identical physics digests and every packaged file byte, but their ZIP digests differ because ordinary package_revision writes current entry timestamps.",
+      "existing_behavior": "The api_variant branch already normalizes ZIP timestamps, ordering and permission metadata.",
+      "benchmark_gate": "Compare physics_sha256 and the sorted per-entry SHA-256 map; retain both raw ZIP digests as observations.",
+      "handoff": "Consider applying the existing deterministic ZIP metadata policy to ordinary capture builds without changing asset or physics bytes.",
+      "implementation_changed_here": false
+    },
+    {
+      "id": "source-location-publication",
+      "scope": "Existing capture v1 vehicleBindings",
+      "observed": "A normal publication retains original source location strings in project and receipt data, and uses those strings as binding keys. The reader successfully binds portable copies.",
+      "benchmark_transform": "Only this original synthetic dataset replaces the fixture working-root prefix with logical source-tree locators, normalizes frame ZIP headers and material database serialization, and recomputes affected inventory and receipt digests. Source geometry, numeric calibration results and packaged frame asset bytes are preserved.",
+      "relocation_gate": "The original input stage is removed. A second process runs in an isolated working directory, rejects original-input file reads with a self-tested audit hook, and confirms that all 35 historical logical locators are absent before building.",
+      "handoff": "Review a supported export option for publishing safe logical locators while preserving capture v1 binding semantics.",
+      "schema_changed_here": false
+    },
+    {
+      "id": "synthetic-material-provenance",
+      "scope": "Existing geometry and material transport field names",
+      "observed": "The material transport format is named solidworks-body-materials, and analytic properties use fields named NativeUnitDensityProperties and NativeCenterAssembly. Those schema labels are retained to exercise the existing reader.",
+      "benchmark_scope": "Every emitted body and material record identifies synthetic analytic provenance. The recipe and material database digests are verified, all material snapshots must match the declared synthetic model, and the database digest hashes the actual emitted canonical bytes.",
+      "native_cad_capture": false,
+      "physical_validation": false,
+      "handoff": "If the shared contract gains explicit producer provenance, add a producer-neutral synthetic enum without interpreting existing field names as measured evidence.",
+      "schema_changed_here": false
+    },
+    {
+      "id": "generated-numerical-support-mass",
+      "scope": "Unmodified full-vehicle generation defaults",
+      "source_analytic_mass_kg": 227.3150260168636,
+      "generated_dry_mass_kg": 318.1360831065619,
+      "reported_numerical_support_mass_kg": 90.82105708969831,
+      "benchmark_gate": "Require source mass to match independent primitive formulas and generated mass to equal source mass plus the generator's explicit support-mass account.",
+      "interpretation": "The source assembly COM, inertia and static axle loads describe the original synthetic physical inputs. The generated mass differs and its provisional wheel, endpoint and support approximations are not a physical-fidelity acceptance.",
+      "generator_physics_changed_here": false
+    },
+    {
+      "id": "reference-calibration-scope",
+      "scope": "Generated synthetic tube frame",
+      "offline_accepted": true,
+      "flex_relative_compliance_error": 0.0033748839679056397,
+      "torsion_relative_compliance_error": 0.0006414570988968471,
+      "highest_linear_mode_hz": 349.99999999999983,
+      "local_mount_cases": 132,
+      "all_local_numerical_ceilings_pass": true,
+      "all_local_yield_floors_pass": true,
+      "interpretation": "These are numerical fits against a synthetic elastic tube-frame reference. Local physical reference qualification, fracture and simulator dynamics remain unverified. Ideal Ackermann and isolated elastic-member formulas are labelled analytical references, not vehicle runtime measurements.",
+      "recording_status": "not_run",
+      "qualification_status": "diagnostic"
+    }
+  ]
+}

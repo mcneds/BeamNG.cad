@@ -490,6 +490,20 @@
       "source": "beamng.cad/Preparation/CompanionOpening.cs",
       "milestone": "companion-open-linked",
       "acceptance": "Open the current linked companion from its source and from an earlier working revision. The workspace and an independent native caller must activate the same assembly and identify the same saved project. A stale or unrelated link must preserve the active document, selection and saved files."
+    },
+    {
+      "id": "offline-experiments",
+      "title": "Import telemetry and prepare offline experiments",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Independent engineers, CLI, MCP and MATLAB-compatible batch clients",
+      "direction": "external files → offline owners → comparison or prepared plan",
+      "decision": "Compare pinned responses and prepare existing scenario/sweep/replay inputs without native applications.",
+      "input": "CSV or numeric JSON MCAP, explicit mappings and provenance, capture/package pins, versioned experiment or comparison declaration",
+      "output": "Normalized pinned channels, aligned errors/overlays, or a prepared owner plan; no physical qualification or native execution",
+      "source": "tools/api_campaign/offline_experiments.py",
+      "acceptance": "Run the synthetic example through real stdio MCP; reject malformed mappings, changed pins and unsupported qualification; reproduce outputs from an independent checkout.",
+      "milestone": "offline-experiments"
     }
   ]
 }

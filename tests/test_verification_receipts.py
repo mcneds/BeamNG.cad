@@ -6,6 +6,21 @@ import verification_receipts as module
 
 
 class VerificationReceiptTests(unittest.TestCase):
+    def save_scored_attempts(self, result, manifest):
+        from frame_harness.build import write_json
+        from frame_harness.vehicle_protocols import SCENARIO_LIMITS
+        for row in result['runs']:
+            folder = Path(row['directory'])
+            folder.mkdir()
+            trace = folder / 'vehicle.csv'
+            trace.write_bytes(b't\n0\n')
+            checks = {'completed_fixture': True, **{key: True for key in SCENARIO_LIMITS.get(row['scenario'], {})}}
+            row.update(telemetry_sha256=module.digest(trace), checks=checks,
+                       qualification_status='scenario_verified')
+            write_json(folder/'result.json', row)
+            write_json(folder/'build_manifest.json', json.loads(manifest.read_bytes()))
+            write_json(folder/'completion.json', dict(status='completed', job_id=folder.name, session_id='session'))
+
     def test_late_windows_diagnostic_does_not_strand_the_profile(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
@@ -35,6 +50,14 @@ class VerificationReceiptTests(unittest.TestCase):
         job = dict(id="job", expected_api_variant=variant)
         receipt = dict(job_id="job", session_id="session", vehicleId=2, api_observed=dict(variant, vehicleId=2))
         self.assertTrue(module.spawn_identity_matches(receipt, job, "session"))
+        unit = dict(variant, effectiveRatio=1, runtimeDevice="rear_diff")
+        request = dict(job, expected_api_variant=unit)
+        observation = dict(unit, vehicleId=1)
+        completion = dict(receipt, vehicleId=1, api_observed=observation)
+        self.assertTrue(module.spawn_identity_matches(completion, request, "session"))
+        for field, wrong in (("runtimeDevice", "front_diff"), ("effectiveRatio", True), ("vehicleId", True)):
+            self.assertFalse(module.spawn_identity_matches(
+                dict(completion, api_observed=dict(observation, **{field: wrong})), request, "session"))
         for key, value in (("revision", "B"), ("deviceId", "front"), ("effectiveRatio", 7), ("vehicleId", 3)):
             with self.subTest(key=key):
                 self.assertFalse(module.spawn_identity_matches(
@@ -84,6 +107,8 @@ class VerificationReceiptTests(unittest.TestCase):
         from attachment_check import score_attempt
         result = dict(recording_status="completed", checks=dict(compiled_nodes=True, settled=True, capture_final=False))
         self.assertEqual(score_attempt(result), "passed")
+        for malformed in ("false", 1, None):
+            self.assertEqual(score_attempt(dict(result, checks={"settled": malformed})), "unscored")
         result["checks"]["settled"] = False
         self.assertEqual(score_attempt(result), "failed")
         result["checks"]["compiled_nodes"] = False
@@ -156,7 +181,8 @@ class VerificationReceiptTests(unittest.TestCase):
             record=dict(status='succeeded',generation_status='succeeded',qualification_status='diagnostic')
             evidence=dict(status='passed',recording_status='completed',verifier_unchanged=True,
                           manifest_sha256=module.digest(manifest),required_runs=3*len(SCENARIOS),completed_runs=3*len(SCENARIOS),
-                          runs=[dict(status='passed',recording_status='completed',scenario=name,directory=str(root/f'{name}-{i}')) for name in SCENARIOS for i in range(3)])
+                          runs=[dict(status='passed',recording_status='completed',scenario=name,directory=str(root/'tests'/f'{name}-{i}')) for name in SCENARIOS for i in range(3)])
+            self.save_scored_attempts(evidence, manifest)
             args=['worker','verify','--manifest',str(manifest),'--game',str(root/'game'),'--profile',str(root/'profile')]
             with patch.object(sys,'argv',args), patch.object(component_worker,'completed_build',return_value=(record,root/'mod.zip')), \
                  patch.object(module,'completed_build',return_value=(record,root/'mod.zip')), \
@@ -189,14 +215,116 @@ class VerificationReceiptTests(unittest.TestCase):
                 result.update(required_runs=2,completed_runs=1);evidence.write_text(json.dumps(result))
                 with self.assertRaisesRegex(ValueError,'incomplete'):module.record_vehicle_check(manifest,evidence,'acceptance')
                 from frame_harness.vehicle import SCENARIOS
-                result.update(required_runs=3*len(SCENARIOS),completed_runs=3*len(SCENARIOS),
+                result.update(recording_status='completed',required_runs=3*len(SCENARIOS),completed_runs=3*len(SCENARIOS),
                               runs=[dict(status='passed',recording_status='completed',scenario=name,directory=str(root/f'{name}-{i}')) for name in SCENARIOS for i in range(3)])
+                before = (root/'static_frame_build.json').read_bytes()
+                evidence.write_text(json.dumps(result))
+                with self.assertRaisesRegex(ValueError, 'original passing scored result'):
+                    module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual((root/'static_frame_build.json').read_bytes(), before)
+                self.save_scored_attempts(result, manifest)
                 evidence.write_text(json.dumps(result))
                 record=module.record_vehicle_check(manifest,evidence,'acceptance')
                 self.assertEqual(record['qualification_status'],'template_acceptance_passed')
+                from frame_harness.component_tests import compact_success
+                first = Path(result['runs'][0]['directory'])
+                compact_success(first)
+                self.assertFalse((first/'vehicle.csv').exists())
+                record = module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual(record['qualification_status'], 'template_acceptance_passed')
+                before = (root/'static_frame_build.json').read_bytes()
+                completion = Path(result['runs'][1]['directory']) / 'completion.json'
+                original = completion.read_bytes()
+                completion.write_bytes((first/'completion.json').read_bytes())
+                with self.assertRaisesRegex(ValueError, 'independent completed runtime attempts'):
+                    module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual((root/'static_frame_build.json').read_bytes(), before)
+                completion.write_bytes(original)
+                def interrupted_write(path, data):
+                    path.write_bytes(b'partial')
+                    raise OSError('interrupted receipt')
+                with patch.object(module.c, 'write', side_effect=interrupted_write):
+                    with self.assertRaisesRegex(OSError, 'interrupted receipt'):
+                        module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual((root/'static_frame_build.json').read_bytes(), before)
+                self.assertEqual(list(root.glob('static_frame_build.json.*.tmp')), [])
                 result['runs'][1]['directory']=result['runs'][0]['directory']
                 evidence.write_text(json.dumps(result))
                 with self.assertRaisesRegex(ValueError,'independent'):module.record_vehicle_check(manifest,evidence,'acceptance')
+
+    def test_receipt_write_requires_issued_check_and_revalidates_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / 'manifest.json'
+            manifest.write_bytes(b'{}')
+            evidence = root / 'check.json'
+            evidence.write_text(json.dumps(dict(status='failed', manifest_sha256=module.digest(manifest),
+                                                verifier_unchanged=True, runs=[])))
+            receipt = root / 'static_frame_build.json'
+            original = b'{"qualification_status":"not_qualified"}'
+            receipt.write_bytes(original)
+            with self.assertRaisesRegex(TypeError, 'VerifiedVehicleCheck'):
+                module._commit_vehicle_check(json.loads(evidence.read_bytes()))
+            with patch.object(module, 'completed_build', return_value=(json.loads(original), root / 'mod.zip')):
+                issued = module.VerifiedVehicleCheck(manifest, evidence)
+            with self.assertRaises(AttributeError):
+                issued.path = root / 'other.json'
+            evidence.write_bytes(b'changed after validation')
+            with self.assertRaisesRegex(ValueError, 'changed before receipt publication'):
+                module._commit_vehicle_check(issued)
+            self.assertEqual(receipt.read_bytes(), original)
+            self.assertEqual(list(root.glob('static_frame_build.json.*.tmp')), [])
+
+    def test_acceptance_rejects_failed_or_replaced_recording_sources_without_writes(self):
+        from frame_harness.vehicle import SCENARIOS
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / 'manifest.json'
+            manifest.write_bytes(b'{}')
+            receipt = root / 'static_frame_build.json'
+            receipt.write_text(json.dumps(dict(status='succeeded', qualification_status='not_qualified')))
+            before = receipt.read_bytes()
+            result = dict(status='passed', recording_status='completed', verifier_unchanged=True,
+                          manifest_sha256=module.digest(manifest), required_runs=3*len(SCENARIOS), completed_runs=3*len(SCENARIOS),
+                          runs=[dict(status='passed', recording_status='completed', scenario=name,
+                                     directory=str(root/f'{name}-{number}')) for name in SCENARIOS for number in range(3)])
+            self.save_scored_attempts(result, manifest)
+            evidence = root / 'acceptance.json'
+            evidence.write_text(json.dumps(result))
+            folder = Path(result['runs'][0]['directory'])
+            sources = [evidence, folder/'result.json', folder/'completion.json', folder/'vehicle.csv', folder/'build_manifest.json']
+            original = {path: path.read_bytes() for path in sources}
+            changes = [
+                (folder/'completion.json', dict(status='failed', job_id=folder.name, session_id='session'), 'completed runtime attempts'),
+                (folder/'result.json', dict(result['runs'][0], checks={'completed_fixture': False}), 'original passing scored result'),
+                (folder/'vehicle.csv', b'replaced trace', 'scored telemetry'),
+                (folder/'build_manifest.json', {'different': 'package'}, 'different build manifest'),
+                (evidence, dict(result, recording_status='incomplete'), 'incomplete'),
+                (evidence, dict(result, verifier_unchanged='true'), 'implementation changed'),
+            ]
+            with patch.object(module, 'completed_build', return_value=(json.loads(before), root/'mod.zip')):
+                for path, replacement, reason in changes:
+                    with self.subTest(path=path.name, reason=reason):
+                        path.write_bytes(replacement if isinstance(replacement, bytes) else json.dumps(replacement).encode())
+                        with self.assertRaisesRegex(ValueError, reason):
+                            module.record_vehicle_check(manifest, evidence, 'acceptance')
+                        self.assertEqual(receipt.read_bytes(), before)
+                        self.assertEqual(list(root.glob('static_frame_build.json.*.tmp')), [])
+                        for source, raw in original.items():
+                            source.write_bytes(raw)
+                truncated = copy.deepcopy(result)
+                truncated['runs'][0]['checks'] = {'completed_fixture': True}
+                (folder/'result.json').write_text(json.dumps(truncated['runs'][0]))
+                evidence.write_text(json.dumps(truncated))
+                with self.assertRaisesRegex(ValueError, 'omitted named protocol checks'):
+                    module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual(receipt.read_bytes(), before)
+                result['runs'][0]['checks']['completed_fixture'] = False
+                (folder/'result.json').write_text(json.dumps(result['runs'][0]))
+                evidence.write_text(json.dumps(result))
+                with self.assertRaisesRegex(ValueError, 'original passing scored result'):
+                    module.record_vehicle_check(manifest, evidence, 'acceptance')
+                self.assertEqual(receipt.read_bytes(), before)
 
     def test_diagnostic_cannot_promote_or_withdraw_and_stale_manifest_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

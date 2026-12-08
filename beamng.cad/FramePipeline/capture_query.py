@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 
 import capture_manifest as capture
+from capture_validation import validate_geometry
 
 
 class Inventory:
@@ -28,9 +29,12 @@ class Inventory:
 
 def query(path, snapshot, attribute=None, component=None, body=None, output=None):
     source = Inventory(path, snapshot)
+    if source.manifest.get("development") is not None:
+        from capture_validation import validate_structure
+        validate_structure(path, snapshot)
     project = capture.project_record(source.read("project.json"), source.manifest["projectId"], "project.json")
     config = source.manifest["configuration"]
-    context = dict(snapshot=snapshot, configuration=config, document=project["SourceDocument"],
+    context = dict(snapshot=source.snapshot, configuration=config, document=project["SourceDocument"],
                    projectId=source.manifest["projectId"])
     def blocker(target):
         error = capture.CaptureError("missing_binding", target, "Resolve the selection in this assembly configuration and publish a new capture")
@@ -80,6 +84,9 @@ def query(path, snapshot, attribute=None, component=None, body=None, output=None
     if not group or not expected:
         blocker(component)
     index = json.loads(source.read(group + "/geometry.json"))
+    validate_geometry(index, config, group + "/geometry.json", owner=selected,
+                      document=selected.get("CadSourceDocument") or project["SourceDocument"],
+                      assignment_id=component, expected_bodies=expected)
     wanted = {body} if body else set(expected)
     meshes = [mesh for mesh in index["Meshes"] if mesh["Id"] in wanted]
     if (index.get("Configuration") != config or len(meshes) != len(wanted)

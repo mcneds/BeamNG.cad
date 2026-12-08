@@ -32,11 +32,16 @@ Choose **Calibrate CAD frame**. New native exports use the **solidworks-assigned
 
 Use **Package calibrated mod** after offline checks pass. The generation retains its source snapshot, review, study and test folders. Packaging checks the unchanged graph and provenance and excludes test fixture pins.
 
+Keep each candidate's `calibration.json` and `report.json` together with `calibration-study.json`. Verification and packaging reject a report from another calibration, even if it passed its own checks. New calibrations record the report's SHA-256. Older calibrations need the original study with its artifact pin; restore that study or recalibrate if the pairing cannot be verified.
+
 A change to geometry, materials, fixtures, mounting topology or sealed implementation requires a fresh generation. When reusing a calibrated frame for a vehicle capture, the checker accepts the same oriented STL facets in a different enumeration order. Reversing a face, changing a body or moving a mount can invalidate reuse. **Open generation...** resumes an unchanged saved study.
 
 ## Verify separately
 
 Run **Verify in BeamNG** against an isolated harness profile. [Quick and Full](/guides/verification/) test different scopes. Numerical calibration, completed recordings and rendered physical qualification remain separate statuses.
+
+Full qualification is recomputed from the original saved recordings and current
+rendered review before publication.
 
 If a frame cannot match its reference within its numerical resolution, report that mismatch. Increasing a numerical frequency target does not supply missing material data or establish real stiffness.
 

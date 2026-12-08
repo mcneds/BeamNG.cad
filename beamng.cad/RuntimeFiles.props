@@ -15,6 +15,8 @@
     <CadRuntimeFile Include="FramePipeline\calibration_worker.py" />
     <CadRuntimeFile Include="FramePipeline\capture_bindings.py" />
     <CadRuntimeFile Include="FramePipeline\capture_manifest.py" />
+    <CadRuntimeFile Include="FramePipeline\capture_validation.py" />
+    <CadRuntimeFile Include="FramePipeline\capture_edits.schema.json" />
     <CadRuntimeFile Include="FramePipeline\capture_variant.py" />
     <CadRuntimeFile Include="FramePipeline\coilover_springs.py" />
     <CadRuntimeFile Include="FramePipeline\coilover_visuals.py" />
@@ -68,6 +70,8 @@
     <CadRuntimeFile Include="FramePipeline\scene_runtime.py" />
     <CadRuntimeFile Include="FramePipeline\fixture_jobs.py" />
     <CadRuntimeFile Include="FramePipeline\sweep_jobs.py" />
+    <CadRuntimeFile Include="FramePipeline\telemetry_import.py" />
+    <CadRuntimeFile Include="FramePipeline\experiment_authoring.py" />
     <CadRuntimeFile Include="FramePipeline\game_ui\lua\vehicle\extensions\cadTune.lua" />
     <CadRuntimeFile Include="FramePipeline\game_ui\ui\modules\apps\CadVariant\app.js" />
     <CadRuntimeFile Include="FramePipeline\game_ui\ui\modules\apps\CadVariant\app.json" />

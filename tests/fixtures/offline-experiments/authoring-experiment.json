@@ -1,0 +1,28 @@
+{
+  "format": "beamng.cad.experiment",
+  "version": 1,
+  "name": "Synthetic rear reduction authoring fixture",
+  "capture": {
+    "manifest": "capture/capture.json",
+    "projectId": "cccccccccccccccccccccccccccccccc",
+    "configuration": "Synthetic offline fixture",
+    "snapshot": "1f0279a5e7ca703e89896b6859b77822d76e51d563f7213cdb8426f0aa4c8aaa"
+  },
+  "scenario": {
+    "name": "acceleration",
+    "protocol": "vehicle.acceleration/v1",
+    "repeats": 2,
+    "runtime": "BeamNG.drive",
+    "noUI": true
+  },
+  "sweep": {
+    "parameter": "finalDriveRatio",
+    "deviceId": "rearReduction",
+    "unit": "1",
+    "values": [
+      7,
+      8,
+      9
+    ]
+  }
+}

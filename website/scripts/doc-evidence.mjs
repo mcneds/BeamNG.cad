@@ -7,6 +7,19 @@ import { fileURLToPath } from 'node:url';
 export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
+  'portable-benchmark': {
+    label: 'Portable analytic vehicle benchmark',
+    sources: ['tools/benchmarks/vehicle_benchmark.py', 'tools/benchmarks/check_vehicle_workflow.py',
+      'tools/benchmarks/current-baseline.json', 'tools/benchmarks/requirements.txt', 'tools/benchmarks/requirements-rebuild.txt',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/golden.json',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json',
+      'tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt'],
+    refresh: 'Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.'
+  },
   'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/FramePipeline/ModPackage.cs','beamng.cad/FramePipeline/PackageDeliveryInspection.cs','beamng.cad/Preparation/SavedProjectOpening.cs','beamng.cad/Preparation/CompanionOpening.cs','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
   'hull-comparison': {
@@ -43,6 +56,7 @@ export const definitions={
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
 };
 export function groupFor(slug){
+  if(/reference\/vehicle-benchmarks/.test(slug))return 'portable-benchmark';
   if(/reference\/(add-in-buttons|automation-api)|contributors\/api-reference/.test(slug))return 'automation-reference';
   if(/wrapping/.test(slug))return 'frame-generation';
   if(/calibration/.test(slug))return 'frame-calibration';

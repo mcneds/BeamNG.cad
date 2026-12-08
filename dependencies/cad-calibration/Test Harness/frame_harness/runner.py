@@ -225,6 +225,22 @@ def run_attempt(project, run, scenario, manifest, attempt, session=None):
     return result, target
 
 
+def measurement_failure(scenario, metrics, *, completed=True):
+    """The recorder's measurement-validity gate, also used when admitting saved scores."""
+    failure = None
+    if metrics.get('render_controller_valid') is False:
+        failure = ('invalid_measurement', 'CAD render controller evidence missing or visibility update unconfirmed')
+    if metrics.get('position_velocity_consistent') is False:
+        failure = ('invalid_measurement', 'Position/velocity cross-check failed; exclude this run from comparisons')
+    if metrics.get('support_max_motion_m', 0) > 5e-6:
+        failure = ('invalid_measurement', 'Fixed-support readback moved by more than 5 micrometres; exclude this run')
+    if metrics.get('applied_force_consistent') is False:
+        failure = ('invalid_measurement', 'Recorded force vectors do not match the requested load')
+    if failure is None and completed and scenario in ('flex', 'torsion') and not metrics.get('hold_settled'):
+        failure = ('unstable', 'Load hold did not settle; stiffness response is not qualified')
+    return failure
+
+
 def run_test(project: HarnessProject, scenario: TestScenario, parameters: ParameterSet | None = None,
              *, analyze=True, retries=1, session=None, save_report=True) -> RunResult:
     started=time.monotonic(); preparation_started=started
@@ -277,9 +293,6 @@ def run_test(project: HarnessProject, scenario: TestScenario, parameters: Parame
                     removed=skin.get('removed',[])
                     valid=skin.get('region_count')==manifest['expected_render_regions'] and all(skin.get('visibility_results',{}).get(n) is True for n in removed)
                     result.metrics.update(render_controller_valid=valid,render_regions_removed=len(removed))
-                    if not valid:
-                        result.status='invalid_measurement'
-                        result.failure_reason='CAD render controller evidence missing or visibility update unconfirmed'
                 if scenario.capture:
                     capture = read_json(telemetry/'capture_status.json') or {}
                     result.metrics['capture_complete'] = bool(capture.get('done') and capture.get('success') and all((telemetry/('final-'+v+'.png')).exists() for v in ('front','side','oblique')))
@@ -289,18 +302,9 @@ def run_test(project: HarnessProject, scenario: TestScenario, parameters: Parame
                     write_json(run/'metrics.json',result.metrics)
                 else:
                     write_json(run/'metrics.json',result.metrics)
-                if result.metrics.get("position_velocity_consistent") is False:
-                    result.status = "invalid_measurement"
-                    result.failure_reason = "Position/velocity cross-check failed; exclude this run from comparisons"
-                if result.metrics.get("support_max_motion_m", 0) > 5e-6:
-                    result.status = "invalid_measurement"
-                    result.failure_reason = "Fixed-support readback moved by more than 5 micrometres; exclude this run"
-                if result.metrics.get("applied_force_consistent") is False:
-                    result.status = "invalid_measurement"
-                    result.failure_reason = "Recorded force vectors do not match the requested load"
-                if result.status=='completed' and scenario.name in ('flex','torsion') and not result.metrics.get('hold_settled'):
-                    result.status='unstable'
-                    result.failure_reason='Load hold did not settle; stiffness response is not qualified'
+                invalid = measurement_failure(scenario.name, result.metrics, completed=result.status == 'completed')
+                if invalid:
+                    result.status, result.failure_reason = invalid
                 timings['analysis_seconds']=time.monotonic()-analysis_started
                 if save_report or result.status!='completed':
                     render_started=time.monotonic()

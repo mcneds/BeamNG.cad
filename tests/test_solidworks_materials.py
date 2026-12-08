@@ -105,15 +105,18 @@ class MaterialTests(unittest.TestCase):
             part=spring_fixture(ParameterSet())['mochi'];write_json(source/'mochi_raw.jbeam',{'mochi':part})
             self.snapshot(source,[material()])
             project=HarnessProject(source=source);manifest=inputs(project)
-            manifest=dict(manifest,material_snapshot='material-snapshot.json',sources=list(manifest['sources'])+['material-snapshot.json'])
+            manifest=dict(manifest,version=1,material_snapshot='material-snapshot.json',sources=list(manifest['sources'])+['material-snapshot.json'])
+            write_json(source/'generation.json',manifest)
             config=json.loads((ROOT/'dependencies/cad-calibration/Test Harness/examples/4130-reference.json').read_text())
             config.update(material_source='solidworks',actual_condition='assigned_in_cad')
+            config['fixtures']={name:dict(fixed_nodes=['a','b','c'],load_nodes=['p'],load_vectors={'p':[0,0,-1]})
+                                for name in ('flex','torsion')}
+            config['cut_fixture']=dict(load_nodes=['p'],load_vectors={'p':[0,0,-1]})
             for name in ('young_pa','poisson','density_kg_m3'):config.pop(name,None)
             reference=source/'reference.json';write_json(reference,config)
             body=SimpleNamespace(name='a');audit=dict(name='a',valid=True,volume_m3=1,center_m=[0,0,0],inertia_per_density=np.eye(3).tolist())
             report=dict(mass=dict(actual_mass_kg=1,center_error_m=0,inertia_relative_error=0),offline_accepted=False)
-            with patch('frame_harness.calibration.inputs',return_value=manifest), \
-                 patch('frame_harness.calibration.read_bodies',return_value=[body]), \
+            with patch('frame_harness.calibration.read_bodies',return_value=[body]), \
                  patch('frame_harness.calibration.audit_body',return_value=(body,audit)), \
                  patch('frame_harness.calibration.extract_member',side_effect=ValueError('synthetic non-tube')), \
                  patch('frame_harness.calibration.make_candidate',return_value=(part,report)) as make:

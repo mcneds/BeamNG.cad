@@ -1,0 +1,5 @@
+# Offline analysis and the existing stdio MCP client/server (SDK v1 API).
+numpy>=1.24,<3
+matplotlib>=3.7,<4
+mcap>=1.7,<2
+mcp>=1.29,<2

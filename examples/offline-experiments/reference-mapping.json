@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "format": "csv",
+  "association": {
+    "projectId": "cccccccccccccccccccccccccccccccc",
+    "configuration": "Synthetic offline fixture",
+    "snapshot": "1f0279a5e7ca703e89896b6859b77822d76e51d563f7213cdb8426f0aa4c8aaa",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "provenance": {
+    "kind": "reference",
+    "description": "Saved analytic reference: 2*t+1 m/s; reference clock is delayed by 0.5 s.",
+    "limitations": [
+      "Synthetic reference output; no physical validation."
+    ]
+  },
+  "coordinates": {
+    "frame": "initial-vehicle",
+    "forward": "forward",
+    "lateral": "left",
+    "vertical": "up",
+    "yaw": "left",
+    "roll": "left-up",
+    "pitch": "nose-up",
+    "steer": "right"
+  },
+  "time": {
+    "field": "time_s",
+    "unit": "s"
+  },
+  "channels": {
+    "speed_m_s": {
+      "field": "speed_m_s",
+      "unit": "m/s"
+    }
+  }
+}

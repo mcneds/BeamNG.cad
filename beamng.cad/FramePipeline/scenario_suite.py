@@ -6,7 +6,7 @@ from pathlib import Path
 import uuid
 
 from build_static_frame import digest
-from runtime_record import frozen_manifest
+from runtime_record import frozen_manifest, numerical_acceptance
 from verification_receipts import pinned_package, publish_check_index, spawn_profile
 
 
@@ -30,9 +30,16 @@ def attempt(result, directory, manifest):
                 or not job.get("id") or not job.get("session_id")
                 or not matches_spawn(manifest, completion, spawn, job["id"], job["session_id"])):
             raise ValueError("wrong_instance: recorded attempt does not match the requested fixture, scenario and vehicle")
-    score = "unscored"
-    if recording == "completed" and limits and all(key in checks for key in limits):
-        score = "passed" if all(checks[key] for key in limits) else "failed"
+        if (not isinstance(checks, dict) or any(type(value) is not bool for value in checks.values())
+                or json.dumps(read("result.json"), sort_keys=True) != json.dumps(result, sort_keys=True)
+                or digest(run / "vehicle.csv") != result.get("telemetry_sha256")):
+            raise ValueError("invalid_evidence: attempt differs from the original scored recording")
+        if (result.get("status") not in ("passed", "failed") or not checks
+                or (result["status"] == "passed") != all(checks.values())):
+            raise ValueError("invalid_evidence: scenario verdict differs from its checks")
+        if result["status"] == "passed" and any(key not in checks for key in limits):
+            raise ValueError("invalid_evidence: passing scenario omitted named protocol checks")
+    score = numerical_acceptance(checks, limits, recording == "completed")["status"]
     files = ("vehicle.csv", "spawn.json", "completion.json", "result.json", "session.json", "job.json",
              "final.png", "motion.csv", "compiled.json")
     return dict(scenario=result["scenario"], jobId=job.get("id"), sessionId=job.get("session_id"),
@@ -48,7 +55,7 @@ def validate_attempts(result, rows, schedule):
             or len({row["directory"] for row in rows}) != len(rows) or len(set(ids)) != len(ids)
             or any(row["scenarioVerdict"] != "passed" for row in rows[:-1])):
         raise ValueError("invalid_evidence: suite schedule or independent attempt receipts did not match")
-    if result["status"] == "passed" and (len(rows) != len(schedule) or not result.get("verifier_unchanged")
+    if result["status"] == "passed" and (len(rows) != len(schedule) or result.get("verifier_unchanged") is not True
             or any(row["recordingStatus"] != "completed" or row["scenarioVerdict"] != "passed" for row in rows)):
         raise ValueError("invalid_evidence: passing the suite requires the full set of verified recordings")
 

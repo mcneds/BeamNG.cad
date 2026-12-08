@@ -29,9 +29,19 @@ class ScenarioSuiteTests(unittest.TestCase):
             (run/"vehicle.csv").write_bytes(b"trace")
             recorded = dict(status="failed", directory=str(run), scenario="settle", recording_status="completed",
                             checks=dict(settled=True, stays_upright=True, low_drift=False))
+            recorded["telemetry_sha256"] = scenario_suite.digest(run/"vehicle.csv")
+            (run/"result.json").write_text(json.dumps(recorded))
             row = scenario_suite.attempt(recorded, root, manifest)
             self.assertEqual((row["recordingStatus"], row["numericalAcceptance"]), ("completed", "failed"))
             self.assertEqual(row["limits"]["settled"]["unit"], "m/s")
+            for changed in (dict(recorded, metrics={"wrong": 12}), dict(recorded, checks={"settled": "false"})):
+                with self.assertRaisesRegex(ValueError, "original scored recording"):
+                    scenario_suite.attempt(changed, root, manifest)
+            truncated = dict(recorded, status="passed", checks={"capture_saved": True})
+            (run/"result.json").write_text(json.dumps(truncated))
+            with self.assertRaisesRegex(ValueError, "omitted named protocol checks"):
+                scenario_suite.attempt(truncated, root, manifest)
+            (run/"result.json").write_text(json.dumps(recorded))
             for key, wrong in (("revision", "B"), ("effectiveRatio", 7), ("vehicleId", 6)):
                 (run/"completion.json").write_text(json.dumps(dict(completion, api_observed=dict(completion["api_observed"], **{key:wrong}))))
                 with self.assertRaisesRegex(ValueError, "wrong_instance"):

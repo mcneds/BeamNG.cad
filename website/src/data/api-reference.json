@@ -1725,6 +1725,30 @@
       ]
     },
     {
+      "id": "open-logs-folder",
+      "group": "Settings",
+      "name": "OpenLogsFolder",
+      "label": "Open Logs Folder",
+      "description": "Open the local diagnostic sessions folder. Sharing remains a separate user action.",
+      "coverage": "interface"
+    },
+    {
+      "id": "export-diagnostics",
+      "group": "Settings",
+      "name": "ExportDiagnostics",
+      "label": "Export Diagnostics...",
+      "description": "Save a sanitized diagnostic ZIP at a location you choose. CAD data, sensitive paths and exception messages are excluded; nothing is uploaded.",
+      "coverage": "interface"
+    },
+    {
+      "id": "refresh-diagnostics",
+      "group": "Settings",
+      "name": "RefreshDiagnostics",
+      "label": "Refresh status",
+      "description": "Refresh local diagnostic availability and potentially interrupted sessions. An interruption alone does not identify a crash cause.",
+      "coverage": "interface"
+    },
+    {
       "id": "open-build-folder",
       "group": "Build and delivery",
       "label": "Open build folder",
@@ -2082,10 +2106,149 @@
         "preview": "runtime.previewRatio",
         "previewRequires": "Stopped revision-marked vehicle with a readable reduction shaft",
         "build": "variant.build",
-        "saveFromObservation": "variant.saveObserved"
+        "saveFromObservation": "variant.saveObserved",
+        "edit": "capture.derive"
+      },
+      {
+        "id": "component.mass",
+        "target": "captured physical component ID excluding calibrated frame",
+        "input": "cad policy or positive finite custom mass in kilograms",
+        "edit": "capture.derive"
+      },
+      {
+        "id": "component.surface",
+        "target": "captured physical component with surface bodies excluding calibrated frame",
+        "input": "thickness mode with positive finite thickness in metres, or ignore surface mass",
+        "edit": "capture.derive"
+      },
+      {
+        "id": "calibration.clear",
+        "target": "captured vehicle calibration selection",
+        "input": "Explicit removal of the selected vehicle calibration when changing physical inputs",
+        "edit": "capture.derive"
       }
     ],
     "operations": [
+      {
+        "id": "recording.importTelemetry",
+        "host": "standalone",
+        "entryPoint": "tools/api_campaign/offline_experiments.py recording.importTelemetry",
+        "location": "repository",
+        "dependencies": [
+          "Python and NumPy",
+          "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "CSV or MCAP JSON file, explicit channels/units/coordinate conventions, declared target association, provenance and fresh output"
+        ],
+        "acceptedProvenance": [
+          "External physical, synthetic or reference data; association is declared and confers no scoring authority"
+        ],
+        "outputs": [
+          "channels.npz, reduction.json and receipt.sha256 with source/mapping/implementation pins"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Humans",
+            "External agents",
+            "MCP",
+            "MATLAB"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "recording.compare",
+        "host": "standalone",
+        "entryPoint": "tools/api_campaign/offline_experiments.py recording.compare",
+        "location": "repository",
+        "dependencies": [
+          "Python and NumPy",
+          "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Two expected receipt hashes and associations, named channel tolerances, explicit clock offset and maximum interpolation gap"
+        ],
+        "acceptedProvenance": [
+          "Validated imported reductions or saved native run receipts matched to their original test plan"
+        ],
+        "outputs": [
+          "Bias/RMS/peak errors, aligned CSV/SVG, numericalAgreement and physicalValidation=not_assessed"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Humans",
+            "External agents",
+            "MCP",
+            "MATLAB"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "experiment.prepare",
+        "host": "standalone",
+        "entryPoint": "tools/api_campaign/offline_experiments.py experiment.prepare",
+        "location": "repository",
+        "dependencies": [
+          "Python and NumPy",
+          "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned portable capture plus a registered scenario and a package revision or bounded final-drive parameter sweep"
+        ],
+        "acceptedProvenance": [
+          "Verified capture and package; source dictionaries are revalidated by existing owners"
+        ],
+        "outputs": [
+          "Prepared existing job request, ordered parameter points and content identity; no submitted job"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Humans",
+            "External agents",
+            "MCP",
+            "MATLAB"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "recording.prepareReplay",
+        "host": "standalone",
+        "entryPoint": "tools/api_campaign/offline_experiments.py recording.prepareReplay",
+        "location": "repository",
+        "dependencies": [
+          "Python and NumPy",
+          "MCAP JSON import: mcap>=1.7,<2; comparison overlays: Matplotlib"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned imported recording, exact target association, selected normalized controls and optional sample-aligned window"
+        ],
+        "acceptedProvenance": [
+          "Hash-verified imported controls with explicit units and signs"
+        ],
+        "outputs": [
+          "Replay samples and provenance; native replay execution remains unsupported"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Humans",
+            "External agents",
+            "MCP",
+            "MATLAB"
+          ],
+          "handledBy": "headless",
+          "reply": "pinned offline artifact or validation error"
+        }
+      },
       {
         "id": "project.setSeatCamera",
         "host": "headless",
@@ -2418,22 +2581,21 @@
       {
         "id": "capture.inspect",
         "host": "standalone",
-        "entryPoint": "capture_query.py",
+        "entryPoint": "vehicle_capture.py inspect",
         "dependencies": [
           "Python and shipped workers"
         ],
         "liveContext": [],
         "inputs": [
-          "Pinned capture",
-          "project attribute or tagged component ID",
-          "optional body ID and mesh output directory"
+          "Pinned capture; optional resolved project attribute or component/body selection"
         ],
         "acceptedProvenance": [
           "Verified portable capture"
         ],
         "outputs": [
-          "Verified attribute value or selected body metadata and hashed STL inventory",
-          "Seat-camera settings, brake component and captured contact metadata, or attachment records including limit straps"
+          "Verified representation coverage and inventory/structure status, or exact selected attribute/body meshes",
+          "Seat-camera settings, brake component and captured contact metadata, or attachment records including limit straps",
+          "Source qualification and native/runtime execution remain separate from offline inspection"
         ],
         "direction": {
           "requestFrom": [
@@ -3667,6 +3829,82 @@
           ],
           "handledBy": "runtime",
           "reply": "observation to in-game UI"
+        }
+      },
+      {
+        "id": "capture.validate",
+        "host": "standalone",
+        "entryPoint": "vehicle_capture.py validate",
+        "dependencies": [
+          "Calibration Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned full-vehicle capture"
+        ],
+        "acceptedProvenance": [
+          "Verified portable capture"
+        ],
+        "outputs": [
+          "Production template, geometry ownership, frame compatibility and calibration intake checks without generation"
+        ],
+        "direction": {
+          "requestFrom": [
+            "CLI and API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "Pinned result or actionable input diagnostic"
+        }
+      },
+      {
+        "id": "capture.relocate",
+        "host": "standalone",
+        "entryPoint": "vehicle_capture.py relocate",
+        "dependencies": [
+          "Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned capture and fresh destination directory"
+        ],
+        "acceptedProvenance": [
+          "Verified portable capture"
+        ],
+        "outputs": [
+          "Exact inventoried bytes at a new root, retaining the original snapshot identity"
+        ],
+        "direction": {
+          "requestFrom": [
+            "CLI and API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "Pinned result or actionable input diagnostic"
+        }
+      },
+      {
+        "id": "capture.derive",
+        "host": "standalone",
+        "entryPoint": "vehicle_capture.py derive",
+        "dependencies": [
+          "Calibration Python and shipped workers"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pinned full-vehicle capture, version 1 capture-edits request, optional request SHA-256 and fresh destination"
+        ],
+        "acceptedProvenance": [
+          "Verified portable capture"
+        ],
+        "outputs": [
+          "Immutable configuration child with parent manifest, original changed inputs and exact edit request",
+          "Replayed lineage and production input checks; original capture is unchanged"
+        ],
+        "direction": {
+          "requestFrom": [
+            "CLI and API clients"
+          ],
+          "handledBy": "headless",
+          "reply": "Pinned result or actionable input diagnostic"
         }
       }
     ]

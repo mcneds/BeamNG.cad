@@ -112,6 +112,7 @@ namespace BeamNG.Cad.UI
             foreach(var input in fields.Values)input.TextChanged+=(s,e)=>status.Text=HasPendingChanges?"Settings changes pending. Apply or discard them.":"";
             reports.CheckedChanged+=(s,e)=>status.Text=HasPendingChanges?"Settings changes pending. Apply or discard them.":"";
             layout.Controls.Add(buttons);layout.Controls.Add(status);
+            layout.Controls.Add(DiagnosticActions.Create());
         }
         private Func<bool> pending=()=>false;
         private Func<bool> apply=()=>true;

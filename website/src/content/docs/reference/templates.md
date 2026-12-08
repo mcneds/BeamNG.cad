@@ -24,6 +24,10 @@ Each physical body belongs to one owner. Independently moving arms, racks, coilo
 
 Changing setup preserves saved selections and marks irrelevant tags **OUTSIDE CURRENT SETUP**. Resolve those entries, missing roles and duplicate ownership before packaging.
 
+Omitted choices use the catalog defaults. Duplicate or unknown categories and
+options, undefined roles and unresolved driveline endpoints stop intake before
+mount-plan or generation output; refused inputs preserve the existing output.
+
 ## Hardpoints
 
 Hardpoints are coordinates or directed axes captured from CAD or supplied in an explicitly reviewed definition. A `hub_axis` record is a second point, not a free direction vector. FL/FR and RL/RR refer to vehicle left/right as seated facing forward.

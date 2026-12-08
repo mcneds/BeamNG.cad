@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using BeamNG.Cad.Diagnostics;
 using BeamNG.Cad.FramePipeline;
 using BeamNG.Cad.Preparation;
 using SolidWorks.Interop.sldworks;
@@ -700,7 +701,7 @@ namespace BeamNG.Cad.UI
             var points=includeDormant
                 ?project.Anchors.Where(a=>!project.IsRackAxisPoint(a.Id)).Concat(active.Where(a=>project.IsRackAxisPoint(a.Id)))
                 :active;
-            foreach(var a in points)try{service.Update(a);}catch(Exception e){errors.Add(a.Name+": "+e.Message);}
+            foreach(var a in points)try{service.Update(a);}catch(Exception e){a.Status="needs_repair";errors.Add(a.Name+": "+e.Message);}
             Save();if(errors.Count>0)throw new InvalidOperationException(string.Join(Environment.NewLine,errors));
         }
         private void SelectMountOwner(ComponentDefinition component)
@@ -753,15 +754,37 @@ namespace BeamNG.Cad.UI
             replacement.Id=selected.Id;
             replacement.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();
             service.Update(replacement);
-            project.Anchors[project.Anchors.IndexOf(selected)]=replacement;
-            Save();RefreshLists();
+            PersistMountEdit(selected,replacement,false);RefreshLists();
         }
         private void SaveOffsets()
         {
-            var a=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
-            a.Name=anchorName.Text.Trim();a.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();new MountAnchors(app,model).Update(a);
-            foreach(var connection in project.Connections.Where(c=>c.AnchorA==a.Id||c.AnchorB==a.Id))connection.UserEdited=true;Save();
+            var previous=SelectedMountPoint??throw new InvalidOperationException("Select one CAD point to edit.");
+            var a=previous.CopyForResolution();
+            a.Name=anchorName.Text.Trim();a.Offset=offsets.Select(v=>(double)v.Value/1000).ToArray();
+            new MountAnchors(app,model).Update(a);
+            PersistMountEdit(previous,a,true);
             status.Text="Mount resolved in BeamNG metres: "+string.Join(", ",a.Position.Select(v=>v.ToString("F4",CultureInfo.InvariantCulture)));RefreshLists();
+        }
+
+        private void PersistMountEdit(MountAnchor previous,MountAnchor replacement,bool markConnections)
+        {
+            var index=project.Anchors.IndexOf(previous);
+            if(index<0)throw new InvalidOperationException("The selected mount changed. Select it again.");
+            var connections=project.Connections.Where(c=>markConnections&&(c.AnchorA==previous.Id||c.AnchorB==previous.Id)).ToArray();
+            var edited=connections.Select(c=>c.UserEdited).ToArray();
+            project.Anchors[index]=replacement;
+            try
+            {
+                foreach(var connection in connections)connection.UserEdited=true;
+                PersistProject();
+            }
+            catch
+            {
+                project.Anchors[index]=previous;
+                for(var i=0;i<connections.Length;i++)connections[i].UserEdited=edited[i];
+                throw;
+            }
+            ProjectChanged?.Invoke();
         }
         private Task WorkerRun(string action,string output,string component=null,VehicleProject input=null)
         {
@@ -982,24 +1005,35 @@ namespace BeamNG.Cad.UI
                 }
             return Task.CompletedTask;
         }
-        internal void RequestCompanionCopy()=>Run(CreateWorkingAssembly);
         // A refused open must retain the selected project, including a replaced-path failure.
         internal void RequestOpenCompanion()=>Run(OpenCompanion,false,false);
-        private async Task CreateWorkingAssembly()
+        internal void RequestCompanionCopy()=>RequestCompanionCopy(DiagnosticSource.CompanionPanel);
+        internal void RequestCompanionCopy(DiagnosticSource source)
         {
-            selection.ValidateDocument();
+            var operation=DiagnosticLog.BeginOperation(DiagnosticOperationKind.CompanionCreation,source);
+            operation.Stage(DiagnosticStage.CompanionRequested);
+            var created=false;
+            Run(async()=>{created=await CreateWorkingAssembly(operation);},true,true,operation,()=>created);
+        }
+        private async Task<bool> CreateWorkingAssembly(DiagnosticOperation operation)
+        {
+            operation.Native(DiagnosticStage.ValidateDocument,selection.ValidateDocument);
             using(var dialog=new FolderBrowserDialog {Description="Choose a writable parent folder. The add-in will create and open the companion copy in a new dated folder inside it.",SelectedPath=Path.GetDirectoryName(project.FilePath),ShowNewFolderButton=true})
             {
-                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+                operation.Stage(DiagnosticStage.ChooseCompanionFolder);
+                if(dialog.ShowDialog(this)!=DialogResult.OK)return false;
                 var folder=Path.Combine(dialog.SelectedPath,"working-assembly-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
-                if (!CompanionAssemblyLink.ConfirmCreation(project, selection.Document, previous => MessageBox.Show(this, "The source currently opens:\n" + previous +
+                operation.Stage(DiagnosticStage.ConfirmCompanionCreation);
+                if (!operation.Native(DiagnosticStage.ConfirmCompanionCreation,()=>CompanionAssemblyLink.ConfirmCreation(project, selection.Document, previous => MessageBox.Show(this, "The source currently opens:\n" + previous +
                     "\n\nCreate and select a new companion in:\n" + folder + "?", "Change the source project's companion",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)) return;
-                if(Selected!=null)SaveParameters();else Save();
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes))) return false;
+                operation.Native(DiagnosticStage.SaveSourceProject,()=>{if(Selected!=null)SaveParameters();else Save();});
                 var result=await new AssociationAssembly(app,model).Create(project,folder,(value,message)=>{
                     progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;status.Refresh();
-                },cancel.Token);
-                CompleteCompanionCopy(result);
+                },cancel.Token,operation);
+                operation.Stage(DiagnosticStage.RegisterCompanion);
+                operation.Native(DiagnosticStage.UpdateCompanionUi,()=>CompleteCompanionCopy(result));
+                return true;
             }
         }
 
@@ -1307,19 +1341,53 @@ namespace BeamNG.Cad.UI
                 (attachments==null?"":Environment.NewLine+"Attachment verification  "+attachments.Replace('_',' '));
         }
         private void Run(Func<Task> action)=>Run(action,true);
-        private async void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure=true)
+        private void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure=true)=>
+            Run(action,requireActiveDocument,reloadProjectOnFailure,null,null);
+        private async void Run(Func<Task> action,bool requireActiveDocument,bool reloadProjectOnFailure,DiagnosticOperation operation,Func<bool> operationCompleted)
         {
-            if(cancel!=null||!ResolveDraft())return;cancel=new CancellationTokenSource();batchDetail="";status.ForeColor=System.Drawing.SystemColors.ControlText;editor.Enabled=false;stop.Visible=true;progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;
-            UpdateFastenerEditorBusy();
-            var previous=SynchronizationContext.Current;
-            // SolidWorks owns the message loop. Establish the WinForms context
-            // explicitly so CAD calls and control updates stay on this UI thread.
-            if(!(previous is WindowsFormsSynchronizationContext))SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-            var notifyProjectChanged=reloadProjectOnFailure;
-            try{if(requireActiveDocument)selection.ValidateDocument();settings=settings.Reload();await action();notifyProjectChanged=true;}
-            catch(OperationCanceledException){status.Text="Cancelled. Completed evidence retained.";}
-            catch(Exception e){status.ForeColor=System.Drawing.Color.DarkRed;status.Text="Failed: "+e.Message;log.AppendText(e+Environment.NewLine);if(reloadProjectOnFailure&&!HasPendingChanges){project=VehicleProject.Load(project.FilePath);RefreshLists();}}
-            finally{cancel.Dispose();cancel=null;progress.Visible=false;stop.Visible=false;editor.Enabled=true;UpdateFastenerEditorBusy();if(notifyProjectChanged)ProjectChanged?.Invoke();if(closing)Close();SynchronizationContext.SetSynchronizationContext(previous);}
+            using(operation)
+            {
+                try
+                {
+                    if(cancel!=null||!(operation==null?ResolveDraft():operation.Native(DiagnosticStage.ResolveDraft,ResolveDraft)))
+                    {operation?.Cancel();return;}
+                    cancel=new CancellationTokenSource();batchDetail="";status.ForeColor=System.Drawing.SystemColors.ControlText;editor.Enabled=false;stop.Visible=true;progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;
+                    UpdateFastenerEditorBusy();
+                    var previous=SynchronizationContext.Current;
+                    // SolidWorks owns the message loop. Establish the WinForms context
+                    // explicitly so CAD calls and control updates stay on this UI thread.
+                    if(!(previous is WindowsFormsSynchronizationContext))SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+                    var completed=false;var actionCancelled=false;Exception actionError=null;
+                    var notifyProjectChanged=reloadProjectOnFailure;
+                    try
+                    {
+                        if(requireActiveDocument)
+                        {
+                            if(operation==null)selection.ValidateDocument();
+                            else operation.Native(DiagnosticStage.ValidateDocument,selection.ValidateDocument);
+                        }
+                        settings=settings.Reload();await action();completed=true;notifyProjectChanged=true;
+                    }
+                    catch(OperationCanceledException){actionCancelled=true;status.Text="Cancelled. Completed evidence retained.";}
+                    catch(Exception e){actionError=e;status.ForeColor=System.Drawing.Color.DarkRed;status.Text="Failed: "+e.Message;log.AppendText(e+Environment.NewLine);if(reloadProjectOnFailure&&!HasPendingChanges){project=VehicleProject.Load(project.FilePath);RefreshLists();}}
+                    finally
+                    {
+                        void RestoreUi(){cancel.Dispose();cancel=null;progress.Visible=false;stop.Visible=false;editor.Enabled=true;UpdateFastenerEditorBusy();if(notifyProjectChanged)ProjectChanged?.Invoke();if(closing)Close();SynchronizationContext.SetSynchronizationContext(previous);}
+                        if(operation==null)RestoreUi();else operation.Native(DiagnosticStage.RestoreWorkflowUi,RestoreUi);
+                    }
+                    // Cleanup is part of the operation. A terminal record must be
+                    // emitted after its native return/error, including on failure.
+                    if(actionError!=null)operation?.Fail(actionError);
+                    else if(actionCancelled)operation?.Cancel();
+                    else if(completed)
+                    {
+                        if(operationCompleted==null||operationCompleted())operation?.Complete();
+                        else operation?.Cancel();
+                    }
+                }
+                catch(OperationCanceledException){operation?.Cancel();throw;}
+                catch(Exception error){operation?.Fail(error);throw;}
+            }
         }
     }
 }

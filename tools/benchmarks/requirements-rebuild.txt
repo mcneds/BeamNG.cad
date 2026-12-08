@@ -1,0 +1,4 @@
+# Additional dependency for rebuilding the capture's calibrated frame.
+# The separately installed Blender used for the saved fixture was 4.3.2.
+-r requirements.txt
+cgal==6.0.1.post202410241521

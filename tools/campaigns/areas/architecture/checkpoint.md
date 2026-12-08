@@ -2,24 +2,75 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
-## Current decision
+## Final campaign integration — December 8, 2026
 
-The recovered source milestone starts from consolidated API revision `4a1d4f630a7b31f87e03b6fe63833dcf20c2dd6e`. Its current native owners, capture/project identity, stale-save checks, verified job requests and strict receipt guards are retained. The source change binds Components Capture to its generated `component.captureMountPoints` factory and restores the [engineering admission audit](audit.md).
+The recovered contracts landed at `8def2f943ff3a6f06e04f842fab14726702c2dce` through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80) against public main `86c7580a62900ce20f48ec97d8a20ca6f3a4af13`. That base contains the completed #87/#86/#88 foundation and the [freshly reviewed #102 diagnostics](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633). The production reconciliation preserves the reviewed `f952d63` contract owners and diagnostics lifetime hooks. No competing validation path or numerical algorithm change was introduced.
 
-The audit registers current operations, executable workers, saved CLR records and owner-issued operation factories. Its [scenario inventory](scenarios.json) identifies owners and refusal fixtures; it is not a native acceptance matrix. Components Capture is the only migrated registered-action surface. The remaining typed command catalog is a separate outcome that must preserve all current seat, brake, strap, companion and project controls.
+The PR80 milestone inventory is **27 routes, 27 scenario families, 58 operations, 20 executable workers, 79 saved CLR types, nine factories and 180 runtime sidecars**. The combined native entry points retain inline diagnostic execution, original exceptions and cleanup ordering, staged coilover/rebind ownership, and mount persistence-refusal rollback. The workspace fixture retains both cohorts' assertions.
 
-The combined integration also includes reviewed delivery inspection, saved-project opening and linked companion opening. Their three public operation IDs and closed Open factories are registered in the existing package-build and saved-project families. The profiler route maps to development-tools; historical measurement and native receipt metadata remain unchanged.
+| Fresh local evidence on the reconciled source | Result |
+| --- | --- |
+| Focused contracts, diagnostics and portable generation | 291 tests: 290 passed, one Windows-only compiled-inspector skip; 113.594 seconds |
+| Unchanged independent recording client against source and actual bundle | All ten invalid cases refused with zero new credit; completed failed scores remain recorded and unqualified; evidence/build bytes preserved |
+| Calibration worker source/bundle parity | 16 subprocesses: eight successful controls and eight expected refusals; direct and historical report ownership retained, foreign reports and unsupported qualification rejected |
+| Actual bundled template admission | Eight tests passed, including authored order, detached returns and refusal preservation |
+| Complete local Analytic Roadster workflow | All 12 checks, eight builds, 32 tests without skips, 41 historical package entries, exact physics seals and 180 staged sidecars passed |
+| Fresh net472 build and runtime inventory | Zero errors, 55 warnings; all 180 copied sidecars match source bytes; registration and native launch disabled |
 
-The design is recovered from `1a5f246`, `e6a17d9`, `05df4aa`, `4699ac1` and `68d78c2`, reviewed against the current owners. The original setup at `8a255f1` lacked the API and handbook prerequisites. Consolidated revision `4a1d4f6` supplies those prerequisites and stronger later guards; the recovery does not replay their older implementations.
+The reconciled production source is `9ddeb555222d73125c379a7fc89bf6462bc89e06`, tree `6974aff7a06e009aed4abffd7d6906ff7abd0807`, identical to locally tested repair `cfd48ee1114c11428a09b524a5e6fb5446e8a514`. [offline-evidence.json](offline-evidence.json) separates this fresh cohort from historical verification and records exact log, fixture, bundle and assembly digests. The [fresh approval](https://github.com/mcneds/BeamNG.cad/pull/80#issuecomment-7505041746), [required Verify](https://github.com/mcneds/BeamNG.cad/actions/runs/47979150215) and [installer checks](https://github.com/mcneds/BeamNG.cad/actions/runs/47979150197) passed. The fetched public tree exactly matches approved head `e7f6ee8cf8c9e2fcc412037ac5a001d3f95b5d13`; earlier PR checks remain historical.
 
-## Verification boundary
+The [first fresh hosted benchmark](https://github.com/mcneds/BeamNG.cad/pull/80#issuecomment-7504732507) exposed sorted-key serialization inside the validated template snapshot. It reordered authored mount and shaft maps consumed by generation. The repaired snapshot preserves insertion order while retaining immutable bytes, original template bytes and detached returned data. Its new order-sensitive test fails on the earlier head; the complete local workflow now restores every original package entry and exact seal. This corrected integration defect is separate from numerical-producer sensitivity. The local run used the preserved isolated Clang CPython environment; hosted Ubuntu verification remains a distinct gate.
 
-The source admission check and focused portable engineering/button checks pass locally. Compiled session visibility and registered-button behavior are prepared for Windows CI. No native SolidWorks or BeamNG run was performed for this recovery, and historical receipt bytes and dated native evidence remain unchanged.
+The mandatory Analytic Roadster workflow and required Python aggregate retain the Ubuntu 24.04 / CPython 3.12.16 producer and exact goldens. The [numerical-producer record](../../../benchmarks/README.md#numerical-producer-and-mismatch-evidence) preserves both the earlier Ubuntu 26.04 float discrepancy and #102's Ubuntu 24.04 EPYC 7763 / Haswell case, including its discrete reaction-node selection. A passing unchanged-head retry does not resolve that sensitivity.
 
-Normal Windows add-in builds generate the factory and inspect the resulting DLL. The compiled contributor fixture must accept a closed owner-issued session and reject an openly constructed writable session. The managed button-handbook fixture must preserve the registered Capture callback and handbook identity when its caption changes. Existing workspace, native panel and handbook browser checks remain required.
+The current user-authorized protected sequence is **#102 → #80 → #100 → #73**. The earlier #80 recovery-session no-merge boundary is superseded by this final coordination task; no separate continuing hold was found. **#101 remains held.** Shared capture/runtime changes and telemetry experiment plans must use the final combined operation catalog and worker fingerprints. The two native acceptance groups below remain unexecuted.
 
-## Next outcome
+## Recovered offline integration — historical evidence
 
-Complete independent source review and the protected Windows checks on the final integrated revision before landing this source milestone. Rerun the combined inventory against the final DLL so the delivery and saved-opening receipts and linked companion factory are checked with the other owner-issued factories.
+[Issue #58](https://github.com/mcneds/BeamNG.cad/issues/58) was prepared for protected review through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80), against public main `62ca3a1ef77242a99691ec4eebb78124502c1fe2`. The integration retains #97’s current ownership/scoring implementation, #99’s reservation and owner-thread protections, #87’s storage regressions, and the landed #86 portable capture implementation. The recovered series was compared by boundary and caller, rather than applied wholesale.
 
-Then select the next real command surface for typed registration. Retain its current controls and help anchors, prepare refusal and compatibility fixtures, and keep native evidence distinct from source construction checks. Native datum ownership, coilover replacement, template selection, selected-calibration binding and physical strap qualification retain their separate owners and evidence decisions.
+The report reader from #80 is shared by the restored fixture API and existing calibration callers. Full frame export and packaging now share qualification admission; their measurement, instrument and cut-design decisions reuse the existing criteria. New vehicle recording credit and qualification require the original scored evidence. Native edits stage complete changes and preserve existing state on refusal; template intake reaches the current production callers before readiness or generation.
+
+The recovered revision covered 25 routes, 26 families, 58 operations, 20 executable workers, 75 saved CLR types and nine declared operation factories; the current [audit](audit.md) and [scenario inventory](scenarios.json) include the subsequent foundation and diagnostics changes. Components Capture remains the migrated registered-action surface; this work does not claim a whole-UI typed-command migration.
+
+## Recovery and evidence
+
+The [original handoff](https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7496471205) was recovered with its six ordered patches, thin bundle and complete changed files. All 56 manifest hashes match. Replaying the series on `671050e4b771cd66cf177aa6fe7a185bd3338dd7` reproduces reviewed tree `3bea201bd695d142af3ecf424a84b0dbe0e55169`. The original 133 passing focused tests and two Windows skips remain historical evidence.
+
+[offline-evidence.json](offline-evidence.json) pins the recovered commits, integrated source trees, current test results and log digests. The refreshed source implementation is `ed474a2706cd7c6651ba70671b3e7203659ebb57`, tree `41b9384f45f6c179b79a99090a7771aabc72ee61`; its tree matches the locally tested integration. Earlier test cohorts retain their original source pins.
+
+| Historical offline evidence | Result |
+| --- | --- |
+| Full suite before the frame-publication repair and final main refresh | 1,140 tests: 1,132 passed, eight skipped; five Windows-only checks and three unavailable Lua/LuaJIT replays |
+| Combined focused suite including the final frame repair | 199 tests: 198 passed, one Windows-only compiled-inspector skip |
+| Hosted Python suite at earlier PR head `301a001` | 1,170 tests: 1,159 passed, 11 skipped; [run 47958927429](https://github.com/mcneds/BeamNG.cad/actions/runs/47958927429) also exposed the workspace fixture compile issue fixed below |
+| Independent ten-case recording client on baseline `8456124` / integrated source and bundle | Three refusals / ten refusals; invalid evidence earns no new credit, failed completed scores remain unqualified |
+| Current-main storage regressions | Eight tests passed after retaining #87 |
+| Source-linked managed owners | 50 coilover/mount checks plus catalog defaults, eight refusals, preserved state and detached plan checks |
+| Refreshed net472 compilation | Zero errors, 55 warnings; registration and native launch disabled |
+| Refreshed runtime copy inventory | All 180 bundled sidecars match source SHA-256 values |
+| Actual source/bundle calibration worker | 16 subprocesses: direct and historical report pairing, foreign report and unsupported qualification refusal, valid synthetic compact controls; inputs unchanged |
+| Template worker | Earlier source/bundle comparison: 16 pairs / 32 CLI invocations, including 14 refusals; all seven maintained tests also pass against the refreshed actual bundle |
+| Landed portable capture reconciliation | 103 checks passed, including six source/relocated/staged builds with identical 40 assets, physics hash and revision; all 180 runtime files staged, original inputs removed and repository reads denied |
+| Historical compatibility review | All 39 completed rows in the archived `4130-complete-20261004` study satisfy the applicable field shapes; this does not newly qualify that study |
+
+The first hosted Windows run found a local-variable naming collision in the expanded workspace fixture. An eight-token rename preserves every assertion; independent C# 5 compilation reproduces the parent’s two CS0136 errors and compiles the correction without warnings or errors. Windows compilation, compiled architecture/WinForms/refusal/reservation fixtures, bundled-worker checks and all required CI must pass on the refreshed head. Use PR #80’s exact base/head record for current run URLs and the independent review receipt. A successful source fixture or compilation does not establish native authoring qualification.
+
+## Earlier report milestone — December 7, 2026
+
+The [earlier checkpoint](https://github.com/mcneds/BeamNG.cad/blob/fccc474f726cded827ba1821cfdcf91e80c92246/tools/campaigns/areas/architecture/checkpoint.md) records the synthetic `7d64402` reproduction: quick verification accepted a substituted 20 kg target although the selected calibration specified 10 kg. PR #80 introduced the shared report owner and historical study pairing. That reader is retained; this integration completes the fixture and recording-to-qualification work left open in that dated account.
+
+## Shared integration handoff
+
+The landed [PR #86](https://github.com/mcneds/BeamNG.cad/pull/86) is incorporated through `62ca3a1`, including registration of `capture.derive`, `capture.relocate` and `capture.validate`. Its production implementation merges cleanly; only the synthetic calibration/report fixture needed explicit report, case and original-study binding. Valid relocated captures reach readiness; consistently rehashed invalid choices, roles and device endpoints refuse before readiness or output. `template_input(..., packaging=True)`, `as_tuple()` and `mount_plan()` remain before `validate_only` returns. The combined worker fingerprint was independently reviewed.
+
+No capture schema change or production validation relaxation was required. The earlier isolated 42-test overlay is retained as historical evidence; the current reconciliation has 103 fresh passing checks and includes full staged generation. Coordination belongs to [#51](https://github.com/mcneds/BeamNG.cad/issues/51); scored recording interfaces remain coordinated through [#28](https://github.com/mcneds/BeamNG.cad/issues/28).
+
+## Remaining native acceptance queue
+
+1. **Owned SolidWorks authoring:** verify real COM datum/occurrence ownership and selection restoration; exercise mount offset/repair persistence refusal, companion rebind, coilover replacement and live seat/reference refresh. Preserve the previous project and assignments on refusal and retain the actual loaded DLL/bundle identity with the result.
+2. **Owned Drive recordings:** verify dispatched UUID and instance/revision identity, interruption/recovery, rendered and no-UI modes, and two pinned vehicle revisions. Exercise the current spring/flex/torsion fixture callers and full frame publication with the required rendered review. Retain the complete recording, scorer, review and package receipts before claiming native parity.
+
+No SolidWorks or BeamNG run was performed for this integration. Historical native receipts, measurement dates and assets remain unchanged. Physical material/rupture and strap qualification retain their separate acceptance scopes.
+
+PR #80 has landed through protected integration. Issue #58 remains open for the native queue; [the existing #60 integration record](https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097) retains the combined public revision, subsequent landings, final workflow and installer receipts. The live [audit](audit.md) includes the four offline telemetry/experiment operations and two shipped modules: 62 operations, 21 executable workers and 182 sidecars; historical PR80 counts above retain their milestone scope.

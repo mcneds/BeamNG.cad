@@ -15,7 +15,7 @@ Select a `*_spring_damper` group in **Components**, then open **Coilover**.
 
 ## Package the moving parts
 
-Assign the housing (including its eye and spring seat), shaft (including its eye
+For captured coil meshes, assign the housing (including its eye and spring seat), shaft (including its eye
 and seat), and coil spring into the three slots. Each slot accepts multiple
 bodies, shows its saved body count, and can highlight its selection in SolidWorks.
 Choose whether the housing attaches to the chassis/top mount or suspension/bottom
@@ -24,6 +24,9 @@ or Build / test. The split also applies when regenerating full-vehicle physics.
 Selections survive restarts; partial or overlapping assignments block packaging
 without discarding saved work. Existing combined assignments stay usable until
 you opt into split visuals. Clear every slot to return to a combined mesh.
+
+A refused replacement keeps the previous piece assignment. Procedural spring
+modes retain inactive saved spring and separator assignments for later reuse.
 
 Housing and shaft export as rigid [native props](https://documentation.beamng.com/modding/vehicle/sections/props/)
 anchored at opposite shock eyes. Each uses the other eye for its longitudinal

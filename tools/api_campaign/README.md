@@ -1,5 +1,7 @@
 # Automation API campaign
 
+Import external telemetry, compare saved responses, and prepare replay controls or sweeps with the [offline experiment workflow](offline-experiments.md). The complete synthetic example also runs through the existing MCP server.
+
 Start each continuation with [the goal prompt](GOAL.md), the active milestone, and the [decision-changing insights](key-insights.md).
 
 The first six milestones in [checkpoint.json](checkpoint.json) cover one engineering workflow, from CAD capture through three revision-linked driving recordings. Each row has an acceptance criterion. The dashboard counts each verified row once. The fraction measures milestone completion. Milestones can take different amounts of engineering time.

@@ -65,12 +65,77 @@ class GenerationTests(unittest.TestCase):
         case=job/'study/4130-annealed';case.mkdir(parents=True)
         write_json(case/'mochi.jbeam',part)
         hashes=worker.read(job/'snapshot.json')['source_sha256']
+        report=dict(offline_accepted=True,fixture='package integrity only, not physical acceptance')
+        write_json(case/'report.json',report)
         spec=dict(version=1,source_hashes=hashes,vehicle_file='mochi.jbeam',vehicle_sha256=sha256(case/'mochi.jbeam'),
-                  offline_accepted=True,geometry_valid=True,reference_config={})
-        write_json(case/'calibration.json',spec);write_json(case/'report.json',{'fixture':'package integrity only, not physical acceptance'})
-        state=dict(status='offline_complete',candidates={'4130-annealed':{'artifact_sha256':sha256(case/'calibration.json')}})
+                  offline_accepted=True,geometry_valid=True,reference_config={},condition_case='4130-annealed',
+                  report_sha256=sha256(case/'report.json'))
+        write_json(case/'calibration.json',spec)
+        state=dict(status='offline_complete',config={},identity=dict(source=hashes),
+                   candidates={'4130-annealed':dict(report,artifact_sha256=sha256(case/'calibration.json'))})
         write_json(job/'study/calibration-study.json',state)
         return case/'calibration.json'
+
+    def test_package_binds_report_and_preserves_historical_study_pairing(self):
+        job=self.make_generation();artifact=self.make_artifact(job)
+        report=artifact.with_name('report.json')
+        for historical in (False,True):
+            with self.subTest(historical=historical):
+                if historical:
+                    spec=worker.read(artifact);spec.pop('report_sha256');write_json(artifact,spec)
+                    state=worker.read(job/'study/calibration-study.json')
+                    state['candidates']['4130-annealed']['artifact_sha256']=sha256(artifact)
+                    write_json(job/'study/calibration-study.json',state)
+                output=self.root/('package-'+str(historical))
+                worker.package(job,'4130-annealed',output)
+                receipt=worker.read(output/'static_frame_build.json')
+                self.assertEqual(receipt['calibration']['report_sha256'],sha256(report))
+                self.assertEqual((output/'calibration/report.json').read_bytes(),report.read_bytes())
+                self.assertEqual(receipt['qualification_status'],'diagnostic')
+
+    def test_package_refuses_a_foreign_report_or_study_before_output(self):
+        job=self.make_generation();artifact=self.make_artifact(job)
+        report=artifact.with_name('report.json');study=job/'study/calibration-study.json'
+        original={p:p.read_bytes() for p in (artifact,report,study)}
+        for changed in ('report','candidate','configuration','source'):
+            with self.subTest(changed=changed):
+                for path,raw in original.items():path.write_bytes(raw)
+                state=worker.read(study)
+                if changed=='report':write_json(report,dict(offline_accepted=True,mass=dict(target_mass_kg=30)))
+                elif changed=='candidate':state['candidates']['4130-annealed']['mass']=dict(target_mass_kg=30)
+                elif changed=='configuration':state['config']={'different':'fixture'}
+                else:state['identity']['source']={'different':'generation'}
+                write_json(study,state)
+                before={p:p.read_bytes() for p in original};output=self.root/changed
+                with self.assertRaises(ValueError):worker.package(job,'4130-annealed',output)
+                self.assertFalse(output.exists())
+                self.assertEqual(before,{p:p.read_bytes() for p in original})
+
+    def test_report_changed_during_packaging_cannot_commit_a_receipt(self):
+        job=self.make_generation();artifact=self.make_artifact(job)
+        report=artifact.with_name('report.json');output=self.root/'report-race'
+        original=zipfile.ZipFile.write
+        def substitute(archive,*args,**kwargs):
+            result=original(archive,*args,**kwargs)
+            write_json(report,dict(offline_accepted=True,fixture='another generation'))
+            return result
+        with patch.object(zipfile.ZipFile,'write',substitute):
+            with self.assertRaisesRegex(ValueError,'report changed'):
+                worker.package(job,'4130-annealed',output)
+        self.assertFalse((output/'static_frame_build.json').exists())
+
+    def test_review_and_qualified_export_refuse_foreign_candidate_before_writes(self):
+        from frame_harness.acceptance import review_calibration,export_qualified
+        job=self.make_generation();artifact=self.make_artifact(job);study=job/'study/calibration-study.json'
+        state=worker.read(study);state['candidates']['4130-annealed']['mass']=dict(target_mass_kg=30)
+        state['acceptance']={'4130-annealed':dict(accepted=True)};write_json(study,state)
+        before=study.read_bytes()
+        with self.assertRaisesRegex(ValueError,'candidate differs'):
+            review_calibration(job/'study',{'4130-annealed':True},'A visual review cannot authorize foreign evidence')
+        with self.assertRaisesRegex(ValueError,'candidate differs'):export_qualified(job/'study',state)
+        self.assertEqual(study.read_bytes(),before)
+        self.assertFalse((job/'study/mesh-review.json').exists())
+        self.assertFalse((artifact.parent/'qualified-mod').exists())
 
     def test_textured_frame_keeps_uvs_assets_and_material_through_calibrated_packaging(self):
         from PIL import Image
@@ -203,11 +268,11 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(new['fixtures'],review['fixtures'])
 
     def test_qualified_receipt_retains_the_stated_qualification_scope(self):
+        from test_frame_qualification import admitted_study
+        from frame_harness.acceptance import load_frame_qualification
         job=self.make_generation();self.make_artifact(job)
-        state=worker.read(job/'study/calibration-study.json')
-        scope='Equivalent-model tests only; heat treatment and ductile rupture remain unvalidated'
-        state['acceptance']={'4130-annealed':dict(accepted=True,reasons=[],qualification_scope=scope)}
-        write_json(job/'study/calibration-study.json',state)
+        state=admitted_study(job)
+        scope=load_frame_qualification(job/'study',state,'4130-annealed').decision['qualification_scope']
         output=self.root/'qualified-package';worker.package(job,'4130-annealed',output)
         receipt=worker.read(output/'static_frame_build.json')
         self.assertEqual(receipt['qualification_status'],'qualified')

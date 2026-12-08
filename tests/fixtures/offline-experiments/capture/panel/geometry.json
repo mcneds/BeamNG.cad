@@ -1,0 +1,11 @@
+{
+  "Meshes": [
+    {
+      "Id": "panel-body",
+      "Body": "Panel",
+      "BodyKind": "surface",
+      "File": "panel.stl"
+    }
+  ],
+  "Configuration": "Synthetic offline fixture"
+}
