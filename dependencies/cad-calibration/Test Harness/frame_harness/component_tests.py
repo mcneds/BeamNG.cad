@@ -49,9 +49,8 @@ def matches_spawn(manifest, completion, spawn, job_id, session_id):
     if requested is None:
         return True
     observed = completion.get('api_observed') or {}
-    return (observed.get('vehicleId') == vehicle and all(
-        key in requested and requested[key] == observed.get(key)
-        for key in ('revision', 'deviceId', 'runtimeDevice', 'effectiveRatio')))
+    from .vehicle_protocols import matches_variant
+    return 'runtimeDevice' in requested and matches_variant(observed, requested, vehicle)
 
 
 def mount_connections(mount):

@@ -49,7 +49,8 @@ def metric_unit(key):
 
 def score_attempt(item):
     checks = item.get("checks", {})
-    if item.get("recording_status") != "completed" or not checks:
+    if (item.get("recording_status") != "completed" or not isinstance(checks, dict) or not checks
+            or any(type(value) is not bool for value in checks.values())):
         return "unscored"
     # A different compiled fixture cannot earn credit for the requested one.
     if any(not passed for key, passed in checks.items() if key.startswith(("compiled_", "controller_"))
