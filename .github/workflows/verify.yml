@@ -246,7 +246,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
       - name: Install the recorded benchmark environment
         run: python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt threadpoolctl==3.6.0
       - name: Record the numerical runtime without changing its settings

@@ -65,6 +65,12 @@ records one ULP of source-mass summation difference from the original physics
 seal. Every other physical field and all 41 package entries remain identical;
 the calibration and physical qualification are unchanged.
 
+The hosted check selects Ubuntu 24.04 and CPython 3.12.16. Compiler, system
+math libraries and CPU features also belong to the numerical producer. The
+[producer and mismatch guide](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks#numerical-producer-and-mismatch-evidence)
+records the passing versioned run, the failed rolling-image run and the exact
+runtime and generated files to retain when reporting a mismatch.
+
 When changing the generator, retain the previous receipt and report which
 numerical properties changed. When changing the fixture, create a new
 version with its own recipe, capture identity and expectations.

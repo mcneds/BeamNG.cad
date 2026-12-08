@@ -11,9 +11,9 @@ which existing assets were reused and their distribution terms.
 
 ## Verify a fresh checkout
 
-Use Python 3.12. The receipt was produced with Python 3.12.16 and the versions
-in [requirements.txt](requirements.txt). The saved capture route does not need
-Blender. Regenerating its frame calibration does.
+Use CPython 3.12.16 and the versions in [requirements.txt](requirements.txt).
+The saved capture route does not need Blender. Regenerating its frame
+calibration does.
 
 From a fresh checkout of the revision under review:
 
@@ -46,9 +46,9 @@ variants must match their revision, physics, package entries and raw ZIP bytes.
 
 `result.json` records every required check, exact identities and the remaining
 qualification limits. Per-operation receipts and logs are retained beside it.
-The hosted `vehicle-benchmark` job runs this command on Python 3.12 with the
-recorded dependencies; the required `python` check fails if that job fails or
-is skipped for an engineering change.
+The hosted `vehicle-benchmark` job runs this command on Ubuntu 24.04 with
+CPython 3.12.16 and the recorded dependencies; the required `python` check
+fails if that job fails or is skipped for an engineering change.
 
 The [current baseline](current-baseline.json) preserves the historical package
 entry hashes. A later source-mass summation change shifts one stored mass by
@@ -57,6 +57,31 @@ and all 41 package files identical. The check requires the exact current seal
 and reconstructs the exact historical seal after restoring only that recorded
 mass field in a comparison copy. It applies no tolerance to either seal.
 The original capture, calibration and golden receipt remain unchanged.
+
+## Numerical producer and mismatch evidence
+
+The [recorded Ubuntu 24.04 run](https://github.com/mcneds/BeamNG.cad/actions/runs/47962123468/job/147126972488)
+passed the complete workflow with the unchanged exact seals. An earlier
+[`ubuntu-latest` run](https://github.com/mcneds/BeamNG.cad/actions/runs/47960341073/job/147120846659)
+on Ubuntu 26.04.1 used the same Python patch and numerical package versions,
+but changed spring and damping floats in the main JBeam. Its source and
+relocated builds matched each other while failing the historical package and
+current physics seals. NumPy/SciPy native binaries and BLAS dispatch also
+matched; the specific platform or CPU arithmetic cause remains unresolved.
+
+The Python patch pin identifies the tested interpreter version. Compiler,
+system math libraries and CPU features remain part of the numerical producer.
+Use `python -VV` and each build's `capture-build.json` to identify its Python
+and package versions. The hosted artifact's `analytic-roadster-runtime.json`
+also records compiler, libc, CPU features, BLAS dispatch and native-library
+hashes without changing runtime settings.
+
+On a mismatch, retain that runtime report and both baseline builds'
+`physics.snapshot.json`, `manifest.json`, `capture-build.json` and main JBeam,
+alongside `baseline/result.json` and the failing log. Report the observed and
+expected hashes. Keep the original fixture and golden data unchanged while
+investigating; agreement between two builds still requires agreement with the
+published exact seals.
 
 ## Reproduce the historical pinned result
 
