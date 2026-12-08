@@ -20,34 +20,107 @@ npm run preview
 
 Confirm the landing page, a guide and search work in the production preview. The build checks internal links and publication boundaries.
 
-## Choose your Pages project type
+## Preview a pull request
 
-Connect a **Git-integrated Pages project** to `main` to build on pushes. Use the settings below and keep deployment output out of Git. See [Cloudflare Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/).
+The **Verify → handbook** job builds the complete site from its checked-out
+revision, exercises standalone navigation and mathematics in Chromium at desktop
+and phone widths, and retains `dist/` for review. The artifact name includes the
+PR number and full actual checkout SHA. It remains downloadable when a browser
+check fails after a successful build; inspect that run's check result before
+treating it as verified.
 
-Direct Upload remains an option for manual deployment. Cloudflare does not support switching a Direct Upload project to Git integration later, so choose it only if you intend to keep uploading builds yourself. See [Cloudflare Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+GitHub normally checks out a generated PR merge commit. `/preview-build/` shows
+that actual commit separately from the PR head and base, along with the build
+time and CI run. `/preview-build.json` records the same identity and each output
+file's SHA-256. The JSON manifest itself is excluded from that inventory.
 
-For Direct Upload, authenticate and create a project once:
+Download and extract the artifact, preserving all files and directories, then:
+
+```powershell
+python -m http.server 4321 --bind 127.0.0.1 --directory '<extracted directory>'
+```
+
+Open `http://127.0.0.1:4321/` and `http://127.0.0.1:4321/preview-build/`.
+Fonts, styles, browser scripts, selected data and search remain part of the site;
+copying only rendered HTML loses those dependencies. Distribution contains only
+`dist/`, not the source repository, `.env`, CAD, recordings or agent sessions.
+
+### Build the exact PR head
+
+Use an isolated, clean worktree at the PR head with the full repository present.
+The builder checks implementation inputs and refuses uncommitted or missing
+tracked files. After `npm ci`, substitute the full PR head and base SHAs:
+
+```powershell
+npm run preview:build -- --pr=107 --head=FULL_PR_HEAD_SHA --base=FULL_PR_BASE_SHA --archive=../artifacts/preview-107.tar.gz
+npm test -- tests/site.spec.ts tests/math-handbook.spec.ts
+```
+
+This runs `npm run check` and `npm run build`, checks that the checkout stayed
+unchanged, then records and validates the complete output. It does not switch
+branches or change the required CI checkout. Only CI passes
+`--allow-merge-checkout`; that option accepts a merge only when its two parents
+match the recorded PR head and base.
+
+Choose a fresh archive path. The builder refuses to replace an existing archive.
+Extract with `tar -xzf <archive> -C <empty directory>` and serve that directory
+using the HTTP command above. The archive needs `tar`; the CI download already
+contains a ZIP of the complete static output.
+
+### Upload a preview to the existing project
+
+Provide `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` through the deployment
+environment for the existing `beamng-cad-docs` project. The token must permit
+reading that project and uploading a Pages deployment. Do not put credentials in
+source or the preview artifact. The preview command uses these environment
+credentials; an interactive Wrangler login alone does not supply its project
+preflight.
+
+Use the **actual checkout SHA** in both arguments, including for a CI merge
+artifact. For PR 107:
+
+```powershell
+npm run deploy:preview -- --commit=FULL_CHECKOUT_SHA --branch=pr-107-FULL_CHECKOUT_SHA --dry-run
+npm run deploy:preview -- --commit=FULL_CHECKOUT_SHA --branch=pr-107-FULL_CHECKOUT_SHA
+```
+
+For an extracted artifact, add `--dist='<extracted directory>'`. The dry run
+verifies the local artifact without contacting Cloudflare. The upload verifies
+every file again, reads the existing project's settings and requires its
+production branch to remain `main`. It refuses another project, a production
+branch, a shortened SHA, a mismatched commit or a changed artifact. Wrangler
+receives the explicit preview branch and full commit, runs noninteractively, and
+can access only a temporary copy of the validated static output. No project or
+custom domain is created.
+
+The PR verification workflow has read-only repository permissions and no
+Cloudflare credentials. Upload is a separate authorized operation using the
+reviewed tooling and artifact. See Cloudflare's [Direct Upload with continuous
+integration](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
+and [project API](https://developers.cloudflare.com/api/resources/pages/subresources/projects/methods/get/).
+
+## Production deployment
+
+Keep the existing Pages project and hosting configuration. Its Git integration
+builds `main` using the settings below. For an intentional manual production
+deployment from the approved production checkout:
 
 ```powershell
 npx wrangler login
-npx wrangler pages project create beamng-cad-docs
-```
-
-Choose your actual project name and production branch when prompted.
-
-## Set the origin and deploy
-
-Set your own HTTPS hostname and Pages project name in the terminal:
-
-```powershell
 $env:SITE_URL = 'https://beamng-cad.mcneds.dev'
 $env:CLOUDFLARE_PAGES_PROJECT = 'beamng-cad-docs'
 npm run deploy
 ```
 
-Alternatively copy `.env.example` to `.env` and replace its examples. The deployment script refuses missing configuration, checks/builds the site, validates generated links and calls Wrangler with the selected project. No credentials belong in source files.
+Alternatively copy `.env.example` to `.env` and set those values. The production
+script runs the canonical npm check/build commands, including calculation,
+evidence, link and publication checks, before uploading `dist/`. Use
+`deploy:preview` for PR review builds.
 
-`SITE_URL` is the origin only, with no path, query or fragment. It supplies canonical metadata and the sitemap. Local development works without it. Use the final custom hostname before your production build.
+`SITE_URL` must be an HTTPS origin with no path, query or fragment. It supplies
+canonical metadata and the sitemap. Local previews can omit it. The PR builder
+uses only an explicitly exported `SITE_URL`, so a local `.env` cannot silently
+give a review build the production origin.
 
 ## Attach the custom domain
 

@@ -1,0 +1,220 @@
+---
+title: "MITC3+ triangular shells"
+description: "Understand the formed-sheet reference: membrane and bending energy, assumed transverse shear, internal rotations and a real mesh-refinement example."
+sidebar:
+  order: 4
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+import evidence from '../../../../data/structural-examples.json';
+
+A formed sheet can carry load through in-plane stretching, bending and
+transverse shear. The reference represents its reviewed midsurface with flat
+MITC3+ triangular facets. Every mesh vertex has three translations and three
+rotations, so adjoining facets can exchange forces and moments even when their
+normals differ. This is the structural target used by calibration; BeamNG does
+not run these shell elements in the generated vehicle.
+
+The implementation combines a membrane field, bending rotations, an assumed
+transverse-shear field and a small drilling stabilization. Two additional
+internal rotations enrich each element and are eliminated before assembly.
+The useful question is how these ingredients permit thin-sheet bending without
+artificially charging excessive shear energy.
+
+## Establish a local facet frame
+
+For triangle vertices $\mathbf x_1,\mathbf x_2,\mathbf x_3$, define a unit first
+edge, normal and second in-plane axis:
+
+$$
+\mathbf e_1=\frac{\mathbf x_2-\mathbf x_1}{\|\mathbf x_2-\mathbf x_1\|},\qquad
+\mathbf n=\frac{(\mathbf x_2-\mathbf x_1)\times(\mathbf x_3-\mathbf x_1)}
+{\|(\mathbf x_2-\mathbf x_1)\times(\mathbf x_3-\mathbf x_1)\|},\qquad
+\mathbf e_2=\mathbf n\times\mathbf e_1.
+$$
+
+[`shell.facet_matrix`][shell] uses this orthonormal frame to compute local shape
+derivatives. It rejects a degenerate facet. The local matrix is subsequently
+rotated into global axes before assembly, so each facet may have its own normal.
+The normals remain fixed during this linear solve; they are not updated by a
+large-rotation shell algorithm.
+
+At a local vertex the coordinates are $[u,v,w,\theta_x,\theta_y,\theta_z]$.
+$u,v$ are midsurface translations, $w$ is transverse translation,
+$\theta_x,\theta_y$ tilt the director and $\theta_z$ is the drilling rotation
+about the normal. For the source's sign convention, the bending-strain vector is
+
+$$
+\boldsymbol\chi=
+\begin{bmatrix}
+\theta_{y,x}\\-\theta_{x,y}\\\theta_{y,y}-\theta_{x,x}
+\end{bmatrix}.
+$$
+
+The membrane strain uses the same $[u_{,x},v_{,y},u_{,y}+v_{,x}]$ convention as
+the [CST chapter](/math/methods/cst-membrane/). Both use the plane-stress material
+matrix $\mathbf D$ defined there.
+
+## Thickness weights the three energies differently
+
+For a flat isotropic facet, the main stiffness contributions have the structure
+
+$$
+\mathbf K_e=
+\int_{A_e}\left[
+t\mathbf B_m^T\mathbf D\mathbf B_m
++\frac{t^3}{12}\mathbf B_b^T\mathbf D\mathbf B_b
++\frac56Gt\,\widetilde{\mathbf B}_s^T\widetilde{\mathbf B}_s
+\right]dA+\mathbf K_{\mathrm{drill}}.
+$$
+
+The membrane and transverse-shear terms scale with $t$. The bending term scales
+with $t^3$, from integrating squared distance through the thickness:
+
+$$
+\int_{-t/2}^{t/2}z^2\,dz=\frac{t^3}{12}.
+$$
+
+Therefore a thin facet must represent a bending state with nearly zero
+transverse shear. If incompatible interpolation leaves a spurious shear strain,
+its $t$-weighted energy can dominate the physical $t^3$ bending energy as the
+sheet gets thinner. The computed plate then appears too stiff. This numerical
+effect is called **shear locking**.
+
+MITC means *mixed interpolation of tensorial components*. The formulation uses
+an assumed shear field, denoted by the tilde on $\widetilde{\mathbf B}_s$, instead
+of directly using every shear strain implied by the raw displacement
+interpolation. The [Lee, Lee and Bathe paper][paper] specifies the rotational
+enrichment and shear tying construction. Its published benchmark results are
+literature evidence; the repository's own checks below test this implementation.
+
+## The rotational bubble and assumed shear
+
+In natural triangle coordinates $r,s$, the linear vertex functions are
+
+$$
+N_1=1-r-s,\quad N_2=r,\quad N_3=s.
+$$
+
+The cubic bubble $b=27rs(1-r-s)$ vanishes along every edge. The implementation
+interpolates each of the two director tilts using
+
+$$
+\theta(r,s)=\sum_{i=1}^3\left(N_i-\frac b3\right)\theta_i+b\theta_c.
+$$
+
+$\theta_c$ is an internal element variable. It gives the bending field an extra
+way to adjust inside the triangle while leaving edge interpolation compatible
+with neighbouring elements. Three vertices contribute eighteen coordinates;
+the two internal tilts bring the uncondensed element matrix to twenty.
+
+[`shell.shapes`][shell] supplies this interpolation and its derivatives.
+[`shell.shear_coefficients`][shell] samples the shear field at the MITC3+ tying
+locations and constructs the constant and twisting terms described by equations
+15–17 and Table 1 of the paper. The facet integration uses those coefficients
+after transforming natural-coordinate shear into the local physical axes.
+Replacing this step with a plain linear-triangle shear matrix would change the
+formulation even if the vertex positions were identical.
+
+The drilling stabilization uses the mismatch between $\theta_z$ and in-plane
+spin:
+
+$$
+\eta=\theta_z+\frac12u_{,y}-\frac12v_{,x},\qquad
+U_{\mathrm{drill}}=\frac12\int_{A_e}10^{-4}Gt\,\eta^2\,dA.
+$$
+
+For a rigid rotation by $\alpha$ about the facet normal,
+$u=-\alpha y$, $v=\alpha x$ and $\theta_z=\alpha$, so $\eta=0$.
+Penalizing drilling rotation alone would incorrectly charge energy for that
+rigid motion. The coefficient is a numerical stabilization in this element,
+not a physical sheet torsional property measured from CAD.
+
+## Eliminate the two internal rotations
+
+Partition the element coordinates into vertex coordinates $v$ and bubble
+coordinates $b$. With no externally applied bubble load,
+
+$$
+\mathbf q_b=-\mathbf K_{bb}^{-1}\mathbf K_{bv}\mathbf q_v,
+\qquad
+\widehat{\mathbf K}_e=
+\mathbf K_{vv}-\mathbf K_{vb}\mathbf K_{bb}^{-1}\mathbf K_{bv}.
+$$
+
+This leaves an $18\times18$ vertex matrix. The rotations have been solved in
+internal equilibrium, not fixed to zero. The same algebra later reduces sheet
+interior vertices to their weld boundary; the
+[static-condensation chapter](/math/solvers/static-condensation/) works through
+the energy and load conditions for that separate reduction.
+
+## Compare two actual thin-strip solutions
+
+The repository's [`test_thin_shell_bending_compliance_converges`][tests] clamps
+one short edge of a strip with length $1$ m, width $0.2$ m and thickness $2$ mm.
+The material has $E=205$ GPa and, deliberately for this diagnostic, $\nu=0$.
+A total unit transverse load is distributed along the free end with trapezoidal
+weights. Both meshes use exactly the same geometry, material and loading.
+
+For this thin-strip limit, the beam comparison is
+
+$$
+I=\frac{bt^3}{12},\qquad
+C_{\mathrm{beam}}=\frac{L^3}{3EI}=0.012195122\ \mathrm{m/N}.
+$$
+
+Zero Poisson's ratio makes this a clean comparison with the one-dimensional
+bending limit; it is not the material setting to use automatically for a real
+steel sheet. The benchmark reports load-weighted tip compliance
+$C=\mathbf f^T\mathbf u$ for the unit load pattern.
+
+<StructuralMathFigure kind="shell" />
+
+<table>
+  <thead><tr><th>Mesh</th><th>Triangles</th><th>Compliance (mm/N)</th><th>Error from beam limit</th></tr></thead>
+  <tbody>{evidence.shell.map(strip => <tr><td>{strip.length_steps} × {strip.width_steps} cells</td><td>{strip.faces.length}</td><td>{(strip.compliance_m_n * 1000).toFixed(6)}</td><td>{(strip.relative_error * 100).toFixed(3)}%</td></tr>)}</tbody>
+</table>
+
+The finer solution reduces the error by more than a factor of five and falls
+below the regression's $0.2\%$ limit. The blue mesh and curve come from actual
+production solves exported offline. The dashed curve is the analytical beam
+limit. No displacement field from a competing shell element is invented or
+interpolated to dramatize locking.
+
+This example tests thin-strip bending under one geometry and support condition.
+It does not prove a universal convergence rate, establish every distorted-mesh
+case, or verify nonlinear shell behaviour. The neighbouring regression checks
+six rigid modes of an oriented facet, zero energy under rigid rotations, and
+the expected membrane patch energy.
+
+## When a shell is worth the extra coordinates
+
+The triangular formulation fits the captured midsurface topology and can
+represent noncoplanar formed sheets with reviewed seams. A planar membrane is
+smaller but cannot provide independent transverse bending. Quadrilateral shell
+elements offer another route, with different meshing and interpolation
+requirements. Solid elements resolve more thickness detail but require much
+more geometry and corresponding material assumptions.
+
+The current faceted reference uses small strains and fixed local normals. It
+does not predict sheet plasticity, large-rotation folding, buckling or weld
+failure. Authored seams determine its connection to the tube reference;
+geometric closeness alone does not qualify a structural joint. Keep those
+physical assumptions separate from the numerical question of mesh refinement
+and the later inverse fit of the generated graph.
+
+## Follow the implementation
+
+| Responsibility | Existing symbol |
+| --- | --- |
+| Bubble shape functions | [`shell.shapes`][shell] |
+| Assumed transverse shear | [`shell.shear_coefficients`][shell] |
+| Facet frame, energy, drilling and bubble condensation | [`shell.facet_matrix`][shell] |
+| Global shell assembly and tube rotation mapping | [`shell.stiffness`, `shell.tube_mapping`][shell] |
+| Selection of the reviewed formed-sheet reference | [`welded_panels.authored_contact`][preparation] |
+| Rigid modes, membrane energy and strip convergence | [`test_welded_panels.py`][tests] |
+
+[shell]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/shell.py
+[preparation]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/welded_panels.py#L423
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_welded_panels.py#L597
+[paper]: https://web.mit.edu/kjb/www/Principal_Publications/The_MITC3%2B_shell_element_and_its_performance.pdf

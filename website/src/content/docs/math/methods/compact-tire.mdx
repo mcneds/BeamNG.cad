@@ -1,0 +1,169 @@
+---
+title: The compact combined-slip tire law
+description: Derive the implemented modified Pacejka-type saturation law, its small-slip slopes, shared friction budget and state inputs.
+sidebar:
+  order: 9
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+**The compact tire law turns longitudinal slip, lateral slip angle and normal load into a pair of road-plane forces.** It is an independent, inexpensive hypothesis for the reduced vehicle reference. BeamNG pressure wheels retain their native contact physics; this function is not inserted into a generated tire.
+
+The contributor method is named **modified Pacejka-type tire force law** because it uses a sine of an arctangent to form a smooth saturating response. The actual implementation is much smaller than a fully parameterized Magic Formula model. Its equations below, rather than the family name, define its behavior.
+
+## What goes into the law?
+
+The force function receives four inputs:
+
+| Input | Meaning | Units |
+| --- | --- | --- |
+| $\kappa$ | Longitudinal slip state, positive for driving slip | Dimensionless |
+| $\alpha$ | Lateral slip angle in the wheel frame | Radians |
+| $N$ | Compressive normal load supplied by contact or an explicit replay | Newtons |
+| $(\mu,k_x,k_y)$ | Force-budget coefficient and normalized initial slopes | Dimensionless, dimensionless, per radian |
+
+For forward rolling under a steady condition, the familiar kinematic quantities are approximately
+
+$$
+\kappa=\frac{R_e\omega-v_x}{|v_x|},
+\qquad
+\alpha=\arctan\frac{v_y}{|v_x|}.
+$$
+
+The simulation does not use this direct division as its transient update. It integrates relaxed slip states, discussed below. Here $R_e$ is effective rolling radius, $\omega$ wheel spin speed, and $(v_x,v_y)$ the wheel-centre velocity resolved in the wheel's longitudinal and lateral directions.
+
+With the implemented sign convention, positive $\kappa$ produces positive longitudinal force. Positive $\alpha$ produces negative lateral force, opposing the lateral slip. Force signs must be compared in this same wheel frame before rotating them back to body coordinates.
+
+## Normalize the two demands
+
+The first calculation forms
+
+$$
+s_x=\frac{k_x\kappa}{\mu},
+\qquad
+s_y=-\frac{k_y\alpha}{\mu},
+\qquad
+\rho=\sqrt{s_x^2+s_y^2}.
+$$
+
+The $s$ values are normalized force demands, not metres of slip or measured forces. Separate $k_x$ and $k_y$ allow different initial longitudinal and lateral slopes. Their shared magnitude $\rho$ is what couples the directions.
+
+The implementation fixes a shape value $C=1.45$ and evaluates
+
+$$
+\phi(\rho)=
+\sin\left[
+\min\left(\frac{\pi}{2},\,C\arctan\frac{\rho}{C}\right)
+\right].
+$$
+
+It then returns
+
+$$
+\boxed{
+\begin{bmatrix}F_x\\F_y\end{bmatrix}
+=\mu N\,\frac{\phi(\rho)}{\rho}
+\begin{bmatrix}s_x\\s_y\end{bmatrix}
+}.
+$$
+
+At essentially zero demand, the function returns zero force rather than dividing by zero. Its explicit small-magnitude threshold is an implementation guard; the mathematical limit is well defined.
+
+<DynamicsMathExplorer kind="compact-tire" />
+
+## Derive the small-slip slopes
+
+Near zero, $\arctan(\rho/C)\approx\rho/C$ and $\sin\rho\approx\rho$. Thus $\phi(\rho)/\rho\rightarrow1$ and
+
+$$
+F_x\approx Nk_x\kappa,
+\qquad
+F_y\approx-Nk_y\alpha.
+$$
+
+So the actual small-slip longitudinal stiffness is $Nk_x$, measured in newtons per unit slip, while lateral cornering stiffness is $Nk_y$, measured in newtons per radian. The parameter called a “normalized slope” must not be interpreted directly as a force stiffness in newtons.
+
+The figure uses the hypothetical values $\mu=0.9$, $k_x=12$ and $k_y=10\,\mathrm{rad}^{-1}$. At $N=1000\,\mathrm N$, their small-slip stiffnesses are $12000\,\mathrm N$ per unit longitudinal slip and $10000\,\mathrm{N/rad}$ laterally. Those choices teach the equations; they are not fitted ATV tire properties.
+
+## Derive the shared force limit
+
+The Euclidean norm of the demand direction is $\rho$, which cancels the denominator:
+
+$$
+\sqrt{F_x^2+F_y^2}=\mu N\phi(\rho)\leq\mu N.
+$$
+
+The same load-dependent budget limits both force components. In pure longitudinal slip, all of the resulting force lies along the longitudinal axis. When lateral demand is added at the same $\kappa$, the direction rotates toward that demand and the saturation factor changes.
+
+At strong combined slip, asking for more force in one direction therefore reduces the force available in the other. The right-hand plot shows that coupling as one vector inside a force circle. This circle is a property of this particular force formula. The [tabulated tire law](/math/methods/tabulated-tire/) uses a different combined-slip rule.
+
+The angle inside the sine is capped at $\pi/2$. Consequently this law reaches a plateau and has no post-peak force falloff. It cannot reproduce a measured decrease after a traction peak simply by increasing slip. The compact parameter set also lacks sign asymmetry, aligning moment, camber thrust and a fitted family of load-sensitive shape coefficients.
+
+## Normal load and slip relaxation belong to the surrounding model
+
+The force function itself does not calculate contact penetration. In the reduced simulation, let $z_w$ be the wheel-centre height, $z_r$ road height, $R_0$ unloaded radius, and
+
+$$
+p=R_0+z_r-z_w.
+$$
+
+The radial spring-damper assumption supplies
+
+$$
+N=
+\begin{cases}
+\max\left(0,k_rp+c_r(\dot z_r-\dot z_w)\right),&p\geq0,\\
+0,&p<0.
+\end{cases}
+$$
+
+Normal force cannot pull the wheel into the road. Effective rolling radius $R_e$, used for torque and slip, is a separate quantity from unloaded radius $R_0$.
+
+The longitudinal slip state and a lateral state $\xi$ evolve as
+
+$$
+L_\kappa\dot\kappa
+=R_e\omega-v_x-|v_x|\kappa,
+\qquad
+L_\alpha\dot\xi
+=v_y-|v_x|\xi,
+\qquad
+\alpha=\arctan\xi.
+$$
+
+The baseline uses one relaxation-length parameter for both directions; an optional replay diagnostic can scale the lateral length by axle. At positive constant forward speed, these equations approach the steady ratios introduced earlier. They supply a transient delay without dividing immediately by a near-zero speed. Their behavior at launch, reversal or loss of contact still depends on the surrounding model and timestep.
+
+When the computed normal load is zero, the simulation resets the slip states. With contact, the resulting longitudinal force also contributes opposing wheel torque $-R_eF_x$. That connection is essential: a tire force affects both vehicle acceleration and wheel spin.
+
+## The full axle parameter row
+
+Only the first three parameters enter the compact force function. The reduced vehicle model uses the rest:
+
+| Position | Declared field | Role in the surrounding model |
+| --- | --- | --- |
+| 1 | peak friction | Shared $\mu N$ force budget |
+| 2 | normalized longitudinal slope | Initial $F_x/N$ slope with respect to $\kappa$ |
+| 3 | normalized lateral slope per radian | Initial $-F_y/N$ slope with respect to $\alpha$ |
+| 4 | radial stiffness, $\mathrm{N/m}$ | Contact compression |
+| 5 | radial damping, $\mathrm{Ns/m}$ | Radial relative-velocity force |
+| 6 | relaxation length, $\mathrm m$ | Transient slip response |
+| 7 | rolling resistance | Wheel-spin resisting torque coefficient |
+| 8 | effective rolling radius, $\mathrm m$ | Slip and road-force torque arm |
+| 9 | unloaded radius, $\mathrm m$ | Contact penetration reference |
+
+The idealized-case loader validates two finite rows in front/rear order and the expected parameter names. Changing an axle's compact coefficients can be a sensitivity study, but it does not identify a real tire without independent data. Parameter fitting and maneuver tuning belong in their own evidence-producing workflows.
+
+## Why use this law, and what would justify a richer one?
+
+The law preserves interpretable small-slip slopes, a shared grip budget and predictable symmetry with few inputs. That makes it useful for repeated offline comparisons and for asking whether a vehicle conclusion depends strongly on assumed front/rear grip.
+
+A fitted Magic Formula family could represent additional shape, load, camber and moment behavior, but it needs enough characterization to identify those parameters. A tabulated model can retain sampled pure-axis curve shape with fewer assumptions about that shape, while still needing an explicit mixed-slip rule. The appropriate choice depends on the available independent observations and the question being compared.
+
+The figure's browser implementation is checked against actual production-function outputs, including signed pure and combined slips. That establishes agreement of the displayed arithmetic with the source function. It does not measure tire accuracy.
+
+## Implementation and further reading
+
+<MethodSources method="tire-saturation" />
+
+The historical family reference is [Pacejka and Bakker, “The Magic Formula Tyre Model”](https://doi.org/10.1080/00423119208969994). The linked project implementation specifies the reduced law actually used here, including its fixed shape value and cap.

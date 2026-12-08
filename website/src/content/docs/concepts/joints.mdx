@@ -19,77 +19,160 @@ Start with the shaft in its bore. Add a seating plane, then lock rotation. The a
 
 A changed mate signature needs fresh review. An isolated rack sweep or release recording qualifies only its recorded fixture. [Author joints and mounts](/guides/joints/) · [Inspect release evidence](/milestones/release-test/)
 
-<details>
-<summary>Supported native mates and compiler limits</summary>
+## Classify the remaining motion
 
-**Supported scope.** Native point, concentric/locked-concentric and compound hinge
-fixtures were checked in SolidWorks, including reopen identity. Companion split,
-source refresh and body reclassification were checked on owned native geometry.
-The candidate also passed a fresh 36-group companion lifecycle with ten moving
-members, save/reopen reference checks and clean owned SolidWorks shutdown. Member
-splitting copies replacement parts directly into the final revision, avoiding
-temporary assembly windows. Body/reference lookup caches last only for one
-revision update, so a later source change cannot reuse stale CAD references.
-The current conversion does not run a native CAD finite-motion sweep and does
-not convert generic mate travel/angle limits or arbitrary linkages into physical
-stops. Those constraints are rejected rather than discarded; use the supported
-template's explicit travel/coilover stop settings and mark a CAD-only limit
-positioning-only after review. Rack checks used a fixed housing and analytic
-moments; two authored vehicle graphs passed offline mass/release checks. New
-vehicles remain diagnostic until their own live verification passes.
+Each pair of physical owners has a relative translation and rotation. For a small
+motion, a point at `p` moves by the translation `v` plus the rotation `ω` about a
+nearby reference centre `c`:
 
-</details>
+```text
+δp = v + ω × (p − c)
+ξ = [v, ω]ᵀ
+A ξ = 0
+remaining degrees of freedom = 6 − rank(A)
+```
 
-<details>
-<summary>Rack actuation and breakable fasteners</summary>
+[`joint_authoring.classify`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py)
+builds the rows of `A` from resolved points, axes and planes, then calls
+`scipy.linalg.null_space`. Its `translation` matrix is `[I, −cross(p − c)]`;
+its `rotation` matrix selects the last three entries of `ξ`. Coincidence and
+alignment constrain selected rows of those matrices. Combining the rows before
+classification avoids turning several mates on one connection into several
+independent physical joints.
 
-`translating_rack.py` fits the two members' positive masses independently to
-their CAD mass/COM/inertia. Three parallel capped rails constrain rack rotation
-and transverse movement; opposed steering hydros translate it, and both tie rods
-keep fixed lengths. Their springs share the assembled numerical step budget.
-The implementation derives the hydro's control sign by solving both front linkages
-with a small positive and negative rack displacement. Positive steering input
-must turn both wheels right in vehicle coordinates. This handles racks ahead of
-or behind the axle and either axis direction; contradictory wheel responses stop
-generation. The sign and toe gains are recorded in the steering contract.
-The implementation converts physical rack speed to relative hydro rate using the
-actuator's rest length, preserving speed when that numerical length changes.
-See [BeamNG's hydro controls](https://documentation.beamng.com/modding/vehicle/sections/hydros/).
-The implementation applies both actuators at one midpoint node between the rack
-endpoints, with opposite housing supports and clearance for the full stroke.
-The supports share the former total requested holding stiffness and damping;
-they target the same physical translation with opposite length changes. A
-single-sided numerical support introduced transverse-to-steering coupling even
-in a symmetric CAD rack. A regression independently solves the exported static
-stiffness and requires symmetric transverse loads to leave the rack center's
-axial position unchanged. All support nodes receive redistributed CAD member
-mass, and the assembled stiffness-and-damping step limit still applies. The
-three guides use this assembled budget without an additional local frequency
-cap. Native road-load verification remains in progress.
-Compact rigid housings double mounting-node priority relative to their existing
-CAD mass allocation, then refit the same CAD mass, COM and inertia. Other nodes
-retain their relative allocation priority, including torque reaction supports.
-All nodes remain positive and the achieved allocation is reported. This is a
-numerical support policy; it neither adds a fixed 2 kg to each mount nor
-calibrates the strength of a real fastener. Normal constraints share the full
-assembled step budget; deformable collision cells retain an additional local cap.
-The motion reference predicts the wheel linkage using the recorded native hydro
-target, so a drifting rack cannot validate itself by supplying its own measured
-position as the target. Every declared actuator must compile once and record
-the same physical target; missing or conflicting targets reject the recording.
-Earlier single-actuator isolated sweeps at ±10/±40 mm passed with peak
-tracking errors 0.11/0.43 mm. Those recordings do not qualify the opposed-support
-revision. Full-vehicle road-load acceptance of this new rack
-still has to run on each generated vehicle.
+| Combined constraint | Allowed local motion | Semantic result |
+| --- | --- | --- |
+| Coincident points | Three rotations about their common point | Spherical joint |
+| Concentric axes | Rotation and translation along one axis | Cylindrical joint |
+| Concentric axes plus axial seating | Rotation about one axis | Revolute joint |
+| Concentric axes with rotation locked | Translation along one axis | Prismatic joint |
+| Three separated, noncollinear coincident points | No relative rigid motion | Rigid connection |
 
-`attachment_contract.py` creates three short directional connector beams per
-breakable fastener, with stable release groups scoped to the child. Permanent
-frame restraints distribute force through the calibrated frame supports. Each panel retains its
-own nodes, triangles and flexbody binding after release. The boundary audit
-rejects undeclared beams, torsionbars, triangles or rails that could keep a panel
-attached, and rejects a skin bound to another part's nodes. The harness records
-both deliberate cuts and force-ramp failures; independent mounts retain the
-panel until their own connectors fail. Named linked sets release together.
-Numerical stability caps and CAD mass fitting do not calibrate hardware rupture.
+The dimension of the nullspace is necessary but insufficient: a one-dimensional
+motion could be a screw motion with coupled rotation and translation. The compiler
+also checks the geometry of the free motions before assigning a hinge, slider,
+ball joint or cylindrical joint. Unsupported arrangements remain unresolved.
 
-</details>
+This local calculation suits mate interpretation because the captured CAD already
+provides a solved placement and explicit owners. It is cheaper and easier to
+audit than inventing a general multibody solver at the capture boundary. Finite
+travel is checked separately by the supported [linkage templates](/concepts/mechanisms/#ideal-linkage).
+A local rank check alone cannot establish reachable travel, contact clearance or
+the behavior of an arbitrary mechanism.
+
+[`joint_contract.validate`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_contract.py)
+requires reviewed hardpoint bindings and compatible native axes. Generic native
+travel and angle limits are not converted into physical stops. Use the template's
+explicit travel and coilover stops; mark a CAD-only limit positioning-only only
+after review. Unused physical constraints and changed mate signatures stop the
+build. The [mate regression fixtures](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_joint_authoring.py)
+exercise point versus plane coincidence, compound hinges, noncollinear locking,
+review invalidation and archived native snapshots.
+
+## Welded and bolted connections
+
+A weld, a permanent mounting point and a breakable bolt can hold the same initial
+pose but transmit loads and fail differently. Their declarations select different
+generation paths.
+
+| Declaration | Generated load path | Modelling limit |
+| --- | --- | --- |
+| Welded sheet | Approved seam spans couple the sheet reference to the calibrated frame. | Geometry, thickness, material and support changes require renewed review and calibration; weld rupture is not inferred from the seam. |
+| Permanent frame mount | The mounted member's restraint distributes reaction through the prepared frame supports. | A fixed placement is not a measured bolt or bracket stiffness. |
+| Breakable short connector | Separate parent and child nodes connect through directional beams with per-beam strength. | Force limits belong to individual beams; they are not automatically a whole-bolt rating. |
+| Whole-fastener point coupler | One coincident node from each owner is joined by a native breakable coupler. | The supported contract requires automatic connector settings and a physical panel child. |
+
+[`weld_seams.insert_seams`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/weld_seams.py)
+traces authored spans over the original tessellated sheet and support geometry.
+[`welded_panels.check_ties`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/welded_panels.py)
+requires separated, noncollinear support. A line of attachment points still leaves
+a rigid rotation about that line. The sheet's stiffness and its reduction to frame
+connections are described under [component representations](/concepts/components/).
+The [weld tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_welded_panels.py)
+cover complete seam routes, gaps, ambiguous support and expired material review.
+
+For short connectors, the elastic axial force follows `F = k Δl + c Δl̇` before
+the selected release condition. Automatic rates depend on endpoint masses and
+the numerical budget; for two isolated endpoint masses the relative-motion mass
+is `m₁ m₂ / (m₁ + m₂)`. This makes a numerically usable connector without claiming
+a resolved bolt shank, preload, thread contact, frictional joint slip or fatigue
+model. An optional release extension becomes the native anisotropic beam's
+`beamLongBound = release_extension / initial_length`.
+
+For whole-fastener ratings,
+[`attachment_contract.point_coupler`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/attachment_contract.py)
+uses the endpoint-load convention recorded for BeamNG 0.40.6: balanced opposite
+loads of magnitude `F` produce a native load difference of `2F`. The exported
+`couplerStrength` therefore equals twice the declared balanced per-bolt load.
+Dynamic release also depends on the masses and supports at both endpoints. The
+[mount-contract tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_planned_mounts.py)
+check that conversion, coincident placement and the optional short-link release
+distance; they do not measure hardware failure strength.
+
+The connection graph must reach the frame, and a rigid mounted pair needs at
+least three noncollinear fastening sites. A native rigid placement may describe
+the intact assembly while its declared fasteners own release; the compiler must
+not add a permanent connection that bypasses those fasteners.
+
+### Keep the released member independent
+
+`attachment_contract.audit_release` rejects undeclared beams, hydros, torsionbars,
+triangles, rails and point couplers crossing a detachable boundary. It also checks
+that the member's appearance remains bound to its own nodes. Stable release
+groups belong to the child: independent fasteners fail independently, while an
+explicit linked set releases together. Reordering connections cannot change
+membership or accidentally release another panel.
+
+The harness distinguishes a deliberate cut from a force-ramp failure. After all
+mounts release, the panel still owns its nodes, triangles and appearance. The
+[historical free-flight correction](/milestones/release-test/) explains why
+translation of a detached panel must be separated from its internal instability.
+Neither a successful release nor a stable free flight calibrates real fastener
+rupture, panel tearing or plasticity.
+
+## Translating rack actuation
+
+[`translating_rack.generate`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/translating_rack.py)
+represents the housing and slider as separate rigid members, each fitted to its
+own CAD mass, centre of mass and inertia. Capped parallel guides restrain unwanted
+motion; the tie rods keep fixed lengths. Two opposed hydros request the same rack
+translation through opposite length changes.
+
+When both tie-rod endpoints lie on the rack axis, they share a guide and the
+actuators attach to opposite endpoints. Offset endpoint paths use parallel guides
+and a common actuator node at their midpoint. An additional offset locator
+restrains rotation about the rack axis. These are numerical support layouts;
+support nodes receive redistributed member mass.
+
+The opposed actuators share one holding-stiffness and damping budget. The
+[symmetric-load regression](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_translating_rack.py)
+independently solves the exported stiffness and requires symmetric transverse
+loads to leave the rack centre's axial position unchanged. This checks an
+unwanted coupling that a one-sided actuator support can introduce even when the
+CAD geometry is symmetric. Guides and actuators also participate in the assembled
+stiffness-and-damping timestep screen.
+
+`control_direction` solves both front linkages at small negative, zero and positive
+rack strokes. Their toe slopes must be finite, nonzero and consistent. The
+recorded sign makes positive steering input turn both wheels right in vehicle
+coordinates, including racks ahead of or behind the axle and reversed axis
+definitions. Contradictory responses reject generation.
+
+```text
+hydro factor = actuator sign × steering sign × half travel / rest length
+hydro rate   = requested rack speed / rest length
+```
+
+The ratios convert physical stroke and speed into
+[BeamNG's relative hydro controls](https://documentation.beamng.com/modding/vehicle/sections/hydros/).
+Changing a numerical support length must not silently change the intended rack
+speed. In the motion comparison,
+[`vehicle_motion.rack_actuator_target`](https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/vehicle_motion.py)
+uses the recorded native actuator target. Substituting the rack's achieved
+position would hide tracking error. Missing or conflicting targets are rejected.
+
+Native point, concentric/locked-concentric and compound-hinge fixtures have
+historical SolidWorks checks, including reopen identity and owned companion
+updates. Earlier isolated single-actuator rack sweeps qualify that earlier
+fixture. They do not qualify the opposed-support revision or a new vehicle under
+road loads; those require their own [live verification](/concepts/verification/).

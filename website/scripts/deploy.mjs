@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { runNpm } from './preview-artifact.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const origin = process.env.SITE_URL;
@@ -19,7 +20,6 @@ function bin(pkg, key) {
   const metadata = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
   return resolve(dir, typeof metadata.bin === 'string' ? metadata.bin : metadata.bin[key]);
 }
-run(bin('astro', 'astro'), ['check']);
-run(bin('astro', 'astro'), ['build']);
-run(resolve('scripts/check-links.mjs'));
+runNpm('check');
+runNpm('build');
 run(bin('wrangler', 'wrangler'), ['pages', 'deploy', 'dist', '--project-name', project]);

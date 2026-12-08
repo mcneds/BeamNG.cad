@@ -378,5 +378,22 @@ jobs:
         run: node scripts/doc-evidence.mjs --strict "--changed-since=$EVIDENCE_BASE"
       - run: node --test scripts/application-evidence.test.mjs
       - run: node scripts/api-reference.mjs
-      - run: npm run check
-      - run: npm run build
+      - run: npm run check:preview
+      - name: Build the complete handbook with checkout provenance
+        id: preview
+        env:
+          PREVIEW_PR_NUMBER: ${{ github.event.pull_request.number }}
+          PREVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PREVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: npm run preview:build -- --allow-merge-checkout
+      - run: npx playwright install --with-deps chromium
+      - name: Check standalone handbook navigation and mathematics
+        run: npm test -- tests/site.spec.ts tests/math-handbook.spec.ts
+      - name: Retain the complete static handbook
+        if: always() && steps.preview.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.preview.outputs.artifact }}
+          path: website/dist/
+          if-no-files-found: error
+          retention-days: 14

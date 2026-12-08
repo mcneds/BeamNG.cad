@@ -15,7 +15,10 @@ sidebar:
 | Companion assembly | Separate working assembly for reference/mate authoring |
 | Hardpoint | Explicit location required by a mechanism or mounting definition |
 | Node | Point with position and mass in the JBeam graph |
-| Beam | Constraint acting between nodes; type determines its force law |
+| CAD / physical tube | A vehicle structural member represented in CAD by its path, cross-section and material. |
+| Timoshenko reference beam element | A line element with translations and rotations at each end, representing a tube segment's extension, bending, shear and torsion. See [the structural model](/concepts/physical-models/#timoshenko-tube-reference). |
+| Beam (JBeam) | A native connection between nodes; its type determines its force law. An axial connection resists a change in endpoint separation, with stiffness `beamSpring` in N/m. |
+| Generated graph | Nodes, axial connections and angular constraints arranged to carry the exported frame's loads; individual connections need not follow CAD tubes. |
 | Torsion bar | Four-node angular constraint; not necessarily a visible physical bar |
 | Hull | Generated envelope/graph used by a representation |
 | Fixture | Reviewed support/load sites for calibration or a test |

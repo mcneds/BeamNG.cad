@@ -1,0 +1,207 @@
+---
+title: Reduced vehicle dynamics and time integration
+description: Follow CAD mass properties, constrained suspension poses, tire forces and powertrain torque into the independent reduced vehicle integrator.
+sidebar:
+  order: 6
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+**The reduced vehicle model integrates body motion, four wheel-hop coordinates and four wheel-spin coordinates using CAD-derived mass properties and tabulated suspension geometry.** It is an independent offline comparator for declared maneuvers. Generated JBeam runs in BeamNG's native solver.
+
+“Reduced” refers to the chosen state and force representation. The body is rigid in the baseline, suspension kinematics come from rigid-link solves, road contact uses a radial tire approximation, and road-plane forces use a separate tire law. These choices make repeated hypothesis comparisons practical while retaining individual wheel loads and suspension motion.
+
+## Inputs before the first timestep
+
+The preparation stage needs an identified generated manifest and baseline vehicle archive, component mass-property coverage, supported suspension mechanisms, wheel spin properties and the authored engine torque curve.
+
+It assembles two mass-property descriptions: the CAD physical source and the generated numerical representation. These are separate comparisons because added support mass or different wheel discretization can change the numerical vehicle. The archive identity and component coverage checks keep the plant tied to a declared source.
+
+Suspension poses are solved over a grid of hub heights and rack inputs. Each grid entry stores:
+
+| Quantity | Purpose during integration |
+| --- | --- |
+| Hub's two horizontal coordinates | Update the wheel path and yaw-force lever arms |
+| Toe angle | Rotate wheel-frame tire forces into the body frame |
+| Camber angle | Retained geometry output; not used by the current tire force calculation |
+| Shock length | Determine compression and its local motion ratio |
+
+The grid has $25$ travel samples from $-0.12$ to $0.12\,\mathrm m$ and $9$ rack samples from $-0.022$ to $0.022\,\mathrm m$. The rear geometry is repeated across the rack dimension. Unsupported or unreachable solves can leave missing entries; a useful plant needs finite geometry over the maneuver's actual domain.
+
+## States that evolve
+
+The main state groups are:
+
+| State group | Variables | Main balance or update |
+| --- | --- | --- |
+| Planar body motion | Position, yaw, forward/lateral velocity and yaw rate | Sum tire forces and yaw moments |
+| Body vertical motion | Heave, roll, pitch and their rates | Suspension forces, gravity and force-height moments |
+| Four wheel hops | Wheel-centre heights and vertical rates | Normal force minus suspension support and moving gravity |
+| Four wheel spins | Angular speeds | Driveline, road force, rolling resistance and brakes |
+| Tire transients | Longitudinal slip and a lateral slip state per wheel | Relaxation-length equations |
+| Actuation and powertrain | Rack position, controller states, engine speed, CVT ratio and coupling twists | Declared rate limits and fixture-specific approximations |
+
+The baseline does not integrate a flexible state for every CAD body. An optional frame-flex extension adds selected damped modes driven by generalized suspension load; that does not make the baseline a full flexible multibody model.
+
+<DynamicsMathExplorer kind="reduced-vehicle" />
+
+## A deliberately synthetic calculation
+
+The plot above is saved output from the actual production integrator with an invented plant. It uses a $168\,\mathrm{kg}$ rigid body, four $6\,\mathrm{kg}$ uniform arms and four $2\,\mathrm{kg}$ wheels, totaling $200\,\mathrm{kg}$. The arm geometry is the supported $0.6\,\mathrm m$ trailing-arm example; its poses are computed by the production mechanism solver. Each wheel has the centroidal moments of a hypothetical uniform disk of radius $0.28\,\mathrm m$, included in the assembly tensor, wheel-hop inertia and spin coordinate.
+
+The springs are hypothetical $20000\,\mathrm{N/m}$ elements with $1000\,\mathrm{Ns/m}$ damping and automatic static-support preload. Tire coefficients, radii, radial stiffness, engine torque and wheel-spin inertia are also explicit teaching choices in the reproduction script. This is not a prepared Mochi plant, a measured tire fit or a reconstruction of a native vehicle recording.
+
+The simulator first holds the plant on the brakes, then starts the plotted time interval. The event schedule releases the brake and commands throttle at $0.4\,\mathrm s$. The plot lets the reader follow how forward speed, body pitch, hub travel and normal load respond in the same calculation. Braking through zero speed is outside this teaching case; numerical refinement alone would not establish the slip/contact model's accuracy there.
+
+No geometric deformation scale is implied by the state schematic. The plots and readouts use the stated physical units without numerical magnification; each selected channel has its own displayed vertical range.
+
+## Geometry lookup and motion ratio
+
+During integration, travel $q_i$ and rack position $s$ select a bilinear interpolation cell. After expressing them in grid coordinates,
+
+$$
+\hat q=\operatorname{clip}\left(\frac{q_i+0.12}{0.01},0,24\right),
+\qquad
+\hat s=\operatorname{clip}\left(\frac{s+0.022}{0.0055},0,8\right),
+$$
+
+the fractional parts blend four saved poses. This is interpolation of the stored geometric fields; it is not another nonlinear linkage solve.
+
+The local compression-positive motion ratio is the negative shock-length slope between the two neighboring travel rows, after rack interpolation:
+
+$$
+MR_i\approx-\frac{\ell_{j+1}(s)-\ell_j(s)}{0.01\,\mathrm m}.
+$$
+
+The lookup clamps at the table boundary. A computation that continues after clamping has not demonstrated additional geometric reach. The prediction workflow separately checks peak travel against the prepared domain.
+
+## Body displacement sets relative suspension travel
+
+The dynamics use forward, left and up coordinates, with positive pitch raising the nose. Let $(\ell_{x,i},\ell_{y,i})$ be the baseline wheel lever arms relative to the sprung body's reference, $z$ body heave, $\phi$ roll and $\theta$ pitch. The small-angle suspension displacement is
+
+$$
+q_i=z_{w,i}-R-z-\ell_{y,i}\phi-\ell_{x,i}\theta-b_iw.
+$$
+
+$z_{w,i}$ is wheel-centre height, $R$ the reference radius used in this displacement definition, and the optional $b_iw$ term represents the selected frame warp shape. Differentiating gives the corresponding relative travel rate.
+
+Using shock compression $c_i=\ell_{\mathrm{ref},i}-\ell_i(q_i,s)$, the baseline spring-damper force is
+
+$$
+F_{s,i}=F_{0,i}+k_i c_i+d_iMR_i\dot q_i.
+$$
+
+The factor $MR_i\dot q_i$ converts wheel-travel rate to approximate shock-compression rate. Installed bump/droop limits add the source's stop-force terms beyond their thresholds. The generalized vertical support force is
+
+$$
+f_i=MR_iF_{s,i}.
+$$
+
+Two motion-ratio appearances are therefore expected in a wheel-referred damping coefficient: one converts velocity into shock velocity and one converts shock force back into wheel support.
+
+## Wheel hop separates gravity from inertia
+
+For a wheel-hop coordinate, the implemented balance is
+
+$$
+m_{\mathrm{kin},i}\ddot z_{w,i}
+=N_i-f_i-m_{g,i}g.
+$$
+
+$m_{\mathrm{kin},i}$ comes from the kinetic energy of the allowed motion. $m_{g,i}$ comes from the vertical derivative of gravitational potential. They need not be equal, as the [arm example](/math/methods/kinetic-energy/) demonstrates.
+
+The reference's physical-mass case uses separate kinetic and gravity reductions. The numerical matched-mass case can deliberately select the generated wheel-mass representation for both. Such a case is a controlled comparison of representations; it is not an assertion that the underlying CAD inertia changed.
+
+Normal force $N_i$ comes from radial tire compression and damping, with tensile contact force excluded. The [compact tire lesson](/math/methods/compact-tire/#normal-load-and-slip-relaxation-belong-to-the-surrounding-model) gives this contact equation and the slip-state updates.
+
+## Road-plane forces and wheel torque
+
+For body velocities $u,v$ and yaw rate $r$, let $(x_i,y_i)$ be the wheel's updated planar position relative to the total planar centre of mass. These differ from the baseline sprung-reference lever arms above. The velocity at wheel $i$ is approximately
+
+$$
+v_{x,i}=u-r y_i,\qquad v_{y,i}=v+r x_i.
+$$
+
+Rotate into the wheel frame using its solved toe angle, update relaxed slips, evaluate the selected tire law and rotate the resulting forces back into the body frame.
+
+The total planar balances are
+
+$$
+\dot u=\frac{\sum_iF_{x,i}}{M}+rv,
+\qquad
+\dot v=\frac{\sum_iF_{y,i}}{M}-ru,
+\qquad
+\dot r=\frac{\sum_i(x_iF_{y,i}-y_iF_{x,i})}{I_z}.
+$$
+
+The $rv$ and $-ru$ terms arise because the velocity components use rotating body axes. The same tire longitudinal force opposes wheel spin:
+
+$$
+I_{\omega,i}\dot\omega_i
+=\tau_{\mathrm{drive},i}-R_{e,i}F_{x,i}
+-\tau_{\mathrm{roll},i}-\tau_{\mathrm{brake},i}.
+$$
+
+The surrounding powertrain has an open front differential, a rear spool approximation and compliant centre coupling, together with a clutch/CVT model and an engine torque table. Several of these constants and control laws are fixture-specific. Supplying another vehicle's mass alone does not turn this campaign comparator into a general vehicle model.
+
+## Heave, roll and pitch balances
+
+Using sprung mass $M_s$, force height $h_s$ and the reference's reduced body inertias, the baseline equations are
+
+$$
+M_s\ddot z=\sum_i f_i-M_sg,
+$$
+
+$$
+I_\phi\ddot\phi=\sum_i \ell_{y,i} f_i+h_s\sum_iF_{y,i},
+\qquad
+I_\theta\ddot\theta=\sum_i \ell_{x,i} f_i+h_s\sum_iF_{x,i}.
+$$
+
+The code derives the sprung reference from the total centre and the gravity-equivalent moving masses. It removes their point-mass contributions when forming the body roll/pitch inertias and retains total planar mass and yaw inertia for planar motion.
+
+These are the equations of the declared reduction. Direct unsprung load transfer at hub height is omitted. Suspension displacement uses small roll/pitch, and the tire forces do not use the stored camber. Those omissions can matter even when the timestep is numerically converged.
+
+## How one timestep advances
+
+The source evaluates controls, geometry and forces, then updates rates before positions for the main second-order states:
+
+$$
+\dot q_{n+1}=\dot q_n+\Delta t\,a_n,
+\qquad
+q_{n+1}=q_n+\Delta t\,\dot q_{n+1}.
+$$
+
+This velocity-first update is commonly called semi-implicit Euler. Several first-order controller and slip states use explicit updates in the same step. The optional damped frame modes use a separate exact step under a piecewise-constant generalized load.
+
+Because forces, geometry, controller limits and contact can change within a step, a smaller step can change the maneuver. Stability alone does not establish adequate accuracy.
+
+For a selected output $y$, successive refinement can examine
+
+$$
+e_{\Delta t}(y)=
+\max_j\left|y_{\Delta t}(t_j)-y_{\Delta t/2}(t_j)\right|.
+$$
+
+The teaching trace compares $\Delta t=0.00025\,\mathrm s$ with $0.000125\,\mathrm s$ at the same saved times. Its maximum changes are approximately $0.00114\,\mathrm{m/s}$ in speed, $0.00472^\circ$ in pitch, $0.0325\,\mathrm{mm}$ in front-left travel and $0.495\,\mathrm N$ in front-left normal load. These are numerical fixture checks, not physical error bars.
+
+The campaign predictor has a more specific maneuver-level refinement procedure: it compares selected channels and event quantities against fractions of the declared tolerances, alongside finite output, duration, road traversal and travel-domain checks. A successful synthetic demonstration does not replace those gates.
+
+## Why retain this amount of detail?
+
+A bicycle model is cheaper but combines each axle and omits independent wheel hop. This reduction retains individual normal loads, suspension motion, toe changes and wheel torque while avoiding a complete flexible/contact solve at every comparison.
+
+A fuller model could resolve component flex, bushing behavior, contact geometry and tire moments, but it would need additional physical inputs and more expensive integration. The current engineering suitability is repeated comparison with explicit model boundaries. It does not establish that every omitted effect is small for every maneuver.
+
+## Evidence needed for a vehicle conclusion
+
+A useful native comparison needs the prepared plant's source identities, the actual tire hypothesis or reviewed characterization, the declared maneuver, numerical refinement and scored native recordings of the same case. Replay diagnostics that supply measured speed, rack, steering or normal load answer constrained questions; they are distinct from an open-loop prediction that does not read whole-vehicle traces.
+
+The public figure includes only the fully declared synthetic calculation. No approved empirical tire fit or native vehicle trace has been substituted into it. Configuration guidance and experiment acceptance remain in their corresponding workflows.
+
+## Implementation
+
+<MethodSources method="reduced-dynamics" />
+
+The general rigid-body energy and generalized-force framework is described in [MIT's multibody dynamics notes](https://underactuated.mit.edu/multibody.html). The source functions above define this implementation's actual state selection, approximations and numerical update order.

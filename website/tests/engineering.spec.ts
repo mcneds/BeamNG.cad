@@ -22,7 +22,7 @@ test('frame viewer renders actual preset changes and every generation stage', as
   test.setTimeout(90000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('/concepts/wrapping/');
+  await page.goto('/math/methods/alpha-wrapping/');
   const demo = page.locator('cad-wrap-explorer');
   await demo.getByRole('button', { name: 'Load interactive frame' }).click();
   await expect(demo).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
@@ -93,8 +93,8 @@ test('mate matrix and visualization agree on each compiled constraint combinatio
 });
 
 test('source tags survive Markdown and MDX builds and retired routes return 404', async ({ page }) => {
-  for (const slug of ['wrapping', 'calibration', 'joints']) {
-    await page.goto(`/concepts/${slug}/`);
+  for (const route of ['/math/methods/alpha-wrapping/', '/concepts/calibration/', '/concepts/joints/']) {
+    await page.goto(route);
     await expect(page.locator('figure[data-doc-evidence]').first()).toBeVisible();
     await expect(page.locator('a[href^="/contributors/documentation/#"]').first()).toBeVisible();
     expect(await page.locator('.sl-markdown-content p[data-doc-evidence]').count()).toBeGreaterThan(0);
@@ -110,12 +110,16 @@ test('engineering explanations keep useful geometry and data with JavaScript dis
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
-    await page.goto('/concepts/wrapping/');
-    await expect(page.locator('[data-fallback]')).toBeVisible();
+    await page.goto('/math/methods/alpha-wrapping/');
+    await expect(page.locator('cad-wrap-explorer [data-fallback]')).toBeVisible();
     for (const slug of ['calibration', 'joints']) {
       await page.goto(`/concepts/${slug}/`);
-      await expect(page.locator('figure.engineering-explorer svg').first()).toBeVisible();
-      await expect(page.locator('figure.engineering-explorer noscript')).toBeVisible();
+      const figures = page.locator('figure.engineering-explorer');
+      expect(await figures.count()).toBeGreaterThan(0);
+      for (const figure of await figures.all()) {
+        await expect(figure.locator('svg').first()).toBeVisible();
+        await expect(figure.locator('noscript')).toBeVisible();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }
   } finally { await context.close(); }
@@ -123,7 +127,7 @@ test('engineering explanations keep useful geometry and data with JavaScript dis
 
 test('frame viewer falls back to WebGL2 when WebGPU is unavailable', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }));
-  await page.goto('/concepts/wrapping/');
+  await page.goto('/math/methods/alpha-wrapping/');
   const demo = page.locator('cad-wrap-explorer');
   await demo.getByRole('button', { name: 'Load interactive frame' }).click();
   await expect(demo).toHaveAttribute('data-ready', 'true', { timeout: 45000 });
@@ -140,7 +144,7 @@ test('unavailable graphics retains the static explanation and offers retry', asy
       return original.apply(this, [type, ...args] as any);
     } as typeof original;
   });
-  await page.goto('/concepts/wrapping/');
+  await page.goto('/math/methods/alpha-wrapping/');
   const demo = page.locator('cad-wrap-explorer');
   await demo.getByRole('button', { name: 'Load interactive frame' }).click();
   await expect(demo.getByRole('button', { name: 'Retry 3D view' })).toBeEnabled({ timeout: 45000 });
@@ -154,7 +158,7 @@ test('WebGPU compiles the TSL materials and renders the graph', async ({baseURL}
   const browser = await chromium.launch({ args: ['--enable-unsafe-webgpu'] });
   try {
     const page = await browser.newPage({baseURL});
-    await page.goto('/concepts/wrapping/');
+    await page.goto('/math/methods/alpha-wrapping/');
     const available = await page.evaluate(async () => Boolean(await (navigator as any).gpu?.requestAdapter()));
     test.skip(!available, 'This machine does not expose a WebGPU adapter to Chromium.');
     const errors: string[] = [];

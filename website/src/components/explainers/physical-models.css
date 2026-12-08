@@ -1,0 +1,86 @@
+.physical-model-figure {
+  --model-blue: #216eb2;
+  --model-orange: #aa4b08;
+  --model-motion: #187567;
+  --model-soft: #dcebf8;
+  container-type: inline-size;
+}
+:root[data-theme='dark'] .physical-model-figure {
+  --model-blue: #7fc3ff;
+  --model-orange: #ffb47a;
+  --model-motion: #76d9bd;
+  --model-soft: #223f58;
+}
+.physical-model-figure cad-physical-model { display: block; }
+.physical-model-figure figcaption span { font-size: .9rem; margin-top: .35rem; }
+.physical-model-figure .model-steps { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0; }
+.physical-model-figure .model-steps button { flex: 1 1 9rem; padding: .6rem; margin: 0; line-height: 1.4; }
+.physical-model-figure .model-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; font-size: .8rem; margin: .75rem 0; }
+.physical-model-figure .model-legend span { display: inline-flex; gap: .4rem; align-items: center; margin: 0; }
+.physical-model-figure .model-legend span::before { content: ''; width: 1.5rem; border-top: 3px solid var(--model-blue); }
+.physical-model-figure .model-legend .model-key-rest::before { border-color: var(--sl-color-gray-3); border-top-style: dashed; }
+.physical-model-figure .model-legend .model-key-force::before { border-color: var(--model-orange); }
+.physical-model-figure .model-legend .model-key-motion::before { border-color: var(--model-motion); border-top-style: dotted; }
+.physical-model-figure .model-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.physical-model-figure .model-panel { min-width: 0; margin: 0; padding: .8rem; border-radius: .4rem; background: var(--sl-color-bg); }
+.physical-model-figure .model-panel h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
+.physical-model-figure .model-panel p { margin: .4rem 0 0; font-size: .85rem; line-height: 1.55; }
+.physical-model-figure .model-panel svg { margin: .6rem 0; overflow: visible; }
+.physical-model-figure .model-panel svg text { font-size: 14px; }
+.physical-model-figure svg .model-small { font-size: 12px; }
+.physical-model-figure svg .model-label { font-weight: 650; }
+.physical-model-figure svg .model-muted { fill: var(--sl-color-gray-2); }
+.physical-model-figure svg .model-force-text { fill: var(--model-orange); }
+.physical-model-figure svg .model-motion-text { fill: var(--model-motion); }
+.physical-model-figure svg .model-member { fill: none; stroke: var(--model-blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.physical-model-figure svg .model-tube { stroke-width: 12; }
+.physical-model-figure svg .model-tube-inner { fill: none; stroke: var(--sl-color-bg); stroke-width: 6; }
+.physical-model-figure svg .model-rest { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.7; stroke-dasharray: 6 5; }
+.physical-model-figure svg .model-force { fill: none; stroke: var(--model-orange); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.physical-model-figure svg .model-motion { fill: none; stroke: var(--model-motion); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.physical-model-figure svg .model-dimension { fill: none; stroke: var(--model-motion); stroke-width: 1.6; }
+.physical-model-figure svg .model-support { fill: var(--sl-color-gray-5); stroke: var(--sl-color-gray-3); stroke-width: 1.6; }
+.physical-model-figure svg .model-node { fill: var(--model-blue); stroke: var(--sl-color-bg); stroke-width: 1.5; }
+.physical-model-figure svg .model-surface { fill: var(--model-soft); stroke: var(--model-blue); stroke-width: 1.8; }
+.physical-model-figure svg .model-section-hole { fill: var(--sl-color-bg); stroke: var(--model-blue); stroke-width: 1.4; }
+.physical-model-figure svg .model-mesh { fill: none; stroke: var(--model-blue); stroke-width: 1.2; }
+.physical-model-figure svg .model-unsupported { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.4; stroke-dasharray: 4 5; }
+.physical-model-figure svg .model-wheel { fill: var(--sl-color-bg); stroke: var(--sl-color-gray-2); stroke-width: 10; }
+.physical-model-figure svg .model-mass { fill: var(--model-soft); stroke: var(--model-blue); stroke-width: 2; }
+.physical-model-figure .model-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; border-top: 1px solid var(--sl-color-hairline-light); padding-top: .6rem; }
+.physical-model-figure .model-result strong { color: var(--model-blue); font-size: 1.3rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.physical-model-figure .model-result span { font-size: .8rem; color: var(--sl-color-gray-2); }
+.physical-model-figure .model-result-absent strong { color: var(--sl-color-text); font-size: 1rem; }
+.physical-model-figure .model-observation { margin: 1rem 0; padding: .8rem 1rem; border-left: 3px solid var(--model-blue); background: var(--sl-color-bg); font-size: .92rem; line-height: 1.6; }
+.physical-model-figure .model-inputs { display: grid; grid-template-columns: 1fr; gap: .35rem; margin-top: 1rem; }
+.physical-model-figure .model-inputs label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; font-size: .85rem; }
+.physical-model-figure .model-inputs output { font-weight: 650; font-variant-numeric: tabular-nums; }
+.physical-model-figure .model-inputs input { width: 100%; min-height: 32px; accent-color: var(--model-blue); margin: 0 0 .45rem; }
+.physical-model-figure .model-inputs p { margin: 0; font-size: .8rem; color: var(--sl-color-gray-2); }
+.physical-model-figure .model-assumptions { margin-top: 1rem; border-top: 1px solid var(--sl-color-hairline-light); padding-top: .7rem; }
+.physical-model-figure .model-assumptions summary { cursor: pointer; font-size: .8rem; }
+.physical-model-figure .model-assumptions p { font-size: .82rem; line-height: 1.65; }
+.physical-model-figure .model-readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .7rem; }
+.physical-model-figure .model-readouts > div { min-width: 0; margin: 0; background: var(--sl-color-bg); border-top: 2px solid var(--model-blue); padding: .6rem; }
+.physical-model-figure .model-readouts strong { display: block; white-space: nowrap; flex-shrink: 0; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.physical-model-figure[data-model-figure='beam-calibration'] .model-readouts strong { white-space: normal; }
+.physical-model-figure .model-readouts span { display: block; font-size: .8rem; line-height: 1.4; }
+.physical-model-figure .model-energy-row { display: grid; grid-template-columns: 10rem 1fr 3rem; align-items: center; gap: .6rem; margin: .75rem 0; font-size: .85rem; }
+.physical-model-figure .model-energy-track { display: flex; height: 1rem; background: var(--sl-color-bg-sidebar); border-radius: 2px; overflow: hidden; }
+.physical-model-figure .model-energy-fill { height: 100%; margin: 0; background: var(--model-blue); }
+.physical-model-figure .model-energy-fill-alt { background: var(--sl-color-gray-3); }
+.physical-model-figure .model-energy-rotation { background: var(--model-motion); }
+.physical-model-figure [hidden] { display: none !important; }
+@media (max-width: 650px) {
+  .physical-model-figure .model-pair { grid-template-columns: 1fr; }
+  .physical-model-figure .model-readouts { grid-template-columns: 1fr; }
+  .physical-model-figure .model-readouts > div { display: flex; align-items: baseline; gap: .6rem; }
+  .physical-model-figure .model-energy-row { grid-template-columns: 7rem 1fr 2.5rem; font-size: .8rem; }
+}
+@container (max-width: 600px) {
+  .physical-model-figure .model-pair { grid-template-columns: 1fr; }
+}
+@media print {
+  .physical-model-figure { break-inside: avoid; }
+  .physical-model-figure .model-steps, .physical-model-figure .model-inputs { display: none; }
+}
