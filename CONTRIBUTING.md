@@ -156,19 +156,25 @@ A model can agree with its mathematical reference and still differ from a real v
 
 The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json) has defined numerical tolerances ([#48](https://github.com/mcneds/BeamNG.cad/issues/48)). It checks the generated model against an independent reduced-order simulation; that is useful, but it does not by itself prove agreement with the physical vehicle.
 
-### Making physical modelling easier to contribute to
+### Developing with public vehicle data
 
-Use the [portable synthetic benchmark](tools/benchmarks/README.md) to work on
-capture integrity, geometry, mass properties, calibration and complete vehicle
-generation without SolidWorks, BeamNG or private vehicle inputs. Its pinned
+Use the [portable synthetic benchmark](tools/benchmarks/README.md) as a
+complete engineering fixture for application logic, configuration and API
+development, as well as geometry, mass properties, calibration and vehicle
+generation tests. Inspect and regenerate its captured inputs without SolidWorks,
+BeamNG or private vehicle data. Use the existing isolated application tests for
+controls that do not require a live CAD host; integration of the complete capture
+with representative editor workflows is tracked in
+[#105](https://github.com/mcneds/BeamNG.cad/issues/105). Its pinned
 receipt includes a second build from relocated inputs and keeps the source
 mass separate from the generator's added numerical support mass. The
 [handbook reference](https://beamng-cad.mcneds.dev/reference/vehicle-benchmarks/)
 explains the checks and limits.
 
-Physical accuracy still needs configuration-matched measurements.
-[#51](https://github.com/mcneds/BeamNG.cad/issues/51) retains the native and
-physical benchmark qualification work; [#52](https://github.com/mcneds/BeamNG.cad/issues/52)
+Roadster simulation response characterization is tracked in
+[#103](https://github.com/mcneds/BeamNG.cad/issues/103). Physical accuracy still
+needs configuration-matched measurements; [#51](https://github.com/mcneds/BeamNG.cad/issues/51)
+retains the physical benchmark objective and [#52](https://github.com/mcneds/BeamNG.cad/issues/52)
 tracks Mochi's physical evidence gaps. The synthetic assets have a separate
 distribution grant. Team SolidWorks files and unapproved Mochi records remain
 excluded from public contributions.
