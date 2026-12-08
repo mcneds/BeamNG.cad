@@ -370,9 +370,9 @@
   "final_campaign_integration": {
     "base": "86c7580a62900ce20f48ec97d8a20ca6f3a4af13",
     "recovered_reviewed_head": "f952d633daee3cb65e5e8bd1e2a8c1522eebb3b6",
-    "source_commit": "57e6b9b3fabc3ef9afea7e44c3a1fb12dd1b3182",
-    "source_tree": "64cfbbf85d717db03d3755352dbda8a7325f3526",
-    "local_tested_commit": "3f349a60c49bf044675118fc3030dfce48f4002f",
+    "source_commit": "9ddeb555222d73125c379a7fc89bf6462bc89e06",
+    "source_tree": "6974aff7a06e009aed4abffd7d6906ff7abd0807",
+    "local_tested_commit": "cfd48ee1114c11428a09b524a5e6fb5446e8a514",
     "retained_foundation_prs": [
       87,
       86,
@@ -399,10 +399,10 @@
       "bundled_sidecars": 180
     },
     "focused_regression": {
-      "tests_run": 290,
-      "passed": 289,
+      "tests_run": 291,
+      "passed": 290,
       "skipped_windows_compiled_inspector": 1,
-      "seconds": 106.44319168799848,
+      "seconds": 113.59427274200425,
       "modules": [
         "test_engineering_contracts",
         "test_harness_jobs",
@@ -431,7 +431,7 @@
         "test_configuration_capture",
         "test_portable_generation"
       ],
-      "log_sha256": "3e028c5e6c21f26d9a0b09e86b17a5238e0eb49496cd1c090d2fab96574c3b73"
+      "log_sha256": "b44112d98f368017bdcc4954150fb6a1d0ea16910f5354c28b0e8a9e30cc3fdc"
     },
     "net472_build": {
       "sdk": "8.0.408",
@@ -440,10 +440,10 @@
       "warnings": 55,
       "registration": false,
       "native_application_launches": 0,
-      "assembly_sha256": "e83e4ca6de161c75d16aa6d7a39bb93f4b30fff36b3c1b126cc4cc06614552b8",
+      "assembly_sha256": "124f7963a461ad96deb2d729fee84ccb34e6d6be22fcb46eb66aed93e7ae1f8e",
       "all_180_sidecar_hashes_match": true,
-      "inventory_sha256": "91f9c33d21384b44b4e44637a988ceb3d4afed86ccff96284d9d225ee18af139",
-      "build_log_sha256": "4dc551a96204a9e0e6e27992c1dc5c942b78675c3255cbec01b0c7d2cfa22866"
+      "inventory_sha256": "fa2e27a5d24575148128ff20ffe3885f2f6df348c63d4bd62fb875eaa667d8ac",
+      "build_log_sha256": "fc8ed1fa2617f667b16fc3aef5657d70e1fccc6bdef69c6b7335fe382e6b02c9"
     },
     "recording_refusal_client": {
       "fixture_sha256": "0bac4510bfc7a4cb7aa11b61bf4e7e3fa266b5ee61a7c164029b3caff0db4267",
@@ -459,9 +459,9 @@
         "qualification": "not_qualified"
       },
       "source_and_bundle_results_match": true,
-      "source_log_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
-      "bundle_log_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
-      "native_launches": 0
+      "native_launches": 0,
+      "source_result_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
+      "bundle_result_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a"
     },
     "calibration_worker_parity": {
       "processes": 16,
@@ -471,15 +471,50 @@
       "foreign_report_and_unbacked_qualification_refused": true,
       "synthetic_controls_only": true,
       "inputs_unchanged": true,
-      "result_sha256": "487c642c9a5472a472fe925a5d39ba715d997fb38381f1b9350e973a4799cd80"
+      "result_sha256": "fa23ea08abe85322bc6d63ac6bcd353735846ebe791e8877bdfcafcbd7ee9b9d"
     },
     "bundled_template_tests": {
-      "passed": 7,
-      "log_sha256": "d8b906dbaa28d3ef4c270cbd11bd9b4bcdbfc52e2a0741bbd5f7d64a2f9fbb7e"
+      "passed": 8,
+      "log_sha256": "4335eec99f2942acf5b3dc3b3918c1c31910acef8969aee02e773a24fbc32f9c"
     },
     "setup_corrections": "The first local cohort selected a nonexistent test module and omitted the SDK from PATH; the corrected complete invocation above passed. The first no-restore build lacked an assets file; an isolated restore from existing dependencies preceded the clean successful build. No source or acceptance change was needed.",
     "benchmark": "Mandatory Ubuntu 24.04 / CPython 3.12.16 producer, Python aggregate, fixture, golden data and exact seals unchanged. The earlier Ubuntu26 discrepancy and PR102 Ubuntu24 EPYC7763/Haswell selection discrepancy remain unresolved; both failed and passing attempts are linked in tools/benchmarks/README.md.",
     "fresh_hosted_review_and_landing": "Use the exact base/head review, Verify, installer and protected merge records on https://github.com/mcneds/BeamNG.cad/pull/80; older CI is historical evidence.",
-    "native_acceptance_queue_unchanged": true
+    "native_acceptance_queue_unchanged": true,
+    "template_order_repair": {
+      "failed_head": "be53ebf470cfed33d8bff18f58c76d0e21597fb4",
+      "failed_ci": "https://github.com/mcneds/BeamNG.cad/actions/runs/47977792757",
+      "failed_artifact": 16130692982,
+      "artifact_sha256": "3b21d8e52bbef2d87c33cf1693743be8b996eeff8a70d53c326957a47d398a9a",
+      "independent_review": "https://github.com/mcneds/BeamNG.cad/pull/80#issuecomment-7504732507",
+      "cause": "Canonical sorting of the private ValidatedTemplateInput snapshot reordered authored fixed mounts, shafts and nested maps consumed by production generation. This is separate from the documented numerical producer discrepancies.",
+      "repair": "Preserve insertion order in the detached JSON snapshot while retaining immutable bytes, validation, original template bytes and isolated returns. Canonical hash serialization and generator algorithms remain unchanged.",
+      "regression": "The order-sensitive test fails on the previous head and passes after repair, including nested map order, CLI mount-plan order, retained bytes and mutation isolation.",
+      "before_log_sha256": "2d097b1815e8503594550b4ba9bb1ddd756a8f15ffb2d779f188301e6860dc11",
+      "after_log_sha256": "8f0442155366223b026082a54c80a4363a0f737d660c53acd8ae810f92dbfb1b",
+      "current_worker_sha256": "3ddec209c875f8618099cd7e519968df13866f5cd062e6228eeeab6845e9ef52"
+    },
+    "local_roadster_workflow": {
+      "passed": true,
+      "checks": 12,
+      "complete_builds": 8,
+      "tests_run": 32,
+      "skipped": 0,
+      "matched_historical_package_entries": 41,
+      "staged_sidecars": 180,
+      "refusals": {
+        "wrong-pin": "snapshot_mismatch",
+        "invalid-ratio": "invalid_ratio",
+        "foreign-project": "project_mismatch",
+        "foreign-owner": "geometry_owner_mismatch",
+        "undeclared-edit": "unrecorded_edit",
+        "foreign-edits": "edit_context_mismatch"
+      },
+      "current_physics_sha256": "9c6a71547f4926785e42dbd0e409268a01e8606555c5a2a65c9b4b88f505038d",
+      "historical_physics_sha256": "1c5d7d03e75e3ecfa9e3ce6fa68bb696d3c76b9b31538ef9179935d299735491",
+      "result_sha256": "28b50c74fd889cf7c1db399ad2f07ec88378b7ee464e4357c69d67a8f634022d",
+      "runtime": "Recovered isolated CPython 3.12.16 / Clang 23.1.3 Linux environment; existing numerical versions and binaries preserved. The fresh hosted Ubuntu 24.04 producer remains separately required.",
+      "native_execution": false
+    }
   }
 }

@@ -10,13 +10,16 @@ The current inventory is **27 routes, 27 scenario families, 58 operations, 20 ex
 
 | Fresh local evidence on the reconciled source | Result |
 | --- | --- |
-| Focused contracts, diagnostics and portable generation | 290 tests: 289 passed, one Windows-only compiled-inspector skip; 106.443 seconds |
+| Focused contracts, diagnostics and portable generation | 291 tests: 290 passed, one Windows-only compiled-inspector skip; 113.594 seconds |
 | Unchanged independent recording client against source and actual bundle | All ten invalid cases refused with zero new credit; completed failed scores remain recorded and unqualified; evidence/build bytes preserved |
 | Calibration worker source/bundle parity | 16 subprocesses: eight successful controls and eight expected refusals; direct and historical report ownership retained, foreign reports and unsupported qualification rejected |
-| Actual bundled template admission | Seven tests passed, including refusal preservation |
+| Actual bundled template admission | Eight tests passed, including authored order, detached returns and refusal preservation |
+| Complete local Analytic Roadster workflow | All 12 checks, eight builds, 32 tests without skips, 41 historical package entries, exact physics seals and 180 staged sidecars passed |
 | Fresh net472 build and runtime inventory | Zero errors, 55 warnings; all 180 copied sidecars match source bytes; registration and native launch disabled |
 
-The reconciled production source is `57e6b9b3fabc3ef9afea7e44c3a1fb12dd1b3182`, tree `64cfbbf85d717db03d3755352dbda8a7325f3526`, identical to locally tested merge `3f349a60c49bf044675118fc3030dfce48f4002f`. [offline-evidence.json](offline-evidence.json) separates this fresh cohort from historical verification and records exact log, fixture, bundle and assembly digests. PR #80's exact revision record supplies the fresh hosted Windows, required CI, independent review and protected landing receipts; the earlier PR checks remain historical.
+The reconciled production source is `9ddeb555222d73125c379a7fc89bf6462bc89e06`, tree `6974aff7a06e009aed4abffd7d6906ff7abd0807`, identical to locally tested repair `cfd48ee1114c11428a09b524a5e6fb5446e8a514`. [offline-evidence.json](offline-evidence.json) separates this fresh cohort from historical verification and records exact log, fixture, bundle and assembly digests. PR #80's exact revision record supplies the fresh hosted Windows, required CI, independent review and protected landing receipts; the earlier PR checks remain historical.
+
+The [first fresh hosted benchmark](https://github.com/mcneds/BeamNG.cad/pull/80#issuecomment-7504732507) exposed sorted-key serialization inside the validated template snapshot. It reordered authored mount and shaft maps consumed by generation. The repaired snapshot preserves insertion order while retaining immutable bytes, original template bytes and detached returned data. Its new order-sensitive test fails on the earlier head; the complete local workflow now restores every original package entry and exact seal. This corrected integration defect is separate from numerical-producer sensitivity. The local run used the preserved isolated Clang CPython environment; hosted Ubuntu verification remains a distinct gate.
 
 The mandatory Analytic Roadster workflow and required Python aggregate retain the Ubuntu 24.04 / CPython 3.12.16 producer and exact goldens. The [numerical-producer record](../../../benchmarks/README.md#numerical-producer-and-mismatch-evidence) preserves both the earlier Ubuntu 26.04 float discrepancy and #102's Ubuntu 24.04 EPYC 7763 / Haswell case, including its discrete reaction-node selection. A passing unchanged-head retry does not resolve that sensitivity.
 
