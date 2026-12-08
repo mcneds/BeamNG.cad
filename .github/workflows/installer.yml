@@ -106,7 +106,7 @@ jobs:
           "LEGACY_MSI_PATH=$legacy" >> $env:GITHUB_ENV
       - name: Verify identity, upgrades, channel switching, repair and uninstall
         shell: powershell
-        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage "$env:FIXTURE_PATH/previous.msi" -SameVersionPackage "$env:FIXTURE_PATH/same-version.msi" -OtherChannelPackage "$env:FIXTURE_PATH/other-channel.msi" -RerunPreviousPackage "$env:FIXTURE_PATH/rerun-previous.msi" -RerunPackage "$env:FIXTURE_PATH/rerun.msi" -LegacyPackage $env:LEGACY_MSI_PATH -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
+        run: ./installer/Test-Installer.ps1 -Package $env:MSI_PATH -PreviousPackage "$env:FIXTURE_PATH/previous.msi" -SameVersionPackage "$env:FIXTURE_PATH/same-version.msi" -OtherChannelPackage "$env:FIXTURE_PATH/other-channel.msi" -RerunPreviousPackage "$env:FIXTURE_PATH/rerun-previous.msi" -RerunPackage "$env:FIXTURE_PATH/rerun.msi" -RegistrationFailurePackage "$env:FIXTURE_PATH/registration-failure.msi" -RegistrationPrearchiveFailurePackage "$env:FIXTURE_PATH/registration-prearchive-failure.msi" -LegacyPackage $env:LEGACY_MSI_PATH -InstallOnCleanMachine -WorkDirectory "$env:RUNNER_TEMP/installer-test"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.identity.outputs.artifact_name }}
@@ -116,7 +116,9 @@ jobs:
         if: failure()
         with:
           name: installer-failure-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/installer-test/*.log
+          path: |
+            ${{ runner.temp }}/installer-test/*.log
+            ${{ runner.temp }}/installer-test/*.json
           if-no-files-found: ignore
           retention-days: 7
 

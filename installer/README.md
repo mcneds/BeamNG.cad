@@ -36,9 +36,34 @@ This convenience command builds a **development** MSI with local provenance and 
 
 The channels have separate fixed UpgradeCodes and share one installation directory and COM registration. Only one channel can be installed. Within a channel, a higher MSI version upgrades the installation; older packages and different same-version rebuilds are blocked. Use the original MSI for **Repair** or **Change**.
 
-To switch channels, close SolidWorks and the handbook server, uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app in Windows Settings, then install the other channel. Follow the same uninstall-first procedure for an intentional downgrade. Older CI packages labelled `0.0.1` used the release UpgradeCode; uninstall them before installing a development package. Saved settings, CAD projects, mods and separately installed tools are preserved. See the [installation guide](../website/src/content/docs/start/install.md) for developer COM overrides and backups.
+To switch channels, close SolidWorks and the handbook server, uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app in Windows Settings, then install the other channel. Follow the same uninstall-first procedure for an intentional downgrade. Older CI packages labelled `0.0.1` used the release UpgradeCode; uninstall them before installing a development package. Saved settings, CAD projects, mods and separately installed tools are preserved.
 
 For unattended installation use `msiexec /i package.msi /qn`. To include the handbook, add `ADDLOCAL=Addin,Handbook`; interactive setup offers a feature tree. The optional handbook shortcut starts a read-only server on an available IPv4 loopback port. Its executable embeds the pages, search index and assets; closing its console stops it. Add-in Settings also exposes the launcher when installed.
+
+### Developer registration and restoration
+
+An existing developer DLL or COM registration does not block the welcome or maintenance screens. Use the original MSI or Windows Settings to reach **Repair** or **Remove**, including when the installed DLL is missing.
+
+When installation or repair would replace a developer registration, setup offers to back it up and register the MSI copy. **Yes** preserves the displaced registration before changing it; **No** or **Cancel** cancels that installation without changing registration. The backup covers only BeamNG.cad's 64-bit machine registration and the installing user's per-user override. It does not copy the developer DLL, dependencies or CAD files. Keep the developer build if you want to use it again.
+
+Normal interactive uninstall offers to restore a saved developer registration, with **No** as the default. **Yes** restores eligible backups after removing the MSI-owned registration. **No** removes the MSI copy and retains the backups; **Cancel** leaves the installation in place. Setup preserves a newer registration rather than replacing it with an older backup. A per-user backup belongs to its original account and is not restored into another account. Upgrades never restore developer overrides between versions.
+
+The embedded helper handles registration without loading the add-in DLL or invoking SolidWorks. Backups and ownership records are kept in a protected machine registry store, separate from the installed files. Failed transactions use rollback snapshots; repairs and upgrades retain developer archives. Closing setup before execution does not create a backup or change registration.
+
+Unattended choices are explicit:
+
+```powershell
+# Permit backup and replacement of a conflicting developer registration.
+msiexec /i package.msi /qn MIGRATE_DEV_REGISTRATION=1
+
+# Remove this MSI and restore eligible developer registrations.
+msiexec /x package.msi /qn RESTORE_DEV_REGISTRATION=1
+
+# Remove this MSI while keeping backups for later recovery.
+msiexec /x package.msi /qn RESTORE_DEV_REGISTRATION=0
+```
+
+Without a migration choice, quiet installation refuses a conflicting developer registration. Quiet uninstall defaults to no restoration. Migration and restoration use Windows Installer rollback; disabling rollback prevents a registration-changing transaction. Older MSI packages still use their original blocking messages; download a new build to use this migration path. See the [installation guide](../website/src/content/docs/start/install.md) for the developer workflow.
 
 ## When to publish a release
 

@@ -34,7 +34,13 @@ Close SolidWorks and the handbook server before making changes. To update within
 
 **To switch between release and development:** uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app through **Settings > Apps > Installed apps**, then run the other channel's MSI. The channels share one installation and COM registration and cannot coexist. Uninstall first for an intentional downgrade, too. Older CI installers labelled `0.0.1` belong to the release family and must be uninstalled before installing a development build. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
-The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
+### Switch from a developer checkout
+
+A per-user developer registration takes precedence over the machine-wide MSI copy. Installers with registration migration keep the welcome and maintenance screens accessible, then offer to **back up the developer registration and install the MSI copy** when you choose Install or Repair. Choose **Yes** to continue, or **No/Cancel** to leave that registration unchanged. Setup does not load or delete the developer DLL; keep its build folder and dependencies if you want to return to it.
+
+During a normal interactive uninstall, setup offers to **restore the backed-up developer registration**, with **No** selected by default. Choose **Yes** to restore an eligible backup, **No** to uninstall while retaining backups, or **Cancel** to keep the MSI installation. A newer developer registration is preserved rather than overwritten by an older backup. Per-user backups remain associated with their original Windows account. Upgrades retain the backups without restoring developer overrides between versions.
+
+The original MSI or Windows Settings can still remove the installed product when its DLL is missing. For unattended migration and restoration, see the [installer options](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md#developer-registration-and-restoration). Older installers that display a blocking developer-registration message need a new build or a separately backed-up developer unregistration; an existing download does not acquire the new installer behavior.
 
 ## Prerequisites
 

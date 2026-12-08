@@ -1,7 +1,4 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <?define Clsid="{CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60}" ?>
-  <?define ProgId="BeamNG.Cad.MainSwAddIn" ?>
-  <?define ClassKey="Software\Classes\CLSID\$(var.Clsid)" ?>
   <Package Name="$(var.ProductName)" Manufacturer="BeamNG.cad" Version="$(var.Version)"
            UpgradeCode="$(var.UpgradeCode)" Scope="perMachine">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of BeamNG.cad is already installed." />
@@ -17,14 +14,39 @@
     <ui:WixUI Id="WixUI_FeatureTree" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <Property Id="INSTALLLEVEL" Value="1" />
-    <Property Id="USER_CODEBASE">
-      <RegistrySearch Id="CurrentUserRegistration" Root="HKCU" Key="$(var.ClassKey)\InprocServer32" Name="CodeBase" Type="raw" Bitness="always64" />
-    </Property>
-    <Property Id="MACHINE_CODEBASE">
-      <RegistrySearch Id="ExistingMachineRegistration" Root="HKLM" Key="$(var.ClassKey)\InprocServer32" Name="CodeBase" Type="raw" Bitness="always64" />
-    </Property>
-    <Launch Condition="Installed OR NOT USER_CODEBASE" Message="A developer copy is registered for this user. Back up and remove its per-user COM override before installing BeamNG.cad." />
-    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR WIX_DOWNGRADE_DETECTED OR SAME_VERSION_FOUND OR OTHER_CHANNEL_FOUND OR NOT MACHINE_CODEBASE" Message="An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package." />
+    <!-- Registration is checked when Install, Repair or Remove is requested, not
+         while opening setup. The embedded helper also works with a missing DLL. -->
+    <Property Id="MIGRATE_DEV_REGISTRATION" Secure="yes" />
+    <Property Id="RESTORE_DEV_REGISTRATION" Secure="yes" />
+    <Property Id="BeamngAssemblyIdentity" Value="$(var.AssemblyIdentity)" />
+    <Property Id="BeamngAssemblyVersion" Value="$(var.AssemblyVersion)" />
+    <Property Id="BeamngRegistrationApply" Hidden="yes" />
+    <Property Id="BeamngRegistrationRollback" Hidden="yes" />
+    <Property Id="BeamngRegistrationCommit" Hidden="yes" />
+    <Binary Id="RegistrationActions" SourceFile="$(var.RegistrationActions)" />
+    <CustomAction Id="BeamngRegistrationPlan" BinaryRef="RegistrationActions" DllEntry="PlanRegistration" Execute="immediate" Return="check" />
+    <CustomAction Id="BeamngRegistrationRollback" BinaryRef="RegistrationActions" DllEntry="RollbackRegistration" Execute="rollback" Impersonate="no" Return="check" HideTarget="yes" />
+    <CustomAction Id="BeamngRegistrationApply" BinaryRef="RegistrationActions" DllEntry="ApplyRegistration" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+    <CustomAction Id="BeamngRegistrationCommit" BinaryRef="RegistrationActions" DllEntry="CommitRegistration" Execute="commit" Impersonate="no" Return="ignore" HideTarget="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="BeamngRegistrationPlan" After="InstallValidate" Condition="1" />
+      <Custom Action="BeamngRegistrationRollback" After="InstallFiles" Condition="1" />
+      <Custom Action="BeamngRegistrationApply" After="BeamngRegistrationRollback" Condition="1" />
+      <Custom Action="BeamngRegistrationCommit" After="BeamngRegistrationApply" Condition="1" />
+    </InstallExecuteSequence>
+    <?if $(var.RegistrationFailureStage) != none ?>
+      <!-- Failure injection exists only in disposable lifecycle fixture MSIs. -->
+      <Property Id="BEAMNG_REGISTRATION_TEST_FAIL" Secure="yes" />
+      <CustomAction Id="BeamngRegistrationFixtureFailure" Error="Injected registration transaction failure." />
+      <InstallExecuteSequence>
+        <?if $(var.RegistrationFailureStage) = prearchive ?>
+          <Custom Action="BeamngRegistrationFixtureFailure" After="RemoveExistingProducts" Condition="BEAMNG_REGISTRATION_TEST_FAIL = &quot;1&quot;" />
+        <?else?>
+          <InstallExecute Before="InstallFinalize" />
+          <Custom Action="BeamngRegistrationFixtureFailure" After="InstallExecute" Condition="BEAMNG_REGISTRATION_TEST_FAIL = &quot;1&quot;" />
+        <?endif?>
+      </InstallExecuteSequence>
+    <?endif?>
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="BeamNG.cad" />
     </StandardDirectory>
@@ -43,36 +65,6 @@
     </ComponentGroup>
     <Component Id="AddinRegistration" Directory="INSTALLFOLDER" Guid="0F7CD350-0A14-410A-AA97-2697CB2CCE4E">
       <File Id="AddinDll" Source="$(var.Payload)\beamng.cad.dll" KeyPath="yes" />
-      <RegistryKey Root="HKLM" Key="$(var.ClassKey)">
-        <RegistryValue Value="$(var.ProgId)" Type="string" />
-        <RegistryKey Key="InprocServer32">
-          <RegistryValue Value="mscoree.dll" Type="string" />
-          <RegistryValue Name="ThreadingModel" Value="Both" Type="string" />
-          <?foreach VersionKey in Primary;Versioned ?>
-            <?if $(var.VersionKey) = Versioned ?>
-              <RegistryKey Key="$(var.AssemblyVersion)">
-            <?endif?>
-                <RegistryValue Name="Class" Value="$(var.ProgId)" Type="string" />
-                <RegistryValue Name="Assembly" Value="$(var.AssemblyIdentity)" Type="string" />
-                <RegistryValue Name="RuntimeVersion" Value="v4.0.30319" Type="string" />
-                <RegistryValue Name="CodeBase" Value="file:///[#AddinDll]" Type="string" />
-            <?if $(var.VersionKey) = Versioned ?>
-              </RegistryKey>
-            <?endif?>
-          <?endforeach?>
-        </RegistryKey>
-        <RegistryKey Key="Implemented Categories\{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}" ForceCreateOnInstall="yes" ForceDeleteOnUninstall="yes" />
-        <RegistryValue Key="ProgId" Value="$(var.ProgId)" Type="string" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="Software\Classes\$(var.ProgId)">
-        <RegistryValue Value="$(var.ProgId)" Type="string" />
-        <RegistryValue Key="CLSID" Value="$(var.Clsid)" Type="string" />
-      </RegistryKey>
-      <RegistryKey Root="HKLM" Key="SOFTWARE\SolidWorks\Addins\$(var.Clsid)">
-        <RegistryValue Type="integer" Value="0" />
-        <RegistryValue Name="Title" Type="string" Value="beamng.cad" />
-        <RegistryValue Name="Description" Type="string" Value="Prepare CAD selections and generate BeamNG static frame mods" />
-      </RegistryKey>
     </Component>
     <Component Id="HandbookServer" Directory="INSTALLFOLDER" Guid="D90F9D72-BD62-4328-B80D-4ADC8047272C">
       <File Id="HandbookExe" Source="$(var.HandbookExe)" KeyPath="yes">
