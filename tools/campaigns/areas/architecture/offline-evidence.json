@@ -10,7 +10,7 @@
     "local_tested_commit": "1f9a4a98ae00ae6e2a51ed07850107e7073031b7",
     "addin_source_tree": "a748874c6300c3408797046c3608dce617a0613b",
     "harness_source_tree": "12379c848dd6bd309ba7068160c10c99805b908e",
-    "delivery": "Reviewed slices for protected integration; no merge in this session",
+    "delivery": "Historical recovery-session handoff; the final campaign integration below supersedes that session boundary",
     "source_base": "62ca3a1ef77242a99691ec4eebb78124502c1fe2",
     "inventory": {
       "workflow_routes": 25,
@@ -366,5 +366,120 @@
     "status": "passed",
     "native_application_launches": 0,
     "synthetic_controls_only": true
+  },
+  "final_campaign_integration": {
+    "base": "86c7580a62900ce20f48ec97d8a20ca6f3a4af13",
+    "recovered_reviewed_head": "f952d633daee3cb65e5e8bd1e2a8c1522eebb3b6",
+    "source_commit": "57e6b9b3fabc3ef9afea7e44c3a1fb12dd1b3182",
+    "source_tree": "64cfbbf85d717db03d3755352dbda8a7325f3526",
+    "local_tested_commit": "3f349a60c49bf044675118fc3030dfce48f4002f",
+    "retained_foundation_prs": [
+      87,
+      86,
+      88
+    ],
+    "landed_diagnostics_pr": 102,
+    "authorized_sequence": [
+      102,
+      80,
+      100,
+      73
+    ],
+    "held_prs": [
+      101
+    ],
+    "authorization": "The final integration task authorizes protected landing after fresh review and required CI; the earlier recovery-session no-merge boundary is superseded and no separate PR80 hold was found.",
+    "inventory": {
+      "workflow_routes": 27,
+      "scenario_families": 27,
+      "public_operations": 58,
+      "executable_workers": 20,
+      "saved_types": 79,
+      "declared_operation_factories": 9,
+      "bundled_sidecars": 180
+    },
+    "focused_regression": {
+      "tests_run": 290,
+      "passed": 289,
+      "skipped_windows_compiled_inspector": 1,
+      "seconds": 106.44319168799848,
+      "modules": [
+        "test_engineering_contracts",
+        "test_harness_jobs",
+        "test_verification_receipts",
+        "test_vehicle_scoring_contracts",
+        "test_api_extensions",
+        "test_scenario_suite",
+        "test_fixture_contracts",
+        "test_cad_calibration",
+        "test_solidworks_materials",
+        "test_verification_modes",
+        "test_template_contracts",
+        "test_mvp_inventory",
+        "test_attachment_fallbacks",
+        "test_managed_engineering_contracts",
+        "test_calibration_report_binding",
+        "test_frame_qualification",
+        "test_calibration_seed",
+        "test_report_retention",
+        "test_persistent_diagnostics",
+        "test_button_reference",
+        "test_architecture",
+        "test_companion_opening",
+        "test_capture_edits",
+        "test_capture_validation",
+        "test_configuration_capture",
+        "test_portable_generation"
+      ],
+      "log_sha256": "3e028c5e6c21f26d9a0b09e86b17a5238e0eb49496cd1c090d2fab96574c3b73"
+    },
+    "net472_build": {
+      "sdk": "8.0.408",
+      "host": "Linux",
+      "errors": 0,
+      "warnings": 55,
+      "registration": false,
+      "native_application_launches": 0,
+      "assembly_sha256": "e83e4ca6de161c75d16aa6d7a39bb93f4b30fff36b3c1b126cc4cc06614552b8",
+      "all_180_sidecar_hashes_match": true,
+      "inventory_sha256": "91f9c33d21384b44b4e44637a988ceb3d4afed86ccff96284d9d225ee18af139",
+      "build_log_sha256": "4dc551a96204a9e0e6e27992c1dc5c942b78675c3255cbec01b0c7d2cfa22866"
+    },
+    "recording_refusal_client": {
+      "fixture_sha256": "0bac4510bfc7a4cb7aa11b61bf4e7e3fa266b5ee61a7c164029b3caff0db4267",
+      "source_refusals": 10,
+      "bundle_refusals": 10,
+      "invalid_evidence_credit": 0,
+      "completed_failed_score": {
+        "state": "completed",
+        "credited": 1,
+        "reason": null,
+        "evidenceUnchanged": true,
+        "score": "failed",
+        "qualification": "not_qualified"
+      },
+      "source_and_bundle_results_match": true,
+      "source_log_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
+      "bundle_log_sha256": "3784db3102def07637273627275f2ddd2ec931a9b27e2f454569e4f86d12918a",
+      "native_launches": 0
+    },
+    "calibration_worker_parity": {
+      "processes": 16,
+      "successful_processes": 8,
+      "expected_refusals": 8,
+      "direct_and_historical_pairing": true,
+      "foreign_report_and_unbacked_qualification_refused": true,
+      "synthetic_controls_only": true,
+      "inputs_unchanged": true,
+      "result_sha256": "487c642c9a5472a472fe925a5d39ba715d997fb38381f1b9350e973a4799cd80"
+    },
+    "bundled_template_tests": {
+      "passed": 7,
+      "log_sha256": "d8b906dbaa28d3ef4c270cbd11bd9b4bcdbfc52e2a0741bbd5f7d64a2f9fbb7e"
+    },
+    "setup_corrections": "The first local cohort selected a nonexistent test module and omitted the SDK from PATH; the corrected complete invocation above passed. The first no-restore build lacked an assets file; an isolated restore from existing dependencies preceded the clean successful build. No source or acceptance change was needed.",
+    "benchmark": "Mandatory Ubuntu 24.04 / CPython 3.12.16 producer, Python aggregate, fixture, golden data and exact seals unchanged. The earlier Ubuntu26 discrepancy and PR102 Ubuntu24 EPYC7763/Haswell selection discrepancy remain unresolved; both failed and passing attempts are linked in tools/benchmarks/README.md.",
+    "fresh_hosted_review_and_landing": "Use the exact base/head review, Verify, installer and protected merge records on https://github.com/mcneds/BeamNG.cad/pull/80; older CI is historical evidence.",
+    "native_acceptance_queue_unchanged": true
   }
 }
