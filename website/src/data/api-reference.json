@@ -1725,6 +1725,30 @@
       ]
     },
     {
+      "id": "open-logs-folder",
+      "group": "Settings",
+      "name": "OpenLogsFolder",
+      "label": "Open Logs Folder",
+      "description": "Open the local diagnostic sessions folder. Sharing remains a separate user action.",
+      "coverage": "interface"
+    },
+    {
+      "id": "export-diagnostics",
+      "group": "Settings",
+      "name": "ExportDiagnostics",
+      "label": "Export Diagnostics...",
+      "description": "Save a sanitized diagnostic ZIP at a location you choose. CAD data, sensitive paths and exception messages are excluded; nothing is uploaded.",
+      "coverage": "interface"
+    },
+    {
+      "id": "refresh-diagnostics",
+      "group": "Settings",
+      "name": "RefreshDiagnostics",
+      "label": "Refresh status",
+      "description": "Refresh local diagnostic availability and potentially interrupted sessions. An interruption alone does not identify a crash cause.",
+      "coverage": "interface"
+    },
+    {
       "id": "open-build-folder",
       "group": "Build and delivery",
       "label": "Open build folder",

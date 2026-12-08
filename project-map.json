@@ -227,6 +227,14 @@
       ]
     },
     {
+      "path": "beamng.cad/Diagnostics/",
+      "role": "add-in",
+      "responsibility": "Persistent sanitized diagnostic sessions, native-boundary records and local export",
+      "verificationProfiles": [
+        "full"
+      ]
+    },
+    {
       "path": "beamng.cad/UI/",
       "role": "add-in",
       "responsibility": "Native workflows and embedded preview shaders",
