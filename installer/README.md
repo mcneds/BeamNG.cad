@@ -1,20 +1,58 @@
 # Windows installer
 
-Build on x64 Windows with the project's .NET and website toolchains, Go 1.20+ and WiX 6 with its matching `WixToolset.UI.wixext` extension. Install the website dependencies with `npm ci` in `website` if needed. The finished package runs without the build toolchains. SolidWorks and the add-in's external workflow tools are installed separately.
+Build on x64 Windows with the project's .NET and website toolchains, **Python 3.11+**, Go 1.20+ and WiX 6 with its matching `WixToolset.UI.wixext` extension. Install the website dependencies with `npm ci` in `website` if needed. The finished package runs without the build toolchains. SolidWorks and the add-in's external workflow tools are installed separately.
 
-**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested. Follow the [compatibility matrix, verification suite and release policy](../website/src/content/docs/reference/solidworks-compatibility.md) before extending coverage.
+**SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested. Follow the [compatibility matrix, verification suite and release policy](../website/src/content/docs/reference/solidworks-compatibility.md) before extending coverage. MSI checks cover packaging and Windows installation; native compatibility and physical qualification need their own evidence.
+
+## Channels and build identity
+
+The [Windows installer workflow](../.github/workflows/installer.yml) distinguishes these packages:
+
+| Trigger | Channel and Windows app name | Download |
+| --- | --- | --- |
+| Pull request into `main` or `integration/**` | PR preview — **BeamNG.cad Development** | Actions artifact labelled `development-pr-N` |
+| Push to `main` | Development snapshot — **BeamNG.cad Development** | Actions artifact labelled `development-main` |
+| Manual run, including one targeting a tag | Manual development build — **BeamNG.cad Development** | Actions artifact labelled `development-manual` |
+| Push of an exact `vMAJOR.MINOR.PATCH` tag | Release — **BeamNG.cad** | GitHub Release, published after the tested assets are verified |
+
+The shared [verification policy](../CONTRIBUTING.md#pull-requests-and-review) can omit installer packaging for plain Markdown edits. Tag and manual runs always build the installer; other runs provide a download only when their `package-build` job succeeds.
+
+Development artifact names are `BeamNG.cad-development-{pr-N|main|manual}-rRUN-aATTEMPT-g12SHA-windows-x64`; their MSI uses the same identity with an `-x64.msi` suffix in place of `-windows-x64`. Release artifacts use `BeamNG.cad-release-vMAJOR.MINOR.PATCH-rRUN-aATTEMPT-g12SHA-windows-x64`. `RUN` is the workflow run number, `ATTEMPT` its attempt, and `12SHA` the first twelve characters of the built commit. The public release MSI keeps the stable asset name **BeamNG.cad-x64.msi**. A development build does not advance the [latest release download](https://github.com/mcneds/BeamNG.cad/releases/latest/download/BeamNG.cad-x64.msi).
+
+Installed `build-info.json`, beside `beamng.cad.dll`, records the channel, product version and actual built commit, plus the workflow run URL and identifiers for CI builds. A pull request's built merge commit and source head are recorded separately. The distribution copy adds `msi_sha256`, the digest of the packaged MSI. Keep that receipt with the download when reporting a problem; local builds identify their source as local. Diagnostics can read this public build identity independently of vehicle capture, package and recording identities; its presence grants no engineering qualification.
+
+Development MSI versions use `(run_number // 256).(run_number % 256).run_attempt`. Both counters must be in `1..65535`; overflow fails rather than wrapping. A rerun has a higher version than its earlier attempt, while every later run remains newer than an earlier run's reruns. These counters come from [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/variables). Release versions must be greater than `0.0.0`, with each component within Windows Installer's [ProductVersion limits](https://learn.microsoft.com/en-us/windows/win32/msi/productversion): major/minor at most 255 and patch at most 65535. Suffixes, fourth components and leading-zero variants are not release tags.
+
+## Build locally
 
 ```powershell
 . .\tools\Enter-DevelopmentStorage.ps1 -RunName installer
 .\installer\Build-Installer.ps1 -Version 0.1.0
 ```
 
-The script writes the MSI under the run directory and builds without registering the DLL. Supply a higher three-part product version for each upgrade. The package uses the same UpgradeCode across versions. For unattended installation use `msiexec /i package.msi /qn`. To include the handbook, add `ADDLOCAL=Addin,Handbook`. Use the graphical feature tree for interactive installation or maintenance.
+This convenience command builds a **development** MSI with local provenance and the supplied product version. It writes under the run directory and builds without registering the DLL. Use a higher version for a local upgrade; a different rebuild at the installed version is blocked. A local version does not publish a release or make the package part of the release channel.
 
-The optional Start menu shortcut launches a read-only HTTP server bound to an available IPv4 loopback port. The production pages, Pagefind index, and assets are embedded in its executable. Each launch owns its console and stops when the console closes. The add-in's Settings panel also exposes the launcher when it is installed.
+## Install, upgrade and switch channels
 
-The [Windows installer workflow](../.github/workflows/installer.yml) builds and tests the MSI. Push a version tag such as `v1.2.3` on the release commit to build that product version and attach the tested MSI as `BeamNG.cad-x64.msi` to its GitHub Release. Use a new version tag for each build.
+The channels have separate fixed UpgradeCodes and share one installation directory and COM registration. Only one channel can be installed. Within a channel, a higher MSI version upgrades the installation; older packages and different same-version rebuilds are blocked. Use the original MSI for **Repair** or **Change**.
 
-Prepare the [required compatibility notes](../website/src/content/docs/reference/solidworks-compatibility.md#release-and-versioning-policy) before tagging, and add them to the GitHub Release before announcing the download. The workflow preserves existing release notes or creates an automatic change list. Include tested hosts and evidence, untested hosts, limitations, dependencies and project/package migrations. Retain the 2023-only warning until further native verification is reviewed.
+To switch channels, close SolidWorks and the handbook server, uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app in Windows Settings, then install the other channel. Follow the same uninstall-first procedure for an intentional downgrade. Older CI packages labelled `0.0.1` used the release UpgradeCode; uninstall them before installing a development package. Saved settings, CAD projects, mods and separately installed tools are preserved. See the [installation guide](../website/src/content/docs/start/install.md) for developer COM overrides and backups.
 
-Before distributing a release, verify installation, add-in activation, repair, feature changes, upgrade and removal in a disposable Windows environment with SolidWorks. Keep development COM registrations out of this environment. Verify that uninstall preserves saved projects, user settings, installed vehicles and external tools.
+For unattended installation use `msiexec /i package.msi /qn`. To include the handbook, add `ADDLOCAL=Addin,Handbook`; interactive setup offers a feature tree. The optional handbook shortcut starts a read-only server on an available IPv4 loopback port. Its executable embeds the pages, search index and assets; closing its console stops it. Add-in Settings also exposes the launcher when installed.
+
+## When to publish a release
+
+Publish a coherent, tested set of changes that users should install. Release timing follows useful outcomes; there is no fixed schedule or release for every merge. Development Actions artifacts serve intermediate commits and pull request testing.
+
+- **Patch**, such as `0.1.1`: a targeted compatible bug fix, installer repair or maintenance improvement. A useful fix need not wait for a larger milestone.
+- **Minor**, such as `0.2.0`: a meaningful new capability or substantial improvement. During `0.x`, deliberate breaking changes also require a new minor release with prominent migration and downgrade notes. After `1.0`, removing a declared compatibility contract requires a major release.
+
+Before tagging, the chosen commit must pass the applicable CI and installer lifecycle checks. Smoke-test affected workflows; CAD capture or generator changes need the relevant native SolidWorks or BeamNG checks. Complete the release notes with changes, limitations, compatibility and migration evidence. Record any unrun checks explicitly and resolve gaps required for the release's claims. A packaging change alone does not establish that a new application release is ready.
+
+## Publish a release
+
+1. Copy the [release notes template](release-notes-template.md) to `installer/release-notes/vMAJOR.MINOR.PATCH.md`, complete all six sections and commit it on the intended release revision. Follow the [compatibility and data-contract requirements](../website/src/content/docs/reference/solidworks-compatibility.md#release-and-versioning-policy); record unrun native checks explicitly. The tag workflow rejects missing notes, empty required sections and remaining `REPLACE BEFORE TAGGING` markers.
+2. Push that exact version tag to intentionally publish the release. The workflow builds and tests the MSI, stages a draft, uploads **BeamNG.cad-x64.msi** and **build-info.json**, verifies both assets, then publishes automatically. It combines the checked-in notes with the source commit, MSI digest, CI run link and GitHub's generated change list. A failed upload leaves the draft unpublished for retry.
+3. Check the published result. A new version becomes latest only when numerically higher than the current recommended release, so an older maintenance release preserves the existing latest download.
+
+For an interrupted publication, rerun the failed release job so it reuses the successful packaging job's artifact. Existing release notes are preserved and an asset with an identical digest is reused. Rerunning the packaging job produces a new build identity and may produce different MSI bytes. Different bytes under an existing asset name fail; use a new version instead of replacing released bytes or moving its tag. Review the applicable installation, activation, capture, generation and physical evidence before tagging; report outstanding qualification in the release notes.

@@ -9,22 +9,30 @@ sidebar:
 
 **[Download BeamNG.cad for Windows (64-bit MSI)](https://github.com/mcneds/BeamNG.cad/releases/latest/download/BeamNG.cad-x64.msi)**
 
-The installer registers the add-in for **64-bit SolidWorks on Windows**. The download points to the latest published release. To install a specific version, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**.
+The installer registers the add-in for **64-bit SolidWorks on Windows**. The download follows the published release selected as latest. To install a specific release, open its [GitHub release](https://github.com/mcneds/BeamNG.cad/releases) and choose **BeamNG.cad-x64.msi** under **Assets**. Newer development builds are available separately from Actions, as described below.
 
 :::caution[Check your SolidWorks version before installing]
 **SolidWorks 2023 is the only tested major version; its exact service pack is unknown.** Other majors are untested and may have API or stability problems. Check the release's compatibility notes and the [version matrix](/reference/solidworks-compatibility/).
 :::
 
 1. Save your work and close SolidWorks.
-2. Run **BeamNG.cad-x64.msi** and approve the installation for all users. To include a searchable local copy of this handbook, select **Offline handbook and local web server** in the feature list.
+2. Run the downloaded MSI and approve the installation for all users. To include a searchable local copy of this handbook, select **Offline handbook and local web server** in the feature list.
 3. Start SolidWorks and open **Tools > Add-Ins**. Enable **beamng.cad** and select its **Start Up** checkbox if you want it to load each time.
 4. Open **Settings** on the beamng.cad tab. Choose **Detect tools**, review the Python and Blender paths it finds, then choose **Apply settings**. See [tool paths and output folders](/start/settings/) to set a path manually.
 
 If you installed the offline handbook, open **BeamNG.cad Handbook** from the Windows Start menu or **Open offline handbook** from add-in Settings. The local server opens the bundled pages in your browser. Search and diagrams work offline. Close the server window when you finish.
 
+### Try a development build
+
+Open the [Windows installer workflow](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), choose a successful packaging run for the commit or pull request you want, and download its **Artifacts** entry beginning `BeamNG.cad-development-`. Extract the archive and run its MSI. Artifact and MSI names include `pr-N`, `main` or `manual`, the run number, attempt and shortened built commit. A manual run remains a development build even when it targets a release tag.
+
+These packages install as **BeamNG.cad Development**. They can contain changes newer than the latest published release. CI verifies packaging and offline checks; native SolidWorks compatibility and physical accuracy require separate evidence. Check the run and its changes before installing. The installed `build-info.json` beside `beamng.cad.dll` identifies the channel, version, actual built commit and CI run. The downloaded copy also records the MSI SHA-256. Include it when reporting a problem; pull request merge and source-head commits are identified separately.
+
 ### Update, change features, or uninstall
 
-Close SolidWorks and the handbook server before making changes. To update, check the new release's tested hosts, dependency changes and project migration notes, then download and run its MSI. Keep a backup of the complete CAD/project pair before opening it with a new host or add-in version. To add or remove the offline handbook, open the installer for your installed version and choose **Change**. To uninstall, open **Settings > Apps > Installed apps** in Windows, find **BeamNG.cad**, and choose **Uninstall**. Your saved settings, CAD projects, mods and separately installed tools are kept.
+Close SolidWorks and the handbook server before making changes. To update within your current channel, check the new build's tested hosts, dependency changes and project migration notes, then download and run its MSI. Keep a backup of the complete CAD/project pair before opening it with a new host or add-in version. A higher MSI version upgrades the installation; an older package or different rebuild with the same version is blocked. Use the original MSI for **Repair** or **Change**, including adding or removing the offline handbook.
+
+**To switch between release and development:** uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app through **Settings > Apps > Installed apps**, then run the other channel's MSI. The channels share one installation and COM registration and cannot coexist. Uninstall first for an intentional downgrade, too. Older CI installers labelled `0.0.1` belong to the release family and must be uninstalled before installing a development build. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
 The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
 
@@ -80,6 +88,8 @@ dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
 ```
 
 This compiles without machine-wide registration. Keep all dependencies and the copied `FramePipeline` directory beside `beamng.cad.dll`.
+
+To package a local development MSI, follow the [installer build instructions](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md). Packaging additionally requires Python 3.11+, the website toolchain, Go and WiX.
 
 ## Register a developer checkout
 

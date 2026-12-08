@@ -189,7 +189,7 @@
     "testedSourceCommit": "869b803ba877dd8081db87f856eda039c0e5c424",
     "testedSourceTree": "94a4d29fece73c6b995bf8f62ce18c79ddcdd701",
     "locallyTestedEquivalent": "fbb3006b58113787609852aa5dad5f461572b107",
-    "status": "offline-verified-for-protected-review",
+    "status": "landed-through-protected-integration",
     "historicalEvidence": "All earlier cohorts and source hashes above retain their original revisions and do not describe this combined base.",
     "coordination": "https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097",
     "inventory": {
@@ -287,6 +287,34 @@
       "tools/api_campaign/offline_experiments.py": "1ea09bf0f4378e887cbef1c280151ab8433ec662336b3c40b446cb22045dcc82",
       "tools/api_campaign/recording_compare.py": "483f7d4db35483605b93571be30c79ddcd9d968fc897f1494605530edfb66705"
     },
-    "nativeApplicationsLaunched": false
+    "nativeApplicationsLaunched": false,
+    "protectedLanding100": {
+      "mergeCommit": "42632268ace848558b4cf2edd91a000f00ab98fa",
+      "approvedBase": "8def2f943ff3a6f06e04f842fab14726702c2dce",
+      "approvedHead": "b9a466fc6dcadb36b95fcad4bedb42baa80435f4",
+      "publicTree": "a0ef2961ba25609875f9479005455696400d71ee",
+      "review": "https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505831841",
+      "reviewReceiptSha256": "7f97598cb52960238670a3073d75b7885f1fe0f205e17a4c6e209cc59e57e593",
+      "verify": "https://github.com/mcneds/BeamNG.cad/actions/runs/47983054401",
+      "installer": "https://github.com/mcneds/BeamNG.cad/actions/runs/47983054539",
+      "pythonTests": {
+        "run": 1317,
+        "passed": 1306,
+        "skipped": 11
+      },
+      "benchmark": {
+        "checks": 12,
+        "productionBuilds": 8,
+        "tests": 32,
+        "skips": 0,
+        "historicalPackageEntries": 41,
+        "runtimeSidecars": 182,
+        "artifactId": 16134740828,
+        "artifactSha256": "cda9dc6b614c28e5c00f199b710b353537dcdbd44b9987814731b3bdf611f7eb"
+      },
+      "producerSensitivity": "https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505335897",
+      "producerDisposition": "The first exact-head benchmark failed on the recorded EPYC 7763 / Haswell producer; one unchanged-head failed-jobs retry passed on the recorded Xeon / SkylakeX producer. The numerical discrepancy remains unresolved; goldens and acceptance criteria are unchanged.",
+      "nativeApplicationsLaunched": false
+    }
   }
 }

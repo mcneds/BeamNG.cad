@@ -21,9 +21,9 @@ Coverage depends on available users, maintainers and test environments. Adding a
 
 ## Choose and report a release
 
-Follow the [installation guide](/start/install/) and read the selected [GitHub Release](https://github.com/mcneds/BeamNG.cad/releases)'s host, dependency and migration notes. Unless a release records additional verification, the matrix above applies to it.
+Use the [installation guide](/start/install/) and read the selected [GitHub Release](https://github.com/mcneds/BeamNG.cad/releases), including its host, dependency and migration notes. The latest download follows the published release selected as latest; development Actions artifacts may contain newer commits. Neither channel expands host coverage by itself. If a build has no more specific evidence, retain the matrix's 2023-only, service-pack-unspecified boundary.
 
-Report failures with the add-in tag/commit, installer filename and SHA-256, Windows version, exact SolidWorks version from **Help > About**, and the smallest reproducible workflow. Identify the failing step: registration, activation, capture, reopen, material/mate review or generation. Include exception and native error codes; remove private paths and CAD references.
+For a compatibility report, give the add-in channel, tag or commit, installer filename and SHA-256, Windows version, exact SolidWorks major/service pack/build from **Help > About**, and the smallest reproducible workflow. New installers include `build-info.json` beside the installed DLL; the distribution copy adds the MSI digest, and CI builds also identify the run. Identify whether the failure occurs during registration, activation, capture, reopen, material/mate review or generation. Include the exception and native error codes after removing private paths and CAD references. A loading failure and an incorrect capture need different investigations.
 
 ## Implementation and API compatibility
 
@@ -77,9 +77,11 @@ Set tolerances before comparison. All applicable rows must pass to add general h
 
 ## Release and versioning policy
 
-Give each distributable build a new `vMAJOR.MINOR.PATCH` tag and matching MSI product version; see the [installer build](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md). Use a patch for compatible fixes, minor for compatible additions, and major for deliberate removal of a declared compatibility contract. During `0.x`, put intentional breaking changes in a new minor release and highlight them. A defect can narrow coverage immediately, before a version bump.
+Official releases use a new exact `vMAJOR.MINOR.PATCH` tag and matching three-part MSI product version. Versions must exceed `0.0.0` and fit [Windows Installer's limits](https://learn.microsoft.com/en-us/windows/win32/msi/productversion): 255 for major/minor and 65535 for patch. Pull requests, `main` and manual workflow runs produce development artifacts with run-based versions; they do not require a release tag or advance the latest release download. See the [installer build and publication guide](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md) for naming, provenance and version ordering, and the [installation guide](/start/install/#update-change-features-or-uninstall) for switching channels.
 
-Before publishing a download, its release notes must state:
+Use the [release timing policy](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md#when-to-publish-a-release) to decide when changes are ready for users, choose patch/minor scope and check the required evidence. Release numbers identify the add-in release; they do not encode the SolidWorks year or project schema. A defect report can narrow a claim immediately without waiting for a version bump.
+
+Before pushing a release tag, commit `installer/release-notes/vMAJOR.MINOR.PATCH.md` using the [release notes template](https://github.com/mcneds/BeamNG.cad/blob/main/installer/release-notes-template.md). The tag workflow validates these notes, combines them with build identity and a generated change list, and automatically publishes after verifying the tested MSI and receipt uploads. Its release notes must state:
 
 - **Host coverage:** tested major/service-pack/build pairs and native records, or the historical 2023 result with SP unknown; untested hosts and known failures with issue links. Explain any carried-forward record's regression review.
 - **Dependencies:** Windows architecture, .NET, resolved xCAD/toolkit/interops, Python/numerical packages, Blender/CGAL and BeamNG requirements or tested versions. Link installation instructions; identify bundled and external tools.

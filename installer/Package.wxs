@@ -2,9 +2,17 @@
   <?define Clsid="{CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60}" ?>
   <?define ProgId="BeamNG.Cad.MainSwAddIn" ?>
   <?define ClassKey="Software\Classes\CLSID\$(var.Clsid)" ?>
-  <Package Name="BeamNG.cad" Manufacturer="BeamNG.cad" Version="$(var.Version)"
-           UpgradeCode="40A6355E-E55E-4EBD-9421-04DB79F1EE98" Scope="perMachine">
+  <Package Name="$(var.ProductName)" Manufacturer="BeamNG.cad" Version="$(var.Version)"
+           UpgradeCode="$(var.UpgradeCode)" Scope="perMachine">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of BeamNG.cad is already installed." />
+    <Upgrade Id="$(var.UpgradeCode)">
+      <UpgradeVersion Minimum="$(var.Version)" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="yes" OnlyDetect="yes" Property="SAME_VERSION_FOUND" />
+    </Upgrade>
+    <Upgrade Id="$(var.OtherUpgradeCode)">
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" OnlyDetect="yes" Property="OTHER_CHANNEL_FOUND" />
+    </Upgrade>
+    <Launch Condition="Installed OR NOT OTHER_CHANNEL_FOUND" Message="Uninstall the other BeamNG.cad channel before switching between development and release builds." />
+    <Launch Condition="Installed OR NOT SAME_VERSION_FOUND" Message="This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build." />
     <MediaTemplate EmbedCab="yes" />
     <ui:WixUI Id="WixUI_FeatureTree" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
@@ -16,7 +24,7 @@
       <RegistrySearch Id="ExistingMachineRegistration" Root="HKLM" Key="$(var.ClassKey)\InprocServer32" Name="CodeBase" Type="raw" Bitness="always64" />
     </Property>
     <Launch Condition="Installed OR NOT USER_CODEBASE" Message="A developer copy is registered for this user. Back up and remove its per-user COM override before installing BeamNG.cad." />
-    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT MACHINE_CODEBASE" Message="An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package." />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR WIX_DOWNGRADE_DETECTED OR SAME_VERSION_FOUND OR OTHER_CHANNEL_FOUND OR NOT MACHINE_CODEBASE" Message="An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package." />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="BeamNG.cad" />
     </StandardDirectory>

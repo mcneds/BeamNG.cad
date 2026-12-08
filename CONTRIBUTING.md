@@ -71,6 +71,8 @@ dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
 
 This avoids unintentionally replacing an installed add-in registration. Native CAD checks require SolidWorks. See [installation prerequisites](https://beamng-cad.mcneds.dev/start/install/) and the [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/).
 
+See [when to publish a release](installer/README.md#when-to-publish-a-release) for release timing, version scope and readiness checks; the same guide covers development artifacts, build provenance, channel switching and required release notes.
+
 ### Engineering and numerical development
 
 Much of the engineering implementation and verification tooling is written in Python. Mathematical models, geometry processing, numerical analysis and saved fixtures can often be developed offline. Use the existing subsystem toolchain and vendored [calibration and vehicle kinematics implementations](dependencies/cad-calibration/) rather than creating parallel implementations without justification.
