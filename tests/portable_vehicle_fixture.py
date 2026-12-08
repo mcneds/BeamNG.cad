@@ -53,15 +53,17 @@ def _calibration_fixture(generation):
                     options[key] *= scale
     write_json(case / "mochi.jbeam", parts)
     hashes = json.loads((generation / "snapshot.json").read_bytes())["source_sha256"]
+    report = dict(offline_accepted=True, fixture=LIMITATION, synthetic_stiffness_scale=scale)
+    write_json(case / "report.json", report)
     specification = dict(version=1, source_hashes=hashes, vehicle_file="mochi.jbeam",
                          vehicle_sha256=sha256(case / "mochi.jbeam"),
                          offline_accepted=True, geometry_valid=True, reference_config={},
+                         condition_case="4130-annealed", report_sha256=sha256(case / "report.json"),
                          local_mount_reference_qualified=False, fixture=LIMITATION)
     write_json(case / "calibration.json", specification)
-    write_json(case / "report.json", dict(fixture=LIMITATION, synthetic_stiffness_scale=scale))
     write_json(generation / "study/calibration-study.json",
-               dict(status="offline_complete", limitations=[LIMITATION],
-                    candidates={"4130-annealed": dict(artifact_sha256=sha256(case / "calibration.json"))}))
+               dict(status="offline_complete", limitations=[LIMITATION], config={}, identity=dict(source=hashes),
+                    candidates={"4130-annealed": dict(report, artifact_sha256=sha256(case / "calibration.json"))}))
 
 
 def make_vehicle_inputs(directory):

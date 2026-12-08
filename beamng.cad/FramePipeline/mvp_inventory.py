@@ -1,33 +1,75 @@
 """Reusable CAD grouping evidence, deliberately separate from vehicle qualification."""
 from pathlib import Path
+from dataclasses import dataclass
 import hashlib
 import json
 import components as c
 
 
-def configuration(catalog, project):
-    choices=project.get('MvpTemplates') or [];selected={};ids=set(catalog['mvp_base_roles']);links=list(catalog['mvp_base_associations'])
+def _configuration(catalog, project):
+    choices=project.get('MvpTemplates');choices=[] if choices is None else choices
+    selected={};ids=set(catalog['mvp_base_roles']);links=list(catalog['mvp_base_associations'])
     known={s['id'] for s in catalog['mvp_template_sets']}
-    if len({v['Category'] for v in choices})!=len(choices) or any(v['Category'] not in known for v in choices):raise ValueError('Unknown or duplicate vehicle template category')
+    if (not isinstance(choices,list) or any(not isinstance(v,dict) or not isinstance(v.get('Category'),str) or v['Category'] not in known for v in choices)
+            or len({v['Category'] for v in choices})!=len(choices)):
+        raise ValueError('Unknown or duplicate vehicle template category')
     for group in catalog['mvp_template_sets']:
-        value=next((v['Template'] for v in choices if v['Category']==group['id']),group['default'])
+        value=next((v.get('Template') for v in choices if v['Category']==group['id']),group['default'])
         option=next((o for o in group['options'] if o['id']==value),None)
-        if option is None:raise ValueError('Unknown '+group['label']+' template: '+value)
+        if option is None:raise ValueError('Unknown '+group['label']+' template: '+str(value))
         selected[group['id']]=dict(id=value,label=option['label']);ids.update(option['roles']);links.extend(option['associations'])
+        referenced=set(option.get('hardpoints',{}))|{r.get('role') for r in option.get('joint_requests',[])}
+        undefined=(ids|referenced)-{role['id'] for role in catalog['mvp_roles']}
+        if undefined:raise ValueError('Unknown role in vehicle template: '+', '.join(sorted(map(str,undefined))))
+    for link in links:
+        if link.get('from_role') not in ids or link.get('to_role') not in ids:
+            raise ValueError('Unresolved vehicle template association: '+str(link.get('from_role'))+' -> '+str(link.get('to_role')))
     if project.get('Driveline'):
         from driveline import SHAFT_ROLE, drive_role
         ids={role for role in ids if not drive_role(role)}
         ids.add(SHAFT_ROLE)
         ids.update(c['MvpRole'] for c in project['Components'] if drive_role(c.get('MvpRole')))
         links=[link for link in links if not drive_role(link['from_role']) and not drive_role(link['to_role'])]
+    undefined=ids-{role['id'] for role in catalog['mvp_roles']}
+    if undefined:raise ValueError('Unknown role in vehicle template: '+', '.join(sorted(undefined)))
     return selected,ids,links
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class ValidatedConfiguration:
+    """Detached template choices issued after catalog roles and links resolve."""
+    _json: str
+
+    def __init__(self,catalog,project):
+        selected,roles,links=_configuration(catalog,project)
+        object.__setattr__(self,'_json',json.dumps([selected,sorted(roles),links],allow_nan=False))
+
+    def as_tuple(self):
+        selected,roles,links=json.loads(self._json)
+        return selected,set(roles),links
+
+    def require_component_roles(self,components,driveline=None):
+        from driveline import SHAFT_ROLE
+        _,active_roles,_=self.as_tuple()
+        drive_owners={e['component'] for table in ('endpoints','shafts','devices') for e in (driveline or {}).get(table,[])}
+        shaft_owners={s['component'] for s in (driveline or {}).get('shafts',[])}
+        for component in components:
+            if component.get('MvpRole')==SHAFT_ROLE and component['Id'] not in shaft_owners:
+                raise ValueError(component['Name']+': bind this Driveshaft CAD group to a shaft in Driveline before packaging')
+            if component.get('MvpRole') and component['MvpRole'] not in active_roles and component['Id'] not in drive_owners:
+                raise ValueError(component['Name']+': tagged outside the current vehicle setup. Change the setup or revise this assignment before packaging.')
+
+
+def configuration(catalog,project):
+    """Compatibility reader; returned dictionaries are drafts, not an admission."""
+    return ValidatedConfiguration(catalog,project).as_tuple()
 
 
 def inventory(project, project_path=None):
     catalog_path=Path(__file__).with_name('template_catalog.json')
     catalog=json.loads(catalog_path.read_text(encoding='utf-8-sig'))
     definitions={r['id']:r for r in catalog['mvp_roles']}
-    selected,active_roles,relations=configuration(catalog,project)
+    selected,active_roles,relations=ValidatedConfiguration(catalog,project).as_tuple()
     for group in catalog['mvp_template_sets']:
         option=next(o for o in group['options'] if o['id']==selected[group['id']]['id'])
         for role,points in option.get('hardpoints',{}).items():definitions[role]=definitions[role]|dict(hardpoints=points)

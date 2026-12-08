@@ -1,6 +1,7 @@
 """Completed vehicle packaging through the normal CAD worker boundary."""
 from __future__ import annotations
 import copy
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import tempfile
@@ -27,6 +28,9 @@ def _definition_for_source(project,reviewed,attachment_fallbacks):
     attached={v['Id'] for v in project['Components'] if mode(v)}
     attached.update(e['component_id'] for e in attachment_fallbacks)
     project=build_project(project)
+    from mvp_inventory import ValidatedConfiguration
+    catalog=read(Path(__file__).with_name('template_catalog.json'))
+    chosen={k:v['id'] for k,v in ValidatedConfiguration(catalog,project).as_tuple()[0].items()}
     if (project.get('JointWorkspace') or {}).get('Mode')=='authored':
         from joint_authoring import definition
         result=definition(project)
@@ -46,19 +50,25 @@ def _definition_for_source(project,reviewed,attachment_fallbacks):
         from driveline import resolve
         definition=copy.deepcopy(definition)
         definition.update(version=2,driveline=resolve(project),shafts={},halfshafts={},shaft_chains={})
-    chosen={v['Category']:v['Template'] for v in project.get('MvpTemplates',[])}
+    declared=definition.get('templates')
+    if not isinstance(declared,dict):raise ValueError('Vehicle template needs its selected template categories')
+    reviewed_choices=dict(MvpTemplates=[dict(Category=k,Template=v) for k,v in declared.items()])
+    expected={k:v['id'] for k,v in ValidatedConfiguration(catalog,reviewed_choices).as_tuple()[0].items()}
     if definition.get('driveline'):
-        if {k:v for k,v in chosen.items() if k!='drivetrain'}!={k:v for k,v in definition['templates'].items() if k!='drivetrain'}:raise ValueError('Suspension setup changed; review the definition')
+        if {k:v for k,v in chosen.items() if k!='drivetrain'}!={k:v for k,v in expected.items() if k!='drivetrain'}:raise ValueError('Suspension setup changed; review the definition')
         from driveline import validate
         validate(definition['driveline'],project)
     else:
-        if chosen!=definition['templates']:raise ValueError('Vehicle setup changed; regenerate the template hardpoints and frame mounting plan')
+        if chosen!=expected:raise ValueError('Vehicle setup changed; regenerate the template hardpoints and frame mounting plan')
         from shaft_chains import validate
         validate(definition,project['Components'])
     return definition
 
 
-def template_input(project, *, packaging=False):
+def _read_template_input(project, *, packaging=False):
+    from mvp_inventory import ValidatedConfiguration
+    catalog=read(Path(__file__).with_name('template_catalog.json'))
+    selection=ValidatedConfiguration(catalog,project)
     from wheel_body_roles import assignments as wheel_body_assignments
     reviewed_wheels=[]
     for component in project['Components']:
@@ -66,6 +76,9 @@ def template_input(project, *, packaging=False):
                 wheel_body_assignments(component) is not None):
             reviewed_wheels.append(component.get('Name') or component['MvpRole'])
     reviewed=reviewed_template(project)
+    driveline=project.get('Driveline') or (reviewed or {}).get('driveline')
+    if driveline:selection=ValidatedConfiguration(catalog,project|dict(Driveline=driveline))
+    selection.require_component_roles(project['Components'],driveline)
     source,attachment_fallbacks=package_source(project,reviewed,check_physical=packaging)
     if packaging:require_fallback_review(project,attachment_fallbacks)
     definition=_definition_for_source(source,reviewed,attachment_fallbacks)
@@ -84,8 +97,35 @@ def template_input(project, *, packaging=False):
     return definition,raw,source,attachment_fallbacks
 
 
+@dataclass(frozen=True, slots=True, init=False)
+class ValidatedTemplateInput:
+    """Owner-checked graph and source snapshot; saved JSON remains editable data."""
+    _json: bytes
+    template_bytes: bytes
+
+    def __init__(self,project,*,packaging=False):
+        definition,raw,source,fallbacks=_read_template_input(copy.deepcopy(project),packaging=packaging)
+        # Generation consumes authored mapping order; canonical hashing is separate.
+        frozen=json.dumps(dict(definition=definition,source=source,fallbacks=fallbacks),
+                          separators=(',', ':'),allow_nan=False).encode('utf-8')
+        object.__setattr__(self,'_json',frozen)
+        object.__setattr__(self,'template_bytes',raw)
+
+    def as_tuple(self):
+        data=read_bytes(self._json)
+        return data['definition'],self.template_bytes,data['source'],data['fallbacks']
+
+    def mount_plan(self):
+        definition,_,source,_=self.as_tuple()
+        return frame_mount_plan(definition,source['Components'])
+
+
+def template_input(project,*,packaging=False):
+    return ValidatedTemplateInput(project,packaging=packaging)
+
+
 def definition_for_project(project):
-    return template_input(project)[0]
+    return template_input(project).as_tuple()[0]
 
 
 def check_opposing_body_ownership(components, inputs):
@@ -128,7 +168,8 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     implementation={name:p.read_bytes() for name,p in sources.items()}
     project=read(project_path)
     saved_project=project_record(read(source_project_path) if source_project_path else project)
-    definition,template_bytes,source,attachment_fallbacks=template_input(project,packaging=True)
+    accepted=template_input(project,packaging=True)
+    definition,template_bytes,source,attachment_fallbacks=accepted.as_tuple()
     camera=project.get('SeatCamera')
     if camera is not None and not any(comp['Id']==camera.get('ComponentId') for comp in source['Components']):
         raise ValueError('Selected seat camera component is missing from this build. Review Project > Seat camera.')
@@ -156,7 +197,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     if set(mounts)!=set(original.get('cadMountPatches',{})):raise FrameCompatibilityError('Frame mount plan differs; regenerate and calibrate the frame before building this vehicle')
     for name,position in mounts.items():
         if not np.allclose(position,original['cadMountPatches'][name]['position'],atol=1e-7,rtol=0):raise FrameCompatibilityError('Mount moved: '+name)
-    plan=frame_mount_plan(definition,source['Components'])
+    plan=accepted.mount_plan()
     if any(original['cadMountPatches'][name].get('mode','short')!=item['mode'] for name,item in plan.items()):
         raise FrameCompatibilityError('Frame mount representation changed; regenerate and calibrate the frame with the current mounting plan')
     reference=record.get('calibration',{}).get('reference',{})
@@ -310,7 +351,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
                   mass_allocations=graph.mass_allocations,joint_refits=graph.joint_refits,shaft_chains=graph.shaft_chains,driveline_physics=getattr(graph,'driveline_physics',None),component_roles={v['Id']:v.get('MvpRole') for v in source['Components']},
                   coilover_render=coilover_render,coilover_inputs=coilover_inputs,wheel_render=wheel_render,rigid_render=rigid_render,representation=representation_report,
                   steering_contract=getattr(graph,'steering_contract',None),release_audit=getattr(graph,'release_audit',None),frame_reference=getattr(graph,'frame_reference',{}),alignment=getattr(graph,'alignment',{}),
-                  vehicle_template_selection=project['MvpTemplates'],template_sha256=__import__('hashlib').sha256(template_bytes).hexdigest(),template_definition=definition,kinematics=kinematics,
+                  vehicle_template_selection=project.get('MvpTemplates',[]),template_sha256=__import__('hashlib').sha256(template_bytes).hexdigest(),template_definition=definition,kinematics=kinematics,
                   frame_calibration=dict(qualification_status=record.get('qualification_status','diagnostic'),
                       local_mount_reference_qualified=record.get('calibration',{}).get('local_mount_reference_qualified'),
                       limitations=record.get('limitations',[])),
@@ -417,7 +458,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     manifest['attachment_fallbacks']=attachment_fallbacks
     for name in record.get('calibration_files_sha256',{}):provenance[name]=(receipt.parent/name).read_bytes()
     current=read(project_path)
-    current_definition,current_template,current_source,current_fallbacks=template_input(current)
+    current_definition,current_template,current_source,current_fallbacks=template_input(current).as_tuple()
     if profile is not None:
         if current.get('VehicleCalibration')!=project['VehicleCalibration'] or profile_path.read_bytes()!=profile_bytes:
             raise ValueError('Vehicle calibration changed during generation')

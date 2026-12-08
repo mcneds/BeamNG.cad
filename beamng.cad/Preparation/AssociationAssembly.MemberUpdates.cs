@@ -82,16 +82,17 @@ namespace BeamNG.Cad.Preparation
                         Reference=Reference(assembly,bodies[member.CopiedBodies[i]]),ComponentReference=member.ComponentReference});
             }
             var selector=new FrameSelection(app,assembly,true);group.Scopes=update.Scopes;
+            var reboundPieces=new List<CoiloverMeshAssignment>();
             foreach(var scope in update.Scopes)
             {
                 var selections=scope.Value.Select(k=>refs.TryGetValue(k,out var value)?value:throw new InvalidOperationException(c.Name+": member body mapping needs repair.")).ToList();
                 var ids=selector.BodyIds(new FrameAssignment {Configuration=config,Selections=selections});
                 if(scope.Key=="cad"){c.Selections=selections;c.BodyIds=ids;c.Configuration=config;c.CadSourceDocument=assembly.GetPathName();}
                 else if(scope.Key=="appearance"){c.AppearanceSelections=selections;c.AppearanceConfiguration=config;c.AppearanceSourceDocument=assembly.GetPathName();c.AppearancePackageState="pending";}
-                else {var kind=scope.Key.Substring("coilover:".Length);var piece=c.AppearanceCoilover?.Pieces.SingleOrDefault(p=>p.Kind==kind);
-                    if(piece==null){c.AppearanceCoilover=c.AppearanceCoilover??new CoiloverAppearance();piece=new CoiloverMeshAssignment {Kind=kind};c.AppearanceCoilover.Pieces.Add(piece);}
-                    piece.Selections=selections;piece.BodyIds=ids;piece.Configuration=config;piece.SourceDocument=assembly.GetPathName();piece.GeometryDirectory=null;}
+                else reboundPieces.Add(new CoiloverMeshAssignment {Kind=scope.Key.Substring("coilover:".Length),
+                    Configuration=config,Selections=selections,BodyIds=ids,SourceDocument=assembly.GetPathName()});
             }
+            if(reboundPieces.Count>0)CoiloverAppearance.Rebind(c,reboundPieces);
         }
         private void SynchronizeMembers(ModelDoc2 assembly,VehicleProject output,ComponentDefinition owner,Group group)
         {

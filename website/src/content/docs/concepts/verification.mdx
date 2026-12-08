@@ -22,7 +22,7 @@ Play the same [Mochi](/reference/mochi/) event on the vehicle and the graph. Gre
 
 <EvidenceChart />
 
-A full driving acceptance requires three independent completed recordings per scenario. Diagnostics, attachment checks and driving qualification each retain their own status. Request a full report before recording if you need successful runs’ raw samples. [Run and review verification](/guides/verification/) · [Trace a result to its build](/reference/files/)
+A full driving acceptance requires three independent completed recordings per scenario. Diagnostics, attachment checks and driving qualification each retain their own status. Pinned scenario and attachment operations retain their original telemetry. For the pilot command, request a full report before recording if you need successful runs’ raw samples. [Run and review verification](/guides/verification/) · [Trace a result to its build](/reference/files/)
 
 <details>
 <summary>How the harness aligns and retains a recording</summary>
@@ -69,7 +69,7 @@ vehicle acceleration or tire forces.
 
 Builds preserve hashes of geometry, material inputs, calibrated frame, template,
 generator and runtime sources. Files changed during generation or recording are
-rejected. Passing verification can compact raw logs/CSV while retaining measured
+rejected. A passing pilot can compact raw logs/CSV while retaining measured
 results, hashes and images. Failures retain diagnostics. Captures use an owned
 render view; camera framing follows actual node bounds. Live camera tracking
 carries vehicle translation directly and smooths only changes relative to it,

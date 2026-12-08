@@ -66,6 +66,8 @@ jobs:
         run: dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false -p:OutputPath=bin/ci/
       - name: Exercise architecture rules against compiled fixture types
         run: python -B -m unittest discover -s tests -p test_engineering_contracts.py
+      - name: Verify staged edits and template owners offline
+        run: python -B -m unittest discover -s tests -p test_managed_engineering_contracts.py -v
       - name: Verify portable capture in C# and Python
         shell: powershell
         run: ./tools/Test-PortableCapture.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -ScratchRoot $env:RUNNER_TEMP
@@ -99,6 +101,17 @@ jobs:
         run: python -m unittest discover -s tests -p test_persistent_diagnostics.py -v
       - name: Verify project map and packaged runtime files
         run: python tools/check-project-map.py --output beamng.cad/bin/ci
+      - name: Verify bundled calibration evidence ownership
+        shell: powershell
+        run: |
+          python -m pip install numpy scipy matplotlib pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/Test-CalibrationReportBinding.py --bundle (Join-Path $PWD 'beamng.cad/bin/ci') --output (Join-Path $env:RUNNER_TEMP 'calibration-report-binding')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify bundled template admission
+        env:
+          BEAMNG_TEST_FRAME_PIPELINE: ${{ github.workspace }}/beamng.cad/bin/ci/FramePipeline
+        run: python -I -m unittest discover -s tests -p test_template_contracts.py -v
       - name: Check workspace and frame controls
         shell: powershell
         run: |

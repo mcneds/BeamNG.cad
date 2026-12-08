@@ -128,6 +128,7 @@ namespace BeamNG.Cad.Preparation
             object info;var bodies=((object[])instance.GetBodies3((int)swBodyType_e.swAllBodies,out info)).Cast<Body2>().ToDictionary(b=>b.Name);
             var selector=new FrameSelection(app,assembly,true);
             group.ComponentReference=Reference(assembly,instance);group.Scopes=update.Scopes;group.Name=c.Name;group.Part=instance.GetPathName();
+            var reboundPieces=new List<CoiloverMeshAssignment>();
             foreach(var scope in update.Scopes)
             {
                 var refs=scope.Value.Select(key=>{
@@ -143,8 +144,10 @@ namespace BeamNG.Cad.Preparation
                     c.Selections=refs;c.BodyIds=ids;c.Configuration=configuration;c.CadSourceDocument=document;
                 }
                 else if(scope.Key=="appearance"){c.AppearanceSelections=refs;c.AppearanceConfiguration=configuration;c.AppearanceSourceDocument=document;c.AppearancePackageState="pending";}
-                else {var piece=c.AppearanceCoilover.Pieces.Single(p=>"coilover:"+p.Kind==scope.Key);piece.Selections=refs;piece.BodyIds=ids;piece.Configuration=configuration;piece.SourceDocument=document;piece.GeometryDirectory=null;c.AppearancePackageState="pending";}
+                else reboundPieces.Add(new CoiloverMeshAssignment {Kind=scope.Key.Substring("coilover:".Length),
+                    Selections=refs,BodyIds=ids,Configuration=configuration,SourceDocument=document});
             }
+            if(reboundPieces.Count>0)CoiloverAppearance.Rebind(c,reboundPieces);
         }
         private static bool EqualScopes(Dictionary<string,string[]> a,Dictionary<string,string[]> b)=>
             a!=null&&a.Count(p=>p.Value?.Length>0)==b.Count(p=>p.Value?.Length>0)&&
@@ -417,8 +420,12 @@ namespace BeamNG.Cad.Preparation
                     foreach(var c in output.Components)
                     {
                         if(c.Selections.Count>0)c.BodyIds=updatedSelection.BodyIds(new FrameAssignment {Configuration=c.Configuration,Selections=c.Selections});
-                        foreach(var piece in c.AppearanceCoilover?.Pieces??new List<CoiloverMeshAssignment>())
-                            if(piece.Selections.Count>0)piece.BodyIds=updatedSelection.BodyIds(CoiloverAppearance.Assignment(piece));
+                        var reboundPieces=(c.AppearanceCoilover?.Pieces??new List<CoiloverMeshAssignment>())
+                            .Where(piece=>piece.Selections.Count>0).Select(piece=>new CoiloverMeshAssignment {
+                                Kind=piece.Kind,Selections=piece.Selections,Configuration=piece.Configuration,
+                                SourceDocument=piece.SourceDocument,BodyIds=updatedSelection.BodyIds(CoiloverAppearance.Assignment(piece))
+                            }).ToArray();
+                        if(reboundPieces.Length>0)CoiloverAppearance.Rebind(c,reboundPieces);
                     }
                     foreach(var anchor in output.Anchors)
                     {

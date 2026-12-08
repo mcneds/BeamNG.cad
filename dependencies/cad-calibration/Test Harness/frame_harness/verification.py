@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 
 from .build import sha256, write_json
-from .generation import scenario, load_artifact
+from .generation import scenario, load_calibration_report
 from .models import ParameterSet
 from .progress import emit
 from .runner import run_test, saved_recording_failure
@@ -22,10 +22,10 @@ def screen_result(record, report):
     if record['status']!='completed':return [record.get('failure_reason') or record['status']]
     if name=='spring':
         error=m.get('spring_relative_error')
-        return [] if isinstance(error,(float,int)) and math.isfinite(error) and error<.01 else ['Spring instrument calibration failed']
+        return [] if type(error) in (float,int) and math.isfinite(error) and 0<=error<.01 else ['Spring instrument calibration failed']
     def number(key):
         value=m.get(key)
-        return value if isinstance(value,(float,int)) and math.isfinite(value) else float('inf')
+        return value if type(value) in (float,int) and math.isfinite(value) else float('inf')
     if abs(number('measured_mass_kg')/report['mass']['target_mass_kg']-1)>.001:reasons.append('Mass differs by more than 0.1%')
     if number('broken_beams') or number('max_rest_length_change_m')>1e-5:reasons.append('Damage in a nondestructive test')
     if m.get('mesh_load_valid') is not True or m.get('render_controller_valid') is False:reasons.append('Mesh/controller loading failed')
@@ -33,7 +33,7 @@ def screen_result(record, report):
         if number('final_shape_rms_m')>.005 or number('tail_world_speed_rms_m_s')>.05:reasons.append('Idle shape/motion limits exceeded')
     else:
         ref=report['responses'][name]['reference']
-        if not ref or not m.get('hold_settled') or abs(number('held_deflection_m')/(100*ref['compliance_m_n'])-1)>.1:
+        if not ref or m.get('hold_settled') is not True or abs(number('held_deflection_m')/(100*ref['compliance_m_n'])-1)>.1:
             reasons.append('Settled stiffness differs from reference by more than 10%')
         if m.get('position_velocity_consistent') is not True or m.get('applied_force_consistent') is not True:
             reasons.append('Measurement cross-check failed')
@@ -50,12 +50,14 @@ def batch_progress(records, completed, total, detail):
 
 
 def run_quick(project, output, state, case, *, save_report=False):
-    output=Path(output); config=state['config']; report=state['candidates'][case]
-    if not report['offline_accepted']:raise ValueError('Quick check requires accepted offline calibration')
-    load_artifact(project,output/case/'calibration.json')
+    output=Path(output)
+    evidence=load_calibration_report(output/case/'calibration.json',project=project)
+    evidence.check_state(state,case)
+    config=evidence.spec['reference_config'];report=evidence.report
+    if report['offline_accepted'] is not True:raise ValueError('Quick check requires accepted offline calibration')
     plan=quick_plan(config)
     identity=dict(mode='quick',version=1,calibration=state['identity'],case=case,
-                  artifact=sha256(output/case/'calibration.json'),scenarios=[asdict(s) for s in plan],
+                  artifact=evidence.artifact_sha256,scenarios=[asdict(s) for s in plan],
                   game=str(project.executable.resolve()),game_sha256=sha256(project.executable))
     path=output/'quick-verification.json'
     quick=json.loads(path.read_text()) if path.exists() else dict(identity=identity,runs=[])
@@ -72,6 +74,7 @@ def run_quick(project, output, state, case, *, save_report=False):
                     params=ParameterSet(name='instrument-spring') if test.name=='spring' else ParameterSet(name=case,calibration=str(output/case/'calibration.json'))
                     record=asdict(run_test(project,test,params,session=session,save_report=save_report))|{'key':'quick-'+test.name}
                     quick['runs'].append(record)
+                evidence.recheck()
                 reasons=screen_result(record,report)
                 write_json(path,quick)
                 if reasons:

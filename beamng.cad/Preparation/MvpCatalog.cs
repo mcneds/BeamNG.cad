@@ -68,8 +68,25 @@ namespace BeamNG.Cad.Preparation
         }
         public MvpTemplateOption Selected(VehicleProject project,MvpTemplateSet set)
         {
-            var id=project.MvpTemplates.FirstOrDefault(c=>c.Category==set.Id)?.Template??set.Default;
-            return set.Options.Single(o=>o.Id==id);
+            if(project==null)throw new ArgumentNullException(nameof(project));
+            if(set==null||!TemplateSets.Contains(set))throw new InvalidDataException("Unknown vehicle template category.");
+            var choices=project.MvpTemplates??new List<MvpTemplateChoice>();
+            var categories=new HashSet<string>();
+            foreach(var choice in choices)
+                if(choice==null||!categories.Add(choice.Category)||!TemplateSets.Any(s=>s.Id==choice.Category))
+                    throw new InvalidDataException("Unknown or duplicate vehicle template category. Review the saved template choices.");
+            var chosen=choices.SingleOrDefault(c=>c.Category==set.Id);
+            var id=chosen==null?set.Default:chosen.Template;
+            var selected=set.Options.SingleOrDefault(o=>o.Id==id);
+            if(selected==null)throw new InvalidDataException("Unknown "+set.Label+" template: "+id);
+            var known=new HashSet<string>(Roles.Select(role=>role.Id));
+            var referenced=BaseRoles.Concat(selected.Roles)
+                .Concat((IEnumerable<string>)selected.Hardpoints?.Keys??Enumerable.Empty<string>())
+                .Concat((selected.JointRequests??new List<JointRequest>()).Select(request=>request.Role));
+            var unknown=referenced.Where(role=>!known.Contains(role)).Distinct().ToList();
+            if(unknown.Count!=0)
+                throw new InvalidDataException("Unknown role in vehicle template "+id+": "+string.Join(", ",unknown));
+            return selected;
         }
         public List<MvpRole> ActiveRoles(VehicleProject project)
         {
@@ -148,9 +165,27 @@ namespace BeamNG.Cad.Preparation
         }
         public void AddMissingGroups(VehicleProject project)
         {
-            foreach(var role in ActiveRoles(project).Where(r=>r.Required))
-                if(!project.Components.Any(c=>c.MvpRole==role.Id))
-                    project.Components.Add(new ComponentDefinition {Name=role.Label,MvpRole=role.Id,Template=role.Representation=="calibrated_frame"?"calibrated_frame":role.Representation=="panel"?"panel":"auto"});
+            ValidatedGroups.Create(this,project).Apply(project);
+        }
+
+        // Catalog options and saved choices remain editable records. Only a
+        // completely checked selection may plan changes to the component list.
+        private sealed class ValidatedGroups
+        {
+            private readonly string[][] required;
+            private ValidatedGroups(string[][] required) { this.required=required; }
+            internal static ValidatedGroups Create(MvpCatalog catalog,VehicleProject project)
+            {
+                var required=catalog.ActiveRoles(project).Where(role=>role.Required)
+                    .Select(role=>new[] {role.Id,role.Label,role.Representation=="calibrated_frame"?"calibrated_frame":role.Representation=="panel"?"panel":"auto"}).ToArray();
+                return new ValidatedGroups(required);
+            }
+            internal void Apply(VehicleProject project)
+            {
+                var additions=required.Where(role=>!project.Components.Any(component=>component.MvpRole==role[0]))
+                    .Select(role=>new ComponentDefinition {MvpRole=role[0],Name=role[1],Template=role[2]}).ToList();
+                project.Components.AddRange(additions);
+            }
         }
     }
 }

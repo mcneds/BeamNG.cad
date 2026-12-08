@@ -69,6 +69,18 @@ relocated builds matched each other while failing the historical package and
 current physics seals. NumPy/SciPy native binaries and BLAS dispatch also
 matched; the specific platform or CPU arithmetic cause remains unresolved.
 
+A later [Ubuntu 24.04 EPYC 7763 / Haswell-dispatch run](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504114949)
+also failed the unchanged seals. One of 41 package entries differed, including
+12 discrete entries among 4,110 changed JBeam values. A near-tied engine
+reaction-node score selected a different node, moving the existing numerical
+support-mass floor. This is a reproduced amplification path; the earliest
+arithmetic cause and complete downstream explanation remain unresolved.
+The [unchanged-head Xeon 6975P-C / SkylakeX retry](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633)
+passed all eight builds and exact seals. CPU features, dispatch and kernel
+changed together, while recorded interpreter/compiler/library versions and
+native-library hashes matched. Both attempts remain evidence; the retry does
+not establish hardware-independent determinism.
+
 The Python patch pin identifies the tested interpreter version. Compiler,
 system math libraries and CPU features remain part of the numerical producer.
 Use `python -VV` and each build's `capture-build.json` to identify its Python

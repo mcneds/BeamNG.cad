@@ -555,6 +555,59 @@ public static class ProjectWorkspaceTest {
   Check((string)Field(((IList)Field(reopened,"Components"))[0],"Name")=="saved after publication",
    "fresh pair remains editable after atomic publication from staging");
  }
+ static void CheckMountEditPersistence(string document){
+  var project=Fresh(document,"mount-edit-project");
+  var owners=((IList)Field(project,"Components")).Cast<object>().ToArray();
+  var mounts=(IList)Field(project,"Anchors");var links=(IList)Field(project,"Connections");
+  var previous=PreviewAnchor(owners[0],"Original mount",new[]{.1,.2,.3},"resolved");
+  var other=PreviewAnchor(owners[1],"Other mount",new[]{.4,.5,.6},"resolved");
+  mounts.Add(previous);mounts.Add(other);
+  var unedited=PreviewConnection("Unedited connection",previous,other);
+  var edited=PreviewConnection("Already edited connection",other,previous);SetField(edited,"UserEdited",true);
+  var unrelated=PreviewConnection("Unrelated connection",other,other);
+  links.Add(unedited);links.Add(edited);links.Add(unrelated);Call(project,"Save");
+  var path=(string)Prop(project,"FilePath");var saved=File.ReadAllBytes(path);
+  // Exercise the production persistence method without constructing a CAD-bound window.
+  var type=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");
+  var workflow=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(type);
+  GC.SuppressFinalize(workflow);SetField(workflow,"project",project);
+  var changed=0;type.GetEvent("ProjectChanged",Flags).GetAddMethod(true).Invoke(workflow,new object[]{(Action)(()=>changed++)});
+  var replacement=Call(previous,"CopyForResolution");
+  SetField(replacement,"Name","Edited mount");SetField(replacement,"Offset",new[]{.01,.02,.03});
+  SetField(replacement,"Position",new[]{.11,.22,.33});
+  bool refused=false;
+  using(File.Open(path,FileMode.Open,FileAccess.Read,FileShare.None)){
+   try{Call(workflow,"PersistMountEdit",previous,replacement,true);}
+   catch(TargetInvocationException error){refused=error.GetBaseException() is IOException;}
+  }
+  Check(refused&&ReferenceEquals(mounts[0],previous)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&!(bool)Field(unrelated,"UserEdited")&&changed==0&&
+   File.ReadAllBytes(path).SequenceEqual(saved),
+   "failed mount edit save restores the original anchor, every connection flag and saved bytes without a change event");
+  Call(workflow,"PersistMountEdit",previous,replacement,true);
+  var reopened=ReadAttachmentProject(project,path);
+  var accepted=((IList)Field(reopened,"Anchors"))[0];
+  Check(ReferenceEquals(mounts[0],replacement)&&(string)Field(accepted,"Name")=="Edited mount"&&
+   ((double[])Field(accepted,"Offset")).SequenceEqual(new[]{.01,.02,.03})&&
+   (bool)Field(unedited,"UserEdited")&&(bool)Field(edited,"UserEdited")&&
+   !(bool)Field(unrelated,"UserEdited")&&changed==1,
+   "retry saves the reviewed mount replacement and marks only its connections once");
+  SetField(unedited,"UserEdited",false);Call(project,"Save");
+  var repair=Call(replacement,"CopyForResolution");SetField(repair,"Name","Repaired mount");
+  Call(workflow,"PersistMountEdit",replacement,repair,false);
+  Check(ReferenceEquals(mounts[0],repair)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&!(bool)Field(unrelated,"UserEdited")&&changed==2,
+   "mount reference repair preserves connection edit flags");
+  var writer=ReadAttachmentProject(project,path);
+  SetField(((IList)Field(writer,"Anchors"))[0],"Name","Concurrent mount edit");Call(writer,"Save");
+  var concurrent=File.ReadAllBytes(path);var stale=Call(repair,"CopyForResolution");
+  SetField(stale,"Name","Stale proposed edit");refused=false;
+  try{Call(workflow,"PersistMountEdit",repair,stale,true);}
+  catch(TargetInvocationException error){refused=error.GetBaseException().Message.StartsWith("stale_project:");}
+  Check(refused&&ReferenceEquals(mounts[0],repair)&&!(bool)Field(unedited,"UserEdited")&&
+   (bool)Field(edited,"UserEdited")&&changed==2&&File.ReadAllBytes(path).SequenceEqual(concurrent),
+   "stale mount editor refusal keeps the pending original and the newer saved revision");
+ }
  public static void Offline(){
   CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
@@ -580,6 +633,7 @@ public static class ProjectWorkspaceTest {
   var document=Path.Combine(output,"persistence-only.SLDASM");File.WriteAllText(document,"Never opened in CAD");var project=Fresh(document,"offline-project");
   Check((string)Field(Field(project,"JointWorkspace"),"Mode")=="authored"&&((IList)Field(project,"Components")).Count>0,"fresh CAD project has unassigned groups and explicit native authoring");
   CheckFreshProjectApi(document,project);
+  CheckMountEditPersistence(document);
   var graph=Field(project,"Driveline");var catalog=Catalog();
   var groups=((IList)Field(project,"Components")).Cast<object>().Select(c=>(string)Field(c,"MvpRole")).ToList();
   Check((int)Prop(graph,"Version")==3&&LegacyShaftRoles.All(role=>!groups.Contains(role)),
@@ -1632,6 +1686,17 @@ public static class ProjectWorkspaceTest {
    }finally{app.CloseDoc(secondDoc.GetTitle());}
    int activation=0;app.ActivateDoc3(model.GetTitle(),false,(int)swRebuildOnActivation_e.swDontRebuildActiveDoc,ref activation);
    select(points);
+   var resolutionAnchor=Call(batch[0],"CopyForResolution");
+   var occurrence=((object[])((AssemblyDoc)model).GetComponents(false)).Cast<Component2>().First();
+   SetField(resolutionAnchor,"ComponentReference",Convert.ToBase64String((byte[])model.Extension.GetPersistReference3(occurrence)));
+   SetField(resolutionAnchor,"CoordinateSpace","component");
+   var resolver=New("Preparation.MountAnchors",app,model);
+   var positionBefore=Field(resolutionAnchor,"Position");var statusBefore=Field(resolutionAnchor,"Status");
+   try { Call(resolver,"Update",resolutionAnchor);throw new Exception("Accepted assembly datum as component geometry"); }
+   catch(TargetInvocationException ex){Check(ex.GetBaseException().Message.Contains("occurrence"),"assembly datum rejects a false component occurrence");}
+   Check(Object.ReferenceEquals(positionBefore,Field(resolutionAnchor,"Position")) && Equals(statusBefore,Field(resolutionAnchor,"Status")) &&
+       manager.GetSelectedObjectCount2(-1)==points.Length && File.ReadAllBytes(clone).SequenceEqual(pin),
+       "datum rejection preserves geometry, status, current selection and project bytes");
    var staleProject=prepare(config);
    var other=ReadAttachmentProject(project,clone);
    SetField(((IList)Field(other,"Components"))[0],"CustomMassKg",17d);
