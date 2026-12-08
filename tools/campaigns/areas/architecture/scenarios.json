@@ -75,10 +75,10 @@
   {
     "id": "mount-capture",
     "owner": "beamng.cad/Preparation/MountPointCapture.cs",
-    "fixture": "tools/Test-ProjectWorkspace.ps1",
-    "rule": "Begin is the constructor boundary for a native selection. Commit rechecks the document, configuration and saved project.",
-    "loophole": "A restored MountAnchor identifies a saved reference; its presence alone cannot establish that it still resolves.",
-    "counterexample": "Switch documents during naming and verify the original project bytes are preserved.",
+    "fixture": "tests/test_managed_engineering_contracts.py",
+    "rule": "MountPointCapture.Begin owns capture admission; Commit rechecks the document, configuration and saved project. MountAnchors verifies datum occurrence ownership before publishing geometry, and the editor stages name/offset changes before resolution and persistence.",
+    "loophole": "Serialized MountAnchor data remains editable. Source-linked and compiled WinForms fixtures check rollback; actual COM datum resolution and selection restoration require a separately owned native run.",
+    "counterexample": "Claim that an assembly datum belongs to a component, use a datum from another occurrence, or refuse a proposed offset edit. Preserve prior geometry, references, status, editor values and user selection.",
     "operations": [
       "component.captureMountPoints"
     ],
@@ -169,10 +169,10 @@
   {
     "id": "coilover",
     "owner": "beamng.cad/Preparation/CoiloverAppearance.cs",
-    "fixture": "tools/Test-CoiloverAssignments.ps1",
-    "rule": "Resolved spring, shock, seats and measured geometry must describe the selected physical assembly.",
-    "loophole": "Persisted fit and selection records can outlive their CAD context; revalidation is required when geometry is reused.",
-    "counterexample": "Replace the assigned spring body or invalidate a seat reference before rebuilding.",
+    "fixture": "tests/test_managed_engineering_contracts.py",
+    "rule": "CoiloverAppearance prepares complete assignments before publishing them. Companion member rebinding validates a detached batch, preserving dormant spring/separator records and checking overlap among active pieces.",
+    "loophole": "Saved appearance records remain mutable and do not establish live CAD geometry. Source-linked managed tests cover admission and refusal; live seat/reference refresh and companion revision promotion still require SolidWorks.",
+    "counterexample": "Replace an existing housing with a missing reference or rebind active pieces to the same body. Preserve the original appearance, piece list, housing object and state; accept legitimate identity exchanges and retained dormant pieces.",
     "operations": [],
     "records": [
       "Preparation.CoiloverAppearance",
@@ -235,10 +235,10 @@
   {
     "id": "calibration-generation",
     "owner": "beamng.cad/FramePipeline/calibration_worker.py",
-    "fixture": "tools/Test-CalibrationWorker.ps1",
-    "rule": "The selected calibration, generation inputs and reference must belong to the same build.",
-    "loophole": "A numeric parameter table can be constructed independently of the offline acceptance that justifies its use.",
-    "counterexample": "Change the selected calibration or reuse acceptance for different inputs.",
+    "fixture": "tests/test_frame_qualification.py",
+    "rule": "The shared calibration-report owner binds the selected artifact, report, generation and study. Full frame qualification validates original recording and scoring evidence against the existing criteria before staged package or export publication.",
+    "loophole": "Offline checks or quick screening do not grant full qualification; welded-panel packages retain their elastic-only scope. Historical report pairs and retained recording evidence remain readable; a saved accepted flag does not grant new qualification. Actual rendered review and native authoring remain separate evidence.",
+    "counterexample": "Substitute a report, omit or contradict scored measurements, relabel a cut design, or change evidence during copying. Refused admission and failed publication preserve previous output and cannot grant qualification.",
     "operations": [
       "project.clearVehicleCalibration",
       "project.selectVehicleCalibration"
@@ -259,10 +259,10 @@
   {
     "id": "templates-wizard",
     "owner": "beamng.cad/Preparation/MvpCatalog.cs",
-    "fixture": "tests/test_vehicle_template_graph.py",
-    "rule": "The authored graph, reviewed template and selected wizard resources determine generated roles.",
-    "loophole": "Primitive role names cross C#, JSON and Python; introducing a role can leave an adapter or template behind.",
-    "counterexample": "Supply an unknown role or a template with an unresolved device connection.",
+    "fixture": "tests/test_template_contracts.py",
+    "rule": "MvpCatalog issues a detached ValidatedGroups plan; Python ValidatedConfiguration and ValidatedTemplateInput validate selected roles, associations and the reviewed graph before group, frame or vehicle output.",
+    "loophole": "Catalog options, saved choices and reviewed template JSON remain editable records. Defaults, partial historical selections and unknown extension fields remain readable; accepted snapshots do not retain mutable draft aliases.",
+    "counterexample": "Supply an unknown or duplicate category, null option, undefined role or unresolved driveline port. Component lists, saved inputs and existing output must remain unchanged after refusal.",
     "operations": [],
     "records": [
       "Preparation.MvpCatalog",
@@ -303,10 +303,10 @@
   {
     "id": "vehicle-jobs",
     "owner": "beamng.cad/FramePipeline/harness_jobs.py",
-    "fixture": "tests/test_harness_jobs.py",
-    "rule": "Vehicle submission requires a package-verified plan. The executor checks it again and compares observed identity before crediting repeats.",
-    "loophole": "A test receipt and a physical qualification have different meanings. External receipts must pass the reader at use.",
-    "counterexample": "Forge the effective ratio, retry the same request ID, or return a recording from another vehicle.",
+    "fixture": "tests/test_vehicle_scoring_contracts.py",
+    "rule": "New repeat credit requires VerifiedVehicleRecording bound to the planned package, dispatched attempt, original scorer result, exact telemetry and requested Drive launch. VerifiedVehicleCheck validates complete independent scored evidence before qualification publication.",
+    "loophole": "Previously credited v1/v2 records remain readable under their stored pins. Reusing an uncredited record or promoting old scores requires current admission evidence; direct database or source changes remain outside the cooperative Python boundary.",
+    "counterexample": "Use failed or truthy completion, a passing score without its named checks, a substituted trace or runtime, or an undispatched instance. No rejected repeat receives credit; unsupported qualification preserves the prior build receipt.",
     "operations": [
       "test.plan",
       "test.run",
@@ -337,10 +337,10 @@
   {
     "id": "fixture-scenarios",
     "owner": "beamng.cad/FramePipeline/fixture_jobs.py",
-    "fixture": "tests/test_scenario_suite.py",
-    "rule": "Verify the fixture inputs and versioned protocol for the requested screen or packaged scenario.",
-    "loophole": "Vehicle scenarios and frame instrument screens use different inputs. Fixture success is insufficient for vehicle qualification.",
-    "counterexample": "Replace the calibrated vehicle or protocol after fixture planning; a run must refuse before scoring.",
+    "fixture": "tests/test_fixture_contracts.py",
+    "rule": "Frame execution consumes VerifiedFixturePlan and the shared VerifiedCalibrationReport owner. Execution freezes sources, graph and protocol before output creation; recording credit joins the saved result, requested scenario, session and calibrated input. Packaged scenario acceptance separately validates complete scored vehicle attempts.",
+    "loophole": "Historical artifact-pinned studies can authorize a matching report. Unpinned historical data remains readable without granting new execution authority. Frame screening does not grant physical vehicle qualification.",
+    "counterexample": "Substitute another calibration report, change inputs while copying, or return a failed or foreign recording. Refused inputs create no output or native session and cannot overwrite existing results.",
     "operations": [
       "fixture.plan",
       "fixture.run",

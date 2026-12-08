@@ -1,4 +1,4 @@
-"""Compare source and bundled calibration-worker report ownership on synthetic inputs.
+"""Compare source and bundled calibration-worker evidence ownership on synthetic inputs.
 
 This checks packaging and refusal parity; it does not run CAD, load the DLL, or qualify physics.
 """
@@ -63,13 +63,13 @@ def execute(worker, job, output, label, results):
     return destination, entry
 
 
-def package_summary(destination, artifact, report):
+def package_summary(destination, artifact, report, *, qualification='diagnostic', recording='not_run'):
     receipt = read(destination / 'static_frame_build.json')
     calibration = receipt['calibration']
     require(receipt['status'] == 'succeeded' and receipt['generation_status'] == 'succeeded',
             'Worker did not publish a successful package')
-    require(receipt['qualification_status'] == 'diagnostic' and receipt['recording_status'] == 'not_run',
-            'Synthetic package claimed native recording or physical qualification')
+    require(receipt['qualification_status'] == qualification and receipt['recording_status'] == recording,
+            'Worker returned an unexpected qualification or recording status')
     for name, source in (('calibration.json', artifact), ('report.json', report)):
         copied = destination / 'calibration' / name
         require(copied.read_bytes() == source.read_bytes(), 'Packaged provenance differs: ' + name)
@@ -94,7 +94,9 @@ def check(bundle, output, result):
     require((bundle / 'beamng.cad.dll').is_file(), 'Bundle must contain beamng.cad.dll')
     result['assembly_sha256'] = sha(bundle / 'beamng.cad.dll')
     pairs = [('calibration_worker.py', workers['source'], workers['bundle'])]
-    for name in ('generation.py', 'calibration.py', 'verification.py', 'acceptance.py'):
+    pairs.append(('fixture_jobs.py', ROOT / 'beamng.cad/FramePipeline/fixture_jobs.py',
+                  bundle / 'FramePipeline/fixture_jobs.py'))
+    for name in ('generation.py', 'calibration.py', 'verification.py', 'acceptance.py', 'runner.py'):
         pairs.append((str(HARNESS / name), ROOT / 'dependencies/cad-calibration/Test Harness/frame_harness' / name,
                       bundle / 'FramePipeline' / HARNESS / name))
     result['copied_files'] = {name: dict(source_sha256=sha(source), bundle_sha256=sha(copied))
@@ -146,6 +148,47 @@ def check(bundle, output, result):
             result['cases'][mode]['foreign_report_refused'] = True
         finally:
             report.write_bytes(original_report)
+        original_study = study.read_bytes()
+        try:
+            state = read(study)
+            state['acceptance'] = {CASE: {'accepted': True}}
+            write(study, state)
+            unsupported_inputs = snapshot(job)
+            refusals = [execute(worker, job, output, mode + '-unbacked-qualification-' + caller,
+                                result['processes']) for caller, worker in workers.items()]
+            for destination, entry in refusals:
+                require(entry['exit_code'] != 0 and
+                        'Frame qualification requires original completed recordings' in entry.get('failure', ''),
+                        'Unsupported qualification was not refused at admission; see ' + entry['log'])
+                require(not destination.exists(), 'Refused qualification created an output directory')
+            require(snapshot(job) == unsupported_inputs, 'Qualification refusal changed its input fixture')
+            result['cases'][mode]['unbacked_qualification_refused'] = True
+        finally:
+            study.write_bytes(original_study)
+    # Reuse the independently specified compact-evidence control. Its recorded
+    # values and rendered bytes are synthetic; this checks admission compatibility,
+    # not a new native recording or physical qualification.
+    from test_frame_qualification import admitted_study
+    for mode in ('direct', 'legacy'):
+        with (output / 'fixture.log').open('a', encoding='utf-8') as log, redirect_stdout(log), redirect_stderr(log):
+            fixture = GenerationTests()
+            fixture.root = output / ('qualified-fixture-' + mode)
+            fixture.root.mkdir()
+            job = fixture.make_generation()
+            artifact = fixture.make_artifact(job)
+            admitted_study(job, historical=mode == 'legacy')
+        report = artifact.with_name('report.json')
+        before = snapshot(job)
+        runs = [execute(worker, job, output, 'qualified-' + mode + '-' + caller,
+                        result['processes']) for caller, worker in workers.items()]
+        summaries = []
+        for destination, entry in runs:
+            require(entry['exit_code'] == 0, 'Valid compact evidence failed; see ' + entry['log'])
+            summaries.append(package_summary(destination, artifact, report,
+                                             qualification='qualified', recording='completed'))
+        require(summaries[0] == summaries[1], 'Source and bundled qualification evidence differ')
+        require(snapshot(job) == before, 'Qualification changed the original fixture evidence')
+        result['cases']['qualified-' + mode] = dict(summaries[0], synthetic_evidence=True)
     result['inputs_unchanged_by_workers'] = True
 
 

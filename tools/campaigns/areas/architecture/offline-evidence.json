@@ -1,0 +1,252 @@
+{
+  "format": "architecture-offline-integration-evidence-v1",
+  "date": "2026-12-08",
+  "issue": 58,
+  "pull_request": "https://github.com/mcneds/BeamNG.cad/pull/80",
+  "integration": {
+    "base": "08b460ebb29cf1470d01eb04deccc8d309c26900",
+    "source_commit": "c7de48d514ea88ecaf193abd8670b99b0e2869b2",
+    "source_tree": "dd1c93a0a66cae25538421e5a3cb40e9158b48d2",
+    "local_tested_commit": "961828d760ca5d380d08729dca0fd21ddeb73bd5",
+    "addin_source_tree": "83095cc0ee4d4767bd26fe2cc5b1c192d30ffde0",
+    "harness_source_tree": "12379c848dd6bd309ba7068160c10c99805b908e",
+    "delivery": "Reviewed slices for protected integration; no merge in this session",
+    "source_base": "8456124123a2a0797aeb001e2598236a7f84e1bd"
+  },
+  "recovery": {
+    "handoff": "https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7496471205",
+    "base": "671050e4b771cd66cf177aa6fe7a185bd3338dd7",
+    "ordered_commits": [
+      "d0791441e3f2db3157f12cd769630617bce72ac1",
+      "1f245a4fcf15e8f84a39b59323dd2f926af2cebc",
+      "8a82294e6061d5f5a240f22674f81cb45afc500d",
+      "b8b733b6ef94126624deff164b79b80867d95b70",
+      "f9d8b4510c2be33e7e681300ca20cde617ca1002",
+      "d0e4e533e6e059149689557cad2d14c22cf4d593"
+    ],
+    "bundle_sha256": "3f070d49f050372c8a5447c8283ba46838f9f4c934117102712f3dbfc85355a4",
+    "manifest_entries_verified": 56,
+    "replayed_tree": "3bea201bd695d142af3ecf424a84b0dbe0e55169",
+    "historical_focused_result": {
+      "passed": 133,
+      "skipped_windows": 2
+    }
+  },
+  "full_regression": {
+    "scope": "Integrated report/fixture/scoring/native/template cohorts before additional frame-publication repair and final #87 main refresh",
+    "source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
+    "source_tree": "c97d06dd84a3404c939b91c3becd058759127981",
+    "tests_run": 1140,
+    "passed": 1132,
+    "skipped": 8,
+    "skip_categories": {
+      "windows_only": 5,
+      "lua_or_luajit_unavailable": 3
+    },
+    "exit_code": 0,
+    "seconds": 685.426,
+    "command": "python -B tools/run-python-tests.py tests"
+  },
+  "final_focused_regression": {
+    "source_commit": "c7de48d514ea88ecaf193abd8670b99b0e2869b2",
+    "tests_run": 199,
+    "passed": 198,
+    "skipped_windows_compiled_inspector": 1,
+    "exit_code": 0,
+    "modules": [
+      "test_engineering_contracts",
+      "test_harness_jobs",
+      "test_verification_receipts",
+      "test_vehicle_scoring_contracts",
+      "test_api_extensions",
+      "test_scenario_suite",
+      "test_fixture_contracts",
+      "test_cad_calibration",
+      "test_solidworks_materials",
+      "test_verification_modes",
+      "test_template_contracts",
+      "test_mvp_inventory",
+      "test_attachment_fallbacks",
+      "test_managed_engineering_contracts",
+      "test_calibration_report_binding",
+      "test_frame_qualification",
+      "test_calibration_seed",
+      "test_report_retention"
+    ]
+  },
+  "managed_contracts": {
+    "source_linked": true,
+    "coilover_mount_assertions": 50,
+    "template_refusals": 8,
+    "other_template_controls": [
+      "defaults",
+      "option identity",
+      "retry",
+      "preserved state",
+      "detached plan"
+    ],
+    "native_collaborators": "managed fixture adapters"
+  },
+  "net472_build": {
+    "sdk": "8.0.408",
+    "host": "Linux",
+    "python": "3.12.16",
+    "errors": 0,
+    "warnings": 55,
+    "registration": false,
+    "native_application_launches": 0,
+    "assembly_sha256": "ec7c21176a4616fdacf4190c94fdbe0df1bc374c8a69acdbe0053c10dcbb13ba",
+    "copied_sidecars": 178,
+    "all_sidecar_hashes_match": true
+  },
+  "calibration_worker_parity": {
+    "status": "passed",
+    "processes": 16,
+    "successful_processes": 8,
+    "expected_refusals": 8,
+    "matching_source_bundle_files": 7,
+    "cases": {
+      "direct": {
+        "artifact_sha256": "66f923f203321ceaea8bf53e9a17de9916f52e215767b3a711618f393b34a0c4",
+        "foreign_report_refused": true,
+        "qualification_status": "diagnostic",
+        "recording_status": "not_run",
+        "report_sha256": "2090730827f4a6987ecc6fcad59cbe7408bf26ff43b7c08a81bacceb79c1057a",
+        "unbacked_qualification_refused": true,
+        "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
+      },
+      "legacy": {
+        "artifact_sha256": "a0faabd1c62cd147a902338c516fc3891c4be55983fafc91e14b6165eaa52af4",
+        "foreign_report_refused": true,
+        "qualification_status": "diagnostic",
+        "recording_status": "not_run",
+        "report_sha256": "2090730827f4a6987ecc6fcad59cbe7408bf26ff43b7c08a81bacceb79c1057a",
+        "unbacked_qualification_refused": true,
+        "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
+      },
+      "qualified-direct": {
+        "artifact_sha256": "d5d94dea3d3c1cb39c134e7ab268320572309e4ac432a24a3f63f9cc01211349",
+        "qualification_status": "qualified",
+        "recording_status": "completed",
+        "report_sha256": "2a7bfaea33e82cc55720e680b93f93a80a135b18918d016d40372c66ade1ac82",
+        "synthetic_evidence": true,
+        "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
+      },
+      "qualified-legacy": {
+        "artifact_sha256": "b40245d8116647fdf7523c59151487182083704e1da3c199676eea0a83de3980",
+        "qualification_status": "qualified",
+        "recording_status": "completed",
+        "report_sha256": "2a7bfaea33e82cc55720e680b93f93a80a135b18918d016d40372c66ade1ac82",
+        "synthetic_evidence": true,
+        "vehicle_sha256": "df27fb7aee8b351c03fe6a9d3eb0844bcdf36b06eaf670dc59f3b4c376cdf111"
+      }
+    },
+    "inputs_unchanged": true,
+    "synthetic_controls_only": true,
+    "tool_sha256": "eb0c82e2e56f4fc55123f0f9bc7698d2ff015b6c23ce892928f108183feaea18"
+  },
+  "recording_refusal_client": {
+    "fixture": "tests/fixtures/architecture/vehicle_score_refusal.py",
+    "fixture_sha256": "0bac4510bfc7a4cb7aa11b61bf4e7e3fa266b5ee61a7c164029b3caff0db4267",
+    "public_main_baseline_refused": 3,
+    "invalid_cases": 10,
+    "integrated_source_refused": 10,
+    "integrated_bundle_refused": 10,
+    "failed_completed_score": {
+      "state": "completed",
+      "credited": 1,
+      "evidenceUnchanged": true,
+      "score": "failed",
+      "qualification": "not_qualified"
+    },
+    "invalid_case_names": [
+      "failed-recording",
+      "nonboolean-completion",
+      "wrong-instance",
+      "physical-qualification",
+      "false-numerical-verdict",
+      "wrong-runtime",
+      "changed-original-score",
+      "truncated-passing-score",
+      "changed-scored-trace",
+      "undispatched-instance"
+    ],
+    "unsupported_acceptance_refused": true,
+    "build_unchanged": true,
+    "native_launches": 0
+  },
+  "template_worker_parity": {
+    "paired_cases": 16,
+    "real_cli_invocations": 32,
+    "valid_pairs": 2,
+    "refusal_pairs": 14,
+    "all_outputs_and_diagnostics_match": true,
+    "input_and_previous_output_bytes_preserved": true,
+    "final_bundle_tests_passed": 7,
+    "selected_pipeline_environment": "BEAMNG_TEST_FRAME_PIPELINE"
+  },
+  "portable_compatibility": {
+    "pr": 86,
+    "head": "df4468da9958cf20a7beff20e89304fcbf802255",
+    "original_base": "17b964561e88daaeb862c493f03d0091c8228993",
+    "overlay_source_commit": "c9e74c29c41182de2b260980f1c9ca8350d293e3",
+    "tests_passed": 42,
+    "production_or_schema_relaxations": false,
+    "fixture_adaptation": "Bind the synthetic offline report, calibration artifact and study",
+    "portable_owner_remaining": [
+      "Register capture.derive, capture.relocate and capture.validate",
+      "Apply the synthetic fixture binding",
+      "Review combined source fingerprints and final CI"
+    ]
+  },
+  "historical_compatibility": {
+    "credited_job_versions": [
+      1,
+      2
+    ],
+    "frame_report_modes": [
+      "direct report hash",
+      "original study artifact pin"
+    ],
+    "archived_study": "4130-complete-20261004",
+    "completed_rows_shape_checked": 39,
+    "new_historical_qualification_claimed": false
+  },
+  "handbook": {
+    "astro_files_checked": 50,
+    "errors": 0,
+    "warnings": 0,
+    "hints": 0,
+    "pages_built_and_link_checked": 50,
+    "reviewed_touched_source_hashes": 29,
+    "historical_review_dates_preserved": true,
+    "unrelated_stale_source_groups_preserved": 15
+  },
+  "protected_evidence": "Use PR #80 current base/head, CI run URLs and independent review receipt; these are not native authoring qualification.",
+  "native_acceptance_not_executed": [
+    "Owned SolidWorks COM datum/occurrence and selection restoration; mount persistence refusal; companion/coilover rebind and live reference refresh",
+    "Owned Drive dispatch/recovery, rendered/no-UI modes, two revisions, current spring/flex/torsion callers and required rendered review"
+  ],
+  "log_sha256": {
+    "full_python": "2e8e1be0f5dc4c82c0deb606033512daf21fd98299a299d27a6bd10f52814be4",
+    "combined_focused": "b5a1cd963539bea9a9ae70510894aab8b174e7942cecf07f9c76e425e015abe7",
+    "net472_build": "9ca2f5e0faff1a5869870b97d5b147be2289eb47a6a9be8e09c5d494ea9f9eef",
+    "managed_contracts": "6430e1060e08a65b7affff9168065e6c23c53d2858f0090b84eb15c3bdbc93be",
+    "calibration_worker_parity": "703200e81118482630ac8c9392138d8eb55b343abcde0b9c4cc9091b0fc2cc53",
+    "scoring_worker_parity": "0eb008c52266ba35531783af9c36e521342c77233d46be47b88d9ff91e9381ee",
+    "template_worker_parity": "de6e3fccc365927cdc143ed3cd83790537201b6eaed368469b96f8c68d7b4f77",
+    "final_bundled_templates": "f7b0f311eeeaa701f58c3e761c71edecc1d364eb78ff3ef1066779f0c00288a6",
+    "portable_compatibility": "34b70342dbca9144fc6cbc4eb923f5c0c7faaa214e97381d92aedb1cf15a0fc2",
+    "independent_frame_review": "ffd801ca6d51effe8be6ce51e75ebfedb36b762ac1d26aef16636e5b13e6f08e",
+    "storage_main_refresh": "4001cea88c55373a9767a4b0161aeb48a9ce302a1bd8059666eea9b1759f5320"
+  },
+  "public_main_refresh": {
+    "commit": "08b460ebb29cf1470d01eb04deccc8d309c26900",
+    "production_changes": false,
+    "paths": [
+      "tests/test_harness_storage.py",
+      "website/src/content/docs/contributors/testing.md"
+    ],
+    "storage_tests_passed": 8
+  }
+}
