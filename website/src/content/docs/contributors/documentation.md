@@ -118,6 +118,19 @@ Group: `verification`. Review scenarios, repeat counts, measured limits and tele
 
 The `automation-reference` group tracks the public operation catalog, button descriptions, help implementation and portable handbook extract. Follow the [API reference maintenance procedure](../api-reference/) when a public operation or add-in control changes.
 
+### Portable benchmark
+
+Group: `portable-benchmark`. Follow the [benchmark reproduction procedure](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks)
+using the maintained current-checkout command or the historical pinned command.
+Verify the capture inventory, analytic inputs, accepted calibration, guarded relocation and every packaged file's
+bytes. Keep source mass, added numerical support mass and generated mass
+separate. Changing fixture geometry or material requires a new version and
+receipt. Preserve the diagnostic qualification and unrun simulation status
+until corresponding evidence exists. Review the asset grant before adding
+geometry or measurements, then record the source-group review. Keep the
+original golden receipt separate from the current integration receipt; an
+updated physics identity requires a reviewed explanation and exact comparisons.
+
 ### Application
 
 The `application` group covers shared workspace navigation, installation and settings. The groups below cover individual workflows. A guide that relies on several groups links to each review date below its title. Existing source hashes and review dates carry forward when a group is split.

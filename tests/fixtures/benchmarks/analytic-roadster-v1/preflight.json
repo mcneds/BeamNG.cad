@@ -1,0 +1,22 @@
+{
+  "format": "beamng.cad.benchmark-preflight-evidence",
+  "version": 1,
+  "pipeline_revision": "df4468da9958cf20a7beff20e89304fcbf802255",
+  "operation": "vehicle_capture.py validate",
+  "scope": "Production readiness and input-closure check; no generation, native CAD capture or simulator execution",
+  "result": {
+    "format": "beamng.cad.vehicle-readiness",
+    "version": 1,
+    "projectId": "a0a11c00000040008000000000000001",
+    "components": 33,
+    "geometryInputs": 33,
+    "frameCompatible": true,
+    "vehicleCalibration": null,
+    "generationExecuted": false,
+    "nativeCaptureExecuted": false,
+    "runtimeExecuted": false,
+    "snapshot": "5f28f78c141517cad646f0b8d9cc9c3e5bd5e62c39bf7943000139add3728e29",
+    "configuration": "AnalyticRoadster",
+    "artifacts": 149
+  }
+}
