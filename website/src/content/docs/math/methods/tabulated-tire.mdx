@@ -1,0 +1,160 @@
+---
+title: Tabulated tire forces and interpolation
+description: Follow screened pure-slip observations into normalized curves, speed/load interpolation and prescribed mixed-slip attenuation.
+sidebar:
+  order: 10
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+**The tabulated tire model keeps the shape of sampled pure-slip force curves.** It interpolates along slip, blends the characterized speed/load conditions, scales by the current normal load and then applies a prescribed combined-slip attenuation.
+
+The intended source observations come from isolated BeamNG pressure-wheel experiments. They are simulator measurements rather than physical tire measurements. The public lesson below uses deliberately invented normalized samples because an approved empirical fit is not included in its teaching dataset.
+
+## Separate observations from the force model
+
+An isolated-wheel recording contains achieved motion and force, not merely requested commands. The characterization code screens each candidate steady pure-slip observation for consistent force direction, normal-load tracking, spin-slip jitter, cross-axis force, heading error and camber.
+
+For accepted observations, it forms pairs
+
+$$
+\left(|\kappa|,\frac{|F_x|}{N}\right)
+\quad\text{or}\quad
+\left(|\alpha|,\frac{|F_y|}{N}\right).
+$$
+
+The raw signed observations remain part of the recording. The curve constructor folds signs, averages observations within the commanded-magnitude bins, sorts by achieved slip and inserts the origin. Slip angles are converted to radians. Folding signs deliberately assumes a symmetric force law; it cannot preserve a measured left/right or driving/braking asymmetry.
+
+The current characterization code resamples each curve onto a regular axis: longitudinal slip from $0$ to $0.12$, and lateral angle from $0$ to $12^\circ$, each with $61$ entries. Resampling does not expand the observed range. If accepted observations end earlier, endpoint clamping already applies within part of that regular grid; the saved coverage records are needed to identify the actual data support.
+
+## Four conditions per axle
+
+Each axle has pure-axis curves at two speeds and two nominal normal loads:
+
+| | $650\,\mathrm N$ | $1000\,\mathrm N$ |
+| --- | --- | --- |
+| $3\,\mathrm{m/s}$ | Low-speed, low-load curves | Low-speed, high-load curves |
+| $6\,\mathrm{m/s}$ | High-speed, low-load curves | High-speed, high-load curves |
+
+The saved array also carries a free-rolling radius at each condition. The front and rear axle tables are separate. The force evaluator's fixed table layout and interpolation coordinates must agree with the characterization exporter.
+
+The lesson uses a smaller, visibly sampled synthetic table so interpolation is easy to inspect. Its source values are explicitly chosen:
+
+| Longitudinal slip | 0 | 0.03 | 0.06 | 0.09 | 0.12 |
+| --- | --- | --- | --- | --- | --- |
+| Base $|F_x|/N$ | 0 | 0.32 | 0.56 | 0.68 | 0.72 |
+
+The four condition multipliers are $1.0$, $0.9$, $1.1$ and $1.0$ in row order from the condition table. The lateral example uses angles $0,3,6,9,12$ degrees with normalized magnitudes $0,0.28,0.50,0.64,0.70$ and the same multipliers. These are mathematical inputs, not an extracted tire fit.
+
+<DynamicsMathExplorer kind="tabulated-tire" />
+
+## First interpolate along slip
+
+For a query $x$ between two samples $(x_j,y_j)$ and $(x_{j+1},y_{j+1})$, linear interpolation is
+
+$$
+\mathcal I(x)=
+(1-t)y_j+t y_{j+1},
+\qquad
+t=\frac{x-x_j}{x_{j+1}-x_j}.
+$$
+
+For the example's base longitudinal curve at $\kappa=0.045$, the query is halfway between $0.03$ and $0.06$:
+
+$$
+\mathcal I(0.045)=\tfrac12(0.32)+\tfrac12(0.56)=0.44.
+$$
+
+The implementation uses the magnitude of the query. Below the first sample or above the last, it reuses the nearest endpoint value. It does not extrapolate the last slope, invent a new peak or infer a low-grip tail.
+
+## Then blend speed and load
+
+Let $\operatorname{clip}(x,0,1)$ restrict a value to the unit interval. The blending coordinates are
+
+$$
+u=\operatorname{clip}\left(\frac{v-3}{3},0,1\right),
+\qquad
+w=\operatorname{clip}\left(\frac{N-650}{350},0,1\right).
+$$
+
+The four bilinear weights are
+
+$$
+\lambda_{00}=(1-u)(1-w),\quad
+\lambda_{01}=(1-u)w,\quad
+\lambda_{10}=u(1-w),\quad
+\lambda_{11}=uw.
+$$
+
+They are nonnegative and sum to one. The blended normalized magnitudes are
+
+$$
+\bar f_x=\sum_{s,l}\lambda_{sl}\mathcal I_{x,sl}(|\kappa|),
+\qquad
+\bar f_y=\sum_{s,l}\lambda_{sl}\mathcal I_{y,sl}(|\alpha|).
+$$
+
+At $v=4.5\,\mathrm{m/s}$ and $N=825\,\mathrm N$, all four weights are $1/4$. The synthetic multipliers average to one, so $\bar f_x=0.44$ for the previous example.
+
+Speed/load interpolation is interpolation of the **normalized force curves**. It is not a weighted average of four already dimensional forces that would then be multiplied by load again.
+
+## Actual normal load is applied after blending
+
+The force scale uses the current normal load even if the load blend is clamped. For example, at $N=1300\,\mathrm N$ the load coordinate remains $w=1$, reusing the high-load normalized curve, but the force is still multiplied by $1300\,\mathrm N$.
+
+Thus a clamped load coordinate does not cap force at the $1000\,\mathrm N$ table condition. It assumes the boundary normalized coefficient continues to apply beyond that characterized range. This is a material limitation when wheel load moves outside the table.
+
+The same distinction applies to speed: a query at $8\,\mathrm{m/s}$ uses the high-speed curve, not a newly identified curve at that speed. The explorer exposes both boundary states.
+
+## Combined slip has its own assumed rule
+
+After pure-curve interpolation and blending, the implementation returns
+
+$$
+\boxed{
+F_x=
+\operatorname{sgn}(\kappa)\,
+N\bar f_x\,
+\frac{1}{\sqrt{1+(13\alpha)^2}}
+}
+$$
+
+and
+
+$$
+\boxed{
+F_y=
+-\operatorname{sgn}(\alpha)\,
+N\bar f_y\,
+\frac{1}{\sqrt{1+(22\kappa)^2}}
+}.
+$$
+
+The coefficients $13$ per radian and $22$ per unit slip are prescribed cross-slip attenuation constants. They are not weights estimated from the pure-slip curves. For a pure longitudinal query, $\alpha=0$ and the longitudinal factor is one. Adding lateral slip reduces longitudinal force; adding longitudinal slip reduces lateral force.
+
+At the illustration's $\alpha=4.5^\circ$ and $\kappa=0.045$, longitudinal attenuation is approximately $0.700$. Starting from $\bar f_x=0.44$ at $825\,\mathrm N$, the resulting longitudinal force is about $254\,\mathrm N$.
+
+Unlike the [compact law](/math/methods/compact-tire/), these equations do not compute one shared normalized demand magnitude or enforce a common $\mu N$ circle. The resultant force bound depends on the table and these two attenuation formulas. Drawing the compact model's friction circle around this model would describe a different algorithm.
+
+## What must be held out for validation?
+
+Pure-slip observations identify the pure-axis shapes. They cannot independently establish whether the assumed cross-slip attenuation is accurate. The protocol reserves mixed-slip conditions and an unused speed for that purpose. Its grouping requires both force components to meet the normalized RMS criterion for each relevant axle and held-out group.
+
+The characterization workflow also records domain coverage and, when the independent data are available, transient comparisons of the provisional relaxation law. A completed pure-axis curve export is therefore distinct from successful mixed-slip validation, transient validation and whole-vehicle comparison.
+
+The selected public fixture here contains none of those measured residuals. Its production-function comparisons verify interpolation, sign handling, load scaling and the browser depiction of the algorithm. They do not substitute for the missing experiment.
+
+## Why use a table?
+
+A table can retain sampled bends or peaks that a compact fixed-shape law cannot express. Linear interpolation is inexpensive, transparent and reproducible. It also exposes a definite domain.
+
+The costs are data coverage and boundary behavior. Sparse or noisy observations can produce a poor curve despite smooth-looking interpolation. Sign folding removes asymmetry. The force surface between characterized conditions is assumed bilinear. Mixed-slip attenuation, radial damping and relaxation length remain separately specified. Extrapolating vehicle conclusions beyond the sampled conditions needs additional evidence.
+
+The supported data path is isolated-wheel recording → screening and curve export → a reviewed fit artifact → the predictor's bench-fit input → force evaluation during reduced simulation. A new measured table must retain its source identities, screening decisions, observed domain and held-out results; a synthetic teaching table must remain labeled as such.
+
+## Implementation and protocol
+
+<MethodSources method="tire-table" />
+
+The current experiment conditions and acceptance grouping are defined in the [tire characterization protocol](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tools/mochi_campaign/tire_protocol.json). The exporter and force evaluator linked above define the actual file layout and arithmetic.

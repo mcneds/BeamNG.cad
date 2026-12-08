@@ -13,7 +13,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
   ],
   webServer: {
-    command: `node node_modules/astro/bin/astro.mjs preview --host 127.0.0.1 --port ${Number(port)}`,
+    // Keep Astro attached to Playwright when running inside an agent environment.
+    command: `node node_modules/astro/bin/astro.mjs preview --ignore-lock --host 127.0.0.1 --port ${Number(port)}`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60000,

@@ -1,0 +1,157 @@
+---
+title: Virtual work and suspension support
+description: Derive suspension motion ratio, spring support and moving-component gravity from compatible virtual displacements.
+sidebar:
+  order: 6
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+A spring force and a wheel force act at different places and usually through different distances. **Virtual work transfers force through the linkage by requiring both forces to do compatible work.** This is why moving a spring inward along a suspension arm requires more spring force to support the same wheel load.
+
+BeamNG.cad uses this principle while preparing suspension settings at a chosen ride pose. It also uses the vertical motion of each mass owner to distinguish gravity carried through moving suspension parts from the load carried by the coilover. These are local rigid-link calculations; BeamNG subsequently integrates the generated physical graph using its own runtime physics.
+
+## What “virtual” means
+
+Let $q$ be upward hub travel relative to the chassis, measured in metres. A virtual displacement $\delta q$ is an arbitrarily small, geometrically compatible change of that coordinate at one instant. It has no duration. It is not a measured wheel velocity, a finite bump event or a timestep.
+
+Every attached point moves according to the same linkage:
+
+$$
+\delta\mathbf r_i
+=\frac{\partial\mathbf r_i}{\partial q}\,\delta q.
+$$
+
+A force $\mathbf F_i$ does virtual work $\mathbf F_i^\mathsf T\delta\mathbf r_i$. Summing gives the generalized force conjugate to $q$:
+
+$$
+\delta W
+=\sum_i\mathbf F_i^\mathsf T
+\frac{\partial\mathbf r_i}{\partial q}\,\delta q
+=Q_q\,\delta q.
+$$
+
+“Conjugate” simply means that the force and coordinate multiply to give work. A translational coordinate has a generalized force in newtons; an angular coordinate has a generalized torque. An ideal fixed pivot contributes no work because its point has no permitted displacement.
+
+## Motion ratio is a derivative, with a sign
+
+Let $\ell(q)$ be the eye-to-eye spring length and $c(q)=\ell_\mathrm{ref}-\ell(q)$ its positive compression. The production convention is
+
+$$
+MR(q)=\frac{dc}{dq}=-\frac{d\ell}{dq}.
+$$
+
+The ratio is dimensionless when both distances use the same units. Positive $MR$ means upward bump compresses the spring. Taking an absolute value would conceal a spring mounted so that bump extends it; the production support calculation checks the signed ratio.
+
+Suppose an additional upward hub force $\Delta F_w$ acts on an already weight-balanced pose. A compressed spring pushes the arm away from its upper mount and resists the positive compression. Its virtual work on the mechanism is $-\Delta F_s\,\delta c$. Equilibrium gives
+
+$$
+\Delta F_w\,\delta q-\Delta F_s\,\delta c=0,
+\qquad
+\Delta F_s=\frac{\Delta F_w}{MR}.
+$$
+
+The spring's local force direction is along its own axis. It need not be vertical. The derivative accounts for both its attachment leverage and its angle.
+
+<DynamicsMathExplorer kind="virtual-work" />
+
+## Derive the arm example
+
+The illustration is a rigid uniform arm of length $L=0.6\,\mathrm m$, with a spring mounted a fraction $a$ of the way from its pivot. The hub rises through
+
+$$
+q=L\sin\theta.
+$$
+
+The spring top is fixed at $(aL,H)$ during a travel sweep. The lower mount is $(aL\cos\theta,aL\sin\theta)$, so
+
+$$
+\ell(q)=
+\sqrt{\left(aL\sqrt{1-(q/L)^2}-aL\right)^2+(aq-H)^2}.
+$$
+
+Differentiate this length, or differentiate the two attachment-point coordinates and project their relative motion onto the spring axis. At the horizontal pose, the spring is vertical and $MR=a$. Therefore the same additional $100\,\mathrm N$ hub load needs
+
+$$
+\Delta F_s=
+\begin{cases}
+100/0.8=125\,\mathrm N,&a=0.8,\\
+100/0.4=250\,\mathrm N,&a=0.4.
+\end{cases}
+$$
+
+This comparison changes the spring's mounting design. Within either design, the upper mount stays fixed as the wheel moves. The displayed force is the increment required at that pose; it is not the total spring force, a specified spring rate, or an equilibrium solution for an unknown ride height.
+
+## Component weight follows vertical motion
+
+Gravity is a separate application of the same derivative. For masses $m_i$ at vertical coordinates $z_i(q)$,
+
+$$
+U_g(q)=g\sum_i m_i z_i(q),
+\qquad
+Q_g=-\frac{dU_g}{dq}
+=-g\sum_i m_i\frac{dz_i}{dq}.
+$$
+
+Define the gravity-equivalent moving mass
+
+$$
+m_g(q)=\sum_i m_i\frac{dz_i}{dq}.
+$$
+
+It has units of kilograms when $q$ is a length. It describes the change in gravitational potential per unit hub rise; it is not the sum of all component masses and is not their kinetic inertia.
+
+For the uniform arm, its centre rises half as far as the hub, so $dz_\mathrm{arm}/dq=1/2$. A $6\,\mathrm{kg}$ arm contributes $3\,\mathrm{kg}$ to $m_g$. The $2\,\mathrm{kg}$ point hub rises one-for-one and contributes another $2\,\mathrm{kg}$. The gravity equivalent is thus $5\,\mathrm{kg}$. The same assembly's kinetic equivalent is $4\,\mathrm{kg}$ at the horizontal pose; [kinetic-energy reduction](/math/methods/kinetic-energy/) explains the difference.
+
+In the generated graph, a shared pivot can hold mass allocations belonging to several physical owners. Each allocation must use its owner's motion. Treating every node at a pivot as though it belonged to the wheel would discard this distinction.
+
+## How production turns this into spring support
+
+The calculation first distributes the assembled mass over the declared wheel contact positions. If $s_i$ are support masses and $(x_i,y_i)$ are wheel positions, the distribution satisfies
+
+$$
+\sum_i s_i=M,\qquad
+\sum_i s_i x_i=Mx_G,\qquad
+\sum_i s_i y_i=My_G.
+$$
+
+Four support loads have only three independent balance equations. The implementation therefore chooses the feasible distribution closest to equal fractions; if necessary, it solves a constrained problem with nonnegative fractions. This is a declared load-allocation policy. Geometry and centre of mass alone do not identify a unique diagonal load split for a four-wheel vehicle.
+
+For each corner, the moving-component gravity equivalent is removed from that support mass:
+
+$$
+m_\mathrm{supported}=s_i-m_{g,i},
+\qquad
+F_{s,0}=\frac{m_\mathrm{supported}g}{MR_i}.
+$$
+
+The production path solves poses on either side of the ride point and uses a centred difference. For spring length, for example,
+
+$$
+MR(q)\approx-\frac{\ell(q+h)-\ell(q-h)}{2h},
+\qquad h=10^{-4}\,\mathrm m.
+$$
+
+Component transform derivatives use the same displaced solves. A derivative can be inaccurate even when each individual pose looks plausible: failed constraints, a branch change or nearly singular geometry can dominate the small difference. Reachable poses and consistent geometry are prerequisites.
+
+For a locally constant motion ratio and a linear spring, differentiation of wheel force gives the familiar material contribution $k_w=k_sMR^2$. If leverage changes with travel, the full derivative also contains the preload-dependent geometric term:
+
+$$
+\frac{d(F_sMR)}{dq}
+=k_sMR^2+F_s\frac{dMR}{dq}.
+$$
+
+The automatic frequency-based settings use the local ratio approximation. Explicit hardware spring, damping and preload declarations remain separate from those estimates. See [Suspension setup](/guides/suspension/) and [Coilovers](/guides/coilovers/) for the configuration workflow.
+
+## Why use this reduction?
+
+Virtual work preserves the actual linkage's local leverage without solving all pivot reactions. It also accounts for a heavy arm whose centre rises much less than its hub. A fixed “unsprung percentage” is cheaper to enter but cannot capture either effect.
+
+The tradeoff is locality. Rigid transforms omit component deformation and joint compliance. The chosen ride reference matters, and the corner-load allocation has its own policy. A positive preload estimate does not demonstrate acceptable travel, tire contact, dynamic stability or the physical accuracy of a completed vehicle. Those need their corresponding geometric, numerical and native checks.
+
+## Implementation and further reading
+
+<MethodSources method="virtual-work" />
+
+The underlying generalized-force and energy formulation is described in [MIT's multibody dynamics notes](https://underactuated.mit.edu/multibody.html). The implementation's owner allocations, sign convention and support-load policy are specified by the linked source functions.

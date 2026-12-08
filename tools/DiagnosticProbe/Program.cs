@@ -28,6 +28,9 @@ namespace BeamNG.Cad.DiagnosticProbe
                 switch (args[0])
                 {
                     case "write": Write(args); break;
+                    case "bound-write": BoundWrite(args[1]); break;
+                    case "bound-provider": BoundProvider(args[1], args[2]); break;
+                    case "bound-cycle": BoundCycle(args[1], args[2], args[3], args[4]); break;
                     case "hold": Hold(args); break;
                     case "rotate": Rotate(args[1], args[2], args[3]); break;
                     case "inspection-hold": InspectionHold(args[1], args[2]); break;
@@ -82,6 +85,118 @@ namespace BeamNG.Cad.DiagnosticProbe
                 }
             }
             Print(new { enabled, id, directory, operation_id = operationId, calls });
+        }
+
+        private static object ObserveBoundSession(string selectedDirectory)
+        {
+            // Settings reads this property before the add-in starts its session. A
+            // broken binding must fail here, before a probe could use the real profile.
+            var beforeStart = DiagnosticLog.LogDirectory;
+            if (!string.Equals(beforeStart, selectedDirectory, StringComparison.Ordinal))
+                throw new InvalidOperationException("The selected diagnostic directory changed before Start.");
+            var session = DiagnosticLog.Start();
+            int calls = 0, result;
+            bool sameException = false;
+            using (var operation = DiagnosticLog.BeginOperation(DiagnosticOperationKind.CompanionCreation, DiagnosticSource.NativeCaller))
+            {
+                result = operation.Native(DiagnosticStage.HostVersion, () => { calls++; return 42; });
+                var original = new COMException(SensitiveMessage, unchecked((int)0x80004005));
+                try { operation.Native(DiagnosticStage.HostVersion, new Action(() => { calls++; throw original; })); }
+                catch (COMException caught) { sameException = ReferenceEquals(original, caught); }
+                operation.Fail(original);
+            }
+            return new {
+                before_start = beforeStart, after_start = DiagnosticLog.LogDirectory,
+                enabled = session.IsEnabled, id = session.Id, directory = session.DirectoryPath,
+                calls, result, same_exception = sameException,
+                same_session = ReferenceEquals(session, DiagnosticLog.Start())
+            };
+        }
+
+        private static void BoundWrite(string local)
+        {
+            try
+            {
+                int providerCalls = 0;
+                var selected = DiagnosticLog.BindDirectory(() => { providerCalls++; return local; });
+                var observation = ObserveBoundSession(selected);
+                Print(new { selected, provider_calls = providerCalls, session = observation });
+            }
+            finally { DiagnosticLog.Stop(); }
+        }
+
+        private static void BoundProvider(string local, string failure)
+        {
+            try
+            {
+                int providerCalls = 0;
+                Func<string> provider = () => {
+                    if (++providerCalls > 1) return local;
+                    switch (failure)
+                    {
+                        case "null": return null;
+                        case "empty": return string.Empty;
+                        case "throw": throw new UnauthorizedAccessException(SensitiveMessage);
+                        case "invalid": return local + '\0';
+                        default: throw new ArgumentException("Unknown provider failure.");
+                    }
+                };
+                var selected = DiagnosticLog.BindDirectory(provider);
+                var repeated = DiagnosticLog.BindDirectory(provider);
+                var first = ObserveBoundSession(selected);
+                var callsBeforeStop = providerCalls;
+                DiagnosticLog.Stop();
+                var afterStopSelected = DiagnosticLog.BindDirectory(provider);
+                var afterStop = ObserveBoundSession(afterStopSelected);
+                Print(new {
+                    selected, repeated, first, calls_before_stop = callsBeforeStop,
+                    after_stop_selected = afterStopSelected, after_stop = afterStop,
+                    calls_after_stop = providerCalls
+                });
+            }
+            finally { DiagnosticLog.Stop(); }
+        }
+
+        private static void BoundCycle(string local, string readyPath, string continuePath, string phase)
+        {
+            if (phase != "binding" && phase != "admission") throw new ArgumentException("Unknown binding phase.");
+            try
+            {
+                int providerCalls = 0;
+                Func<string> provider = () => { providerCalls++; return local; };
+                var selected = DiagnosticLog.BindDirectory(provider);
+                var beforeStart = DiagnosticLog.LogDirectory;
+                if (!string.Equals(beforeStart, selected, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The selected diagnostic directory changed before Start.");
+                object initial = null;
+                string admittedId = null;
+                if (phase == "admission")
+                {
+                    initial = ObserveBoundSession(selected);
+                    admittedId = DiagnosticLog.Start().Id;
+                }
+                File.WriteAllText(readyPath, Serialize(new { selected, before_start = beforeStart, initial, provider_calls = providerCalls }));
+                var timeout = Stopwatch.StartNew();
+                while (!File.Exists(continuePath))
+                {
+                    if (timeout.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("Binding probe did not receive its continuation marker.");
+                    Thread.Sleep(10);
+                }
+                var pinned = DiagnosticLog.BindDirectory(provider);
+                var afterChange = ObserveBoundSession(selected);
+                bool? sameAdmittedSession = admittedId == null ? (bool?)null : DiagnosticLog.Start().Id == admittedId;
+                var callsBeforeStop = providerCalls;
+                DiagnosticLog.Stop();
+                var afterStopSelected = DiagnosticLog.BindDirectory(provider);
+                var afterStop = ObserveBoundSession(afterStopSelected);
+                Print(new {
+                    selected, before_start = beforeStart, initial, pinned, after_change = afterChange,
+                    same_admitted_session = sameAdmittedSession, calls_before_stop = callsBeforeStop,
+                    after_stop_selected = afterStopSelected, after_stop = afterStop,
+                    calls_after_stop = providerCalls
+                });
+            }
+            finally { DiagnosticLog.Stop(); }
         }
 
         private static void Hold(string[] args)

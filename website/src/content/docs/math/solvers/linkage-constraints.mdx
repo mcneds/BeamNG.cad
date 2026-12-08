@@ -1,0 +1,170 @@
+---
+title: Constraint rank and linkage pose solving
+description: Distinguish mate classification from nonlinear suspension pose solving, and derive the residuals and Jacobians each uses.
+sidebar:
+  order: 5
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MateExplorer from '../../../../components/explainers/MateExplorer.astro';
+
+**A linkage solver finds a pose that satisfies declared geometry.** It does not infer a spring rate, find tire contact, or predict how fast the mechanism moves under load.
+
+Two related calculations appear in BeamNG.cad. The native-mate compiler combines constraints and classifies the permitted relative motion. The suspension mechanism solver then uses an approved template and its hardpoints to solve poses at prescribed wheel travel and steering input. Rank helps both calculations, but their inputs and outputs are different.
+
+## What a geometric residual means
+
+Let $\mathbf x$ contain the unknown mechanism coordinates. For a rigid-body point originally at $\mathbf p$, a pose maps it to
+
+$$
+\mathbf p'=\mathbf R(\boldsymbol\theta)(\mathbf p-\mathbf p_0)
++\mathbf p_0+\mathbf t.
+$$
+
+$\boldsymbol\theta$ is a rotation vector, $\mathbf R$ its rotation matrix, $\mathbf p_0$ the chosen reference point and $\mathbf t$ a translation. A hinge parameterization can instead use one angle about a declared axis; that representation enforces its pivot constraints by construction.
+
+A spherical joint requires two material points to coincide:
+
+$$
+\mathbf r_\mathrm{ball}(\mathbf x)=
+\mathbf p'_A(\mathbf x)-\mathbf p'_B(\mathbf x)=\mathbf0.
+$$
+
+This is three scalar residuals. A rigid locating rod of length $L$ requires
+
+$$
+r_\mathrm{rod}(\mathbf x)=
+\|\mathbf p'_\mathrm{outer}(\mathbf x)-\mathbf p_\mathrm{inner}\|-L=0.
+$$
+
+This is one scalar residual; it fixes distance, not orientation. The software combines all the appropriate equations for the declared template.
+
+For a double wishbone, the state has two arm hinge angles plus an upright's three rotational and three translational coordinates. Coincidence at the two ball joints contributes six equations and the tie-rod length contributes one. A well-formed mechanism then has one suspension motion remaining before hub height is prescribed.
+
+## Rank counts independent restrictions
+
+Linearize the constraint vector near a pose:
+
+$$
+\mathbf r(\mathbf x+\delta\mathbf x)
+\approx\mathbf r(\mathbf x)+\mathbf J(\mathbf x)\delta\mathbf x,
+\qquad
+\mathbf J=\frac{\partial\mathbf r}{\partial\mathbf x}.
+$$
+
+At a solved pose, compatible infinitesimal motion satisfies
+
+$$
+\mathbf J\,\delta\mathbf x=\mathbf0.
+$$
+
+The nullspace contains those motions. If there are $n$ coordinates and $\mathbf J$ has rank $r$, its nullspace dimension is $n-r$.
+
+The number of written equations is not the rank. A repeated constraint row supplies no additional independent restriction. Conversely, a link that becomes aligned with another can lose independent leverage at a particular pose. A mechanism can have the expected rank at design height and approach a singular configuration elsewhere.
+
+## Native mates classify a relative rigid motion
+
+For two bodies, the compiler represents an infinitesimal relative motion by
+
+$$
+\delta\mathbf u=
+\begin{bmatrix}\delta\mathbf t\\\delta\boldsymbol\theta\end{bmatrix}.
+$$
+
+At a point offset $\mathbf p-\mathbf c$ from the compiler's reference centre, its displacement is
+
+$$
+\delta\mathbf p=
+\delta\mathbf t+
+\delta\boldsymbol\theta\times(\mathbf p-\mathbf c)
+=
+\begin{bmatrix}
+\mathbf1&-[\mathbf p-\mathbf c]_\times
+\end{bmatrix}
+\delta\mathbf u.
+$$
+
+Rows built from resolved native points, axes and planes form a matrix $\mathbf A$. The allowed relative twists satisfy $\mathbf A\delta\mathbf u=\mathbf0$.
+
+A concentric pair of axes removes two transverse translations and two relative rotations, retaining axial slide and rotation. A seating plane removes the remaining axial slide. Locking rotation removes the final freedom. Those effects must be combined before choosing the joint.
+
+<MateExplorer />
+
+The compiler also examines the geometry of the nullspace. A one-dimensional space of arbitrary screw motion is not automatically a revolute joint; a supported hinge must have a consistent rotation axis. Likewise, a two-dimensional nullspace must share the appropriate common axis before it is classified as cylindrical. Rank alone is insufficient.
+
+The captured example above uses a previously exported compiler dataset. Its locked-rotation alternatives are explicitly hypothetical edits. Classification remains a proposal for a supported semantic joint and its ownership; it does not turn each native mate into an independent JBeam connection.
+
+## Prescribe wheel height to obtain a pose
+
+The suspension solver adds a hub-height residual to the mechanism's internal constraints:
+
+$$
+r_h(\mathbf x)=
+z_\mathrm{hub}(\mathbf x)-z_{\mathrm{hub},0}-q.
+$$
+
+For a mechanism with one remaining motion, prescribing $q$ closes the pose problem. Steering is an additional supplied input, interpreted according to the supported contract. A variable-length tie rod changes its target length; a translating-rack contract moves its inner endpoint along the declared rack axis. Those are different geometric operations.
+
+The solver minimizes the sum of squared residuals:
+
+$$
+\min_\mathbf x
+\frac12\left\|
+\begin{bmatrix}\mathbf r_\mathrm{internal}(\mathbf x;s)\\r_h(\mathbf x;q)\end{bmatrix}
+\right\|_2^2.
+$$
+
+The implementation calls SciPy's trust-region reflective least-squares method through its default selection, with stricter stopping tolerances and an evaluation budget. A local linear correction tries to reduce $\mathbf r+\mathbf J\Delta\mathbf x$; the trust region limits how far the current linearization is trusted.
+
+It does not accept a small optimizer step as sufficient proof of a solved linkage. After the optimizer reports success, the largest absolute residual must also be at most $10^{-4}\,\mathrm m$. Failed convergence or a larger residual raises an unreachable-travel error.
+
+<DynamicsMathExplorer kind="linkage-constraints" />
+
+## Check a simple case analytically
+
+For the figure's supported trailing-arm template, the hinge angle $\theta$ is its only coordinate. The pivot axis is fixed, so the sole solve residual after prescribing height is
+
+$$
+r_h(\theta)=L\sin\theta-q,
+\qquad
+\frac{dr_h}{d\theta}=L\cos\theta.
+$$
+
+Near the horizontal reference, the desired branch is
+
+$$
+\theta=\arcsin(q/L).
+$$
+
+At $L=0.6\,\mathrm m$ and $q=0.06\,\mathrm m$, this is approximately $5.739^\circ$. The saved production solutions are compared with this analytic branch and with the spring-length geometry. The small residual checks that height equation.
+
+There is another trigonometric branch at $\pi-\arcsin(q/L)$. Which branch a general nonlinear solver reaches depends on the initial guess and continuation path. A low residual does not by itself prove that it found the intended assembly configuration.
+
+As $\theta$ approaches $\pi/2$, the height Jacobian tends to zero. Vertical height then loses first-order sensitivity to hinge angle. Near this condition a small height change can require a large rotation, and the wheel-travel inertia and derivative calculations also become poorly conditioned.
+
+## Continuation and finite differences
+
+Production pose sweeps can reuse the previous converged solution as the next initial guess. This promotes branch continuity and reduces repeated work. One implementation detail handles a previous state whose norm is only numerical noise around zero: it resets that state to exact zero so SciPy does not begin with a vanishingly small trust region.
+
+The mechanism inspection builds a finite-difference Jacobian and checks for one allowed suspension motion at the reference. The radius/toe-link templates also check constraint rank through their sampled travel and evaluate locating leverage where applicable.
+
+The [spring-support calculation](/math/methods/virtual-work/) and [inertia calculation](/math/methods/kinetic-energy/) depend on nearby solved poses. Their motion derivatives inherit any branch discontinuity, residual error or unit inconsistency in these solves. A visually plausible animation alone is not enough.
+
+## Why use this formulation?
+
+Explicit rigid templates keep the physical contract inspectable: hinges rotate about declared axes, ball joints coincide, rods preserve lengths and the chosen hub coordinate closes the pose. Nonlinear least squares handles several coupled constraints without requiring a separate closed-form derivation for every supported arrangement.
+
+A closed-form analytic solver can be faster and offer clearer branch guarantees for a simple linkage, as the arm example demonstrates. A general multibody dynamics solver can include forces and flexible parts, but it requires additional constitutive laws and state integration. The current mechanism solve intentionally answers the geometric reachability and motion question.
+
+Its acceptance limits are therefore geometric. It does not establish tire grip, structural stiffness, load-dependent bushing deflection or native simulator agreement. Unsupported topology, bad ownership and unresolved native geometry require an explicit contract review; adding a permissive numerical tolerance would not supply the missing physical information.
+
+## Implementation and solver reference
+
+| Implementation | Responsibility |
+| --- | --- |
+| [joint_authoring.classify](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/joint_authoring.py#L42) | Combine resolved mate rows, find nullspace and recognize supported relative motions |
+| [Mechanism.pose and constraints](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Vehicle%20Wizard/vehicle_wizard/kinematics.py#L41) | Apply rigid template coordinates and evaluate point/length residuals |
+| [Mechanism.solve](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Vehicle%20Wizard/vehicle_wizard/kinematics.py#L94) | Add prescribed hub height, solve the nonlinear residual and check acceptance |
+| [Mechanism.inspect](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Vehicle%20Wizard/vehicle_wizard/kinematics.py#L146) | Inspect degrees of freedom, sampled travel, motion ratio and steering leverage |
+
+[SciPy's least_squares reference](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html) describes its objective and trust-region methods. The project source sets the residuals and acceptance policy used here. For the user-facing ownership and authoring workflow, see [Joints](/guides/joints/).

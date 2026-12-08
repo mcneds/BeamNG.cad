@@ -1,0 +1,15 @@
+---
+import { modelMethods } from '../lib/physical-model-catalog';
+interface Props { method: string; }
+const method = modelMethods.find(item => item.id === Astro.props.method);
+if (!method) throw new Error('Unknown mathematical method: '+Astro.props.method);
+const revision = 'cdf91006fcb0b88dfefb47f661b938b0e258bf9f';
+const url = (path: string, line: number) => 'https://github.com/mcneds/BeamNG.cad/blob/'+revision+'/'+path.split('/').map(encodeURIComponent).join('/')+'#L'+line;
+---
+<table data-method-sources={method.id}>
+  <thead><tr><th>Implementation</th><th>Responsibility</th></tr></thead>
+  <tbody>{method.implementation.map(owner => <tr>
+    <td><a href={url(owner.path,owner.line)}><code>{owner.symbol}</code></a><br/><small>{owner.path.split('/').at(-1)}</small></td>
+    <td>{owner.detail}</td>
+  </tr>)}</tbody>
+</table>

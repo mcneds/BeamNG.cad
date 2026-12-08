@@ -247,16 +247,38 @@ namespace BeamNG.Cad.Diagnostics
     {
         private static readonly object Gate = new object();
         private static DiagnosticSession session;
-        internal static string LogDirectory
+        private static bool directoryBound;
+        private static string directory;
+        internal static string LogDirectory => BindDirectory(
+            () => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
+        // Settings captures this path before starting a session. Bind even a failed
+        // selection so the writer, inspection and export share it until Stop.
+        internal static string BindDirectory(Func<string> getLocalAppData)
         {
-            get
+            lock (Gate)
             {
+                if (directoryBound) return directory;
+                directoryBound = true;
                 try
                 {
-                    var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                    return string.IsNullOrEmpty(local) ? null : Path.Combine(local, "BeamNG.cad", "Logs");
+                    var local = getLocalAppData();
+                    if (string.IsNullOrEmpty(local)) return null;
+                    var application = Path.Combine(local, "BeamNG.cad");
+                    var attributes = FileAttributes.Normal;
+                    try { attributes = File.GetAttributes(application); }
+                    catch (FileNotFoundException) { }
+                    catch (DirectoryNotFoundException) { }
+
+                    // A redirected application-data directory may hold settings and
+                    // CAD data. Use a separate local store without following it;
+                    // DiagnosticSession still checks every selected-path ancestor.
+                    var redirected = (attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) ==
+                                     (FileAttributes.Directory | FileAttributes.ReparsePoint);
+                    directory = Path.Combine(local, redirected ? "BeamNG.cad.Diagnostics" : "BeamNG.cad", "Logs");
                 }
-                catch (Exception) { return null; }
+                catch (Exception) { directory = null; }
+                return directory;
             }
         }
         internal static DiagnosticSession Start()
@@ -266,7 +288,13 @@ namespace BeamNG.Cad.Diagnostics
         internal static DiagnosticOperation BeginOperation(DiagnosticOperationKind kind, DiagnosticSource source) => Start().BeginOperation(kind, source);
         internal static void Stop()
         {
-            lock (Gate) { session?.Dispose(); session = null; }
+            lock (Gate)
+            {
+                session?.Dispose();
+                session = null;
+                directory = null;
+                directoryBound = false;
+            }
         }
     }
 }

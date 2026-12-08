@@ -1,0 +1,73 @@
+---
+import './explorers.css';
+import './physical-models.css';
+import { beamModelScene, beamCalibrationScene, sheetScene, suspensionScene } from '../../lib/physical-model-scenes';
+
+interface Props { kind: 'beam-model' | 'beam-calibration' | 'sheet' | 'reduction'; }
+const { kind } = Astro.props;
+const titles = {
+  'beam-model': 'How does a tube become a beam model?',
+  'beam-calibration': 'Fit the graph’s mean tip response',
+  sheet: 'What does a membrane leave out?',
+  reduction: 'What changes when the spring moves inward?',
+};
+const prompts = {
+  'beam-model': 'Follow the tube geometry, the line-element idealization, and the response to a load.',
+  'beam-calibration': 'Keep the tube target fixed. Change the graph’s axial connection stiffnesses together.',
+  sheet: 'Change the load direction. Use the side view to see whether the sheet bends.',
+  reduction: 'Lift the wheel, move the spring toward the pivot, then compare how the arm contributes mass.',
+};
+const steps = {
+  'beam-model': ['1. Tube geometry', '2. Beam element', '3. Apply a load'],
+  'beam-calibration': ['1. Remove load', '2. Initial stiffness', '3. Fit mean tip response'],
+  sheet: ['1. See the plane', '2. Pull in plane', '3. Push across plane'],
+  reduction: ['1. Lift the wheel', '2. Move spring inward', '3. Compare moving mass'],
+};
+const initialStep = kind === 'beam-calibration' ? 1 : kind === 'sheet' || kind === 'beam-model' ? 2 : 0;
+const scene = kind === 'beam-model' ? beamModelScene('loaded', 100)
+  : kind === 'beam-calibration' ? beamCalibrationScene(100, false)
+  : kind === 'sheet' ? sheetScene('push') : suspensionScene(40, 80, false);
+const group = kind === 'reduction' ? 'vehicle-reference' : 'model-reference';
+---
+
+<figure class="engineering-explorer physical-model-figure" data-model-figure={kind} data-doc-evidence={group}>
+  <figcaption><strong>{titles[kind]}</strong><span>{prompts[kind]}</span></figcaption>
+  <cad-physical-model data-kind={kind}>
+    <div class="model-steps" role="group" aria-label="Explore the model">
+      {steps[kind].map((label, index) => <button type="button" data-step={index} aria-pressed={index === initialStep} disabled>{label}</button>)}
+    </div>
+    {(kind === 'beam-model' || kind === 'beam-calibration') && <div class="model-inputs" data-beam-inputs>
+      <label for={'physical-model-load-' + kind}>End load <output data-load-label>100 N</output></label>
+      <input id={'physical-model-load-' + kind} data-load type="range" min="0" max="150" step="5" value="100" aria-label="End load" disabled />
+      <p>{kind === 'beam-model'
+        ? 'Change the load to move the reference beam. Displacement and section rotation are shown 40× larger; the millimetre readout is unscaled.'
+        : 'Change the total load on both structures. Deflections are shown 40× larger; the millimetre readouts are unscaled.'}</p>
+    </div>}
+    {kind === 'reduction' && <div class="model-inputs" data-suspension-inputs>
+      <label for="physical-model-travel">Wheel lift <output data-travel-label>40 mm</output></label>
+      <input id="physical-model-travel" data-travel type="range" min="0" max="60" step="1" value="40" aria-label="Wheel lift" disabled />
+      <label for="physical-model-mount">Spring position along arm <output data-mount-label>80% from the pivot</output></label>
+      <input id="physical-model-mount" data-mount type="range" min="30" max="85" step="5" value="80" aria-label="Spring position along arm" disabled />
+    </div>}
+    <div class="model-legend" data-model-legend aria-label="Diagram legend">
+      <span class="model-key-rest">Original shape</span>
+      <span class="model-key-current">Current shape</span>
+      <span class="model-key-force">Applied force</span>
+      {kind !== 'sheet' && <span class="model-key-motion">Motion / measurement</span>}
+    </div>
+    <div data-model-scene set:html={scene.html} />
+    <p class="model-observation" data-model-observation aria-live="polite">{scene.description}</p>
+    <noscript>The loaded example remains visible. Enable JavaScript to change the load, pose or model.</noscript>
+  </cad-physical-model>
+  <details class="model-assumptions">
+    <summary>Example assumptions and calculation</summary>
+    {kind === 'beam-model' && <p>Illustrative reference calculation: a 1.2 m steel tube, 50 mm outside diameter and 2 mm wall, with Young’s modulus 205 GPa, Poisson’s ratio 0.29 and shear factor 0.9. The loaded view uses the linear, small-displacement Timoshenko cantilever solution; the short section markers show section rotation, not the centreline slope. This drawing shows one bending plane of the three-dimensional formulation. <a href="https://github.com/mcneds/BeamNG.cad/blob/main/website/src/lib/beam-model-example.ts">Reference calculation</a> · <a href="/math/methods/timoshenko/">Tube-reference equations</a>.</p>}
+    {kind === 'beam-calibration' && <p>Illustrative calibration: the same 1.2 m tube reference is compared with an eight-node, thirteen-connection planar axial graph. Each initial connection stiffness is 2 × 10⁶ N divided by its length; this example coefficient is independent of the tube material. Both models have fixed left ends. Scaling every axial connection stiffness matches the mean tip compliance; production calibration checks several responses. <a href="https://github.com/mcneds/BeamNG.cad/blob/main/website/src/lib/beam-model-example.ts">Example calculation</a> · <a href="/math/methods/timoshenko/">Tube-reference equations</a>.</p>}
+    {kind === 'sheet' && <p>The shapes illustrate deformation modes; they are not a finite-element solve. The membrane shown has in-plane displacement degrees of freedom. The shell also includes transverse motion and rotations. A missing bending response is not zero deflection or infinite stiffness. <a href="#welded-sheet-reference">Membrane formulation</a> · <a href="#formed-sheet-reference">Shell formulation</a>.</p>}
+    {kind === 'reduction' && <p>Illustrative calculation: a rigid 0.6 m arm, a fixed spring top and prescribed wheel lift. Changing spring position shifts both mounts; the upper mount stays fixed during each wheel-travel sweep. The force arrows balance an additional 100 N wheel load about a weight-balanced pose; they do not prescribe a spring rate. The mass comparison uses a uniform 6 kg arm and a 2 kg hub at the level reference pose. <a href="https://github.com/mcneds/BeamNG.cad/blob/main/website/src/lib/suspension-model-example.ts">Example calculation</a> · <a href="#a-hinged-arm-separates-load-from-inertia">Virtual work and kinetic energy</a>.</p>}
+  </details>
+</figure>
+
+<script>
+  import '../../lib/physical-model-controller';
+</script>

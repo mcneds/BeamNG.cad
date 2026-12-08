@@ -1,0 +1,232 @@
+---
+title: "The CAD structural reference solver"
+description: "Follow measured tubes and reviewed sheets through assembly, rigid-offset load transfer, support constraints and an independent elastic reference solve."
+sidebar:
+  order: 1
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+import evidence from '../../../../data/structural-examples.json';
+
+The CAD structural reference answers a forward question: **given member geometry,
+material, joints, supports and a load, how much does the structure deflect?** Its
+coefficients come from the physical inputs and the chosen beam or sheet model.
+The resulting compliances become independent targets for calibration.
+
+Keep three calculations separate:
+
+| Calculation | Known inputs | Unknown result |
+| --- | --- | --- |
+| CAD reference forward solve | Tube sections, material, reviewed sheet model, fixture | Reference displacement, compliance and elastic yield proxy |
+| [Graph forward solve](/math/solvers/graph-response/) | Generated nodes, connections, specified stiffness, fixture | Graph displacement, compliance and connection forces |
+| [Inverse fitting](/math/solvers/calibration-fitting/) | Reference targets, graph topology, masses and numerical limits | Graph stiffness coefficients satisfying the selected responses |
+
+The reference need not resemble the collision hull. A coarse generated graph
+can have many connections that follow no individual physical tube, while the
+reference follows the member paths and structural sheets.
+
+## Build the reference degrees of freedom
+
+[`reference.build_frame`][reference] expands measured member paths into straight
+segments with their section data. Adjacent segments of one bent member share
+continuous joints. Supported near-end contacts between different members are
+inferred from their paths and radii and treated as fully welded. The resulting
+reference stations have six coordinates each: three translations and three
+rotations.
+
+Each segment supplies the twelve-coordinate
+[Timoshenko matrix](/math/methods/timoshenko/). Its local frame has one axis along
+the segment and two orthogonal section axes. If $\mathbf R_e$ converts a global
+vector into that local frame, the element transform repeats $\mathbf R_e$ over
+the translation and rotation blocks. The global contribution is
+
+$$
+\mathbf K_e^{\mathrm{global}}=\mathbf T_e^T\mathbf K_e^{\mathrm{local}}\mathbf T_e.
+$$
+
+The assembly map places its entries at the two stations' global coordinates.
+Summing contributions gives the tube stiffness. Reviewed
+[membranes](/math/methods/cst-membrane/) and
+[shells](/math/methods/mitc3-shell/) add their weld-mapped, condensed stiffness
+through [`membrane.add_panels`][membrane].
+
+This assembly preserves energy: applying a global displacement, transforming
+it locally and evaluating all element energies gives the same result as
+$\tfrac12\mathbf q^T\mathbf K\mathbf q$. Rigid motions should have zero energy
+before supports remove them. A disconnected member or an unrestrained joint
+mechanism can add unwanted zero-energy motions.
+
+## Transfer a force at its actual application point
+
+A fixture load point need not lie on a reference station. Let its offset from
+the selected station be $\mathbf r$, station translation $\mathbf u$ and
+station rotation $\boldsymbol\theta$. Small rigid-section motion gives
+
+$$
+\mathbf u_p=\mathbf u+\boldsymbol\theta\times\mathbf r
+=\underbrace{\begin{bmatrix}\mathbf I&-[\mathbf r]_\times\end{bmatrix}}
+_{\mathbf T_p}
+\begin{bmatrix}\mathbf u\\\boldsymbol\theta\end{bmatrix},
+$$
+
+where $[\mathbf r]_\times\mathbf a=\mathbf r\times\mathbf a$.
+The transpose transfers force because virtual work must be identical in both
+coordinate systems:
+
+$$
+\mathbf F_p^T\delta\mathbf u_p
+=(\mathbf T_p^T\mathbf F_p)^T\delta\mathbf q,
+\qquad
+\mathbf T_p^T\mathbf F_p=
+\begin{bmatrix}\mathbf F_p\\\mathbf r\times\mathbf F_p\end{bmatrix}.
+$$
+
+For example, a downward $100$ N force applied at
+$\mathbf r=(0,0.05,0)$ m also applies a $-5$ N·m moment about local/global $x$
+for the stated aligned axes. Moving that force to the centreline without the
+moment would change the experiment.
+
+[`reference.transfer`][reference] uses the nearest reference station and this
+rigid offset. Sheet weld transfer is a different mapping: it interpolates along
+the contacted element before applying the offset. Keeping these actual
+implementation choices visible matters when a fixture point is far from the
+nearest station or the reference path is coarse.
+
+## Supports are equations on motion
+
+For each fixed fixture point, the same transfer matrix imposes zero translation
+there. Stacking the rows gives a constraint matrix $\mathbf C$:
+
+$$
+\mathbf C\mathbf q=0.
+$$
+
+Rather than assuming every support coincides with a reference node,
+[`solve_frame`][reference] computes a basis $\mathbf Z$ for the nullspace of
+$\mathbf C$. Every admissible displacement can be written as
+$\mathbf q=\mathbf Z\mathbf a$. Substitution and projection give
+
+$$
+\mathbf Z^T\mathbf K\mathbf Z\,\mathbf a=\mathbf Z^T\mathbf f,
+\qquad
+\mathbf q=\mathbf Z\mathbf a.
+$$
+
+This is the supported forward solve. The reduced matrix must have no remaining
+mechanism. The implementation scales it by the square roots of its diagonal
+entries, checks its smallest eigenvalue relative to that scaling, and uses a
+Cholesky factorization. It rejects a disconnected or insufficiently constrained
+reference instead of reporting a plausible displacement from a singular solve.
+
+Many mount loads share the same supports. Their nullspace, scaled stiffness and
+factorization can therefore be cached. Each load vector and each yield
+calculation remains separate. Sharing a factorization changes the amount of
+work, not the physical boundary condition.
+
+## Understand the compliance being returned
+
+The fixture specifies a normalized load pattern $\mathbf p$. For a total force
+amplitude $F$, the actual load is $F\mathbf p$. Solve the unit-pattern problem
+and define
+
+$$
+\mathbf u_1=\mathbf K_{\mathrm{supported}}^{-1}\mathbf p,
+\qquad
+C=\mathbf p^T\mathbf u_1.
+$$
+
+$C$ has units m/N. The response work coordinate under amplitude $F$ is $FC$,
+and the elastic energy is $\tfrac12F^2C$. For two equal parallel forces,
+$\mathbf p$ puts one half of the unit load at each point, so the work coordinate
+is the mean displacement in their load direction. For a signed load pattern,
+the same dot product preserves the direction of each contribution.
+
+The scalar is not automatically the largest displacement in the model. Compare
+the same normalized pattern and supports on both reference and graph sides;
+otherwise a numerical ratio can conceal a different experiment.
+
+## Work through a tube-and-sheet reference
+
+The [welded-panel regression][tests] starts with four one-metre perimeter
+members around the same square used in the CST patch. Their prescribed section
+properties are $A=10^{-4}$ m², $I_y=I_z=10^{-8}$ m⁴ and $J=2\times10^{-8}$ m⁴.
+The material uses $E=205$ GPa and $\nu=0.29$. The sheet has thickness $2$ mm and
+is tied to all four perimeter members.
+
+The lower corners are fixed in translation. An additional reaction point
+$0.1$ m out of the plane removes the remaining rigid out-of-plane tilt. Each
+upper corner receives $0.5$ N horizontally, giving a total unit shear load.
+This support choice is part of the fixture, not an automatic clamp applied to
+every sheet in the project.
+
+<StructuralMathFigure kind="cad-reference" />
+
+<table>
+  <thead><tr><th>Reference</th><th>Compliance (µm/N)</th></tr></thead>
+  <tbody>{evidence.cad_reference.states.map(state => <tr><td>{state.label}</td><td>{(state.compliance_m_n * 1e6).toFixed(6)}</td></tr>)}</tbody>
+</table>
+
+The sheet introduces an efficient in-plane shear path, so the combined reference
+is far stiffer for this particular load. The picture uses a common displacement
+magnification: the sheet-stiffened node motion lies very close to the original
+shape. The displayed straight segments connect solved reference nodes; the
+picture does not approximate the continuous curved displacement inside each
+beam element.
+
+The exporter independently reconstructs the constrained displacement from the
+assembled matrix and checks its work against `solve_frame`'s returned compliance.
+The fixture is synthetic and uses explicitly supplied section properties. It
+does not claim those inputs were recovered from a real vehicle capture.
+
+## The elastic first-yield proxy
+
+For each tube segment, the solver recovers local end resultants from
+$\mathbf f_e=\mathbf K_e\mathbf T_e\mathbf q_e$. It combines axial stress,
+outer-radius bending stress and torsional shear into an equivalent elastic
+stress proxy of the form
+
+$$
+\sigma_{\mathrm{eq}}
+=\sqrt{(\sigma_{\mathrm{axial}}+\sigma_{\mathrm{bend}})^2
++3\tau_{\mathrm{torsion}}^2}.
+$$
+
+For a unit load pattern, let $\eta_e=\sigma_{\mathrm{eq},e}/\sigma_{y,e}$ be the
+member utilization. Linear scaling gives the onset estimate
+
+$$
+F_{\mathrm{first\ yield}}=\frac{1}{\max_e\eta_e}.
+$$
+
+The source reports the governing member. This is an elastic end-resultant
+estimate, using the implementation's conservative axial-plus-bending combination
+and torsional shear term. It does not resolve weld stress concentrations,
+section ovalization, transverse-shear stress detail, post-yield redistribution
+or fracture. A successful elastic stiffness comparison cannot qualify those
+failure mechanisms.
+
+## Use the reference within its scope
+
+The member-and-sheet model keeps repeated structural solves practical while
+preserving engineering section and connection assumptions. A solid reference
+could answer more local stress questions, but needs a richer mesh and material
+and joint descriptions. An entirely rigid frame can help isolate suspension
+effects but supplies a different target.
+
+The project's optional [`frame_reference.fit`][rigid] is such a separate
+finite-stiffness integration reference: it preserves geometry and mass within a
+frequency budget and explicitly marks material response unqualified. It does
+not replace this CAD-material reference with a different spelling of the same
+calibration.
+
+The [analytical beam checks][beam-tests], [sheet checks][tests] and the teaching
+fixtures verify calculations offline. Hardware section errors, inferred-weld
+errors and shared CAD-input errors need separate evidence. Native BeamNG
+recordings then test whether the fitted generated vehicle reproduces its
+declared cases under the actual runtime conditions.
+
+[reference]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/reference.py
+[membrane]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/membrane.py
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_welded_panels.py#L573
+[beam-tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_calibration.py#L129
+[rigid]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/frame_reference.py

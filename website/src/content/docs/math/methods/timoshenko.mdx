@@ -1,0 +1,251 @@
+---
+title: "Timoshenko beam elements"
+description: "Derive the tube reference from section properties, independent section rotation, shear and the twelve-coordinate element matrix."
+sidebar:
+  order: 2
+---
+
+import PhysicalModelFigure from '../../../../components/explainers/PhysicalModelFigure.astro';
+
+A tube resists stretching, twisting and bending. Bending also produces transverse
+shear: a cross-section can rotate by a different angle from the slope of the
+deflected centreline. The independent CAD reference retains both motions in a
+three-dimensional Timoshenko beam element. It uses the captured member path,
+section and material to predict elastic response before a generated graph is
+[fitted to that response](/math/solvers/calibration-fitting/).
+
+The physical tube, this reference element and a JBeam axial connection are
+different objects. The reference has translations **and rotations** at each end.
+A JBeam axial connection joins two translating nodes; its contribution to frame
+bending depends on the surrounding [graph](/math/solvers/graph-response/).
+
+<PhysicalModelFigure kind="beam-model" />
+
+## Start with the section and material
+
+For a straight element of length $L$, local $x$ follows the tube axis and local
+$y,z$ span its section. The reference's twelve end coordinates are
+
+$$
+\mathbf q_e =
+[u_a,v_a,w_a,\theta_{xa},\theta_{ya},\theta_{za},
+ u_b,v_b,w_b,\theta_{xb},\theta_{yb},\theta_{zb}]^T.
+$$
+
+The inputs in [`reference.element_matrix`][implementation] have distinct roles:
+
+| Input | Meaning | SI units |
+| --- | --- | --- |
+| $L$ | Element centreline length | m |
+| $A$ | Material area of the section | m² |
+| $I_y,I_z$ | Second moments of area for bending | m⁴ |
+| $J$ | Torsion constant | m⁴ |
+| $E$ | Young's modulus | Pa |
+| $G$ | Shear modulus | Pa |
+| $\nu$ | Poisson's ratio | dimensionless |
+| $\kappa_s$ | Shear correction factor, currently $0.9$ | dimensionless |
+
+$I_y$ and $I_z$ describe how **area** is distributed around the tube axis. They
+are different from the whole-part mass inertia tensor used in vehicle dynamics.
+For a circular annulus with outer diameter $D_o$ and inner diameter $D_i$,
+
+$$
+A=\frac{\pi}{4}(D_o^2-D_i^2),\qquad
+I_y=I_z=\frac{\pi}{64}(D_o^4-D_i^4),\qquad J=I_y+I_z.
+$$
+
+The solver uses a supplied shear modulus when present. Otherwise it uses the
+isotropic relation $G=E/[2(1+\nu)]$. The fixed shear factor is part of this
+implementation's circular-tube idealization; changing the mesh does not turn it
+into a section-specific shear correction for arbitrary profiles.
+
+## Why section rotation is an independent variable
+
+Consider one bending plane. Let $w(x)$ be transverse displacement and $\theta(x)$
+the corresponding section rotation, with signs chosen so positive bending gives
+positive $w$ and $\theta$. The shear strain and curvature are
+
+$$
+\gamma(x)=w'(x)-\theta(x),\qquad \chi(x)=\theta'(x).
+$$
+
+The elastic energy in that plane is
+
+$$
+U=\frac12\int_0^L
+\left[EI\,\theta'(x)^2+\kappa_s GA\,(w'(x)-\theta(x))^2\right]dx.
+$$
+
+The first term charges energy for changing section rotation along the member;
+the second charges energy for sliding neighbouring sections relative to their
+normals. Axial extension and torsion add
+
+$$
+U_{\mathrm{axial}}=\frac12\int_0^L EA\,u'(x)^2dx,\qquad
+U_{\mathrm{torsion}}=\frac12\int_0^L GJ\,\theta_x'(x)^2dx.
+$$
+
+Minimizing total potential energy, $U$ minus external work, gives the supported
+equilibrium equations. In Euler–Bernoulli theory the shear term is replaced by
+the constraint $w'=\theta$. The Timoshenko formulation permits nonzero
+$w'-\theta$ and assigns it a finite stiffness. The [TU Delft derivation][theory]
+develops these kinematics and the associated weak form.
+
+This distinction explains the section markers in the figure. At the clamp,
+$w(0)=0$ and $\theta(0)=0$. Under a tip shear load, $w'(0)$ can still be nonzero.
+Rotating a marker by the plotted centreline slope would incorrectly rotate the
+clamped section.
+
+## From energy to the element matrix
+
+For one bending plane, introduce
+
+$$
+\phi=\frac{12EI}{\kappa_s GA L^2}.
+$$
+
+The end-stiffness block for the ordered coordinates
+$[w_a,\theta_a,w_b,\theta_b]$ is
+
+$$
+\mathbf K_b=
+\frac{EI}{(1+\phi)L^3}
+\begin{bmatrix}
+12&6L&-12&6L\\
+6L&(4+\phi)L^2&-6L&(2-\phi)L^2\\
+-12&-6L&12&-6L\\
+6L&(2-\phi)L^2&-6L&(4+\phi)L^2
+\end{bmatrix}.
+$$
+
+This displays the positive-rotation convention for one plane. In the actual
+three-dimensional ordering, bending in $v,\theta_z$ uses $I_z$; bending in
+$w,\theta_y$ uses $I_y$ with the corresponding sign reversal for the right-handed
+rotation. The implementation inserts both blocks into the twelve-coordinate
+matrix. It also inserts the axial and torsional blocks
+
+$$
+\mathbf K_a=\frac{EA}{L}\begin{bmatrix}1&-1\\-1&1\end{bmatrix},
+\qquad
+\mathbf K_t=\frac{GJ}{L}\begin{bmatrix}1&-1\\-1&1\end{bmatrix}.
+$$
+
+The resulting matrix is symmetric. A free element has six rigid motions and
+six deforming motions. A displacement that translates or rotates the entire
+element without straining it must produce no elastic energy. That property is
+checked independently alongside the axial, bending and torsional responses in
+[`ReferenceTests.test_analytical_axial_bending_and_torsion`][tests].
+
+As $\phi$ tends to zero, the bending block approaches the familiar slender-beam
+form. That limit comes from the shear stiffness becoming large relative to the
+bending stiffness at the element length; it does not mean that the material's
+shear modulus has been removed from the rest of the model.
+
+## Work through a loaded cantilever
+
+Clamp the left end and apply a transverse force $F$ at $x=L$, with no applied
+tip moment. In magnitude, equilibrium gives $V=F$ and $M=F(L-x)$. Integrating the
+curvature, with zero section rotation at the clamp, gives
+
+$$
+\theta(x)=\frac{Fx(2L-x)}{2EI}.
+$$
+
+Because $w'=\theta+F/(\kappa_s GA)$, integrating again gives
+
+$$
+w(x)=\frac{Fx^2(3L-x)}{6EI}+\frac{Fx}{\kappa_s GA}.
+$$
+
+At the tip,
+
+$$
+\delta=F\underbrace{\left(\frac{L^3}{3EI}+\frac{L}{\kappa_s GA}\right)}_{C},
+\qquad U=\frac12F\delta=\frac12F^2C.
+$$
+
+$C$ is tip compliance in m/N. Its first term is bending compliance and its second
+is shear compliance. The ratio of shear to bending deflection is
+
+$$
+\frac{\delta_{\mathrm{shear}}}{\delta_{\mathrm{bend}}}
+=\frac{3EI}{\kappa_s GA L^2}=\frac{\phi}{4}.
+$$
+
+For an unchanged section and material, halving the length makes this ratio four
+times larger. That is why retaining shear is useful for short segments near
+frame joints even when the response of a long tube is mostly bending.
+
+The interactive example uses $L=1.2$ m, $D_o=50$ mm, wall thickness $2$ mm,
+$E=205$ GPa, $\nu=0.29$ and $\kappa_s=0.9$. Substituting these into the section
+and cantilever equations gives:
+
+| Quantity | Calculated result |
+| --- | --- |
+| Material area $A$ | $3.01593\times10^{-4}$ m² |
+| Bending second moment $I$ | $8.70096\times10^{-8}$ m⁴ |
+| Bending displacement under $100$ N | $3.229250$ mm |
+| Shear displacement under $100$ N | $0.005564$ mm |
+| Total tip displacement under $100$ N | $3.234814$ mm |
+| Tip compliance | $32.348142$ µm/N |
+
+The figure's [calculation][example] evaluates these fields directly; only the
+drawing is magnified. It includes no fitted graph coefficient, mass, damping or
+failure law. Scaling the load is exact within the linear small-displacement
+assumption.
+
+## Assemble members into a frame
+
+Each member's local matrix must be rotated into common global axes. With a
+coordinate transform $\mathbf T_e$ and an assembly map $\mathbf A_e$,
+
+$$
+\mathbf K_{\mathrm{frame}}=
+\sum_e\mathbf A_e^T\mathbf T_e^T\mathbf K_e\mathbf T_e\mathbf A_e.
+$$
+
+[`build_frame`][implementation] expands measured member paths into segments,
+shares consecutive segments of one member, and identifies supported near-end
+contacts between different tubes. Those inferred contacts are fully welded in
+the reference. Offset force application points transfer both force and moment
+to the member coordinates. The [CAD reference solver chapter](/math/solvers/cad-reference/)
+derives the transfer and support reduction, including how welded sheets enter
+the same assembled operator.
+
+## Why this formulation suits the reference
+
+Line elements use captured section properties efficiently and retain the member
+motions needed for repeated frame and mounting-load solves. Euler–Bernoulli
+elements omit shear deflection; solid elements can resolve tube-wall and joint
+detail but require a volume mesh and richer connection modelling. These are
+engineering tradeoffs of the current formulation, rather than a record of how
+the original implementation was selected.
+
+The current reference is linear elastic with small displacements. It omits
+tube ovalization, local buckling, weld flexibility, plastic redistribution and
+fracture propagation. Its reported first-yield force is an elastic stress proxy,
+not a nonlinear collapse solution. A correct cantilever regression verifies
+the element equations; it cannot establish that an inferred weld or captured
+section represents the hardware.
+
+## Implementation and verification
+
+| Responsibility | Existing implementation or check |
+| --- | --- |
+| Local beam stiffness | [`reference.element_matrix`][implementation] |
+| Independent analytic checks | [`reference.analytical_checks`][implementation] |
+| Member assembly and contacts | [`reference.build_frame`][implementation] |
+| Supported reference response | [`reference.solve_frame`][implementation] |
+| Axial, two bending planes, torsion and rigid modes | [`test_analytical_axial_bending_and_torsion`][tests] |
+| Diagram's displacement and section rotation fields | [`beam-model-example.ts`][example] and its [mathematical tests][example-tests] |
+
+Continue with [assembling the CAD reference](/math/solvers/cad-reference/) or
+compare its coordinates with the [generated graph solver](/math/solvers/graph-response/).
+The separate [worked calibration example](/concepts/calibration/#worked-calibration-example)
+shows how graph coefficients are fitted to a chosen reference response.
+
+[implementation]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/reference.py
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_calibration.py#L129
+[example]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/website/src/lib/beam-model-example.ts
+[example-tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/website/scripts/beam-model-example.test.mjs
+[theory]: https://teachbooks.tudelft.nl/computational-modelling/structural_linear/timoshenko.html

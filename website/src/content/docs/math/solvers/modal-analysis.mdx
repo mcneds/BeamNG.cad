@@ -1,0 +1,221 @@
+---
+title: "Structural modal analysis"
+description: "Derive the graph's mass-normalized eigenproblem, verify the two-mass frequency, and distinguish a rest-state spectral screen from native timestep stability."
+sidebar:
+  order: 4
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+
+A graph can match a static load and still be numerically expensive or unstable
+to integrate in time. Its stiffness and node masses determine how quickly its
+small free vibrations occur. Modal analysis measures those coupled motions
+before export, providing a numerical budget for the stiffness fit.
+
+The production [`projection.modal_frequencies`][projection] evaluates the whole
+assembled graph. It does not merely check each spring in isolation, and it does
+not simulate a driving maneuver. Its input is the linear stiffness at the rest
+geometry and the positive lumped node masses.
+
+## Derive the eigenvalue problem
+
+For small undamped free vibration, the translation coordinates satisfy
+
+$$
+\mathbf M\ddot{\mathbf u}+\mathbf K\mathbf u=0.
+$$
+
+Try a harmonic motion $\mathbf u(t)=\boldsymbol\phi\cos(\omega t)$. Substituting
+$\ddot{\mathbf u}=-\omega^2\mathbf u$ gives
+
+$$
+\mathbf K\boldsymbol\phi=\omega^2\mathbf M\boldsymbol\phi.
+$$
+
+$\boldsymbol\phi$ is a mode shape, $\omega$ is angular frequency in rad/s, and
+$f=\omega/(2\pi)$ is frequency in hertz. The shape's scale is arbitrary: the
+eigenproblem identifies a relative motion pattern, not a displacement amplitude
+under a specified load.
+
+For point masses, $\mathbf M$ is diagonal, with each node's mass repeated for
+its three translation coordinates. Positive masses permit the symmetric
+mass-normalized operator
+
+$$
+\mathbf A=\mathbf M^{-1/2}\mathbf K\mathbf M^{-1/2},\qquad
+\mathbf z=\mathbf M^{1/2}\boldsymbol\phi,
+\qquad \mathbf A\mathbf z=\omega^2\mathbf z.
+$$
+
+The graph stiffness has the form
+$\mathbf K=\mathbf B\operatorname{diag}(\mathbf k)\mathbf B^T$.
+Defining $\mathbf W=\mathbf M^{-1/2}\mathbf B$ makes the implementation
+
+$$
+\mathbf A=\mathbf W\operatorname{diag}(\mathbf k)\mathbf W^T,
+\qquad f_i=\frac{\sqrt{\lambda_i}}{2\pi}.
+$$
+
+The source validates finite positive masses and finite nonnegative stiffnesses,
+then computes symmetric eigenvalues. Tiny negative eigenvalues from roundoff are
+clipped to zero before taking square roots. The standard generalized symmetric
+eigenproblem and its mass normalization are also described in the
+[SciPy linear-algebra reference][eigh].
+
+## Zero modes are not all errors
+
+An unconstrained three-dimensional rigid graph has six independent rigid
+motions: three translations and three rotations. These have zero elastic energy
+and therefore zero frequency. A well-connected nondegenerate tetrahedron has
+twelve translation coordinates, six rigid modes and six elastic modes.
+
+Additional zero modes can reveal mechanisms: motions that change the shape
+without extending any active connection to first order. Their meaning depends on
+the topology. A free pair of point masses joined by one spring has six
+coordinates but only one elastic mode, leaving five zero modes. Rotation about
+the pair's own axis produces no distinct nodal motion.
+
+Supports used for a static fixture are not automatically used for the free-graph
+spectral screen. The modal helper receives the supplied assembled columns and
+mass vector; the production fit screens the free generated graph. Mixing a
+clamped spectrum with a free spectrum would compare different systems.
+
+## Work the two-mass spring exactly
+
+Consider two masses $m_1,m_2$ connected by a spring $k$ along $x$. Restrict attention
+to the two axial coordinates. The matrices are
+
+$$
+\mathbf K=k\begin{bmatrix}1&-1\\-1&1\end{bmatrix},\qquad
+\mathbf M=\begin{bmatrix}m_1&0\\0&m_2\end{bmatrix}.
+$$
+
+The characteristic equation factors into a rigid-translation root and an elastic
+root:
+
+$$
+\det(\mathbf K-\omega^2\mathbf M)
+=\omega^2\left[\omega^2m_1m_2-k(m_1+m_2)\right]=0.
+$$
+
+Thus the nonzero frequency is
+
+$$
+\omega^2=k\left(\frac1{m_1}+\frac1{m_2}\right)
+=\frac{k}{\mu},\qquad
+\mu=\frac{m_1m_2}{m_1+m_2}.
+$$
+
+For $m_1=2$ kg, $m_2=3$ kg and $k=120$ N/m, the reduced mass is $1.2$ kg,
+$\omega=10$ rad/s and $f=1.591549$ Hz. The elastic mode has
+$m_1\phi_1+m_2\phi_2=0$, so one convenient normalization is
+$(\phi_1,\phi_2)=(1,-2/3)$. The centre of mass remains stationary while the
+masses move in opposite directions.
+
+<StructuralMathFigure kind="modal" />
+
+The baseline is the exact fixture in
+[`test_free_two_mass_spring_frequency_and_rigid_modes`][tests]. The two comparison
+states are separately evaluated by the same production functions. They
+demonstrate the general uniform-scaling law
+
+$$
+f_i(sk,rm)=\sqrt{\frac{s}{r}}\,f_i(k,m).
+$$
+
+Four times every stiffness doubles frequency. Four times every mass halves it.
+This square-root relationship is why a tiny node mass can make an otherwise
+reasonable stiffness problematic. Mass is constrained by the CAD mass, centre
+of mass and inertia; arbitrarily adding mass to reduce a frequency would change
+the model being represented.
+
+## Coupled modes can exceed isolated-connection frequencies
+
+Return to the [six-edge tetrahedron](/math/solvers/graph-response/#work-a-supported-tetrahedron),
+now free in space, with $2$ kg at every node and $10{,}000$ N/m at every edge.
+An isolated edge between two such masses has
+
+$$
+f_{\mathrm{pair}}=\frac{1}{2\pi}\sqrt{10{,}000(1/2+1/2)}
+=15.915494\ \mathrm{Hz}.
+$$
+
+The assembled tetrahedron's highest frequency is $22.507908$ Hz. Its connections
+share moving nodes, so several stiffness contributions participate in one mode.
+The right panel shows its actual six elastic frequencies; the six rigid modes
+remain at zero to eigensolver roundoff.
+
+A per-connection cap can therefore miss the highest coupled mode. The production
+fit checks the assembled operator and, when needed, scales all coefficients by
+
+$$
+s=\min\left(1,\left(\frac{f_{\mathrm{limit}}}{f_{\max}}\right)^2\right).
+$$
+
+This projection follows directly from the square-root scaling law. It can only
+soften the current coefficients. All fitted static responses must be checked
+again after projection because their compliances increase by $1/s$.
+
+## A modal screen is not a time integrator
+
+Modal analysis describes the continuous-time linearized system. Stability of a
+discrete time step also depends on the integration rule, damping and any active
+nonlinear/contact forces. For an undamped oscillator integrated with the
+standard central-difference method, the familiar limit is
+$\Delta t\,\omega_{\max}\le2$. [Sandia's dynamics manual][dynamics] derives
+explicit time-stepping conditions. That formula is useful context, not a claim
+that the offline solver implements BeamNG's complete runtime algorithm.
+
+In [`calibration.make_candidate`][calibration], torsion-bar frames additionally
+receive a combined stiffness/damping screen at the implementation's
+$\Delta t=0.0005$ s. With mass-normalized stiffness $\mathbf A$ and damping
+$\mathbf D_m$, the reported quantity is
+
+$$
+\lambda_{\max}\left(\Delta t^2\mathbf A+2\Delta t\mathbf D_m\right),
+$$
+
+against an implementation budget of $2$. The code uses conservative
+separate stiffness and damping eigenvalue bounds to reduce damping before
+reporting the combined eigenvalue. This guard is distinct from the configured
+frequency cap and from a completed native timestep test.
+
+For an axial connection, the initial damping estimate uses its final stiffness
+and reduced endpoint mass:
+
+$$
+c_j=2\zeta\sqrt{k_j\mu_j}.
+$$
+
+That is the isolated-pair damping-ratio formula. In a connected graph it does
+not guarantee that every global mode has damping ratio $\zeta$. Torsion-bar
+damping uses an effective inertia derived from the angular gradient. Adding
+damping is consequently a separate numerical decision, not a way to make an
+arbitrarily stiff graph automatically acceptable.
+
+## Interpret the result at the right level
+
+| Result | What it establishes |
+| --- | --- |
+| Analytical two-mass check | Correct stiffness/mass normalization and frequency units for a known problem |
+| Free-graph frequency cap | The assembled rest-state linear operator stays inside the declared spectral budget |
+| Combined stiffness/damping guard | The declared linearized step metric stays inside its implementation limit |
+| Native assembled-vehicle recording | Behaviour under the actual package, runtime, attachments, contact and load history |
+
+A spectral pass does not establish a physical stiffness match. It also does not
+cover graph changes caused by damage, large motion, contacts or added vehicle
+components. Keep the final stiffness values, mass distribution and package
+identity with the recorded result.
+
+The [projection tests][tests] cover known frequencies, rigid translations,
+non-stiffening projections and reduced-mass damping. The
+[calibration tests][fit-tests] exercise feasible responses under modal limits and
+analytic gradients. Continue to [inverse fitting](/math/solvers/calibration-fitting/)
+to see how the response objective and spectral budget compete.
+
+[projection]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/projection.py
+[calibration]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py#L303
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_projection.py
+[fit-tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_elastic_fit.py
+[eigh]: https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.eigh.html
+[dynamics]: https://www.sandia.gov/files/sierra/SM_Theory_5_30/main/dynamics.html

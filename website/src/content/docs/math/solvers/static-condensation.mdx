@@ -1,0 +1,212 @@
+---
+title: "Static condensation"
+description: "Eliminate sheet-interior coordinates by equilibrium, preserve boundary work, and reconstruct the removed motion in a verified ten-to-eight-coordinate example."
+sidebar:
+  order: 3
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+
+A sheet may have many interior vertices but only a smaller set connected to the
+tube frame. Static condensation solves the interior equilibrium algebraically
+and leaves an equivalent boundary stiffness. The sheet can still deform inside;
+its interior coordinates simply do not remain independent unknowns in every
+assembled frame solve.
+
+The production reference applies this operation to
+[CST membranes](/math/methods/cst-membrane/) and
+[MITC3+ shells](/math/methods/mitc3-shell/) in
+[`membrane.add_panels`][implementation]. The shell also uses the same algebra at
+element level to eliminate two internal rotational bubble coordinates. These
+are two different reductions with the same mathematical structure.
+
+## Partition the full equilibrium equation
+
+Write retained boundary coordinates as $\mathbf u_b$ and internal coordinates
+as $\mathbf u_i$. Reordering the full equation gives
+
+$$
+\begin{bmatrix}
+\mathbf K_{bb}&\mathbf K_{bi}\\
+\mathbf K_{ib}&\mathbf K_{ii}
+\end{bmatrix}
+\begin{bmatrix}\mathbf u_b\\\mathbf u_i\end{bmatrix}
+=\begin{bmatrix}\mathbf f_b\\\mathbf f_i\end{bmatrix}.
+$$
+
+The subscripts identify blocks of one stiffness matrix, not different material
+laws. The internal row says
+
+$$
+\mathbf K_{ib}\mathbf u_b+\mathbf K_{ii}\mathbf u_i=\mathbf f_i.
+$$
+
+If $\mathbf K_{ii}$ is invertible, solving this row gives
+
+$$
+\mathbf u_i=\mathbf K_{ii}^{-1}
+(\mathbf f_i-\mathbf K_{ib}\mathbf u_b).
+$$
+
+Substituting into the boundary row produces
+
+$$
+\underbrace{\left(\mathbf K_{bb}
+-\mathbf K_{bi}\mathbf K_{ii}^{-1}\mathbf K_{ib}\right)}_{\mathbf S}
+\mathbf u_b
+=\mathbf f_b-\mathbf K_{bi}\mathbf K_{ii}^{-1}\mathbf f_i.
+$$
+
+$\mathbf S$ is the **Schur complement**. The formula is an exact elimination of
+the original discrete linear equations. It does not involve fitting a spring
+constant or assuming that the interior moves rigidly. [MFEM's documentation][mfem]
+describes the same elimination and solution-recovery structure in a general
+finite-element setting.
+
+The inverse notation explains the algebra. The implementation factors
+$\mathbf K_{ii}$ and solves for its action on the coupling block rather than
+constructing a dense explicit inverse.
+
+## The zero-interior-load condition matters
+
+For the production sheet contribution, external reference loads enter through
+the frame and declared weld boundary. There is no independent applied load on
+the eliminated sheet interior, so $\mathbf f_i=0$. The formulas become
+
+$$
+\mathbf S=\mathbf K_{bb}-\mathbf K_{bi}\mathbf K_{ii}^{-1}\mathbf K_{ib},
+\qquad
+\mathbf u_i=-\mathbf K_{ii}^{-1}\mathbf K_{ib}\mathbf u_b.
+$$
+
+A pressure load or point load on an interior vertex would require the additional
+right-hand-side term in the general equation. Keeping only the reduced stiffness
+while silently discarding that load would solve a different problem. The
+current contribution does not provide that independently loaded sheet case.
+
+Likewise, an unsupported internal region can make $\mathbf K_{ii}$ singular.
+The source rejects a sheet region without structural weld support when its
+factorization fails. The entire sheet matrix can still have free rigid motions
+before it is attached and supported; the requirement at this step is that the
+interior has a unique equilibrium **for prescribed retained motion**.
+
+## Why the energy and boundary reactions are preserved
+
+For zero interior load, define
+$\mathbf u_i^*=-\mathbf K_{ii}^{-1}\mathbf K_{ib}\mathbf u_b$.
+Completing the square in the full strain energy gives
+
+$$
+U(\mathbf u_b,\mathbf u_i)
+=\frac12\mathbf u_b^T\mathbf S\mathbf u_b
++\frac12(\mathbf u_i-\mathbf u_i^*)^T
+\mathbf K_{ii}(\mathbf u_i-\mathbf u_i^*).
+$$
+
+For a stable interior block, the second term is nonnegative and vanishes at
+internal equilibrium. Consequently
+
+$$
+\min_{\mathbf u_i}U
+=\frac12\mathbf u_b^T\mathbf S\mathbf u_b,
+\qquad
+\mathbf f_b=\frac{\partial U}{\partial\mathbf u_b}
+=\mathbf S\mathbf u_b.
+$$
+
+Thus the relaxed full model and the condensed model give the same boundary
+force for every retained displacement, not just for one calibration load. They
+also give the same elastic energy. The equivalence is with the chosen discrete
+sheet model; it does not remove that model's mesh error or physical assumptions.
+
+## Work through ten coordinates becoming eight
+
+Use the [five-vertex CST patch](/math/methods/cst-membrane/#work-a-four-triangle-shear-patch):
+four square corners and a centre, with two translations at every vertex. Retain
+vertices 0–3 and eliminate the two translations at vertex 4. Before any frame
+fixture constraints, the full operator has ten coordinates and the reduced
+operator has eight.
+
+Impose the same outer shear motion as the CST patch test: the bottom edge stays
+at zero displacement and the top edge moves $0.1$ mm horizontally. With no
+interior load, reconstruction gives
+
+$$
+\mathbf u_4=\begin{bmatrix}0.05\ \mathrm{mm}\\0\end{bmatrix}.
+$$
+
+The full and reduced energies are both $0.794573643$ J. The boundary nodal forces
+also agree; their rounded values are:
+
+| Retained vertex | $f_x$ (N) | $f_y$ (N) |
+| --- | --- | --- |
+| 0 | $-7945.736$ | $-7945.736$ |
+| 1 | $-7945.736$ | $+7945.736$ |
+| 2 | $+7945.736$ | $+7945.736$ |
+| 3 | $+7945.736$ | $-7945.736$ |
+
+These are equivalent nodal forces for the imposed uniform shear state. Both
+their total force and total moment balance. The interior nodal force is zero
+to numerical roundoff.
+
+<StructuralMathFigure kind="condensation" />
+
+The matrix view shows actual coefficients from the production CST assembly and
+the computed Schur complement. Condensation can create coupling between retained
+coordinates that did not share an original element. Those matrix entries are
+equivalent boundary interactions; they are not newly exported JBeam beams.
+
+Select **Clamp the centre** to see a deliberately different boundary condition.
+Deleting the internal rows and columns while leaving only $\mathbf K_{bb}$ is
+equivalent here to holding $\mathbf u_i=0$. Under the same outer motion, the
+energy rises to $2.310978273$ J. The sheet appears stiffer because the centre is
+prevented from relaxing. This is the practical difference between eliminating
+an unknown by equilibrium and fixing that unknown.
+
+## Map the reduced sheet back to tube coordinates
+
+Let $\mathbf q$ collect the tube degrees of freedom touching the panel, and let
+$\mathbf H$ map those motions to retained sheet coordinates:
+
+$$
+\mathbf u_b=\mathbf H\mathbf q.
+$$
+
+Substituting into the condensed energy gives the frame contribution
+
+$$
+U=\frac12\mathbf q^T\underbrace{(\mathbf H^T\mathbf S\mathbf H)}
+_{\mathbf K_{\mathrm{panel\to frame}}}\mathbf q.
+$$
+
+The mapping includes interpolation along the contacted tube and the rotational
+motion caused by the offset between its axis and the weld point. A shell
+transfers rotations as well as translations; a membrane transfers its two
+in-plane translations. [`add_panels`][implementation] computes this mapped
+contribution, symmetrizes it against floating-point roundoff, and adds it to
+the existing frame stiffness.
+
+## What this reduction preserves—and what needs another model
+
+Keeping every sheet coordinate in the global static solve is mathematically
+equivalent and can be useful for directly inspecting interior results. The
+condensed form keeps repeated tube-frame fixture solves smaller. The interior
+factorization and coupling still have a cost, and the retained matrix can become
+denser.
+
+This reduction preserves the discrete **linear static** boundary response under
+its load assumptions. It does not preserve independent internal vibration modes
+or automatically transfer sheet inertia. Dynamic reduction would involve the
+mass operator and a stated approximation or frequency dependence. Changing the
+retained weld set changes the partition and requires recomputing the reduction.
+
+The maintained [teaching exporter][exporter] checks reconstruction, zero interior
+force, boundary force agreement and energy agreement for this patch. The
+[existing welded-panel regression][tests] separately verifies that the mapped
+sheet contribution changes the assembled frame compliance. Neither check is a
+native BeamNG recording or a physical weld validation.
+
+[implementation]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/membrane.py#L46
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_welded_panels.py#L573
+[mfem]: https://docs.mfem.org/4.8/classmfem_1_1StaticCondensation.html
+[exporter]: https://github.com/mcneds/BeamNG.cad/blob/main/tools/generate-docs-structural.py

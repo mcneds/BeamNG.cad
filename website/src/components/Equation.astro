@@ -1,0 +1,14 @@
+---
+import katex from 'katex';
+import { mathOptions } from '../../scripts/math-rendering.mjs';
+interface Props { id: string; latex: string; caption: string; }
+const { id, latex, caption } = Astro.props;
+const html = katex.renderToString(latex, {
+  ...mathOptions, macros: { ...mathOptions.macros }, displayMode: true, throwOnError: true,
+});
+---
+<figure class="math-equation" id={id} aria-labelledby={`${id}-caption`}>
+  <div set:html={html} />
+  <figcaption id={`${id}-caption`}>{caption} <a href={`#${id}`} aria-label={`Link to ${caption}`}>Permalink</a></figcaption>
+  <details><summary>LaTeX source</summary><pre><code>{latex}</code></pre></details>
+</figure>
