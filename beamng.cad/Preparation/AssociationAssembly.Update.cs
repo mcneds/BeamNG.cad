@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using BeamNG.Cad.Diagnostics;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 
@@ -22,10 +23,12 @@ namespace BeamNG.Cad.Preparation
         }
         internal ModelDoc2 OpenAssembly(string path,out bool opened)
         {
-            var document=app.GetOpenDocumentByName(path) as ModelDoc2;opened=document==null;
+            var document=Native(DiagnosticStage.FindOpenAssembly,()=>app.GetOpenDocumentByName(path) as ModelDoc2);opened=document==null;
             if(document!=null)return document;
             int error=0,warning=0;
-            return app.OpenDoc6(path,(int)swDocumentTypes_e.swDocASSEMBLY,(int)swOpenDocOptions_e.swOpenDocOptions_Silent,"",ref error,ref warning) as ModelDoc2
+            document=Native(DiagnosticStage.OpenAssemblyDocument,()=>app.OpenDoc6(path,(int)swDocumentTypes_e.swDocASSEMBLY,(int)swOpenDocOptions_e.swOpenDocOptions_Silent,"",ref error,ref warning) as ModelDoc2);
+            diagnostics?.ReturnCode(DiagnosticStage.OpenAssemblyDocument,error,warning);
+            return document
                 ??throw new IOException("Could not open companion assembly: "+path+" ("+error+").");
         }
         private static object Resolve(ModelDoc2 document,string reference)

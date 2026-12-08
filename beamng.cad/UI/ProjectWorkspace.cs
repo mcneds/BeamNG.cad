@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using BeamNG.Cad.Diagnostics;
 using BeamNG.Cad.Preparation;
 using SolidWorks.Interop.sldworks;
 
@@ -254,7 +255,7 @@ namespace BeamNG.Cad.UI
                     return (new VehicleReadiness {
                         Title="Required CAD groups assigned",
                         Detail="Create a companion copy for reference geometry and mates. Choose a writable parent folder. The add-in creates a dated subfolder and opens Joints in the copy.",
-                        ActionText=CompanionAssemblyPanel.CreateButtonText},()=>components.RequestCompanionCopy());
+                        ActionText=CompanionAssemblyPanel.CreateButtonText},()=>components.RequestCompanionCopy(DiagnosticSource.ProjectWorkspace));
 
                 var receipt=CompanionAssemblyLink.Read(path);
                 if(ComponentAssignments.SameDocument(project.FilePath,receipt.SourceProject))
