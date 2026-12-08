@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -20,7 +21,11 @@ class HarnessStorageTests(unittest.TestCase):
                     project = models.HarnessProject()
                     self.assertEqual(project.userpath, run / 'profile')
                     self.assertEqual(project.runs, run / 'results')
-                    self.assertEqual(models.HarnessProject(userpath=root).userpath, root)
+                    chosen = models.HarnessProject(userpath=root, runs=root / 'chosen-results')
+                    self.assertEqual(chosen.userpath, root)
+                    self.assertEqual(chosen.runs, root / 'chosen-results')
+                    self.assertFalse(run.exists())
+                    self.assertFalse(chosen.runs.exists())
             with patch.dict(os.environ, BEAMNG_CAD_RUN_ROOT=''), patch.object(models, 'development_root', return_value=root):
                 project = models.HarnessProject()
                 self.assertEqual(project.userpath, root / 'profiles/drive')
@@ -78,3 +83,45 @@ class HarnessStorageTests(unittest.TestCase):
             self.assertFalse(evidence.exists())
             self.assertFalse(project.userpath.exists())
             self.assertEqual(manifest.read_bytes(), b'{}')
+
+    def test_run_defaults_take_precedence_over_development_defaults(self):
+        with tempfile.TemporaryDirectory() as temp:
+            run = Path(temp) / "run"
+            with patch.dict(os.environ, BEAMNG_CAD_RUN_ROOT=str(run)), patch.object(
+                    models, "development_root", side_effect=AssertionError("Unexpected fallback")):
+                project = models.HarnessProject()
+            self.assertEqual(project.userpath, run / "profile")
+            self.assertEqual(project.runs, run / "results")
+
+    def test_saved_paths_override_run_defaults(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            config = root / "project.local.json"
+            config.write_text(json.dumps({"userpath": "saved-profile", "runs": str(root / "saved-results")}))
+            with patch.dict(os.environ, BEAMNG_CAD_RUN_ROOT=str(root / "run")):
+                project = models.HarnessProject.load(config)
+            self.assertEqual(project.userpath, root / "saved-profile")
+            self.assertEqual(project.runs, root / "saved-results")
+
+    def test_unspecified_saved_path_uses_current_run(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            config = root / "project.local.json"
+            config.write_text(json.dumps({"userpath": "saved-profile"}))
+            with patch.dict(os.environ, BEAMNG_CAD_RUN_ROOT=str(root / "run")):
+                project = models.HarnessProject.load(config)
+            self.assertEqual(project.userpath, root / "saved-profile")
+            self.assertEqual(project.runs, root / "run" / "results")
+
+    def test_unconfigured_defaults_preserve_existing_locations(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with patch.dict(os.environ, {}, clear=True), patch.object(models, "development_root", return_value=None):
+                for name in ("first-local", "second-local"):
+                    with patch.dict(os.environ, LOCALAPPDATA=str(root / name)):
+                        project = models.HarnessProject()
+                    self.assertEqual(project.userpath, root / name / "BeamNGCadHarness" / "drive")
+                    self.assertEqual(project.runs, models.ROOT / "runs")
+                project = models.HarnessProject()
+                self.assertEqual(project.userpath, models.ROOT / "BeamNGCadHarness" / "drive")
+                self.assertEqual(project.runs, models.ROOT / "runs")

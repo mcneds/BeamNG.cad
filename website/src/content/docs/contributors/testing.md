@@ -26,7 +26,7 @@ When `BEAMNG_CAD_DEV_ROOT` is configured, initialize development storage and run
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -ScratchRoot $env:TEMP
 ```
 
-The harness defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicitly configured profile and results paths take precedence. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
+Each new `HarnessProject` reads the current development paths. It defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicit constructor paths and paths saved in `project.local.json` take precedence; omitted saved paths use the current defaults. Choosing defaults creates no directories. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
 
 ## Numerical integration
 
