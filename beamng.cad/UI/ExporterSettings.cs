@@ -17,7 +17,14 @@ namespace BeamNG.Cad.UI
         private readonly string m_Path;
         private readonly bool defaultStore;
         private Dictionary<string,string> loaded;
-        private readonly Dictionary<string,string> changedProjects=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        private sealed class Choice
+        {
+            public string Path;
+            public string Id;
+            public string Namespace;
+        }
+        private readonly Dictionary<string,Choice> changedProjects=new Dictionary<string,Choice>(StringComparer.OrdinalIgnoreCase);
+        internal string SettingsPath => defaultStore ? null : m_Path;
         private string ProjectsPath=>m_Path+".projects.xml";
         public string GameDirectory { get; set; } = "";
         public string ModsDirectory { get; set; } = "";
@@ -57,36 +64,57 @@ namespace BeamNG.Cad.UI
         private static System.Reflection.PropertyInfo[] Values() => typeof(ExporterSettings).GetProperties()
             .Where(p => p.PropertyType == typeof(string) && p.Name != nameof(LoadError)).ToArray();
         public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path);
-        private static Dictionary<string,string> ReadProjects(XElement root)
+        private static Dictionary<string,Choice> ReadProjects(XElement root)
         {
             if(root==null||root.Name!="BeamNGCadProjects"||(string)root.Attribute("version")!="1")throw new InvalidDataException("Unsupported saved project selection format.");
-            var result=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            var result=new Dictionary<string,Choice>(StringComparer.OrdinalIgnoreCase);
             foreach(var item in root.Element("SelectedProjects")?.Elements("Project")??Enumerable.Empty<XElement>())
             {
                 var document=(string)item.Attribute("document");var path=(string)item.Attribute("path");
                 if(string.IsNullOrWhiteSpace(document)||string.IsNullOrWhiteSpace(path))throw new InvalidDataException("Incomplete saved project selection.");
-                result[Path.GetFullPath(document)]=path;
+                result[Path.GetFullPath(document)]=new Choice {Path=path,Id=(string)item.Attribute("id"),Namespace=(string)item.Attribute("namespace")};
             }
             return result;
         }
-        private Dictionary<string,string> ReadProjects()=>File.Exists(ProjectsPath)?ReadProjects(XDocument.Load(ProjectsPath).Root):new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<string,Choice> ReadProjects()=>File.Exists(ProjectsPath)?ReadProjects(XDocument.Load(ProjectsPath).Root):new Dictionary<string,Choice>(StringComparer.OrdinalIgnoreCase);
         public void SelectProject(VehicleProject project)
         {
             // Only explicit project choices belong here. Saving a build from an
             // older modeless window must not replace the assembly's active choice.
-            changedProjects[Path.GetFullPath(project.SourceDocument)]=project.FilePath;
+            changedProjects[Path.GetFullPath(project.SourceDocument)]=new Choice {Path=project.FilePath,Id=project.Identity.Id,Namespace=project.Identity.Namespace};
             LastProjectPath=project.FilePath;
+        }
+        private Choice Remembered(string document)
+        {
+            if(changedProjects.TryGetValue(document,out var pending))return pending;
+            ReadProjects().TryGetValue(document,out var saved);
+            return saved;
+        }
+        internal SavedProjectOpening ResumeSaved(string document)
+        {
+            document=Path.GetFullPath(document);
+            var choice=Remembered(document);
+            if(choice!=null)return SavedProjectOpening.Open(choice.Path,choice.Id,requiredDocument:document,expectedNamespace:choice.Namespace);
+            if(File.Exists(LastProjectPath))
+            {
+                var last=VehicleProject.Load(LastProjectPath);
+                if(ComponentAssignments.SameDocument(last.SourceDocument,document))
+                    return SavedProjectOpening.Open(last.FilePath,last.Identity.Id,requiredDocument:document,expectedNamespace:last.Identity.Namespace);
+            }
+            return SavedProjectOpening.Open(VehicleProject.PathFor(document),requiredDocument:document);
         }
         public VehicleProject ProjectForDocument(string document)
         {
             document=Path.GetFullPath(document);
             // Frame/mod windows can outlive a project switch in Components.
-            var latest=ReadProjects();
-            if(changedProjects.TryGetValue(document,out var path)||latest.TryGetValue(document,out path))
+            var choice=Remembered(document);
+            if(choice!=null)
             {
+                var path=choice.Path;
                 try
                 {
                     var project=VehicleProject.Load(path);
+                    if((choice.Id!=null && project.Identity.Id!=choice.Id) || (choice.Namespace!=null && project.Identity.Namespace!=choice.Namespace))throw new InvalidDataException("The selected project identity changed.");
                     if(!ComponentAssignments.SameDocument(project.SourceDocument,document))throw new InvalidDataException("It belongs to a different CAD document.");
                     return project;
                 }
@@ -125,7 +153,7 @@ namespace BeamNG.Cad.UI
                 foreach(var choice in changedProjects)projects[choice.Key]=choice.Value;
                 var selection=new XElement("BeamNGCadProjects",new XAttribute("version","1"),
                     new XElement("SelectedProjects",projects.OrderBy(p=>p.Key,StringComparer.OrdinalIgnoreCase)
-                        .Select(p=>new XElement("Project",new XAttribute("document",p.Key),new XAttribute("path",p.Value)))));
+                        .Select(p=>new XElement("Project",new XAttribute("document",p.Key),new XAttribute("path",p.Value.Path),p.Value.Id==null?null:new XAttribute("id",p.Value.Id),p.Value.Namespace==null?null:new XAttribute("namespace",p.Value.Namespace)))));
                 new XDocument(selection).Save(ProjectsPath+".tmp");
                 if(File.Exists(ProjectsPath))File.Replace(ProjectsPath+".tmp",ProjectsPath,ProjectsPath+".bak");
                 else File.Move(ProjectsPath+".tmp",ProjectsPath);

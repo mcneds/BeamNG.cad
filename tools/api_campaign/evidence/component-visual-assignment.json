@@ -1,0 +1,12 @@
+{
+  "gate": "component-visual-assignment",
+  "decision": "passed",
+  "nativeRun": "visual-assignment-parity-20261203-125432-f0ddfa09",
+  "solidWorksRevision": "31.2.1",
+  "checks": [
+    "The Components Appearance button and an independent managed caller each selected the halfshaft body for the hood. Both produced identical project bytes and version 1 receipts. Reopening the appearance resolved the halfshaft body, and reopening physical CAD resolved the four original hood bodies.",
+    "Comparing both complete saves with their original project verified the axle kept its own body, the old appearance export directory, transform and packaging error were cleared, and the new package state was pending. Each backup matched the original project.",
+    "A changed selection, wrong configuration, missing component, cancellation, concurrent project edit, moving shaft members, configured coilover and a switch to another assembly all preserved the corresponding saved project bytes. Both source assembly hashes matched after the run.",
+    "The branch build passed the native hover and F1 checks. The handbook built 47 pages and passed the desktop and mobile links between the button and its public operation."
+  ]
+}

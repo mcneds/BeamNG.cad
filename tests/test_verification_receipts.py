@@ -6,6 +6,147 @@ import verification_receipts as module
 
 
 class VerificationReceiptTests(unittest.TestCase):
+    def test_late_windows_diagnostic_does_not_strand_the_profile(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            evidence = root / "archive-spawn.json"
+            evidence.write_bytes(b"evidence")
+            remove = module.shutil.rmtree
+            attempts = []
+            def simulate_late_write(profile):
+                attempts.append(profile)
+                if len(attempts) == 1:
+                    (profile / "beamng-dxDiag.txt").write_text("pending")
+                    error = OSError("directory not empty")
+                    error.winerror = 145
+                    raise error
+                remove(profile)
+            issues = []
+            with patch.object(module.shutil, "rmtree", side_effect=simulate_late_write):
+                with module.spawn_profile(root, issues) as profile:
+                    self.assertTrue(profile.is_dir())
+            self.assertEqual(attempts, [profile, profile])
+            self.assertFalse(profile.exists())
+            self.assertEqual(issues, [])
+            self.assertEqual(evidence.read_bytes(), b"evidence")
+
+    def test_spawn_binds_revision_device_ratio_and_instance(self):
+        variant = dict(revision="A", deviceId="rear", effectiveRatio=-7)
+        job = dict(id="job", expected_api_variant=variant)
+        receipt = dict(job_id="job", session_id="session", vehicleId=2, api_observed=dict(variant, vehicleId=2))
+        self.assertTrue(module.spawn_identity_matches(receipt, job, "session"))
+        for key, value in (("revision", "B"), ("deviceId", "front"), ("effectiveRatio", 7), ("vehicleId", 3)):
+            with self.subTest(key=key):
+                self.assertFalse(module.spawn_identity_matches(
+                    dict(receipt, api_observed=dict(receipt["api_observed"], **{key:value})), job, "session"))
+        for key, value in (("session_id", "other"), ("job_id", "old"), ("vehicleId", None)):
+            self.assertFalse(module.spawn_identity_matches(dict(receipt, **{key:value}), job, "session"))
+        self.assertFalse(module.spawn_identity_matches(dict(receipt, api_observed=None), job, "session"))
+        self.assertTrue(module.spawn_identity_matches(dict(receipt, api_observed=None), {"id":"job"}, "session"))
+
+    def test_spawn_rejects_stale_pins_before_reserving_a_profile(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / "manifest.json"
+            manifest.write_bytes(b"{}")
+            record = dict(zip_sha256="a"*64, component_manifest_sha256=module.digest(manifest))
+            with patch.object(module, "completed_build", return_value=(record, root/"mod.zip")):
+                for zip_hash, manifest_hash, reason in [
+                    ("b"*64, module.digest(manifest), "wrong_archive"),
+                    ("a"*64, "b"*64, "wrong_manifest")
+                ]:
+                    with self.assertRaisesRegex(ValueError, reason):
+                        module.check_archive_spawn(manifest, root/"game", archive_sha256=zip_hash,
+                                                   manifest_sha256=manifest_hash, store=root/"evidence")
+            self.assertFalse((root/"evidence").exists())
+
+    def test_attachment_check_rejects_a_changed_fastener_before_staging(self):
+        import attachment_check
+        import components
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            saved = root / "project.json"
+            original = {"Components": [], "Connections": [{"Id": "panel-bolt", "Template": "fixed"}]}
+            manifest = dict(capabilities=["mounts"], mounts=[], project_fingerprint=components.fingerprint(original))
+            with patch.object(attachment_check, "pinned_package", return_value=(
+                    {}, root / "archive.zip", json.dumps(manifest).encode(), "manifest")):
+                saved.write_text(json.dumps(original))
+                previous = module.digest(saved)
+                original["Connections"][0]["Template"] = "breakable"
+                saved.write_text(json.dumps(original))
+                for pin, reason in [(previous, "wrong_project"), (module.digest(saved), "stale_project")]:
+                    with self.assertRaisesRegex(ValueError, reason):
+                        attachment_check.check(root / "manifest.json", saved, "a"*64, "b"*64, pin,
+                                               root / "game", root / "evidence")
+            self.assertFalse((root / "evidence").exists())
+
+    def test_attachment_score_requires_identified_measurements(self):
+        from attachment_check import score_attempt
+        result = dict(recording_status="completed", checks=dict(compiled_nodes=True, settled=True, capture_final=False))
+        self.assertEqual(score_attempt(result), "passed")
+        result["checks"]["settled"] = False
+        self.assertEqual(score_attempt(result), "failed")
+        result["checks"]["compiled_nodes"] = False
+        self.assertEqual(score_attempt(result), "unscored")
+        self.assertEqual(score_attempt(dict(recording_status="failed", checks={})), "unscored")
+
+    def test_only_full_attachment_protocol_updates_the_relocatable_index(self):
+        import attachment_check
+        import zipfile
+        manifest = {"model": "fixture", "mounts": [], "project_fingerprint": "kept"}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "frozen.zip"
+            with zipfile.ZipFile(archive, "w"):
+                pass
+            store = root / "evidence"
+            def incomplete(staged, game, profile, repeats, save_report, *, evidence_root, scenario):
+                record = dict(results=[], verifier_sha256={}, verifier_unchanged=True, recording_status="incomplete",
+                              status="failed", scope="mounting", qualification_status="not_qualified")
+                (evidence_root / "component-verification.json").write_text(json.dumps(record))
+                return record
+            with patch.object(attachment_check, "pinned_inputs", return_value=(
+                    {"component_files":[]}, archive, json.dumps(manifest).encode())), \
+                 patch("frame_harness.component_tests.verify", side_effect=incomplete):
+                args = (None, None, "a"*64, "b"*64, "c"*64, root/"game", store)
+                result, path = attachment_check.check(*args)
+                self.assertEqual(result["numericalAcceptance"], "unscored")
+                pointer, = store.glob("latest-attachments-*.json")
+                original = pointer.read_bytes()
+                index = json.loads(original)
+                self.assertEqual(path, store / index["path"])
+                self.assertEqual(index["sha256"], module.digest(path))
+                attachment_check.check(*args, scenario="component_settle", repeats=1)
+                self.assertEqual(pointer.read_bytes(), original)
+                self.assertEqual(list(store.glob("bncad-*")), [])
+
+    def test_attachment_error_disposes_staging_and_keeps_external_inputs(self):
+        import attachment_check
+        import zipfile
+        manifest = {"model": "fixture", "mounts": [], "project_fingerprint": "kept"}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / "frozen.zip"
+            member = "vehicles/fixture/source.jbeam"
+            with zipfile.ZipFile(archive, "w") as package:
+                package.writestr(member, b"{}")
+            before = module.digest(archive)
+            assets = {"component_files": [member]}
+            owned = []
+            def interrupted(staged, game, profile, *args, **kwargs):
+                self.assertEqual((staged.parent / member).read_bytes(), b"{}")
+                self.assertTrue(profile.is_dir())
+                owned.extend([staged.parent, profile])
+                raise OSError("interrupted write")
+            with patch.object(attachment_check, "pinned_inputs", return_value=(assets, archive, json.dumps(manifest).encode())), \
+                 patch("frame_harness.component_tests.verify", side_effect=interrupted):
+                with self.assertRaisesRegex(OSError, "interrupted write"):
+                    attachment_check.check(None, None, before, "b"*64, "c"*64, root/"game", root/"evidence")
+            self.assertEqual(len(owned), 2)
+            self.assertFalse(any(path.exists() for path in owned))
+            self.assertEqual(list((root/"evidence").iterdir()), [])
+            self.assertEqual(module.digest(archive), before)
+
     def test_worker_checks_recorded_evidence_before_promoting_build(self):
         import component_worker
         from frame_harness.vehicle import SCENARIOS

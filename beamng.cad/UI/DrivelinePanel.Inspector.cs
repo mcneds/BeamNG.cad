@@ -169,7 +169,7 @@ namespace BeamNG.Cad.UI
 
         private void EditInspectorSettings(DriveDevice device)
         {
-            using (var form = new Form {
+            using (var form = new HandbookForm {
                 Text = device.Name + " settings", StartPosition = FormStartPosition.CenterParent,
                 Size = new Size(430, 420), MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false
             }) {

@@ -1,5 +1,8 @@
 param([string]$OutputDirectory=(Join-Path $PSScriptRoot '..\beamng.cad\bin\bulk-material'))
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -AttachSingle
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $refs=@('System.Core','System.Xml','System.Runtime.Serialization',(Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'))
 [void][Reflection.Assembly]::LoadFrom((Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'))
@@ -38,3 +41,4 @@ public static class SavedMaterialTargetsSmoke {
 }
 '@
 [SavedMaterialTargetsSmoke]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

@@ -51,12 +51,42 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - name: Build add-in
-        run: dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false -p:OutputPath=bin/ci/
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - run: python -m pip install -r tools/requirements-project-map.txt
+      - name: Build add-in
+        id: build_addin
+        run: dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false -p:OutputPath=bin/ci/
+      - name: Exercise architecture rules against compiled fixture types
+        run: python -B -m unittest discover -s tests -p test_engineering_contracts.py
+      - name: Verify portable capture in C# and Python
+        shell: powershell
+        run: ./tools/Test-PortableCapture.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -ScratchRoot $env:RUNNER_TEMP
+      - name: Verify project revision and concurrent edits
+        shell: powershell
+        run: ./tools/campaigns/areas/architecture/Test-ProjectRevision.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'project-revision')
+      - name: Verify saved-project opening and selection identity
+        shell: powershell
+        run: ./tools/api_campaign/Test-SavedProjectOpening.ps1 -BuildDirectory beamng.cad/bin/ci -RunDirectory (Join-Path $env:RUNNER_TEMP 'saved-project-opening')
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saved-project-opening
+          path: |
+            ${{ runner.temp }}/saved-project-opening/managed-open-saved.json
+            ${{ runner.temp }}/saved-project-opening/open-offline.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Verify native strap session ownership offline
+        shell: powershell
+        run: ./tools/Test-LimitStrapOwnership.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'limit-strap-ownership')
+      - name: Verify isolated SolidWorks reservation contention
+        shell: powershell
+        run: python -B -m unittest discover -s tests -p test_solidworks_slot.py -v
+      - name: Verify saved brake contact measurements
+        shell: powershell
+        run: ./tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'saved-brake-contact')
       - name: Verify project map and packaged runtime files
         run: python tools/check-project-map.py --output beamng.cad/bin/ci
       - name: Verify bundled calibration report ownership
@@ -72,12 +102,44 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-ProjectWorkspace.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Workspace checks failed.' }
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-ButtonHandbook.ps1 -BuildDirectory beamng.cad/bin/ci
+          if ($LASTEXITCODE -ne 0) { throw 'Button handbook checks failed.' }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-FrameDocumentContext.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Frame workflow checks failed.' }
-          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Export-HandbookWorkspace.ps1 -BuildDirectory beamng.cad/bin/ci -NativeCaptureDirectory (Join-Path $env:RUNNER_TEMP 'handbook-panels/native')
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-CompanionState.ps1 -OutputDirectory beamng.cad/bin/ci -Destination (Join-Path $env:RUNNER_TEMP 'companion-links')
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Compare compiled handbook panel measurements
+        if: always() && steps.build_addin.outcome == 'success'
+        shell: powershell
+        run: |
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Export-HandbookWorkspace.ps1 -BuildDirectory beamng.cad/bin/ci -NativeCaptureDirectory (Join-Path $env:RUNNER_TEMP 'handbook-panels/native')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Compare package delivery inspection in the manager and API
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deliveryFixture = Join-Path $env:RUNNER_TEMP 'package-delivery-inspection'
+          python -B -S tools/api_campaign/check_delivery_inspection.py prepare $deliveryFixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($client in 'api','ui') {
+            & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DeliveryInspection.ps1 -BuildDirectory beamng.cad/bin/ci -Fixture $deliveryFixture -Mode $client
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -B -S tools/api_campaign/check_delivery_inspection.py check $deliveryFixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: package-delivery-inspection
+          path: |
+            ${{ runner.temp }}/package-delivery-inspection/api.json
+            ${{ runner.temp }}/package-delivery-inspection/ui.json
+            ${{ runner.temp }}/package-delivery-inspection/comparison.json
+            ${{ runner.temp }}/package-delivery-inspection/*.trace.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Preserve existing coilover capture evidence
         shell: powershell
@@ -105,12 +167,23 @@ jobs:
         working-directory: website
         shell: pwsh
         run: npm test
+      - name: Install recording test encoder
+        shell: pwsh
+        run: |
+          choco install ffmpeg --version=9.1.0 --yes --no-progress --limit-output
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ffmpeg -version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check timed recording desk
+        shell: pwsh
+        run: node tools/content_creation/test_breath_breaks.cjs $env:RUNNER_TEMP
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: handbook-panel-comparison
           path: |
             ${{ runner.temp }}/handbook-panels
+            ${{ runner.temp }}/breath-check-*
             website/test-results
           if-no-files-found: ignore
           retention-days: 7
@@ -200,6 +273,8 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
       - run: npm ci
+      - name: Check private campaign report routes and clients offline
+        run: node --test ../tools/mochi_campaign/dashboard/worker.test.mjs ../tools/mochi_campaign/dashboard/report-ui.test.mjs
       - run: node scripts/check-repository-docs.mjs
       - run: node --test scripts/check-repository-docs.test.mjs
       - name: Check changed application workflows
@@ -207,5 +282,6 @@ jobs:
           EVIDENCE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/doc-evidence.mjs --strict "--changed-since=$EVIDENCE_BASE"
       - run: node --test scripts/application-evidence.test.mjs
+      - run: node scripts/api-reference.mjs
       - run: npm run check
       - run: npm run build

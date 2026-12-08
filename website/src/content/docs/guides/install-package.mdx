@@ -11,12 +11,16 @@ A package is a reproducible artifact with an identity and receipt. Installing it
 
 <CapturedPanel id="install-selected-build" guide />
 
+**Refresh status** shows the generated ZIP's SHA-256 and compares its bytes with the ZIP in the configured mods folder. **Follow latest package** reads the latest receipt from the saved project. If revision A is installed while the project points to B, the manager displays B and reports that a different build is installed. An offline .NET caller can inspect the same files with `PackageDeliveryInspection.Open` or `PackageDeliveryInspection.Latest`. The result includes both hashes, the vehicle namespace and the selector title read from the archive.
+
 ## Select the right operation
 
 | Action | Use when |
 | --- | --- |
 | Package calibrated mod | The frame has passed offline calibration checks |
 | Regenerate physics / package | CAD properties, joints, physical parameters or template have changed |
+| Publish vehicle capture | Save current native inputs and a compatible calibrated frame for later builds |
+| Build final-drive variant from capture | Change a supported reduction ratio using a previously published capture |
 | Package saved appearances | Only saved visual assignments/alignment need to change |
 | Apply to selected build | Update selector metadata/image while retaining physical content |
 
@@ -46,3 +50,28 @@ Changing a display name keeps the project namespace; importing/forking physics c
 The installed ZIP matches the selected build's hash. Reload the vehicle in BeamNG to use it; installation leaves its verification status unchanged.
 
 Keep the receipt and referenced build assets for rollback. Select a previous receipt to return to an older reviewed package.
+
+## Build from a pinned capture
+
+1. Open the vehicle project's assembly and intended configuration. Complete the
+   authored joints or reviewed template definition and package its calibrated frame.
+2. On **Build**, choose **Publish vehicle capture**. The add-in refreshes native
+   inputs and checks body ownership, configuration and frame compatibility. Keep
+   the published directory and the snapshot hash shown in the status message.
+3. Choose **Build final-drive variant from capture** and select that directory's
+   `capture.json`. Enter the captured reduction device ID and a positive ratio.
+   The [command-line guide](/reference/cli/#build-a-final-drive-variant-and-record-it)
+   explains which IDs the capture supports.
+4. Open the `capture-build.json` receipt reported after the build and verify the
+   new package before installation. Keep its revision directory with the receipt.
+
+Capture publication requires a current frame. For `stale_frame`, regenerate the
+vehicle with the current mounting plan and complete any required frame review
+and calibration before publishing again. For `attachment_review_required`, run
+**Regenerate physics / package** and review the listed optional attachments first.
+An active-document or configuration error requires returning to the assembly and
+configuration bound to the project.
+
+After publication, the CLI and `CapturedVariantApi.BuildAsync` can build variants
+with SolidWorks closed. Changing the ratio creates a new package; it leaves the
+capture unchanged.

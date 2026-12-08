@@ -148,6 +148,7 @@ namespace BeamNG.Cad.UI
                 menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add("Reset selected coilover groups to SolidWorks materials",null,(s,e)=>CoiloverMassRequested?.Invoke(selected,null,true));
                 menu.Closed+=(s,e)=>menu.Dispose();
+                ButtonHandbook.BindStrip(menu);
                 menu.Show(massMaterial,0,massMaterial.Height);
             };
             selectMissing.Click += (sender, args) => SelectMissingMaterials();

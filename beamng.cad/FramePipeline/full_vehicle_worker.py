@@ -9,7 +9,9 @@ import zipfile
 import numpy as np
 import components as c
 import coilover_visuals
-from component_worker import read, geometry_inputs, verify_current_frame, validate_project
+import seat_camera
+from capture_bindings import external_file
+from component_worker import FrameCompatibilityError, read, geometry_inputs, verify_current_frame, validate_project
 from build_static_frame import completed_build, digest
 from package_identity import layout
 from prepare_frame import write_dae, dae_materials
@@ -112,8 +114,7 @@ def check_opposing_body_ownership(components, inputs):
                              f"{label(left,lhs[key])} and {label(right,rhs[key])}. "
                              "Keep each body on its moving corner in CAD assignment, then refresh tagged CAD.")
 
-
-def build(project_path,output,cgal=None,save_report=False,source_project_path=None):
+def build(project_path,output,cgal=None,save_report=False,source_project_path=None,*,api_variant=None,check_cancel=None):
     output=Path(output).resolve()
     if output.exists():raise FileExistsError('Use a fresh revision directory')
     from frame_harness import build as harness_build
@@ -127,6 +128,9 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     project=read(project_path)
     saved_project=project_record(read(source_project_path) if source_project_path else project)
     definition,template_bytes,source,attachment_fallbacks=template_input(project,packaging=True)
+    camera=project.get('SeatCamera')
+    if camera is not None and not any(comp['Id']==camera.get('ComponentId') for comp in source['Components']):
+        raise ValueError('Selected seat camera component is missing from this build. Review Project > Seat camera.')
     profile=profile_bytes=profile_path=None
     if project.get('VehicleCalibration'):
         from vehicle_calibration import calibrated_definition, load as load_calibration, validate_inputs
@@ -148,12 +152,12 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     frame_source=contents[prefix+jbeam]
     original=copy.deepcopy(next(iter(parts.values())))
     mounts=frame_mounts(definition)
-    if set(mounts)!=set(original.get('cadMountPatches',{})):raise ValueError('Frame mount plan differs; regenerate and calibrate the frame before building this vehicle')
+    if set(mounts)!=set(original.get('cadMountPatches',{})):raise FrameCompatibilityError('Frame mount plan differs; regenerate and calibrate the frame before building this vehicle')
     for name,position in mounts.items():
-        if not np.allclose(position,original['cadMountPatches'][name]['position'],atol=1e-7,rtol=0):raise ValueError('Mount moved: '+name)
+        if not np.allclose(position,original['cadMountPatches'][name]['position'],atol=1e-7,rtol=0):raise FrameCompatibilityError('Mount moved: '+name)
     plan=frame_mount_plan(definition,source['Components'])
     if any(original['cadMountPatches'][name].get('mode','short')!=item['mode'] for name,item in plan.items()):
-        raise ValueError('Frame mount representation changed; regenerate and calibrate the frame with the current mounting plan')
+        raise FrameCompatibilityError('Frame mount representation changed; regenerate and calibrate the frame with the current mounting plan')
     reference=record.get('calibration',{}).get('reference',{})
     if profile is not None:
         emit('Review vehicle calibration',completed=0,total=1,detail=profile['name'])
@@ -206,6 +210,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     cad_materials={};coilover_render={};coilover_inputs={};wheel_render={};rigid_render={};steering_inputs={}
     fixed_to_frame={v['Id'] for v in source['Components'] if mode(v)=='fixed'}
     for index,comp in enumerate(runtime['Components']):
+        if check_cancel:check_cancel()
         emit('Package component meshes',completed=index,total=len(runtime['Components']),detail=comp['Name'])
         owner=comp['Id']
         if owner==frame['Id']:continue
@@ -276,7 +281,16 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     contents[prefix+'main.materials.json']=canonical(materials);contents[prefix+jbeam]=canonical({model:part})
     nodes={name:dict(position=v['position'],mass_kg=v['options']['nodeWeight'],component=graph.owners[name]) for name,v in graph.nodes.items()}
     mass=sum(v['mass_kg'] for v in nodes.values())+sum(w['wheel_mass_kg'] for w in wheels.values())
-    expected=sum(c.read_geometry(comp)[1][0] for comp in source['Components'])
+    expected=0.
+    seat_center=None
+    for comp in source['Components']:
+        cad_meshes,moments,_=c.read_geometry(comp)
+        expected+=moments[0]
+        if camera is not None and comp['Id']==camera.get('ComponentId'):
+            if comp.get('_AttachmentAppearanceOnly'):
+                raise ValueError('The seat needs exported physical CAD geometry. Refresh its assignment or choose a different seat.')
+            seat_center=seat_camera.bounds_center(cad_meshes)
+        del cad_meshes
     numerical_mass=graph.numerical_mass
     if abs(mass-expected-numerical_mass['added_mass_kg'])>max(.005,expected*1e-5):raise ValueError(f'Physical component mass accounting differs: {mass:.9g} vs CAD {expected:.9g} plus declared numerical support mass')
     ref=part['refNodes'][1][0];minimum=min(definition['hardpoints'][corner]['hub'][2]-definition.get('parameters',{}).get('tire_radius_m',.28) for corner in wheels)
@@ -330,6 +344,7 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
         contents[prefix+jbeam]=canonical({model:part})
     rigidity_plan_path=definition.get('parameters',{}).get('rigidity_mass_plan_path')
     if rigidity_plan_path:
+        rigidity_plan_path=external_file(rigidity_plan_path)
         from rigidity_mass_plan import apply as apply_rigidity_mass
         rigidity_plan_bytes=Path(rigidity_plan_path).read_bytes()
         apply_rigidity_mass(part,manifest,json.loads(rigidity_plan_bytes),definition['parameters'].get('rigidity_mass_added_limit_kg',30.))
@@ -339,6 +354,9 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
         from wheel_support_reuse import apply as apply_wheel_support_reuse
         apply_wheel_support_reuse(part,manifest,definition['parameters']['wheel_support_reuse_kg'])
         numerical_mass=manifest['numerical_mass'];wheels=manifest['wheels']
+        contents[prefix+jbeam]=canonical({model:part})
+    if seat_center is not None:
+        seat_camera.attach(part,graph.nodes,seat_center,camera.get('HeightM'))
         contents[prefix+jbeam]=canonical({model:part})
     provenance={'frame-receipt.json':receipt.read_bytes(),'frame-source.jbeam':frame_source,
                 'template.json':template_bytes}
@@ -433,6 +451,10 @@ def build(project_path,output,cgal=None,save_report=False,source_project_path=No
     if manifest['frame_reference']:origin+='; numerical rigid-frame reference'
     packaged_project=with_packaged_appearance(saved_project,source['Components'],steering_inputs)
     manifest['project_fingerprint']=c.fingerprint(packaged_project)
+    if check_cancel:check_cancel()
+    if api_variant is not None:
+        contents[prefix+jbeam]=canonical({model:part})
+        manifest['api_variant']=dict(api_variant)
     result=package_revision(output,packaged_project,manifest,contents,provenance,receipt,origin)
     if not save_report:
         if scratch.resolve().parent!=output.parent or scratch.name!=output.name+'.generation':raise ValueError('Unsafe diagnostic cleanup path')

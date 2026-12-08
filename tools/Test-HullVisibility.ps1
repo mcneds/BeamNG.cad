@@ -1,5 +1,8 @@
 param([Parameter(Mandatory=$true)][int]$ProcessId,[Parameter(Mandatory=$true)][string]$HullFile,[string]$OutputDirectory)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $ProcessId
+try {
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $PSScriptRoot '..\beamng.cad\bin\hull-visibility'}
 $OutputDirectory=(Resolve-Path $OutputDirectory).Path
 . (Join-Path $PSScriptRoot 'Connect-SolidWorks.ps1') -ProcessId $ProcessId
@@ -61,3 +64,4 @@ public static class HullVisibilitySmoke {
 }
 '@
 [HullVisibilitySmoke]::Run([SwConnection]::Connect($ProcessId),$OutputDirectory,$HullFile)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

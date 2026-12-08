@@ -23,4 +23,8 @@ public static class SwConnection {
  }
 }
 '@
-if($OpenDocument) { [SwConnection]::Open($ProcessId,$OpenDocument) }
+if($OpenDocument) {
+ . "$PSScriptRoot/SolidWorksSlot.ps1"
+ $connectionLease=Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $ProcessId
+ try { [SwConnection]::Open($ProcessId,$OpenDocument) } finally { Exit-SolidWorksSlot $connectionLease }
+}

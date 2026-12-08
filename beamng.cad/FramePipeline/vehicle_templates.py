@@ -1316,6 +1316,8 @@ def generate(project,frame,definition,*,scratch=None,cgal=None,calibration=None)
         part=graph.finish()
     else:
         part=graph.finish(calibration=calibration,corners=corners,roles=roles,namespace=project['Identity']['namespace'])
+    from limit_straps import compile_rows
+    part["beams"].extend(compile_rows(project, graph.nodes, graph.owners))
     if authored_mounts is not None:
         from attachment_contract import audit_release
         graph.release_audit=audit_release(part,graph.mounts,graph.owners,bindings)

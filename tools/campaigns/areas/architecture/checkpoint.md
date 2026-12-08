@@ -14,19 +14,22 @@ This slice addresses report ownership in the published workflows. The archived `
 
 ## Current decision
 
-The engineering-contracts branch already binds Components Capture to `component.captureMountPoints` and requires a `VerifiedVehiclePlan` at vehicle job submission. Implementation commit `1a5f2463ec3c88aeb8d93a54881e262b63b6ec16` contains both contracts and their fixtures. Its follow-up `e6a17d9` covers sweep child submission and malformed action catalogs. At registration, shared main `8a255f1` contains neither implementation nor the prerequisite button handbook and harness job modules.
+The recovered source milestone starts from consolidated API revision `4a1d4f630a7b31f87e03b6fe63833dcf20c2dd6e`. Its current native owners, capture/project identity, stale-save checks, verified job requests and strict receipt guards are retained. The source change binds Components Capture to its generated `component.captureMountPoints` factory and restores the [engineering admission audit](audit.md).
 
-Run `git cat-file -e HEAD:beamng.cad/FramePipeline/harness_jobs.py` and check for `beamng.cad/UI/ButtonHandbook.cs`. At setup base `8a255f1`, both implementation owners are absent. They come from the API integration history in workstation-local main `b24cdce`. This setup PR registers the campaign and can land independently.
+The audit registers current operations, executable workers, saved CLR records and owner-issued operation factories. Its [scenario inventory](scenarios.json) identifies owners and refusal fixtures; it is not a native acceptance matrix. Components Capture is the only migrated registered-action surface. The remaining typed command catalog is a separate outcome that must preserve all current seat, brake, strap, companion and project controls.
 
-The first two implementations already exist together on the owner's **local** branch `architecture/engineering-contracts`, in commits `1a5f246` and `e6a17d9`. On the originating clone, inspect `git diff b24cdce...architecture/engineering-contracts -- beamng.cad tools/generate-action-buttons.py tests` and read that branch's campaign checkpoint for evidence. A fresh clone will need the maintainer to make the prerequisite API history and the implementation available before it can integrate this slice. The implementation is held for separate publication at the owner's request.
+The combined integration also includes reviewed delivery inspection, saved-project opening and linked companion opening. Their three public operation IDs and closed Open factories are registered in the existing package-build and saved-project families. The profiler route maps to development-tools; historical measurement and native receipt metadata remain unchanged.
+
+The design is recovered from `1a5f246`, `e6a17d9`, `05df4aa`, `4699ac1` and `68d78c2`, reviewed against the current owners. The original setup at `8a255f1` lacked the API and handbook prerequisites. Consolidated revision `4a1d4f6` supplies those prerequisites and stronger later guards; the recovery does not replay their older implementations.
+
+## Verification boundary
+
+The source admission check and focused portable engineering/button checks pass locally. Compiled session visibility and registered-button behavior are prepared for Windows CI. No native SolidWorks or BeamNG run was performed for this recovery, and historical receipt bytes and dated native evidence remain unchanged.
+
+Normal Windows add-in builds generate the factory and inspect the resulting DLL. The compiled contributor fixture must accept a closed owner-issued session and reject an openly constructed writable session. The managed button-handbook fixture must preserve the registered Capture callback and handbook identity when its caption changes. Existing workspace, native panel and handbook browser checks remain required.
 
 ## Next outcome
 
+Complete independent source review and the protected Windows checks on the final integrated revision before landing this source milestone. Rerun the combined inventory against the final DLL so the delivery and saved-opening receipts and linked companion factory are checked with the other owner-issued factories.
 
-With the prerequisite commits available, fetch `origin/main` and compare it with the implementation and its parent. Start with `git diff --name-status origin/main 1a5f246^ -- beamng.cad/UI/ButtonHandbook.cs beamng.cad/UI/button_help.json beamng.cad/FramePipeline/harness_jobs.py beamng.cad/FramePipeline/sweep_jobs.py tests/test_button_reference.py tests/test_harness_jobs.py`. Use `ARCHITECTURE.md` and the current callers on shared main to locate any renamed owners. Read the two implementation diffs to identify which invariant each owner already enforces.
-
-If a prerequisite is missing, record its owning change and propose the smallest independently testable prerequisite from shared main. When the owner exists, exercise the current caller and its refusal case. Propose a single contract change only if that check exposes a gap. If it passes, record the revision and fixture and advance to the next unresolved boundary in the procedure.
-
-After integration, publish the native four-mount Capture and verified-plan submission decisions on that revision. The next candidate is the distinction between an editable limit strap and a project-validated strap with current mounts.
-
-Acceptance: An ordinary caller cannot bypass the migrated contract; fixtures exercise success, refusal and compatibility; contributor routing identifies its owner.
+Then select the next real command surface for typed registration. Retain its current controls and help anchors, prepare refusal and compatibility fixtures, and keep native evidence distinct from source construction checks. Native datum ownership, coilover replacement, template selection, selected-calibration binding and physical strap qualification retain their separate owners and evidence decisions.

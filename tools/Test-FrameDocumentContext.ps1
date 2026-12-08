@@ -3,10 +3,10 @@ $ErrorActionPreference='Stop'
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $wpf=Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
 $refs=@('System.Core','System.Drawing','System.Windows.Forms',
- (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'),
+ (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'),(Join-Path $OutputDirectory 'SolidWorks.Interop.swconst.dll'),
  (Join-Path $wpf 'WindowsBase.dll'),(Join-Path $wpf 'PresentationCore.dll'),
  (Join-Path $wpf 'PresentationFramework.dll'),(Join-Path $wpf 'WindowsFormsIntegration.dll'))
-foreach($ref in $refs[3..7]){[void][Reflection.Assembly]::LoadFrom($ref)}
+foreach($ref in $refs[3..8]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
 using System;
 using System.Collections;
@@ -19,6 +19,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swconst;
 public static class FrameDocumentContextTest {
  const BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
  delegate bool WindowVisitor(IntPtr window,IntPtr data);
@@ -114,7 +115,16 @@ public static class FrameDocumentContextTest {
    var applied=AnswerDialog(6,next.PerformClick);Application.DoEvents();
    Check(applied&&!(bool)Prop(editor,"HasChanges")&&Equals(Get(editor,"selectedId"),"other-output")&&inView()&&canvas.AccessibleDescription.Contains("FR output"),
     "applying pending edits follows the new blocker and reveals it from the Driveline tab");
-   SupplyDrivelineDatum(graph,"shared-id");SupplyDrivelineDatum(graph,"other-output");refresh();
+   // Continue synthetic graph edits from the revision just saved by the Driveline editor.
+   project=project.GetType().GetMethod("Load").Invoke(null,new[]{Prop(project,"FilePath")});
+   graph=Get(project,"Driveline");
+   var savedEndpoint=((IList)Prop(graph,"Endpoints")).Cast<object>().Single(e=>Equals(Prop(e,"Id"),"shared-id"));
+   var savedPosition=Prop(savedEndpoint,"Position") as double[];
+   var savedAxis=Prop(savedEndpoint,"Axis") as double[];
+   Check(savedPosition!=null&&savedPosition.SequenceEqual(new[]{0d,0d,0d})&&
+    savedAxis!=null&&savedAxis.SequenceEqual(new[]{1d,0d,0d}),
+    "fixture reload retains the driveline datum saved by Apply");
+   SupplyDrivelineDatum(graph,"other-output");refresh();
    next.PerformClick();Application.DoEvents();
    Check(Equals(Get(editor,"selectedId"),"shaft:shared-id")&&Find(editor,"DrivelineShaftOwner").Visible,
     "a missing shaft CAD group opens the exact shaft inspector");
@@ -348,6 +358,15 @@ public static class FrameDocumentContextTest {
      !removeBodies.Enabled&&!clearBodies.Enabled,
      "Clear bodies keeps the component selected and updates assignment readiness");
     Check((bool)Call(workspace,"Navigate","Frame")&&ReferenceEquals(Get(workspace,"frame"),frame)&&((string)Prop(frame,"PreviewStatus")).StartsWith("Proxy"),"returning to Frame retains a current proxy");
+    // Continue fixture edits from the revision saved by the component and suspension controls.
+    project=projectType.GetMethod("Load").Invoke(null,new[]{Prop(project,"FilePath")});
+    groups=(IList)Get(project,"Components");
+    frameGroup=groups.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="frame");
+    var reloadedRack=Get(Get(project,"JointWorkspace"),"RackMotion");
+    Check((string)Get(reloadedRack,"AxisSource")=="tie_rod_points",
+     "fixture reload retains the steering setup saved by the controls");
+    // The following fixture phase exercises the native-mate companion route.
+    Set(reloadedRack,"AxisSource","native_mate");
     foreach(var group in groups.Cast<object>().Where(group=>!ReferenceEquals(group,frameGroup))){
      Set(group,"Configuration","Default");Set(group,"CadSourceDocument",document);((IList)Get(group,"Selections")).Add(New(code,"Preparation.SelectionReference"));
     }
@@ -453,7 +472,12 @@ public static class FrameDocumentContextTest {
    }
   };
   var first=(Face2)Stub(typeof(Face2),faceCall);
-  var second=(Face2)Stub(typeof(Face2),faceCall);
+  bool painted=true;
+  var second=(Face2)Stub(typeof(Face2),call=>{
+   if(call.MethodName=="HasMaterialPropertyValues")return painted;
+   if(call.MethodName=="GetMaterialPropertyValues2")return new double[]{1,0,0,0,0,0,0,0,0};
+   return faceCall(call);
+  });
   var tess=(Tessellation)Stub(typeof(Tessellation),call=>{
    switch(call.MethodName){
     case "Tessellate":return true;
@@ -470,17 +494,40 @@ public static class FrameDocumentContextTest {
   var original=(Body2)Stub(typeof(Body2),call=>{
    switch(call.MethodName){case "GetFaces":return new object[]{first,second};case "Copy":return copy;case "get_Name":return "ambiguous faces";default:return Empty(call);}
   });
+  var configuration=(Configuration)Stub(typeof(Configuration),call=>call.MethodName=="get_Name"?(object)"Default":Empty(call));
+  var manager=(ConfigurationManager)Stub(typeof(ConfigurationManager),call=>call.MethodName=="get_ActiveConfiguration"?(object)configuration:Empty(call));
+  var extension=(ModelDocExtension)Stub(typeof(ModelDocExtension),Empty);
+  var part=(ModelDoc2)Stub(typeof(ModelDoc2),call=>{
+   if(call.MethodName=="get_Extension")return extension;
+   if(call.MethodName=="get_ConfigurationManager")return manager;
+   return Empty(call);
+  });
+  var component=(Component2)Stub(typeof(Component2),call=>{
+   if(call.MethodName=="GetModelDoc2")return part;
+   if(call.MethodName=="get_Name2")return "test part";
+   return Empty(call);
+  });
+  var scene=New(code,"Preparation.SolidWorksAppearances+Scene",part);
+  var app=(ISldWorks)Stub(typeof(ISldWorks),call=>call.MethodName=="IsSame"&&Object.ReferenceEquals(call.Args[0],call.Args[1])
+    ?(object)(int)swObjectEquality.swObjectSame:Empty(call));
   var export=code.GetType("BeamNG.Cad.StlAssemblyExporter").GetMethods(BindingFlags.NonPublic|BindingFlags.Static)
    .Single(m=>m.Name=="ExportSelectedBodyWithAppearance"&&m.GetParameters().Length==7);
   var file=Path.GetTempFileName();
   try{
    bool rejected=false;
-   try{export.Invoke(null,new object[]{null,null,original,file,null,null,false});}
-   catch(TargetInvocationException e){rejected=e.InnerException is InvalidOperationException&&e.InnerException.Message.Contains("Cannot uniquely map a copied CAD face");}
+   try{export.Invoke(null,new object[]{app,component,original,file,null,scene,false});}
+   catch(TargetInvocationException e){
+    if(!(e.InnerException is InvalidOperationException)||!e.InnerException.Message.Contains("ambiguous source appearance"))throw;
+    rejected=true;
+   }
    Check(rejected&&new FileInfo(file).Length==0,"explicit appearance export rejects an ambiguous copied face");
-   var ranges=export.Invoke(null,new object[]{null,null,original,file,null,null,true});var mesh=File.ReadAllBytes(file);
+   var ranges=export.Invoke(null,new object[]{app,component,original,file,null,scene,true});var mesh=File.ReadAllBytes(file);
    Check(ranges==null&&mesh.Length==134&&BitConverter.ToUInt32(mesh,80)==1&&BitConverter.ToSingle(mesh,108)==1,
     "physical export writes the tessellated triangle when copied appearances are ambiguous");
+   painted=false;
+   var matching=(IList)export.Invoke(null,new object[]{app,component,original,file,null,scene,false});
+   Check(matching.Count==1&&(uint)Get(matching[0],"TriangleCount")==1,
+    "explicit appearance export preserves a shared finish when copied face signatures repeat");
   }finally{File.Delete(file);}
  }
  public static void Run(string directory,bool vehicleSetupOnly,string guide){
@@ -499,6 +546,8 @@ public static class FrameDocumentContextTest {
   var replacement=(ModelDoc2)Stub(typeof(ModelDoc2),doc);active=original;
   var app=(ISldWorks)Stub(typeof(ISldWorks),call=>{
    if(call.MethodName=="get_ActiveDoc")return active;
+   if(call.MethodName=="Frame")return Stub(typeof(SolidWorks.Interop.sldworks.Frame),frameCall=>
+    frameCall.MethodName=="GetHWndx64"?(object)Application.OpenForms[0].Handle.ToInt64():Empty(frameCall));
    if(call.MethodName=="IsSame"){
     if(closed&&Object.ReferenceEquals(call.Args[1],original))throw new COMException("fixture disconnected",unchecked((int)0x80010108));
     return Object.ReferenceEquals(call.Args[0],call.Args[1])?1:0;

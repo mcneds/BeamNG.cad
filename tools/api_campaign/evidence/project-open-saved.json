@@ -1,0 +1,19 @@
+{
+  "gate": "project-open-saved",
+  "decision": "passed",
+  "operation": "project.openSaved",
+  "buttons": [
+    "open-saved-project",
+    "resume-current-assembly",
+    "open-saved-project-from-template"
+  ],
+  "nativeRun": "api-open-saved-native-20261204-104528-262450b7",
+  "comparisonRun": "api-open-saved-receipts-20261204-104743-2f99ae04",
+  "solidWorksRevision": "31.2.1",
+  "addInSha256": "034492976503789c30ff915b57f9ee8b20e10db1b7da5fc13c36c37bcd6beefa",
+  "checks": [
+    "Two isolated saved assemblies had different paths, project IDs and profile bytes. The real workspace picker and standalone Components picker returned the same opened A identity as an independent PowerShell client.",
+    "With A active, opening B selected B detached. Switching the active CAD document and clicking Resume selected B and then A with their corresponding live assembly bindings. The independent settings-based lookup selected the same pairs.",
+    "Picker cancellation, a missing remembered file, replacement at a remembered path and the standalone wrong-document selection preserved the previously selected project and the saved inputs. Offline calls rejected stale project/profile hashes and wrong identity. Path-only legacy selections and older projects without a profile remained readable."
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "nativeRun": "assignment-highlight-20261202-200719-3e5aaafa",
+  "operation": "component.showAssignment",
+  "version": 1,
+  "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+  "project": "979d46d41a804971abd2f9645fa65928",
+  "inputSha256": "8cacbccb4c3ca2b5ae635ba30d352fdf5cbada92dd0525f95de42cf17baf22c1",
+  "configuration": "Default",
+  "blockers": [
+    "stale_project",
+    "wrong_configuration",
+    "missing_component",
+    "invalid_role",
+    "cancelled",
+    "stale_assignment",
+    "wrong_document"
+  ],
+  "externalSta": "wrong_thread",
+  "roles": {
+    "appearance": {
+      "expected": [
+        "body_bc29cd2b3ff64c71af479ad9"
+      ],
+      "clients": {
+        "button": {
+          "receiptSha256": "58b76f4b88b9f2beb10a04f5930f29fc28a499c58b0c07329cbf37d1a9a0ee53",
+          "bodyIds": [
+            "body_bc29cd2b3ff64c71af479ad9"
+          ],
+          "scaleBefore": 0.08412016992458414,
+          "scaleAfter": 0.9058735175035862
+        },
+        "api": {
+          "receiptSha256": "58b76f4b88b9f2beb10a04f5930f29fc28a499c58b0c07329cbf37d1a9a0ee53",
+          "bodyIds": [
+            "body_bc29cd2b3ff64c71af479ad9"
+          ],
+          "scaleBefore": 0.08412016992458414,
+          "scaleAfter": 0.9058735175035862
+        }
+      }
+    },
+    "physical": {
+      "expected": [
+        "body_30396bf71cd343a3b98023b1",
+        "body_a3b8700b3ccedbb3ecc841ad",
+        "body_bdb7fde8c8905eea4ba7ee50",
+        "body_e659ed0e359d5f2ef7db8cb8"
+      ],
+      "clients": {
+        "button": {
+          "receiptSha256": "45e6da1505f551bd7878b0f67d8fea7946161a7690665af17ba06ddd5d576aee",
+          "bodyIds": [
+            "body_30396bf71cd343a3b98023b1",
+            "body_a3b8700b3ccedbb3ecc841ad",
+            "body_bdb7fde8c8905eea4ba7ee50",
+            "body_e659ed0e359d5f2ef7db8cb8"
+          ],
+          "scaleBefore": 0.08412016992458414,
+          "scaleAfter": 0.08412016992458414
+        },
+        "api": {
+          "receiptSha256": "45e6da1505f551bd7878b0f67d8fea7946161a7690665af17ba06ddd5d576aee",
+          "bodyIds": [
+            "body_30396bf71cd343a3b98023b1",
+            "body_a3b8700b3ccedbb3ecc841ad",
+            "body_bdb7fde8c8905eea4ba7ee50",
+            "body_e659ed0e359d5f2ef7db8cb8"
+          ],
+          "scaleBefore": 0.08412016992458414,
+          "scaleAfter": 0.08412016992458414
+        }
+      }
+    }
+  }
+}

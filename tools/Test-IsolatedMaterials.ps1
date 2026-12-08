@@ -6,6 +6,9 @@ param(
     [Parameter(Mandatory=$true,ParameterSetName='Workflow')][switch]$WorkflowOnly
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 if(-not $WorkflowOnly){$FrameSource=(Resolve-Path -LiteralPath $FrameSource).Path}
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
@@ -171,8 +174,7 @@ public static class IsolatedMaterialApp {
  public static void Finish(object value,string dll){((ISldWorks)value).ExitApp();}
 }
 '@
-    $exe=Join-Path $env:ProgramFiles 'SOLIDWORKS Corp\SOLIDWORKS\sldworks.exe'
-    $process=Start-Process -FilePath $exe -ArgumentList '/r' -WindowStyle Hidden -PassThru
+    $process=Start-OwnedSolidWorks
     if($existing -contains $process.Id){throw 'Refusing to use an existing user instance.'}
     $ownedPid=$process.Id
     $startup=(Get-Date).AddSeconds(120)
@@ -192,3 +194,4 @@ public static class IsolatedMaterialApp {
     }
     if(-not $WorkflowOnly -and (Get-SourceHash) -ne $beforeHash){throw 'Original frame file changed during test.'}
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

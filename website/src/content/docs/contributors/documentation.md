@@ -114,6 +114,10 @@ Group: `vehicle-generation`. Review component defaults, support mass policies, c
 
 Group: `verification`. Review scenarios, repeat counts, measured limits and telemetry contracts. New qualification claims require new recordings.
 
+### Automation reference
+
+The `automation-reference` group tracks the public operation catalog, button descriptions, help implementation and portable handbook extract. Follow the [API reference maintenance procedure](../api-reference/) when a public operation or add-in control changes.
+
 ### Application
 
 The `application` group covers shared workspace navigation, installation and settings. The groups below cover individual workflows. A guide that relies on several groups links to each review date below its title. Existing source hashes and review dates carry forward when a group is split.

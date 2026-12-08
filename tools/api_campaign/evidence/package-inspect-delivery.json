@@ -1,0 +1,25 @@
+{
+  "gate": "package-inspect-delivery",
+  "decision": "passed",
+  "operation": "package.inspectDelivery",
+  "buttons": [
+    "refresh-status",
+    "follow-latest-package"
+  ],
+  "run": "delivery-proof-20261204-133135-096a157d",
+  "addInSha256": "ed26899d6db2bd1f2b3893a56b9a9fa49a33a30628c658c02bf9c348c2e0fd2f",
+  "runtime": "Windows PowerShell, .NET Framework WinForms and standalone managed API",
+  "checks": [
+    "The standalone Mod Manager Refresh status control identified installed revision A. Follow latest package in the project manager selected saved revision B while A remained installed. The independent public Open and Latest calls agreed on the displayed title, receipt, archive and installed state.",
+    "The independent checker read both ZIPs, inspected their selector metadata and compared their bytes with the installed archive. A legacy package retained its namespace and reported an unattributed project and missing installation.",
+    "An independently supplied stale receipt and an unrelated project identity were rejected. The workspace kept the previously selected receipt. Both callers preserved the active project, build receipts, archives and installed ZIP across rejection."
+  ],
+  "verification": {
+    "buildRun": "delivery-proof-20261204-133027-c1aeaf0f",
+    "helpRun": "delivery-verification-20261204-133329-70d7f80d",
+    "renderedLinksRun": "delivery-rendered-links-20261204-133515-63e7b1bc",
+    "buttonReferenceTests": 25,
+    "sitePages": 47,
+    "desktopAndMobileLinks": 4
+  }
+}

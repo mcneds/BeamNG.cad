@@ -209,7 +209,7 @@ namespace BeamNG.Cad.UI
             if(groups.Length>1)
             {
                 if(!ResolvePropertiesDraft())return;
-                using var dialog=new Form {Text="Set sheet thickness",StartPosition=FormStartPosition.CenterParent,
+                using var dialog=new HandbookForm {Text="Set sheet thickness",StartPosition=FormStartPosition.CenterParent,
                     Width=450,Height=255,ShowInTaskbar=false,MinimizeBox=false,MaximizeBox=false};
                 var stack=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,AutoScroll=true,
                     Padding=new Padding(10),WrapContents=false};

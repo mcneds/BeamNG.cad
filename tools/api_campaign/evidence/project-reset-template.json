@@ -1,0 +1,12 @@
+{
+  "gate": "project-reset-template",
+  "decision": "passed",
+  "nativeRun": "template-reset-native-20261203-201544-73c7a3e9",
+  "solidWorksRevision": "31.2.1",
+  "checks": [
+    "The offline Windows PowerShell caller completed before the isolated SolidWorks host started. The real Reset to imported template button and the independent caller restored all 66 imported groups from identical 67-group projects. The accidental engine appearance and extra group disappeared. Local mounts (235 anchors and 94 connections) were cleared, and both saved hardpoint definitions matched the imported manifest.",
+    "Each reopened project kept its own project identity and source assembly, selected its new build, and named the original template as its source. Each backup was byte-for-byte identical to the submitted project. All 67 ZIP member contents agreed between callers, and reversing the namespace change reproduced the complete original JBeam.",
+    "The API rejected a stale project, receipt and snapshot, an already cancelled request, a concurrent project edit and interruption after allocating output. Each rejection retained the original or concurrently edited bytes. Interrupted attempts left no backup or reset fork. Both successful forks remained readable.",
+    "The existing template-reset regression also passed with the unregistered add-in. Native hover and F1 checks passed. The handbook build checked 47 pages; 82 browser tests passed and two were skipped."
+  ]
+}

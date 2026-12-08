@@ -1,0 +1,309 @@
+---
+title: Automation API reference
+description: Execution hosts, input provenance, receipts and entry points for registered BeamNG.cad operations.
+---
+import reference from '../../../data/api-reference.json';
+export const catalog = reference.catalog;
+
+Run `python -B vehicle_capture.py describe` in the shipped FramePipeline directory to read the same operation catalog. Choose an entry by the input you have and the host that can verify it. Use [the SolidWorks button index](../add-in-buttons/) to look up an action from the add-in.
+
+## Plan, submit and retrieve a vehicle test
+
+Use the calibration Python interpreter for planning and execution. Here `PACKAGE` contains the completed build, and `REVISION` is the identity from its build receipt. Replace the uppercase placeholders with paths or IDs. Save the first command's JSON output as UTF-8.
+
+```text
+python -B harness_jobs.py test.plan PACKAGE --revision REVISION --scenario acceleration --repeats 1 > plan.json
+python -B harness_jobs.py test.run --plan plan.json --package PACKAGE --game DRIVE --profile PROFILE --store JOBS --request-id my-first-run
+python -B harness_jobs.py job.status JOB_ID --store JOBS
+python -B harness_jobs.py test.result JOB_ID --store JOBS
+```
+
+The request ID identifies an identical retry in the same store. A second CLI can inspect or cancel the returned job ID. Use `--no-ui` during planning for a Drive run without its UI. Read recording completion, scenario verdict and physical qualification separately. For offline CAD queries, inspect the blocker’s expected document, configuration and required operation before publishing a replacement snapshot.
+
+Use `--protocol vehicle.acceleration/v1 --runtime BeamNG.drive --score 20kmh_within_20s` to request that registered numerical check explicitly. The result includes its value alongside the full scenario verdict.
+
+For a sweep, submit the same capture and reduction device with explicit `--values 7 8 9`. Each point receives a build job and a test job. Pass one `--package` per value to reuse verified builds. Use `sweep.result` to retrieve the receipts. Repository-only entry points below run from the development checkout.
+
+## Select a vehicle calibration for the next build
+
+Pass the saved project's SHA-256 and the reviewed calibration file's SHA-256 to `VehicleCalibrationApi.SelectAsync`. If either pin is stale, reopen the saved inputs before retrying. The version 1 receipt identifies the saved project and the content-addressed calibration file stored alongside it. Build-time checks still verify the selected calibration against the physical inputs.
+
+To return to defaults, pass the current project hash to `VehicleCalibrationApi.Clear`. The selection becomes empty and the previously reviewed file remains available. Both operations can run with CAD and the game closed.
+
+## Check an archive spawn
+
+From the shipped FramePipeline directory, use the ZIP and component manifest hashes from the completed build receipt. Choose an evidence store on the development drive.
+
+```text
+python -B verification_receipts.py MANIFEST --archive-sha256 ZIP_SHA256 --manifest-sha256 MANIFEST_SHA256 --game DRIVE_ROOT --store EVIDENCE_ROOT
+```
+
+The Verify page's **Check archive spawn** button calls this operation. Each invocation starts an owned Drive session, loads the exact ZIP and checks its required nodes and powertrain devices. Revision-marked packages also report the loaded revision, vehicle instance, stable device ID and effective ratio. A mismatched observation fails the check. Older packages can pass the archive check with no revision claim.
+
+The returned path identifies the completed receipt. It survives disposal of the temporary profile. The original build receipt stays readable with its original bytes. This check reports spawn status. Use a scored scenario for numerical acceptance.
+
+## Inspect selected and installed packages
+
+`PackageDeliveryInspection.Open` inspects an explicit build receipt.
+`PackageDeliveryInspection.Latest` resolves the latest receipt from a saved
+project. Both read the archive's selector metadata and compare its SHA-256 with
+the ZIP in the configured mods directory. They run with SolidWorks and BeamNG
+closed and leave the saved files unchanged.
+
+```csharp
+var selected = PackageDeliveryInspection.Open(
+    receiptPath, modsDirectory, projectPath,
+    expectedReceiptSha256: receiptHash, expectedProjectId: projectId);
+var latest = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedProjectId: projectId);
+```
+
+The result identifies the project, receipt and archive and reports installation
+as `matching`, `different`, `missing` or `unconfigured`. The manager's
+**Refresh status** and **Follow latest package** use these same operations.
+A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewing
+the selected files again. Inspection retains the build's generation, recording
+and qualification status.
+
+## Open a linked companion
+
+Call `CompanionOpening.Open` on the owning SolidWorks STA. The requesting project
+can be the source, the current working project, or an earlier revision in that
+working folder; another CAD document may be active when the call begins.
+
+```csharp
+var opened = CompanionOpening.Open(
+    application, projectPath, projectHash,
+    expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId, expectedNamespace: vehicleNamespace);
+```
+
+The project hash is required. Pin its saved ID and namespace when retaining a
+project selection, and supply the receipt hash when the caller has reviewed a
+specific companion revision. Without a receipt pin, the operation follows the
+current receipt selected by that project's link. The floating Components window
+uses its loaded project revision and identity; a refused open retains that
+selection.
+
+The receipt names the source, requesting project hash, source/current/previous
+association, activated assembly and configuration, and the exact loaded working
+project and profile. The requesting project, receipt and working project stay
+read-locked through activation. Opening does not save projects, profiles or
+companion links.
+
+A missing project pin, stale project or receipt, wrong project identity, missing
+link or unrelated working folder is rejected before CAD activation. Recorded
+previous revisions must match their saved history. Older member splits can use
+a matching local snapshot that resolves to the same original working folder.
+The Project page's **Open current companion** continues to follow the source's
+separate selected working folder.
+
+## Reopen a saved project
+
+`SavedProjectOpening.Open` reads an existing vehicle project and its adjacent
+mod profile with SolidWorks closed. Pin the saved ID, namespace, project hash,
+profile hash or source document when the caller has reviewed those inputs.
+
+```csharp
+var opened = SavedProjectOpening.Open(
+    projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedProfileSha256: profileHash,
+    requiredDocument: assemblyPath, expectedNamespace: vehicleNamespace);
+var resumed = SavedProjectOpening.Resume(assemblyPath, settingsPath);
+```
+
+The receipt identifies the exact loaded project and profile bytes, source
+assembly, selection mode, profile name and configuration. An older project
+without a profile reports `ProfileSource = "defaults"` and a null profile hash;
+opening it does not create a profile. Supplying a profile hash requires that
+saved profile to exist and match.
+
+`Resume` requires an existing source assembly and follows its remembered
+project ID and namespace. A missing or replaced selection fails without
+choosing another project. Older path-only and ID-only selection records remain
+readable. When no per-assembly choice exists, Resume can use the matching
+legacy last-project choice or an existing adjacent project. It never creates a
+project. Omit `settingsPath` to use the current user's settings discovery.
+
+The workspace's **Open saved project…** can inspect a project detached from CAD;
+it binds the active assembly only when that assembly matches the saved source.
+The floating Components window requires its bound source assembly. A
+`wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
+requires reviewing the selected inputs before retrying.
+
+## Create a named component group
+
+In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
+
+Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
+
+## Edit the physical bodies assigned to a component
+
+In **Components → CAD assignment**, select the group you want to edit. **Set to selected** replaces its bodies. **Add to component** keeps existing bodies and adds the selection. **Assign whole components** expands a picked face or body to every available body of its owning occurrence. **Remove selected** subtracts matching bodies and **Clear bodies** empties the assignment.
+
+Native automation calls `PhysicalAssignmentEdit.Begin` on the owning SolidWorks STA with the saved project path and SHA-256, expected assembly and configuration, component ID, mode and cancellation token. Choose `replace`, `append`, `wholeComponents`, `remove` or `clear`. Review `SelectedBodyIds`, then call `Commit()`. The receipt identifies the project before and after the edit, the group and the previous, selected and resulting bodies. If the selection or project changes before commit, review the updated input and begin again.
+
+For a tracked group in a linked working copy, use **Remove selected** in SolidWorks to review the source change and hide the copied bodies while preserving their CAD references. Native automation calls `CompanionBodyExclusion.Begin` with the working project path and SHA-256, expected assembly, configuration, component ID and cancellation token. Review `SelectedSourceBodyIds`, `IsRecovery` and the source, working and receipt hashes. Call `Commit()` to apply the edit. The returned receipt identifies the removed source bodies, remaining bodies in each project, saved revision hashes and backup directory. If the selection or a pinned revision changes during review, begin again. When recovering a previous copy, select the bodies omitted in the later revision.
+
+## Inspect a component assignment
+
+In **Components**, select a group, choose **Physical CAD** or **Appearance CAD**, then click **Show in SolidWorks**. The first role shows the CAD assigned to the physical representation. The second shows a separately saved visual assignment. Enable **Zoom to group** to frame the highlighted items. If the role has no saved selection, the button is disabled. Choose the other role or save an assignment.
+
+Native clients call `ComponentAssignmentApi.Show` on the owning SolidWorks thread with the saved project path and SHA-256, expected assembly and configuration, component ID, role, zoom flag and cancellation token. The receipt gives the resolved body IDs and selected names. If a body assignment has changed, repair it and submit the current project pin.
+
+## Generate a component preview
+
+Choose **Generate / preview** in **Components → Hull preview** to inspect the selected component’s representation. The operation exports its assigned bodies, resolves the project’s mount references, and runs the component generator with the saved settings. The viewport displays the result while the component and CAD context remain current.
+
+Native automation calls `ComponentPreviewApi.GenerateAsync` on the owning SolidWorks STA. Supply the saved project path and SHA-256, component ID, expected assembly and configuration, and cancellation token. The receipt identifies the worker snapshot, captured CAD files, source textures and generated files by SHA-256. A visual-only component also retains the physical parent geometry used to check its mass. Open `preview.off` for the preview shape, `component.jbeam` for the generated part, and `report.json` for counts, mass fit and limitations. The report describes component generation. Vehicle simulation and physical qualification have separate evidence.
+
+## Estimate a component from CAD
+
+In **Components → Hull preview**, select a saved component and choose **Estimate from CAD**. Native automation calls `ComponentEstimateApi.EstimateAsync` on the owning SolidWorks STA. Supply the saved project path and SHA-256, assembly path, active configuration, component ID and cancellation token. The operation exports the current physical assignment and verifies body ownership before calculating the estimate.
+
+The receipt identifies the component and bodies, geometry index hash, and estimate file and hash. The file reports method, spacing, alpha, offset, principal extents and centre in metres, unit axes, estimated collision triangle count and mass in kilograms. The button displays the estimates and the saved receipt path in the log. Engineers can preview them or enter overrides. Stiffness, damage and vehicle performance require separate evidence.
+
+## Refresh tagged CAD
+
+Choose **Refresh tagged CAD** on the Build page to export the assigned bodies and moving members, update mount positions and review missing inputs. Automation calls `TaggedCadApi.RefreshAsync` on the owning SolidWorks STA with a message loop. Supply the saved project path and SHA-256, assembly path, active configuration and cancellation token. Read the returned inventory path and verify its SHA-256. The project-adjacent `.inventory.json` contains the latest refresh.
+
+The receipt lists individual groups or points that need repair. Check the inventory's geometry status before using a group. If the assembly, configuration, CAD update stamp or saved project changes during the operation, restore the requested context and submit a fresh request. A refresh measures CAD inputs. Vehicle recording, numerical acceptance and physical qualification have separate evidence.
+
+## Verify vehicle scenarios
+
+Select **Verify scenarios** on the Verify page or supply the hashes from the completed build receipt to the shipped worker.
+
+```text
+python -B scenario_suite.py MANIFEST --archive-sha256 ZIP_SHA256 --manifest-sha256 MANIFEST_SHA256 --game DRIVE_ROOT --store EVIDENCE_ROOT
+```
+
+The existing vehicle acceptance protocol requests three repeats of eight scenarios and stops on its first failed attempt. Each recorded attempt identifies the spawned vehicle, its metrics, failed checks and raw evidence. A marked package must acknowledge the requested revision, device and signed effective ratio. Read the suite verdict alongside recording completion and the score for named numerical limits. A completed recording can fail a driving check. Physical qualification requires separate evidence.
+
+Pass `--cancel-file PATH` and create that file to cancel the invocation. Earlier recordings stay in the evidence directory. The Verify page reads the last saved decision for the selected ZIP and manifest. For component-only packages, the button runs the packaged fastener checks below.
+
+## Check the packaged fasteners
+
+Choose **Verify package** under **Joints → Fasteners** to test the attachments from the project's selected build. Automation callers pass the same saved project and the ZIP and manifest hashes from the build receipt.
+
+```text
+python -B attachment_check.py MANIFEST --project PROJECT --project-sha256 PROJECT_SHA256 --archive-sha256 ZIP_SHA256 --manifest-sha256 MANIFEST_SHA256 --game DRIVE_ROOT --store EVIDENCE_ROOT
+```
+
+The harness starts with settling and loading. Packages with breakable attachments also exercise release, including a force-driven release when the manifest supplies measurable strengths. The default requests three repeats and stops on the first failure. For a screening run, select one supported scenario with `--scenario` and choose its repeat count with `--repeats`.
+
+Read `attachment-check.json` in the returned evidence directory. Each attempt identifies its scenario, measurements, units and failed checks. The Verify page can reopen the full attachment verdict for the selected ZIP and manifest. Screening runs leave that verdict in place. Read the recording status before interpreting the score. Mounting verification applies to this simulated fixture. Physical fastener strength and panel rupture require separate qualification.
+
+## Capture mounting points for a component
+
+Select the mounting geometry in the bound assembly. Call the following on the owning SolidWorks thread. Both calls use the originally selected references. Leaving the dialog without committing discards the picks.
+
+```csharp
+var capture = MountPointCapture.Begin(app, projectPath, assemblyPath, configuration, componentId);
+var receipt = capture.Commit("Tank mounts", midpoint: false);
+```
+
+The version 1 receipt identifies the input project hash, assembly, configuration, component and saved anchor IDs in selection order. Read those anchors from the project to inspect the persistent references and resolved positions in BeamNG metres. For a midpoint, check `capture.CanUseMidpoint` and pass `midpoint: true`. If the document, configuration or saved project changes while naming, restore the requested context and start a fresh capture.
+
+## Save a component's visual assignment
+
+In **Components**, select the group whose mesh you want to change. Select its visual geometry in SolidWorks, open **Appearance**, then choose **Save visual assignment**. For example, a body can supply a hood's visible mesh while its mass and physical ownership stay with another group.
+
+Automation callers use the same operation on the owning SolidWorks thread.
+
+```csharp
+var edit = VisualAssignmentEdit.Begin(app, projectPath, projectSha256,
+    assemblyPath, configuration, componentId, cancellationToken);
+var receipt = edit.Commit();
+```
+
+The receipt identifies the saved project, visual bodies and physical bodies. **Show in SolidWorks** lets you inspect either assignment. The new appearance is pending until **Package saved appearances** updates the mod. If the selection, configuration or saved project changes before commit, restore the intended context and begin a fresh edit.
+
+## Align a saved visible mesh
+
+In **Components**, open **Appearance**, choose **Align appearance**. Enter offsets in millimetres and rotations in degrees about the assembly origin. The axes point left (X), rearward (Y) and up (Z). **Apply alignment** replaces the previous transform. To restore the original placement, apply zeros for all six values.
+
+An offline caller can submit the same edit with CAD closed.
+
+```csharp
+var receipt = AppearanceAlignment.Apply(projectPath, projectSha256, componentId,
+    new double[] {120, -35, 7}, new double[] {30, -45, 70}, cancellationToken);
+```
+
+The example rotates the mesh around X, then Y, then Z and translates it by 0.120, -0.035 and 0.007 metres. The receipt includes the row-major 4 by 4 transform and the saved project hash. Run **Package saved appearances** to apply the pending transform to the visible mesh. Physical nodes and mounts retain their positions.
+
+## Create a fresh CAD project
+
+Use **New from CAD** in the project workspace. Choose native mates or reviewed template mounting, then **Choose project location** and select an unused filename. The add-in creates a project and a mod profile beside it. Its required component groups start unassigned.
+
+In standalone Components setup, **Start fresh from CAD** keeps the saved layout project's profile and selected front and rear suspension options. It creates unassigned groups with native mate authoring. When Components is hosted in the project workspace, this button opens the workspace's authoring-method dialog.
+
+```csharp
+var review = FreshProjectCreation.Review(assemblyPath);
+var receipt = review.Create(newProjectPath, "authored", cancellationToken);
+```
+
+Use `"legacy"` for reviewed template mounting. To start from a saved layout, pass its project path as the second argument to `Review`, then call `Create` with `"layout"` and the selected suspension category-to-option dictionary. The new project uses native mate authoring and an empty driveline; author its torque path in **Driveline**. The review identifies the source assembly, template catalog and any seed project and profile by SHA-256. A changed input requires a fresh review. The receipt includes the new project ID, namespace, authoring mode, effective choices and hashes of both saved files.
+
+## Import physics into an empty vehicle project
+
+In vehicle setup, choose **Import physics template** and select the completed template vehicle's `static_frame_build.json`. The add-in copies its groups and builds a package under your project's vehicle namespace. Review the imported groups in **Components** under **Appearance**. Opening an existing imported template there just continues the setup workflow.
+
+The offline operation accepts the selected receipt path and hashes of the project, receipt and adjacent `project.snapshot.json`.
+
+```csharp
+var receipt = await PhysicsTemplateImport.ApplyAsync(projectPath, projectSha256,
+    templatePath, templateReceiptSha256, templateSnapshotSha256, cancellationToken);
+```
+
+The version 1 receipt identifies the saved project, package archive and physics. A template with a hardpoint definition also produces a local copy and its hash. If the project already contains CAD groups, select an empty project to import the template.
+
+## Reset a project to its imported template
+
+Use **Reset to imported template** in vehicle setup to recover the imported component groups, driveline and hardpoint definition. This replaces current CAD assignments and mounts. The project keeps its identity and source assembly. The receipt gives the location of the exact pre-reset backup and the new build.
+
+Automation can reset a saved project with SolidWorks closed. Read the selected template receipt path from `PhysicsTemplateReceipt`. Hash the receipt and its neighboring `project.snapshot.json` before submitting.
+
+```csharp
+var receipt = await ImportedTemplateReset.ApplyAsync(projectPath, projectSha256,
+    templateReceiptSha256, templateSnapshotSha256, cancellationToken);
+```
+
+If an input changes, review the project and template again before resubmitting. The fork uses the current project namespace. Its hardpoint definition is available at the restored project's `TemplateDefinitionPath`.
+
+## Package saved appearances
+
+Choose **Package saved appearances** in **Components** under **Appearance**, or on the **Build** tab, after saving a visual assignment or alignment. The operation reads the saved selections for every pending or failed group in the active assembly configuration. Open the resulting mod to review mesh placement.
+
+An automation caller submits the project hash and the hash of its selected build receipt on the owning SolidWorks thread.
+
+```csharp
+var receipt = await AppearancePackaging.PackageAsync(app, projectPath, projectSha256,
+    baselineReceiptSha256, assemblyPath, configuration, cancellationToken);
+```
+
+The receipt identifies the updated groups, the selected parent package, the new ZIP and its physics hash. A successful save selects the new build in the project. If the project or baseline changed, review the current revision before resubmitting. A worker failure retains the previous build and records an error on the affected assignments so you can correct them and retry.
+
+## Tunable parameters
+
+{catalog.parameters.map(p => <section>
+  <h3>{p.id}</h3>
+  <p>{p.target}. {p.input}. Live preview requires {p.previewRequires.toLowerCase()}.</p>
+  <p>{[p.inspect,p.preview,p.build,p.saveFromObservation].map((id,i) => <>{i > 0 ? ', ' : ''}<a href={'#'+id.replaceAll('.', '-')}>{id}</a></>)}</p>
+</section>)}
+
+{catalog.operations.map(op => <section id={op.id.replaceAll('.', '-')}>
+  <h2><code>{op.id}</code></h2>
+  <p><strong>{op.location === 'repository' ? 'Development entry point' : 'Entry point'}</strong> <code>{op.entryPoint}</code></p>
+  <dl>
+    <dt>Request from</dt><dd>{op.direction.requestFrom.join(', ')}</dd>
+    <dt>Handled by</dt><dd>{op.direction.handledBy}</dd>
+    <dt>Reply</dt><dd>{op.direction.reply}</dd>
+    <dt>Execution host</dt><dd>{op.host}</dd>
+    <dt>Requires</dt><dd>{op.dependencies.join(', ')}</dd>
+    {op.liveContext.length > 0 && <><dt>Live context</dt><dd>{op.liveContext.join(', ')}</dd></>}
+    <dt>Inputs</dt><dd>{op.inputs.join(', ')}</dd>
+    <dt>Accepted provenance</dt><dd>{op.acceptedProvenance.join(', ')}</dd>
+    <dt>Receipt or result</dt><dd>{op.outputs.join(', ')}</dd>
+  </dl>
+  {reference.buttons.some(b => b.operations?.includes(op.id)) && <p>SolidWorks controls · {reference.buttons.filter(b => b.operations?.includes(op.id)).map((b,i) => <>{i > 0 ? ', ' : ''}<a href={'../add-in-buttons/#'+b.id}>{b.label}</a></>)}</p>}
+</section>)}

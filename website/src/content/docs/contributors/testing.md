@@ -19,6 +19,15 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
 
 This builds an isolated GUI-check output, runs Python tests, checks command resources/cancellation and exercises real WinForms controls against isolated fixtures. Pass `-PythonExecutable 'C:\path\to\python.exe'` if automatic discovery is unsuitable.
 
+When `BEAMNG_CAD_DEV_ROOT` is configured, initialize development storage and run the suite in the same PowerShell invocation:
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName local-regression
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -ScratchRoot $env:TEMP
+```
+
+The harness defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicitly configured profile and results paths take precedence. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
+
 ## Numerical integration
 
 ```powershell
@@ -39,11 +48,17 @@ This requires SolidWorks and creates owned fixture documents under build output.
 
 Native fixture scripts can create documents, change owned fixture state and launch processes. Read each script's parameters and ownership contract before use.
 
+For limit straps and seat/brake configuration, build an isolated add-in bundle with COM registration and push-on-build disabled, then run `tools/Test-LimitStrap.ps1 -Bundle <absolute-bundle-directory>` from an STA PowerShell process. The script starts and closes its own SolidWorks process and creates a disposable two-occurrence assembly. Coordinate with other native work before starting it. It checks persisted mount ownership, strap edits and refusal rollback, invokes the bundled strap compiler, and compares seat/brake controls with their configuration APIs. Retain the native log, generated `strap.jbeam` and `vehicle-configuration-result.json` with the exact source revision and bundle hashes. This fixture does not run BeamNG; strap engagement in the game remains a separate open check.
+
+`tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1` exercises coherent and malformed saved face records against the compiled add-in without SolidWorks. CI and `Test-All.ps1` run this check. It verifies saved-data consistency; native remeasurement resolves the faces against the live CAD occurrence.
+
 For each additional SolidWorks major version or service pack, complete the [host compatibility verification suite](/reference/solidworks-compatibility/#minimum-verification-suite) and record the exact running host and add-in artifact. The CAD smoke test covers only part of that suite. SolidWorks 2023 is the only reported tested major version; its exact service pack is unrecorded.
 
 ## BeamNG acceptance
 
 Use the generated manifest and dedicated profile described in [Verification](/guides/verification/). Preserve the exact build and recorder identities. Rendered review, functional driving acceptance and physical qualification remain separately reported.
+
+A request already cancelled when acceptance starts creates no evidence directory or native session. Cancellation between recordings preserves completed results.
 
 ## Speed, bump steer and recovery diagnostics
 

@@ -1,0 +1,379 @@
+{
+  "version": 1,
+  "observed": "2026-12-04T07:33:28Z",
+  "next": "Verify the recovered linked-companion opening against the current compiled managed saved-link fixture and the preserved companion-state checks. Re-run the source-button, previous-button and independent native comparisons on the current build before claiming current CAD activation parity. Keep creation replacement and missing-link recovery unchanged; the historical companion-open-linked evidence retains its original build and runtime.",
+  "nativeJob": {
+    "status": "verified",
+    "session": 78638,
+    "pid": 43412,
+    "startedUtc": "2026-12-02T01:39:38.2351764Z",
+    "run": "api-facet-native-capture-20261202-013934-a3455472",
+    "binary": "api-facet-native-bundle-20261202-013915-5338a2f2",
+    "evidence": "evidence/native-capture.json",
+    "nextCheck": "Verified by the managed and Python readers after native shutdown."
+  },
+  "variantJob": {
+    "status": "verified",
+    "evidence": "evidence/variant-sweep.json"
+  },
+  "milestones": [
+    {
+      "id": "portable-contract",
+      "label": "Portable capture contract in C# and Python",
+      "acceptance": "Both readers resolve the relocated fixture and reject changed, missing, unsupported and incorrectly pinned inputs.",
+      "evidence": "evidence/portable-contract.json",
+      "receiptSha256": "c9e192b4e999a14ba8437f2942d560feeb0c222cb43f5f4a28be0c3be4226333",
+      "evidenceSha256": "dec5129ed6d8be36a5dd8247ede4f8b2b6e4ae3a69dd865321205a4538ed2e6e"
+    },
+    {
+      "id": "vehicle-inputs",
+      "label": "Complete offline vehicle inputs",
+      "acceptance": "A real calibrated baseline rebuilds from the moved capture with original input locations unavailable.",
+      "evidence": "evidence/vehicle-inputs.json",
+      "evidenceSha256": "76c4c5bd99ea554bb04a3a975e9e21cf1ebab605201ee17b4af07b1639e5fbaa"
+    },
+    {
+      "id": "native-capture",
+      "label": "SolidWorks capture and configuration checks",
+      "acceptance": "The normal add-in publisher captures the intended assembly and configuration and rejects an incorrect native context.",
+      "evidence": "evidence/native-capture.json",
+      "evidenceSha256": "72173d6c7925750e7310dd1ce751915e6b4b71370efae06739a0868760e6a88c"
+    },
+    {
+      "id": "variant-sweep",
+      "label": "Headless three-ratio sweep",
+      "acceptance": "Three packages contain the verified effective ratios and share one pinned baseline. Cancellation, frame incompatibility and retry preserve prior outputs. The normal add-in build agrees.",
+      "evidence": "evidence/variant-sweep.json",
+      "evidenceSha256": "7894e926ac2b41934f0e75e8af44f1583618419bd7af5c6638655180a8591748"
+    },
+    {
+      "id": "runtime-identity",
+      "label": "Loaded revision and effective ratio",
+      "acceptance": "Two revisions of the same model report distinct observed identities and settings. A mismatched run cannot attach passing evidence.",
+      "evidence": "evidence/runtime-identity.json",
+      "receiptSha256": "4f253274bcbadb24d098267410f183401380542bb86d8da12ed8962ada3339e5",
+      "evidenceSha256": "e82a8ef391e27a1428febe87b108adcc5f8b81edf1eaa412d5e72be3d69a7fe3",
+      "buildReceipts": {
+        "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438": "7db1fc43c9b0fbfd4df721b3b70fd8cd2796b506a170293cc7f6d76969e289e7",
+        "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac": "83b145d144e3909ae56f686bcfdeb375f6b233909b270be94845512cbdd319f5"
+      }
+    },
+    {
+      "id": "recorded-sweep",
+      "label": "End-to-end recorded sweep",
+      "acceptance": "Record the same scenario for all three packages in isolation. Every recording carries the observed revision, effective settings, units, conventions and simulation time base.",
+      "evidence": "evidence/recorded-sweep.json",
+      "receiptSha256": "d87f5c91dd8d953caa5e52a4f965b147821a584d7232a49483cdc8644db794e9",
+      "evidenceSha256": "0766317bd14decd19f716ae18da0fcbf1d927f5b4c786861a45ed05631509192",
+      "buildReceipts": {
+        "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1": "29f88313a3ab3802b7d6b9ba87b63453627cf8d8662af3f04347b2dc917a5859",
+        "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684": "c7a830498670b22d369fb5b9c008e1e8cf67ae88f56ac8b91cb8f25ff1a857c8",
+        "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a": "2c2868d5243b9337fa17ea8bc7d668e0148dea2e421b99ade29141109b505067"
+      }
+    },
+    {
+      "id": "api-backlog",
+      "label": "Architecture: portable capability wishlist and admission contract",
+      "acceptance": "Entries identify a consumer, layer, direction, input, result, owner, acceptance fixture and promotion state.",
+      "evidence": "evidence/api-backlog.json",
+      "evidenceSha256": "e84d420f37b0db476b34370f47788eef163afc633dbb3a1bbc268d29ea7b5db4"
+    },
+    {
+      "id": "job-contract",
+      "label": "Harness: durable plan, run, cancel, status and result",
+      "acceptance": "Exercise public commands, concurrent submission, conflict, cancellation, recovery and verified result reads.",
+      "evidence": "evidence/job-contract.json",
+      "evidenceSha256": "030f6bb1db794e6dc1166b818fbf2adbe8b25edc588a02bef4b044d1deddf9f6"
+    },
+    {
+      "id": "job-live",
+      "label": "Harness: live acceleration job and replay parity",
+      "acceptance": "Run a pinned revision through Drive, replay the score, check immutable identity and retain independent recording and scenario outcomes.",
+      "evidence": "evidence/job-live.json",
+      "evidenceSha256": "ce777f825f29bd439382652cbd73702f197943eb14b21398954fc2edcc52a746"
+    },
+    {
+      "id": "sweep-client",
+      "label": "Clients: recorded sweep via public harness jobs",
+      "acceptance": "Use the public job API for three exact revisions and pass the independent sweep checker.",
+      "evidence": "evidence/sweep-client.json",
+      "evidenceSha256": "f29329db13037a02d96b7313f7df1e2eb305af90e30f2539e00404ec62ed7a71",
+      "receiptSha256": "8868e9b28a1dcf1bf14e8198a552fbc4b36d32986854759949f981931cf4a479",
+      "buildReceipts": {
+        "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1": "29f88313a3ab3802b7d6b9ba87b63453627cf8d8662af3f04347b2dc917a5859",
+        "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684": "c7a830498670b22d369fb5b9c008e1e8cf67ae88f56ac8b91cb8f25ff1a857c8",
+        "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a": "2c2868d5243b9337fa17ea8bc7d668e0148dea2e421b99ade29141109b505067"
+      }
+    },
+    {
+      "id": "routing",
+      "label": "Agents: catalog routing and client boundary checks",
+      "acceptance": "Verify registered entry points and check migrated clients for direct private calls in the repository suite.",
+      "evidence": "evidence/routing.json",
+      "evidenceSha256": "e32e21e35a1bab4ad7dc338c85ee939f568b07649560c1b3266dd8cae3943d27"
+    },
+    {
+      "id": "native-intake",
+      "label": "SolidWorks: shared form-independent CAD intake",
+      "acceptance": "Build the add-in and verify native/UI parity, cancellation, wrong configuration and stale-document handling.",
+      "evidence": "evidence/native-intake.json",
+      "evidenceSha256": "a95a8dd430cc432a6498f977ca947008ffd9a189e29429f1deda91c2da7e3f10"
+    },
+    {
+      "id": "runtime-ui",
+      "label": "In-game: inspect, tune and save from observed parent",
+      "acceptance": "Verify a supported live adjustment, A/B parent selection and activation of the saved child.",
+      "evidence": "evidence/runtime-ui.json",
+      "evidenceSha256": "c2aea64f19862bdc3d42318e23d1922befecd61ed483cd664788be565392bd78",
+      "receiptSha256": "e92c414bd91b5828d660b7200af671dbb31fc6beb874eec709d023365a11c6bb"
+    },
+    {
+      "id": "further-client",
+      "label": "Protocols and clients: next verified consumer",
+      "acceptance": "Prove a second protocol and a MATLAB or MCP consumer against the public contract.",
+      "evidence": "evidence/further-client.json",
+      "evidenceSha256": "f3638f00394185ca4c340457f65dc65af2fb5259b50475406b845eac66423f4b"
+    },
+    {
+      "id": "api-expansion",
+      "label": "Durable builds, sweeps, native selections, scenes and offline evidence",
+      "acceptance": "Join requested and observed revisions, verify scenario identity and reproduce the archived campaign decision.",
+      "evidence": "evidence/api-expansion.json",
+      "evidenceSha256": "b39b746506624dd380120039b3ac1ed1e9a9f4253c32df42c45f49ce1ba99337",
+      "receiptSha256": "9b8e59cea70ec22994adb82d5420731bf116fe4b6d3b525a13a421d5fca4861a"
+    },
+    {
+      "id": "component-mount-capture",
+      "label": "Components Capture: save native mount points through UI and automation",
+      "acceptance": "Match saved anchors and fixture pins and reject wrong document and configuration before mutation.",
+      "evidence": "evidence/component-mount-capture.json",
+      "evidenceSha256": "1de2c3b14b6477cb01fa0f58350505e0322495f44b63cdf48975865d72a909ab",
+      "receiptSha256": "8ff466d5d412629d23f5c063f7afbc42dfd5dc33b02659ae76cfcb809bcf0066"
+    },
+    {
+      "id": "package-archive-spawn",
+      "label": "Package verification: exact archive spawn through UI and automation",
+      "acceptance": "Run the same completed ZIP through both routes, match archive hash and observed identity for a revisioned package, reject stale input, retain separately readable evidence and dispose the owned profile.",
+      "evidence": "evidence/package-archive-spawn.json",
+      "evidenceSha256": "aa8abfc1501498b1e2e208bece73e112fcba323d4d12f48b2b68ff6af89ee556",
+      "receiptSha256": "61117b219d64b25c851986154ab1cff5c56cfba6a5becca1854317e4042fecad"
+    },
+    {
+      "id": "build-vehicle-calibration",
+      "label": "Build inputs: choose and clear a pinned vehicle calibration",
+      "acceptance": "Match the Build page and automation on the same saved project and calibration; reject stale pins and dispose temporary review files while preserving historical inputs.",
+      "evidence": "evidence/build-vehicle-calibration.json",
+      "evidenceSha256": "eb3a6a42b6c2c5401f99ab5b9d4481f7bb9700207ce86ab420fc622db98d8c86",
+      "receiptSha256": "7682d704e25d3269c1c505f1aa2bc00eebd863f8b28540db8ff8aa4cb1a22cdf"
+    },
+    {
+      "id": "package-attachment-checks",
+      "label": "Package verification: pinned attachment checks through UI and automation",
+      "acceptance": "Run the same completed package and attachment protocol from both clients. Match fixture, units, observed identity and scored checks; reject a stale binding and retain prior build receipts.",
+      "evidence": "evidence/package-attachment-checks.json",
+      "evidenceSha256": "e221fdbc619ecfce916915c77dfd55cce5ffac3caf81fffa74ed6ddce23e227a",
+      "receiptSha256": "7c6a1621e4b61104f0aa0e51cbe2fa8ba26c3147fc393ffb6846f4f4bab6008f"
+    },
+    {
+      "id": "package-scenario-suite",
+      "label": "Package verification: full scenario suite through UI and automation",
+      "acceptance": "Match the Verify page and CLI using the same vehicle and scenario suite, including failure and cancellation. Preserve the completed package receipt and component-only route.",
+      "evidence": "evidence/package-scenario-suite.json",
+      "evidenceSha256": "91fbe6d19fcfd714be728ed3926c099445540bd0fe401b043f3d9bf58ef7ee65",
+      "receiptSha256": "dea2947034b328f347c3735ec82fa2c72829ef210683273f80bb6a31c846dd97"
+    },
+    {
+      "id": "tagged-cad-refresh",
+      "label": "Native inputs: refresh tagged CAD and inspect the saved inventory",
+      "acceptance": "Route Refresh tagged CAD through the shared native intake on the owning STA. Compare the saved geometry, resolved anchors and inventory through the button and automation on one assembly/configuration. Reject document or configuration switches and cancellation without publishing to the wrong project.",
+      "evidence": "evidence/tagged-cad-refresh.json",
+      "evidenceSha256": "2fcfef3aba56a91181eafb0cb0ae5f759e00d097455c982c05bb43f5f28b9542",
+      "receiptSha256": "838cefc61606018a49a5b4fcfb2845ea446c0df3d3dbb0df58dffaaa6f80c1aa"
+    },
+    {
+      "id": "component-estimate-cad",
+      "label": "Components: estimate editable values from assigned CAD",
+      "acceptance": "Expose Estimate from CAD for a pinned component and configuration. Compare the normal button and native automation estimates, units and assigned geometry. Reject a stale component or project and preserve saved inputs on cancellation.",
+      "evidence": "evidence/component-estimate-cad.json",
+      "evidenceSha256": "137b7b03076fb9c25aad0f06d635095a2327ee762d755d0a384b49d59354725d",
+      "receiptSha256": "ba6b19c69ff67fe2a936e5861d5239efba00bf4468a072b3dfe19b6751fb13b5"
+    },
+    {
+      "id": "component-preview-cad",
+      "label": "Components: generate and inspect the component physics preview",
+      "acceptance": "Expose Generate / preview for an explicitly selected component, geometry settings and resolved mounts. Compare the button and native client on the same saved fixture, reject stale inputs, retain the preview report and keep viewport rendering on the UI client.",
+      "evidence": "evidence/component-preview-cad.json",
+      "evidenceSha256": "67950e892a94c5a128a16ac795dc70c807c0f64c2ead2d567c477f6b93379a59",
+      "receiptSha256": "879be2f91af1655f495871dc949b9b929d9fc5cd865983a920103cc11808dc91"
+    },
+    {
+      "id": "component-assignment-inspect",
+      "label": "Components: inspect physical or appearance CAD assignments",
+      "acceptance": "Resolve the selected physical or appearance assignment for Show in SolidWorks. Compare the selected bodies through the normal Components button and native automation. Reject a stale assignment or wrong CAD context and keep zoom under caller control.",
+      "evidence": "evidence/component-assignment-inspect.json",
+      "evidenceSha256": "6a80b310e9c43c0a99623186115c89429f2019470b4cbcefb9dec3eae66fffdf",
+      "receiptSha256": "1423f3c72103e7038a70d9e9d5d05feb219f337fd7333dbe23780a95bd0c51b4"
+    },
+    {
+      "id": "component-physical-assignment",
+      "label": "Components: author and edit physical body assignments",
+      "acceptance": "Route Set to selected, Assign whole components, Add to component, Remove selected and Clear bodies through pinned native assignment edits. Exercise a fresh project group, compare persisted body ownership through the button and automation after reopening, and reject a foreign owner or stale selection without changing project bytes. Preserve the working-copy hide and exclude behavior of Remove selected.",
+      "evidence": "evidence/component-physical-assignment.json",
+      "evidenceSha256": "e6d5ce6159397c8d9540edfdb2785212f1f0cb4a9b09c0c254df74f5ca7364ec",
+      "receiptSha256": "2b8b4d534f121be805c8580511e027300f1afe9afc9fa51c23f12e7cb70e5684"
+    },
+    {
+      "id": "companion-body-exclusion",
+      "label": "Components: exclude copied bodies and preserve references",
+      "acceptance": "Review and commit selected body exclusion through the button and native automation on matching working copies. Check source and working revisions, hidden bodies, surviving mates and recovery after reopening. Reject cancellation, changed input and wrong ownership without saving.",
+      "evidence": "evidence/companion-body-exclusion.json",
+      "evidenceSha256": "a57a9301d47b1e918d21232f563b3a5a2856f14f5d77896786ff509999033166",
+      "receiptSha256": "bbcdcdc66a686e291f05eab01732c6dc901d1240059441e359e3f93e418de1aa"
+    },
+    {
+      "id": "component-create-group",
+      "label": "Components: create named component groups",
+      "acceptance": "Create a named empty source group through the Components dialog and offline automation. Reopen both saves and compare names, roles, representations and existing assignments. Exercise duplicate names, unique roles, invalid roles, stale input and cancellation.",
+      "evidence": "evidence/component-create-group.json",
+      "evidenceSha256": "e51634c62ec8493d04656557475a441d8967a3c865d52c8c18226c445a0251b6",
+      "receiptSha256": "9a421254bb9600617f464a69b75b4406e945f60ae268846ade01e70b6bccf02d"
+    },
+    {
+      "id": "component-visual-assignment",
+      "label": "Components: save visual body assignments",
+      "acceptance": "Save a different native appearance selection for one component through the GUI and native automation. Reopen the project and compare its appearance references, source configuration, package state and unchanged physical ownership. Reject stale selection, wrong CAD context and unsupported replacements.",
+      "evidence": "evidence/component-visual-assignment.json",
+      "evidenceSha256": "fcb8058acf8d825e75b0352c050e9881019a4994a33260d14402583c0f0c432f",
+      "receiptSha256": "6b5f25b2a639af90a1fb48291b36b5fcfade0aec5fc4d7f818d9e185b36e96fe"
+    },
+    {
+      "id": "component-align-appearance",
+      "label": "Components: align a saved appearance",
+      "acceptance": "Apply an absolute appearance alignment from the edit dialog and offline automation. Reopen each project and compare the transform in metres and degrees converted to radians, pending package state and preserved physical assignments. Reject an unassigned group, stale input and cancellation.",
+      "evidence": "evidence/component-align-appearance.json",
+      "evidenceSha256": "c13921a9741a6e19e7f3dc2d5f87e60ce1edb7ea6996ccf102c0ee970aaeb246",
+      "receiptSha256": "d6c24924b835b677b296d3b10963767be6427f20f65a0ae07b59943e95618b23"
+    },
+    {
+      "id": "component-package-appearances",
+      "label": "Components: package saved appearances",
+      "acceptance": "Package pending saved appearance assignments against an exact baseline build through the normal button and native automation. Compare the rendered mesh inputs, absolute alignment, package contents and original physics hash. Reject changed inputs or cancellation without selecting a partial package, and verify disposal of owned scratch data.",
+      "evidence": "evidence/component-package-appearances.json",
+      "evidenceSha256": "07a76e7da962e81456f00d94e303226c3433b1daccc4e2a37dbdd8d3a116b196",
+      "receiptSha256": "001101eb212e5f88a6f4c56f6e60ad3234195629746542f14bf1f67d8a4a4d3f"
+    },
+    {
+      "id": "project-reset-template",
+      "label": "Workspace: reset to imported template",
+      "acceptance": "Restore a pinned imported template through the normal reset button and an independent offline caller. Verify recovered assignments, hardpoints, forked physics, project identity and an exact pre-reset backup. Reject a changed project, changed template or cancelled request without selecting a partial fork.",
+      "evidence": "evidence/project-reset-template.json",
+      "evidenceSha256": "e1bc7505a7c887b4029f7ead35055136e7746e2d32bbd892eeacabdc781fc8a2",
+      "receiptSha256": "0afdeab9174f996fffb8a0a88948a4635967045501542f4c5e60d51c73768e9f"
+    },
+    {
+      "id": "project-import-template",
+      "label": "Workspace: import a physics template",
+      "acceptance": "Import an exact completed template receipt and component snapshot into an empty project using the real file picker and an offline client. Verify the selected fork, namespaced physics, project identity, hardpoint definition and component groups. Declining the picker, a populated project, stale inputs or a failed fork must preserve existing saved work.",
+      "evidence": "evidence/project-import-template.json",
+      "evidenceSha256": "2bb006fa8fdbe3a5acb8deec072c0df243cca8ad40ffd3f3d4acece3d8eee066",
+      "receiptSha256": "a270feef17ac030ad28bab44fa92ea2d63f1db1d161c7d2e4374fe77ea3b17b3"
+    },
+    {
+      "id": "project-create-from-cad",
+      "label": "Workspace: create a fresh CAD project",
+      "acceptance": "Create a fresh CAD project through the workspace and standalone setup routes and an independent caller. Verify the selected authoring mode, template choices, required unassigned groups, new identity and matching project profile. Preserve existing source data, reject occupied destinations and handle concurrent attempts without leaving a partial project.",
+      "evidence": "evidence/project-create-from-cad.json",
+      "evidenceSha256": "ab7d1300a30c2a9d1fccddd85a335fc4a3c15ede77e0b31209fe28cf1d57483e",
+      "receiptSha256": "b60030edf42eeca8840b8d48051c273d5d5ca33e34a8e097792055bfd2512242"
+    },
+    {
+      "id": "project-open-saved",
+      "label": "Workspace: open a saved project",
+      "acceptance": "Reopen a specific saved project from the workspace picker and an independent caller. Verify the saved identity, project/profile provenance, active assembly association, cancellation and missing or stale input.",
+      "evidence": "evidence/project-open-saved.json",
+      "evidenceSha256": "d5744a82353e07d3ed650b9bd43a2827809ccc165a6ec18e75a79bc259a1ff20",
+      "receiptSha256": "ce2991e67877d40208357886890dc1e14f6ab19e64cac4301a1a44f68959adbd"
+    },
+    {
+      "id": "package-inspect-delivery",
+      "label": "Delivery: inspect the selected and installed package",
+      "acceptance": "Compare explicit and latest package selection in the Mod Manager and an independent client. Identify the selected build and installed archive, reject stale or unrelated inputs and preserve the selected package and saved files.",
+      "evidence": "evidence/package-inspect-delivery.json",
+      "evidenceSha256": "1e29bb9698e3a94635b35df853c51ce3b34c5274950e71ed2a7982894196b4f9",
+      "receiptSha256": "1c9304c4dea3b5a69a15ec50088da40d616dcd3ae4b72dca7fb209edbf4ec9b6"
+    },
+    {
+      "id": "companion-open-linked",
+      "label": "Components: open the linked companion revision",
+      "acceptance": "Open the current linked companion from its source and from an earlier working revision. The workspace and an independent native caller must activate the same assembly and identify the same saved project. A stale or unrelated link must preserve the active document, selection and saved files.",
+      "evidence": "evidence/companion-open-linked.json",
+      "evidenceSha256": "f3fa4616d9ab4ba520daee45ad11692559632129d5aef52b6c1890d5d74bac9a",
+      "receiptSha256": "d0e687268c937273013c3597a0ac7a59eb5f203325aabbf083927912de23bbab"
+    }
+  ],
+  "addinJob": {
+    "status": "verified",
+    "run": "api-sweep-addin-parity-20261202-002040-05ffa97f"
+  },
+  "runtimeJob": {
+    "status": "verified_from_fresh_capture",
+    "evidence": "evidence/recorded-sweep.json",
+    "decision": "Three complete recordings; driving checks failed as documented."
+  },
+  "endToEndJob": {
+    "status": "verified",
+    "run": "api-fresh-facet-sweep-20261202-014010-8fb0ad5b",
+    "triggerRun": "api-facet-native-capture-20261202-013934-a3455472",
+    "checks": [
+      "Require the atomically published capture.",
+      "Check Default and project identity with the managed reader and verify the pin and every artifact with both readers.",
+      "Run three builds and recordings, then independently audit all receipts and telemetry."
+    ],
+    "nextCheck": "Completed. The combined audit is recorded with its digest.",
+    "session": 13425,
+    "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+    "verifiedBuilds": [
+      {
+        "effectiveRatio": 7.0,
+        "revision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+        "zipSha256": "2b324948a5e5af42c5c149e10fe13630a5f10de8da576b1b2197b089caf42b7d"
+      },
+      {
+        "effectiveRatio": 8.0,
+        "revision": "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684",
+        "zipSha256": "5a1b871903a6a81dd89d871eda27198d06e25ae61e3dccd22223ff8dc70ad544"
+      },
+      {
+        "effectiveRatio": 9.0,
+        "revision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a",
+        "zipSha256": "dac7beaa2bff163c630bce36ea4258ee676f3fefac3e44d2a5d3d7644089d4d5"
+      }
+    ],
+    "recordingSession": 17936,
+    "recordingRun": "api-finish-drive-sweep-20261202-025245-9eb111da",
+    "firstRecordingRun": "api-fresh-final-recordings-20261202-022833-3a2cd708",
+    "evidence": "evidence/recorded-sweep.json"
+  },
+  "diagnosticBuild": {
+    "run": "api-native-input-preflight-20261202-013934-c4b8b033",
+    "session": 37695,
+    "status": "completed",
+    "nextCheck": "Separate saved-export preflight produced a 7:1 package. Acceptance uses the new native snapshot."
+  },
+  "freshParityTrial": {
+    "run": "api-fresh-addin-parity-20261202-015719-0af2467c",
+    "session": 59523,
+    "nextCheck": "Independent archive comparison verified all 78 members and both ZIP hashes.",
+    "status": "verified"
+  },
+  "regressionChecks": {
+    "run": "api-finish-regressions-20261202-014925-d6a98790",
+    "passed": 84,
+    "handbook": "api-handbook-validation-20261202-015411-33f13e8c",
+    "pages": 45,
+    "browserPassed": 34,
+    "browserSkipped": 2,
+    "preSpawnDiagnostics": "api-pre-spawn-regression-20261202-022932-83a5fac8",
+    "finalHandbookRun": "api-release-site-check-20261202-025811-f6de4dbe"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+  "zipSha256": "dac7beaa2bff163c630bce36ea4258ee676f3fefac3e44d2a5d3d7644089d4d5",
+  "physicsSha256": "7bfe27417a14979dd1fb9c2ca0aeb16866a2ced4af50f068d1b145c514bb8c33",
+  "producer": {
+    "python": "3.14.7",
+    "dependencies": {
+      "numpy": "2.5.3",
+      "scipy": "1.18.1",
+      "Pillow": "12.3.0"
+    },
+    "pythonHashSeed": "0",
+    "openblasThreads": "1"
+  },
+  "deviceId": "rearReduction",
+  "runtimeDevice": "rearReduction",
+  "baselineRatio": 8,
+  "requestedRatio": 9.0,
+  "effectiveRatio": 9.0,
+  "revision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a"
+}

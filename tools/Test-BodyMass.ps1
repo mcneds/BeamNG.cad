@@ -1,5 +1,8 @@
 param([string]$OutputDirectory = (Join-Path $PSScriptRoot '..\beamng.cad\bin\frame-validated'),[string]$Gate)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 if(Get-Process SLDWORKS -ErrorAction SilentlyContinue){throw 'This test requires no existing SolidWorks session; it owns its temporary host.'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $root=Join-Path $OutputDirectory ('body-mass-test-'+[Guid]::NewGuid().ToString('N'))
@@ -70,3 +73,4 @@ public static class BodyMassSmoke {
 '@
 if($Gate){Write-Output "MASS_TEST_PID=$PID";while(-not (Test-Path -LiteralPath $Gate)){Start-Sleep -Milliseconds 250}}
 [BodyMassSmoke]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$root)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

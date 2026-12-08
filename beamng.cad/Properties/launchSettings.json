@@ -2,7 +2,9 @@
   "profiles": {
     "Run SOLIDWORKS": {
       "commandName": "Executable",
-      "executablePath": "C:\\Program Files\\SOLIDWORKS Corp\\SOLIDWORKS\\sldworks.exe"
+      "executablePath": "powershell.exe",
+      "workingDirectory": "$(MSBuildProjectDirectory)",
+      "commandLineArgs": "-NoProfile -STA -ExecutionPolicy Bypass -File \"../tools/Start-InteractiveSolidWorks.ps1\""
     }
   }
 }

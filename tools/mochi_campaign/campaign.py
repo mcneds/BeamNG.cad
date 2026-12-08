@@ -207,6 +207,8 @@ def main():
     decide_cmd = commands.add_parser("reserve-decision", help="verify the frozen batch's native pairwise gate")
     decide_cmd.add_argument("run", type=Path)
     decide_cmd.add_argument("score", type=Path)
+    decide_cmd.add_argument("--plan-sha256")
+    decide_cmd.add_argument("--score-sha256")
     args = parser.parse_args()
     try:
         if args.command == "resume-campaign":
@@ -221,7 +223,9 @@ def main():
                 parser.error("Use a nonnegative wait, up to 60 seconds when watching for phase changes")
             result = watch(args.run, seconds, args.exit_receipt, args.until_plan_recorded)
         elif args.command == "reserve-decision":
-            result = decision(args.run, args.score)
+            if bool(args.plan_sha256) != bool(args.score_sha256):
+                parser.error("Supply both plan and score hashes for a pinned decision")
+            result = decision(args.run, args.score, plan_sha256=args.plan_sha256, score_sha256=args.score_sha256)
         else:
             result = summarize(args.score, args.case, args.metric)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as error:

@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$PartPath,[string]$Destination)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $helper=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Test-CurrentAssignmentInspection.ps1') -Raw
@@ -29,3 +32,4 @@ $refs=@('System.Core','System.Web.Extensions',(Join-Path $OutputDirectory 'Solid
 foreach($ref in $refs[2..3]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [PartAppearanceInspection]::Run($SolidWorksProcessId,$PartPath,$Destination)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

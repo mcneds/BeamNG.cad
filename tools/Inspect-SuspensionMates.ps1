@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$Destination,[string]$ComponentPattern='(^|_)FL_|steering|Frame',[switch]$Fast)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -51,3 +54,4 @@ $refs=@('System.Core','System.Web.Extensions',(Join-Path $OutputDirectory 'Solid
 foreach($ref in $refs[2..3]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [SuspensionMateInspection]::Run($SolidWorksProcessId,$Destination,$ComponentPattern,$Fast.IsPresent)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

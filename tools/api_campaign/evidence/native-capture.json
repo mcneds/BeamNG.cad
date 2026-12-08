@@ -1,0 +1,31 @@
+{
+  "gate": "native-capture",
+  "decision": "passed",
+  "fixture": "actual-cad-lower-mass3-cgal-20261011",
+  "assembly": "Companion_e7c35c39.SLDASM",
+  "configuration": "Default",
+  "projectId": "b6588e5afc635a9197c646c475363db3",
+  "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+  "frameReceiptSha256": "c17c553e2ab3c674a3ff0a4bfa251317be7963e3b362b05d7c21ef77e2c696f6",
+  "nativeRun": "api-facet-native-capture-20261202-013934-a3455472",
+  "readerRun": "api-fresh-facet-sweep-20261202-014010-8fb0ad5b",
+  "checks": [
+    "The same publisher used by the Build page ran inside the owned SolidWorks process on STA with the branch DLL. Wrong assembly and wrong configuration were rejected before any output was published.",
+    "All 68 component groups and all 1,000 body IDs matched the intended assignments. All 12 legacy coilover pieces resolved in their native contexts. The current frame and mount plan passed.",
+    "Both readers verified the same pin and all 1,376 artifacts after the host closed. Both temporary registration roots were absent and the offline runner verified that SolidWorks had exited.",
+    "The saved capture preserved historical Mounts, ProvisionalElastic, RigidAppearance and DegreesOfFreedom records. The calibrated frame receipt retained its historical SHA-256."
+  ],
+  "massSources": {
+    "frameSolids": 60,
+    "materialDensity": 201,
+    "documentDensity": 188,
+    "savedProvisionalSheets": 551
+  },
+  "modelDifference": "Of the 188 unassigned solids, four rear-wheel bodies had historical provisional counterpart densities overriding the native values. This native capture records the current part-document density. The largest per-body mass difference from that archive is 1.228 kg. Neither set constitutes physically qualified material evidence.",
+  "relocation": {
+    "run": "api-fresh-native-relocation-20261202-015936-9b4d4b02",
+    "artifacts": 1376,
+    "artifactsOutsideMovedRoot": 0,
+    "result": "Both readers verified the same pin and original frame receipt after renaming the fresh capture copy."
+  }
+}

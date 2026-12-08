@@ -1,0 +1,84 @@
+{
+  "gate": "runtime-identity",
+  "decision": "passed",
+  "fixture": "relocated calibrated 68-component archive",
+  "runtime": "BeamNG.drive",
+  "checks": [
+    "Two revisions of the same model independently matched both the game-engine spawn and vehicle powertrain observation",
+    "Negative request held both model and ratio constant while changing only the expected revision; vehicle rejected the mismatch before recording"
+  ],
+  "recordings": [
+    {
+      "run": "api-live-ratio7-20261202-000511-b9ea4792",
+      "model": "mochi_cad_preview_20261010",
+      "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+      "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+      "observed": {
+        "effectiveRatio": 7,
+        "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 18305
+      },
+      "spawned": {
+        "job_id": "20261202T000521-e0be1c",
+        "model": "mochi_cad_preview_20261010",
+        "session_id": "53af3188153942069b2b52bd3f45325c",
+        "vehicleId": 18305
+      },
+      "telemetrySha256": "8c7ed8cadeb5f5af0c49090058705cc311cfc2a03cb2be301a3b6cd31e7d447b",
+      "samples": 500,
+      "endSimulatedSeconds": 25.0000004,
+      "scenario": "acceleration",
+      "scenarioStatus": "failed",
+      "qualificationStatus": "not_qualified"
+    },
+    {
+      "run": "api-live-ratio8-20261202-001306-012bf76e",
+      "model": "mochi_cad_preview_20261010",
+      "snapshot": "e3a486817bcf509f662ae1c77e7843f9ffae5b57a55c8d90f82450f7b769e1e9",
+      "revision": "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac",
+      "observed": {
+        "effectiveRatio": 8,
+        "revision": "3ac7e8fe9c52c006fd1dc6731ae88624485e90cb95c0c4fddec263a0b4d6cfac",
+        "deviceId": "rearReduction",
+        "runtimeDevice": "rearReduction",
+        "vehicleId": 18306
+      },
+      "spawned": {
+        "job_id": "20261202T001320-c38253",
+        "model": "mochi_cad_preview_20261010",
+        "session_id": "7ba372d0a0f34143b12a1119dc2ea184",
+        "vehicleId": 18306
+      },
+      "telemetrySha256": "5c263ec52ca7d89840bb3f83e9cdb17cbace269252741ef6501925a5ea4a2457",
+      "samples": 518,
+      "endSimulatedSeconds": 25.0180006,
+      "scenario": "acceleration",
+      "scenarioStatus": "failed",
+      "qualificationStatus": "not_qualified"
+    }
+  ],
+  "mismatch": {
+    "scenario": "acceleration",
+    "stagedRevision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+    "requestedRevision": "7d19cb67fa64bb3c7c2e9e8556ad7848fb21b5ab9601813bd2cf3e2623c38fb1",
+    "spawned": {
+      "job_id": "20261202T001203-b8ec0e",
+      "model": "mochi_cad_preview_20261010",
+      "session_id": "85f8b82758224cc9a5575ba03fafe948",
+      "vehicleId": 18306
+    },
+    "observed": {
+      "effectiveRatio": 7,
+      "revision": "93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438",
+      "deviceId": "rearReduction",
+      "runtimeDevice": "rearReduction",
+      "vehicleId": 18306
+    },
+    "run": "api-live-revision-mismatch-20261202-001153-d7d9963e",
+    "status": "failed",
+    "reason": "Loaded vehicle revision or effective ratio differs from request",
+    "samples": 0
+  }
+}

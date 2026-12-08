@@ -1,0 +1,16 @@
+{
+  "gate": "component-preview-cad",
+  "decision": "passed",
+  "component": "6267b7cfea8d45a4b628e3fb1365b9f0",
+  "visualParent": "aeec4069f65c46499a9c181ee557d6fe",
+  "checks": [
+    "The Components Generate / preview button and the native automation entry point ran on the owning SolidWorks STA. Both displayed or returned the selected hood from the Default assembly configuration. Each pair began with identical project bytes and four body assignments.",
+    "Both clients generated identical OFF, JBeam, DAE, texture and report bytes in each fixture. Independent worker replay reproduced all five files for all four receipts. The receipt retains the resolved worker snapshot, source texture and CAD geometry. The verifier also checked the selected historical build receipt and package hash.",
+    "The stiff-panel hood resolved four hood mounts from deliberately invalid cached coordinates. It generated 47 nodes, 815 beams and 44 collision triangles with an accepted mass fit of 1.0294100104694353 kg. Its qualification is provisional. The visual-only hood used the selected physical parent, had zero independent nodes, beams or collision triangles, and preserved the original parent assignment.",
+    "The sampled hood surface area was 0.25681037065026524 square metres through both clients in both fixtures, a value measured during the earlier 128-read probe. Across the earlier independent geometry export and this physical fixture, the OFF and texture hashes match while the JBeam, DAE and report hashes differ. Exact replay here applies to the inputs retained by each receipt.",
+    "Wrong configuration, missing component, document switch after CAD export, stale mount, concurrent project edit, cancellation and an external STA all returned blockers. The original project or its concurrent edit survived, only the two successful export roots remained, and worker scratch was empty.",
+    "The scoped UI check exercised first-hover help and the handbook link. The handbook linked the operation to the button in both directions. The shared CAD estimate also passed a fresh native button/API comparison and offline replay. These are geometry generation checks. No scenario recording, numerical driving acceptance or physical qualification was performed."
+  ],
+  "relatedAreaMeasurement": "evidence/tagged-cad-area-repeatability.json",
+  "estimateRegression": "estimate-preview-regression-20261202-193805-5781697e"
+}

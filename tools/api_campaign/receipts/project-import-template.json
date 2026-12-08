@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "operation": "project.importPhysicsTemplate",
+  "nativeRun": "template-import-picker-20261203-202447-05e96a14",
+  "runtime": "31.2.1",
+  "solidWorksPid": 12592,
+  "buttonProcess": 32460,
+  "automationProcess": 24584,
+  "addInSha256": "62919aee1b19a8985aae2af941cb25bdcf2fe9bb5e9c28b0a8401573bbba0a84",
+  "inputSha256": "19f1e8341b0de8708219d538b1dc3c43163b4ef78f635d2de1a245de818bbd50",
+  "templateSha256": "ecc26a2b41c7241c6acc5dffa5b3ce5f2ca57fb69a62c800fe3acb96093b1446",
+  "snapshotSha256": "7b8f735b1a706a92820bf468e0d5bd9cf93c11014f86b44dc4da4cc486a419cc",
+  "groups": 66,
+  "members": 67,
+  "blockers": [
+    "stale_project",
+    "stale_template",
+    "stale_template_snapshot",
+    "cancelled",
+    "project_not_empty",
+    "fork_failed",
+    "picker_dismissed",
+    "picker_stale"
+  ],
+  "clients": {
+    "button": {
+      "receiptSha256": "4dd0856a839e44a4648896e620869112d13208798af58c9e541043f2ab36c74b",
+      "projectSha256": "a85e830ca998f12e4f735592c85f4f697ccf28d15ef24cd937fa4bff6a25a3bb",
+      "definitionSha256": "e8e8bef1a6489383ae7f93d9f4225fe5e787617dd4ec6727d8f7bb9535a0b4b7",
+      "physicsSha256": "ac114ea2d082d2ec7b0f866d5da0a3eaa5d3e34fad4857d2652d0d7716098532",
+      "archiveSha256": "8a13b74240d83f6fb159096d49a7ca75e9ac3c30f4ce4feecc09873c5e1a64bf",
+      "payloadSha256": "2d9c51b7dc136870d3aba7e8ba57f15ff2dc127337e6c796e81d2a7167eb593c"
+    },
+    "api": {
+      "receiptSha256": "725648af509f555d8f95913878296ad383ec41cbda33b3e321b983b428a7f960",
+      "projectSha256": "5cfbb70b4a73ca436ab1be62eb2e3c37b0cdfe511949192dc0505664919724d9",
+      "definitionSha256": "e8e8bef1a6489383ae7f93d9f4225fe5e787617dd4ec6727d8f7bb9535a0b4b7",
+      "physicsSha256": "ac114ea2d082d2ec7b0f866d5da0a3eaa5d3e34fad4857d2652d0d7716098532",
+      "archiveSha256": "6f411d2455fe2c00bda5d36a66c10feca91d098e480201fbc20a2545be728853",
+      "payloadSha256": "2d9c51b7dc136870d3aba7e8ba57f15ff2dc127337e6c796e81d2a7167eb593c"
+    }
+  }
+}

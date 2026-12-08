@@ -1,0 +1,13 @@
+{
+  "gate": "component-create-group",
+  "decision": "passed",
+  "nativeRun": "named-group-clean-parity-20261203-105558-8a09f180",
+  "workingTreeRun": "named-group-button-parity-20261203-105106-53cf5743",
+  "runtime": "SOLIDWORKS 31.2.1.0001 on the owning STA and a separate Windows PowerShell .NET Framework client",
+  "checks": [
+    "The New component and Create new group buttons submitted four requests through the actual role and name dialog. An external managed client performed the same requests. Each reopened source project retained all earlier group definitions and assignments. All saved group properties matched between clients after comparing their separately allocated IDs.",
+    "Door panel retained its repeatable panel role and representation. A second request saved Door panel 2. Unassigned trim remained unassigned, and choosing Frame for another new group preserved the original unique owner and created an unassigned group. Both callers returned their actual saved IDs and project hashes.",
+    "The offline client rejected an unknown role, a changed project digest, cancellation and a linked working-copy project. It also created a panel from a source project whose CAD file did not exist. The saved project hash and its backup matched the receipt.",
+    "The branch build verified first-hover descriptions and F1 anchor selection for both controls. The working-tree handbook built 47 pages and passed desktop and mobile links to the operation and back."
+  ]
+}

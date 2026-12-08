@@ -34,7 +34,7 @@ Use **Package calibrated mod** after offline checks pass. The generation retains
 
 Keep each candidate's `calibration.json` and `report.json` together with `calibration-study.json`. Verification and packaging reject a report from another calibration, even if it passed its own checks. New calibrations record the report's SHA-256. Older calibrations need the original study with its artifact pin; restore that study or recalibrate if the pairing cannot be verified.
 
-A change to geometry, materials, fixtures, mounting topology or sealed implementation requires a fresh generation. **Open generation...** resumes an unchanged saved study.
+A change to geometry, materials, fixtures, mounting topology or sealed implementation requires a fresh generation. When reusing a calibrated frame for a vehicle capture, the checker accepts the same oriented STL facets in a different enumeration order. Reversing a face, changing a body or moving a mount can invalidate reuse. **Open generation...** resumes an unchanged saved study.
 
 ## Verify separately
 

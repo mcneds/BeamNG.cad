@@ -1,0 +1,199 @@
+{
+  "snapshot": "3b176cfdba36b4086c977e869acb235c5c017c196e0e7b1d446020f0f54aa172",
+  "sweepJob": "39114dedda989bcf0490b901d23d550e9fe0fdb70a43f7d5ba8b1551a2c84636",
+  "mcpJob": "39114dedda989bcf0490b901d23d550e9fe0fdb70a43f7d5ba8b1551a2c84636",
+  "points": [
+    {
+      "requestedRatio": 7.0,
+      "requestedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+      "observedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+      "compiledRatio": 7.0,
+      "observedRatio": 7,
+      "samples": 855,
+      "mode": "no_ui",
+      "recordingCompleted": true,
+      "numericalStatus": "failed",
+      "qualification": "not_qualified",
+      "telemetrySha256": "57d16c25828d14f6b682eb3fc8374b9786f1ec9ad9d9bb5ea61be98b1d7ca6b3"
+    },
+    {
+      "requestedRatio": 8.0,
+      "requestedRevision": "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684",
+      "observedRevision": "fb8583ac9bc29252acdeb2720c29139424771ee39da6132a4aba94fb6ddbb684",
+      "compiledRatio": 8.0,
+      "observedRatio": 8,
+      "samples": 866,
+      "mode": "no_ui",
+      "recordingCompleted": true,
+      "numericalStatus": "failed",
+      "qualification": "not_qualified",
+      "telemetrySha256": "37a2f2a1cc1cf3b7cfa84d9d4420ab0b53ec28fcb90c4b4e86e284d614a72b02"
+    },
+    {
+      "requestedRatio": 9.0,
+      "requestedRevision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a",
+      "observedRevision": "427bf547a71cfecde789db3beba48a4434ac9bf1d1094c78b15fbac495a9f43a",
+      "compiledRatio": 9.0,
+      "observedRatio": 9,
+      "samples": 500,
+      "mode": "no_ui",
+      "recordingCompleted": true,
+      "numericalStatus": "failed",
+      "qualification": "not_qualified",
+      "telemetrySha256": "3c093ff46247d583056c455864c8203b19942c53133704581868cfb6e8df5244"
+    }
+  ],
+  "documentSwitch": {
+    "requestedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "observedRevision": "aad9396d4da1cc84882d90ba19fc2ddfaff63e0d6ae6669bf597594b35970cf1",
+    "state": "completed"
+  },
+  "body": {
+    "bodies": [
+      "body_20c9b9ea3bbf2388914b2f19"
+    ],
+    "component": "b7dbdee41f934e56a3968f60d3ed224f",
+    "sha256": "703067e43856afe9e15b3131699fb11657163973dabdb7e4eadcc842b57ebcc3",
+    "lengthUnits": [
+      "( LENGTH_UNIT ( ) NAMED_UNIT ( * ) SI_UNIT ( .MILLI., .METRE. ) );"
+    ]
+  },
+  "component": {
+    "bodies": [
+      "body_20c9b9ea3bbf2388914b2f19",
+      "body_b5269290e8e888fb6b2b54be"
+    ],
+    "component": "b7dbdee41f934e56a3968f60d3ed224f",
+    "sha256": "a0fcb2e7823f61bfc01dfd83513a989de98fe2d3adc60a512452fbba0bfecb08",
+    "lengthUnits": [
+      "( LENGTH_UNIT ( ) NAMED_UNIT ( * ) SI_UNIT ( .MILLI., .METRE. ) );"
+    ]
+  },
+  "scene": {
+    "requested": {
+      "runtime": "BeamNG.tech",
+      "noUI": true,
+      "physicsHz": 4000,
+      "nativeAPI": true,
+      "noGPU": true
+    },
+    "actual": {
+      "runtime": "BeamNG.tech",
+      "noUI": true,
+      "noGPU": true,
+      "nativeAPI": true,
+      "physicsHz": 4000
+    },
+    "vehicleSessions": [
+      "01b789b5af9e4aa8be5a4708c948f175/2257",
+      "01b789b5af9e4aa8be5a4708c948f175/3605"
+    ],
+    "qualification": "not_qualified"
+  },
+  "driveScene": {
+    "noUI": true,
+    "vehicles": 2,
+    "primitives": 1,
+    "physicsHz": 2000
+  },
+  "fixtures": [
+    {
+      "protocol": "frame.spring/v1",
+      "screenPassed": true,
+      "recordingCompleted": true,
+      "qualificationStatus": "not_qualified",
+      "sha256": "91998b43e1812bcee8ca78676532ddb0d5d5ef1732f6b43b578cba1208bfaed8"
+    },
+    {
+      "protocol": "frame.flex/v1",
+      "screenPassed": true,
+      "recordingCompleted": true,
+      "qualificationStatus": "not_qualified",
+      "sha256": "49c439af13e25b3db7a966b96c7db6e8ee530398402da77406761fa220b9dde0"
+    },
+    {
+      "protocol": "frame.torsion/v1",
+      "screenPassed": true,
+      "recordingCompleted": true,
+      "qualificationStatus": "not_qualified",
+      "sha256": "84da5f43cab907da807de98ce57ee0b0405f22096216470cf4666366a9ce69d1"
+    }
+  ],
+  "reduction": {
+    "channels": 34,
+    "maxDelta": 0.0,
+    "qualityMatched": true
+  },
+  "reserve": {
+    "gate": "native_pairwise",
+    "case": "circle_left",
+    "metric": "yaw_rate_deg_s",
+    "status": "failed",
+    "minimum_pairwise_peak": 8.137723642036953,
+    "threshold": 6.765108001044183
+  },
+  "buildJob": "f393e18e0d35abcb66c3c97b790f36113ac826c523ceb552d861bab91055683b",
+  "mismatchCredit": 0,
+  "sources": {
+    "sweep": {
+      "run": "api-independent-sweep-review-20261202-142122-f2a9745f",
+      "file": "sweep.json",
+      "sha256": "59c2b2c22b4a278f2ae26c807f1a01bbde9f9da91b865487c85649b71feb74d3"
+    },
+    "cli": {
+      "run": "api-drive-sweep-recordings-20261202-140612-b018692a",
+      "file": "result.json",
+      "sha256": "ee32a5693a19a7ec722e47ab43eb16c253dfafeb3bb16f5f30e76f81aaae9832"
+    },
+    "mcp": {
+      "run": "api-mcp-completed-sweep-20261202-142202-c7ab8179",
+      "file": "receipt.json",
+      "sha256": "65f97530fa5912e138e667905ac15315772ac6146a2449c313febe6fd4993ce0"
+    },
+    "nativeUi": {
+      "run": "api-switch-second-check-20261202-133528-05382b67",
+      "file": "sw-test-result.json",
+      "sha256": "9304cc6150bca4865a7ffa4ec3d6fe17bbe557e7adab6f72747fd903fcdfebdb"
+    },
+    "body": {
+      "run": "api-selection-and-tooltip-recheck-20261202-135139-bafed308",
+      "file": "body/selection.json",
+      "sha256": "084489152410442aa01cbd43ad4ab6f4782bd98eb32e8c59e7c8a243d06dab6b"
+    },
+    "component": {
+      "run": "api-selection-and-tooltip-recheck-20261202-135139-bafed308",
+      "file": "component/selection.json",
+      "sha256": "b6b55f1b5c2e1765decf4d870da83266996014fc9744d7370eea7654ba1dae02"
+    },
+    "tech": {
+      "run": "api-capability-acceptance-20261202-134902-09b256bb",
+      "file": "evidence/scene.json",
+      "sha256": "8819fc7e86a67b79c36d74cdf9ed62db4247063744a0c0b241707efdaae0673e"
+    },
+    "drive": {
+      "run": "api-drive-scene-20261202-124458-55839a79",
+      "file": "evidence/scene.json",
+      "sha256": "8f0a4c803c245c79e4b02b432703e095f2ebf57fc51e05b8c7d2bd6a6c91294e"
+    },
+    "fixtures": {
+      "run": "api-frozen-frame-screens-20261202-141509-ce7d2c0c",
+      "file": "evidence/fixture-result.json",
+      "sha256": "7ea6e40dc3791348f1383c1d2f8da840a51d79b7f9d629103dd2d5b2eb13c1e7"
+    },
+    "reduction": {
+      "run": "api-frozen-reduction-py311-20261202-140029-df5dcca2",
+      "file": "comparison.json",
+      "sha256": "2e2b32a34e59b3748ca3b95c2d8ac50423cce1cea0bf94b8ec8154e21bc8a3a9"
+    },
+    "reserve": {
+      "run": "api-campaign-identity-20261202-133738-645338fe",
+      "file": "replayed.json",
+      "sha256": "d97dfdf6eac602a39c4c3ac78ff2851b532fa1de101bde6d1798076bead723f3"
+    },
+    "buildSubmission": {
+      "run": "api-mcp-stdio-retry-20261202-133645-2f263f69",
+      "file": "receipts.json",
+      "sha256": "08c97be648bc2f00e2a12e26e60d49ffdcabe0713119070f9ef053efc1f32208"
+    }
+  }
+}

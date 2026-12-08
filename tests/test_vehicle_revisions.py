@@ -29,6 +29,46 @@ class RevisionTests(unittest.TestCase):
         write_stl(self.root/'cad/sheet.stl',np.array([[[0,0,0],[2,0,0],[0,2,0]]]))
         (self.root/'cad/geometry.json').write_text(json.dumps({'Meshes':[{'Id':'different_name','BodyKind':'surface','File':'sheet.stl'}]}))
     def tearDown(self):self.temp.cleanup()
+    def test_api_package_bytes_are_independent_of_asset_order_and_output_time(self):
+        manifest = json.loads((self.root / "baseline/manifest.json").read_bytes())
+        manifest["api_variant"] = dict(snapshot='a'*64, deviceId="axle", runtimeDevice="axle",
+                                       baselineRatio=1, requestedRatio=1, effectiveRatio=1)
+        archives = []
+        for label, assets in (("normal", self.contents), ("reverse", dict(reversed(self.contents.items())))):
+            folder = self.root / label
+            record = r.package_revision(folder, self.project, manifest, dict(assets), {}, "", "fixture")
+            archive = folder / record["zip_file"]
+            with zipfile.ZipFile(archive) as produced:
+                self.assertEqual(produced.namelist(), sorted(produced.namelist()))
+                self.assertTrue(all(entry.date_time == (1980, 1, 1, 0, 0, 0) for entry in produced.infolist()))
+            archives.append(archive.read_bytes())
+        self.assertEqual(*archives)
+        self.project["LastBuildReceipt"] = str(self.root / "normal/static_frame_build.json")
+        r.replace_appearance(self.project, ["engine"], self.root / "edited")
+        base, original, _, before = r.load_baseline(self.project["LastBuildReceipt"])
+        edited, updated, assets, after = r.load_baseline(self.root / "edited/static_frame_build.json")
+        self.assertNotEqual(base["zip_sha256"], edited["zip_sha256"])
+        new_revision = updated["api_variant"]["revision"]
+        self.assertNotEqual(original["api_variant"]["revision"], new_revision)
+        self.assertEqual(before["sha256"], after["sha256"])
+        model = updated["model"]
+        part = json.loads(assets[f"vehicles/{model}/{model}.jbeam"])[model]
+        self.assertEqual(next(row[1]["revision"] for row in part["controller"][1:] if row[0] == "cadApiRevision"), new_revision)
+        r.package_revision(self.root/"unchanged", self.project, updated, assets, {}, "", "fixture")
+        same = json.loads((self.root/"unchanged/manifest.json").read_bytes())
+        self.assertEqual(same["api_variant"]["revision"], new_revision)
+
+        # A first edit of an older capture must preserve its published physics fingerprint.
+        legacy = dict(updated)
+        del legacy["physics_snapshot_version"]
+        historical = r.physical_snapshot(assets, legacy)["sha256"]
+        visual = dict(assets)
+        visual["vehicles/" + model + "/base.jpg"] = b"changed thumbnail"
+        migrated = r.package_revision(self.root/"migrated", self.project, legacy, visual, {}, "", "fixture")
+        self.assertEqual(migrated["physics_sha256"], historical)
+        _, migrated_manifest, _, _ = r.load_baseline(self.root/"migrated/static_frame_build.json")
+        self.assertNotEqual(migrated_manifest["api_variant"]["revision"], new_revision)
+
     def test_fixed_rack_appearance_revision_keeps_housing_and_slider_separate(self):
         component=self.project['Components'][0]
         component.update(Id='rack',MvpRole='steering_rack')

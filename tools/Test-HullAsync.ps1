@@ -1,5 +1,8 @@
 param([Parameter(Mandatory=$true)][int]$ProcessId,[Parameter(Mandatory=$true)][string]$HullFile,[Parameter(Mandatory=$true)][string]$OutputDirectory)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $ProcessId
+try {
 $OutputDirectory=(Resolve-Path $OutputDirectory).Path
 . (Join-Path $PSScriptRoot 'Connect-SolidWorks.ps1') -ProcessId $ProcessId
 Add-Type -ReferencedAssemblies @('System.Core','System.Drawing','System.Windows.Forms',(Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll')) -TypeDefinition @'
@@ -35,3 +38,4 @@ public static class AsyncHullSmoke {
 }
 '@
 [AsyncHullSmoke]::Run([SwConnection]::Connect($ProcessId),$OutputDirectory,$HullFile)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

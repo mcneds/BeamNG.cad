@@ -20,7 +20,7 @@ namespace BeamNG.Cad.Preparation
             public bool Replace,Rebind,RepairAssignment;
             public string[] HiddenKeys;
         }
-        private ModelDoc2 OpenAssembly(string path,out bool opened)
+        internal ModelDoc2 OpenAssembly(string path,out bool opened)
         {
             var document=app.GetOpenDocumentByName(path) as ModelDoc2;opened=document==null;
             if(document!=null)return document;
@@ -300,7 +300,7 @@ namespace BeamNG.Cad.Preparation
                 {
                     Activate(source);
                     var export=input.Fork(Path.Combine(revision,"export-input.beamng-project.json"));
-                    export.Components=ReplacementComponents(replacements,selector);export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.Driveline=null;export.TemplateDefinitionPath="";export.Save();
+                    export.Components=ReplacementComponents(replacements,selector);export.SeatCamera=null;export.LimitStraps=null;export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.Driveline=null;export.TemplateDefinitionPath="";export.Save();
                     var result=await Create(export,Path.Combine(revision,"parts"),(p,message)=>progress?.Invoke(15+p*55/100,message),token);
                     generated=CompanionAssemblyLink.Read(result.ReceiptPath);app.CloseDoc(result.Document.GetTitle());
                 }
