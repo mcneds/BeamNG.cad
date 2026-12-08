@@ -61,8 +61,7 @@ const outputLabel = (input: Input) => input.key === 'sample' ? `${input.value * 
         </select>
       </div>}
     </div>
-    <p class="dm-mobile-note">Swipe the diagram sideways to read all labels. The calculated values are also listed below.</p>
-    <div class="dm-canvas" tabindex="0" role="region" aria-label="Mathematics diagram and calculated values" data-dynamics-scene set:html={scene.html} />
+    <div class="dm-canvas" data-dynamics-scene set:html={scene.html} />
     <p class="dm-observation" data-dynamics-observation aria-live="polite">{scene.description}</p>
     <noscript>The initial calculation and diagram remain visible. Enable JavaScript to change the selected inputs or saved samples.</noscript>
   </cad-dynamics-math>

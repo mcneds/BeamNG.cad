@@ -13,8 +13,7 @@ const initial = structuralScene(kind, lesson.initial);
     <div class="structural-choices" role="group" aria-label={lesson.title}>
       {lesson.choices.map((choice, index) => <button type="button" data-state={index} aria-pressed={index === lesson.initial} disabled>{choice}</button>)}
     </div>
-    <p class="structural-scroll-hint">Scroll the diagram horizontally to inspect both panels. The calculated result is written below.</p>
-    <div data-structural-scene tabindex="0" role="region" aria-label={`${lesson.title}: scrollable diagram`} set:html={initial.html}/>
+    <div data-structural-scene set:html={initial.html}/>
     <p class="structural-observation" data-structural-observation aria-live="polite">{initial.description}</p>
     <noscript>The initial solved state remains visible. Enable JavaScript to compare the other saved states.</noscript>
   </cad-structural-math>
