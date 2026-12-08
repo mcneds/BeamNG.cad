@@ -167,6 +167,62 @@ def publish_vehicle(project_path, configuration, output, project_directory=None)
         return result
 
 
+def _stage_inputs(manifest, snapshot, job):
+    """Freeze and bind a capture once for the production input checks or build."""
+    from capture_validation import verify_vehicle
+
+    bundle = job / "inputs"
+    info = capture.publish(manifest, bundle, snapshot)
+    verify_vehicle(bundle / capture.NAME, snapshot)
+    raw, _, entries = capture.load_manifest(bundle / capture.NAME, snapshot)
+    data = json.loads(raw)
+    bindings = data["vehicleBindings"]
+    indexed = {entry["path"]: bundle / entry["path"] for entry in entries}
+    project = capture.project_record(indexed["project.json"].read_bytes(), data["projectId"], "project.json")
+    for owner, field in geometry_fields(project):
+        group = bindings["geometry"][owner[field]]
+        owner[field] = str(indexed[group + "/geometry.json"].parent)
+    project["FrameBuildReceipt"] = str(indexed["frame/receipt.json"])
+    if "definition.json" in indexed:
+        project["TemplateDefinitionPath"] = str(indexed["definition.json"])
+    external = {key: indexed[value] for key, value in bindings["external"].items()}
+    for component in project["Components"]:
+        coilover = component.get("AppearanceCoilover") or {}
+        directory = coilover.get("FitGeometryDirectory")
+        if directory:
+            coilover["FitGeometryDirectory"] = str(indexed[bindings["springFits"][directory]].parent)
+    return info, data, indexed, project, external
+
+
+def _worker_project(job, project, indexed):
+    path = job / "worker-project.json"
+    if project.get("VehicleCalibration"):
+        name = project["VehicleCalibration"]["File"]
+        profile = indexed["calibration/" + name]
+        # The production owner resolves a selected profile beside the project.
+        path = profile.parent / ("inputs.json" if name.casefold() != "inputs.json" else "snapshot.json")
+    path.write_text(json.dumps(project, allow_nan=False), encoding="utf-8")
+    return path
+
+
+def validate_vehicle(manifest, snapshot):
+    """Run the production build's intake checks without generating a package."""
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    from full_vehicle_worker import build
+    from component_worker import FrameCompatibilityError
+
+    with tempfile.TemporaryDirectory() as temp:
+        job = Path(temp)
+        info, data, indexed, project, external = _stage_inputs(manifest, snapshot, job)
+        worker_project = _worker_project(job, project, indexed)
+        try:
+            with bound_files(external):
+                result = build(worker_project, job / "validation", validate_only=True)
+        except FrameCompatibilityError as error:
+            capture.fail("stale_frame", str(error), "Regenerate the calibrated frame with the current mounting plan and publish a fresh capture")
+    return dict(result, snapshot=info["snapshot"], configuration=data["configuration"], artifacts=info["artifacts"])
+
+
 def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=None, cancel_file=None, parent_revision=None,
                   cancellation=None):
     # Match the normal component worker startup before NumPy initializes BLAS.
@@ -181,24 +237,7 @@ def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=N
     check_cancel()
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         job = Path(temp)
-        bundle = job / "inputs"
-        # Freeze the exact bytes for this execution and omit unlisted neighboring files.
-        info = capture.publish(manifest, bundle, snapshot)
-        raw, _, entries = capture.load_manifest(bundle / capture.NAME, snapshot)
-        data = json.loads(raw)
-        bindings = data.get("vehicleBindings")
-        if not isinstance(bindings, dict):
-            capture.fail("missing_vehicle_inputs", capture.NAME, "Publish a full vehicle capture")
-        indexed = {entry["path"]: bundle / entry["path"] for entry in entries}
-        project = capture.project_record(indexed["project.json"].read_bytes(), data["projectId"], "project.json")
-        for group in dict.fromkeys(bindings["geometry"].values()):
-            geometry_index(indexed[group + "/geometry.json"], data["configuration"])
-        for owner, field in geometry_fields(project):
-            group = bindings["geometry"][owner[field]]
-            owner[field] = str(indexed[group + "/geometry.json"].parent)
-        project["FrameBuildReceipt"] = str(indexed["frame/receipt.json"])
-        if "definition.json" in indexed:
-            project["TemplateDefinitionPath"] = str(indexed["definition.json"])
+        info, data, indexed, project, external = _stage_inputs(manifest, snapshot, job)
         variant = None
         if device is not None or ratio is not None:
             if not device or ratio is None:
@@ -207,19 +246,7 @@ def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=N
             variant = override_ratio(project, job, device, ratio, snapshot)
             if parent_revision is not None:
                 variant["parentRevision"] = parent_revision
-        external = {key: indexed[value] for key, value in bindings["external"].items()}
-        for component in project["Components"]:
-            coilover = component.get("AppearanceCoilover") or {}
-            directory = coilover.get("FitGeometryDirectory")
-            if directory:
-                coilover["FitGeometryDirectory"] = str(indexed[bindings["springFits"][directory]].parent)
-        worker_project = job / "worker-project.json"
-        if project.get("VehicleCalibration"):
-            name = project["VehicleCalibration"]["File"]
-            profile = indexed["calibration/" + name]
-            # The normal builder resolves the selected profile beside the submitted project.
-            worker_project = profile.parent / ("inputs.json" if name.casefold() != "inputs.json" else "snapshot.json")
-        worker_project.write_text(json.dumps(project, allow_nan=False), encoding="utf-8")
+        worker_project = _worker_project(job, project, indexed)
         target = job / "revision"
         from component_worker import FrameCompatibilityError
         try:
@@ -243,6 +270,8 @@ def build_vehicle(manifest, snapshot, output, cgal=None, *, device=None, ratio=N
                                   dependencies={name: version(name) for name in ("numpy", "scipy", "Pillow")},
                                   pythonHashSeed=os.environ.get("PYTHONHASHSEED"),
                                   openblasThreads=os.environ.get("OPENBLAS_NUM_THREADS"))
+        if data.get("development"):
+            result["development"] = data["development"]
         if variant:
             result.update(json.loads((target / "manifest.json").read_bytes())["api_variant"])
         (target / "capture-build.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -255,6 +284,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     ops = parser.add_subparsers(dest="operation", required=True)
     ops.add_parser("describe", help="List automation operations and host requirements")
+    inspect = ops.add_parser("inspect", help="Inspect capture coverage or a resolved engineering selection")
+    inspect.add_argument("manifest", type=Path)
+    inspect.add_argument("--snapshot", required=True)
+    selection = inspect.add_mutually_exclusive_group()
+    selection.add_argument("--attribute", choices=["templates", "attachments", "component-types", "seat-camera", "joints", "driveline"])
+    selection.add_argument("--component")
+    inspect.add_argument("--body")
+    inspect.add_argument("--output", type=Path, help="Export an inspected component or body to a fresh directory")
+    validate = ops.add_parser("validate", help="Run the production build input checks offline")
+    validate.add_argument("manifest", type=Path)
+    validate.add_argument("--snapshot", required=True)
+    relocate = ops.add_parser("relocate", help="Copy exactly the pinned inventory without changing its identity")
+    relocate.add_argument("manifest", type=Path)
+    relocate.add_argument("--snapshot", required=True)
+    relocate.add_argument("--output", type=Path, required=True)
+    derive = ops.add_parser("derive", help="Publish an immutable capture with explicit versioned configuration edits")
+    derive.add_argument("manifest", type=Path)
+    derive.add_argument("--snapshot", required=True)
+    derive.add_argument("--edits", type=Path, required=True)
+    derive.add_argument("--edits-sha256", help="Expected SHA-256 of the exact edit request bytes")
+    derive.add_argument("--output", type=Path, required=True)
     pack = ops.add_parser("capture")
     pack.add_argument("project", type=Path)
     pack.add_argument("--project-directory", type=Path, help="Directory of the authored project when capturing a staged native snapshot")
@@ -272,6 +322,22 @@ def main():
     try:
         if args.operation == "describe":
             result = json.loads(Path(__file__).with_name("api_operations.json").read_bytes())
+        elif args.operation == "inspect":
+            if args.attribute or args.component:
+                from capture_query import query
+                result = query(args.manifest, args.snapshot, args.attribute, args.component, args.body, args.output)
+            else:
+                if args.body or args.output:
+                    raise ValueError("Select a component before exporting or inspecting a body")
+                from capture_validation import validate_structure
+                result = validate_structure(args.manifest, args.snapshot)
+        elif args.operation == "validate":
+            result = validate_vehicle(args.manifest, args.snapshot)
+        elif args.operation == "relocate":
+            result = capture.publish(args.manifest, args.output, args.snapshot)
+        elif args.operation == "derive":
+            from capture_variant import derive_capture
+            result = derive_capture(args.manifest, args.snapshot, args.edits, args.output, args.edits_sha256)
         elif args.operation == "capture":
             result = publish_vehicle(args.project, args.configuration, args.output, args.project_directory)
         else:
