@@ -87,7 +87,7 @@ function Write-Package($info, [string]$msi, [string]$receipt) {
     if ($info.upgrade_code -cne $upgradeCode -or $info.product_name -cne $productName) { throw 'Channel identity mismatch.' }
     $json = $info | ConvertTo-Json -Depth 10
     [IO.File]::WriteAllText((Join-Path $payload 'build-info.json'), $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))
-    & wix build "$PSScriptRoot\Package.wxs" -arch x64 -ext WixToolset.UI.wixext -d "Version=$($info.version)" -d "ProductName=$productName" -d "UpgradeCode=$upgradeCode" -d "OtherUpgradeCode=$otherUpgradeCode" -d "Payload=$payload" -d "HandbookExe=$server" -d "AssemblyIdentity=$($identity.FullName)" -d "AssemblyVersion=$($identity.Version)" -d "LicenseRtf=$license" -intermediateFolder (Join-Path $stage ('wix-' + [IO.Path]::GetFileNameWithoutExtension($msi))) -o $msi
+    & wix build "$PSScriptRoot\Package.wxs" -arch x64 -pdbtype none -ext WixToolset.UI.wixext -d "Version=$($info.version)" -d "ProductName=$productName" -d "UpgradeCode=$upgradeCode" -d "OtherUpgradeCode=$otherUpgradeCode" -d "Payload=$payload" -d "HandbookExe=$server" -d "AssemblyIdentity=$($identity.FullName)" -d "AssemblyVersion=$($identity.Version)" -d "LicenseRtf=$license" -intermediateFolder (Join-Path $stage ('wix-' + [IO.Path]::GetFileNameWithoutExtension($msi))) -o $msi
     if ($LASTEXITCODE) { throw 'MSI build failed.' }
     $distributionInfo = $json | ConvertFrom-Json
     $distributionInfo | Add-Member -NotePropertyName msi_sha256 -NotePropertyValue (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -120,3 +120,9 @@ if ($IncludeUpgradeFixture) {
     }
 }
 Write-Package $buildInfo (Join-Path $distribution $buildInfo.msi_name) (Join-Path $distribution 'build-info.json')
+$expectedDistribution = @($buildInfo.msi_name, 'build-info.json')
+if ($buildInfo.channel -eq 'release') { $expectedDistribution += 'release-notes.md' }
+$actualDistribution = @(Get-ChildItem -LiteralPath $distribution -Force | Select-Object -ExpandProperty Name)
+if (@(Compare-Object -ReferenceObject $expectedDistribution -DifferenceObject $actualDistribution -CaseSensitive).Count) {
+    throw 'Distribution contains unexpected or missing entries; only the MSI, build receipt and release notes may be distributed.'
+}
