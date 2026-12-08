@@ -12,6 +12,7 @@ spec = importlib.util.spec_from_file_location('numerical_mass',
     Path(__file__).resolve().parents[1]/'tools/audit-numerical-support-mass.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+from vehicle_revisions import physical_snapshot
 
 
 class NumericalSupportMassTests(unittest.TestCase):
@@ -81,10 +82,26 @@ class NumericalSupportMassTests(unittest.TestCase):
         self.assertEqual(lighter['native_stability'], 'unqualified')
 
     def test_unsupported_tangents_are_rejected(self):
-        for options in ({'beamType':'|LBEAM'}, {'beamPrecompressionTime':1.}, {'dampCutoffHz':100.}):
+        for options in ({'beamType':'|LBEAM'}, {'beamPrecompressionTime':1.}, {'dampCutoffHz':100.}, {'beamPrecompression':1.1}):
             part = dict(beams=[['id1:','id2:'], ['a','b',dict(beamSpring=100.,beamDamp=1.)|options]])
             with self.subTest(options=options), self.assertRaises(ValueError):
                 module.fixed_coefficient_screen(part, {'a':[0,0,0],'b':[1,0,0]}, {'a':1.,'b':1.})
+
+    def test_negative_or_nonfinite_angular_and_rail_coefficients_are_rejected(self):
+        positions={'a':[0,1,0],'b':[0,0,0],'c':[1,0,0],'d':[1,1,0]}
+        for key in ('spring','damp'):
+            for value in (-1.,float('nan'),float('inf')):
+                part={'torsionbars':[['id1:','id2:','id3:','id4:'],['a','b','c','d',{'spring':1.,'damp':1.,key:value}]]}
+                with self.subTest(key=key,value=value),self.assertRaises(ValueError):
+                    module.fixed_coefficient_screen(part,positions,{n:1. for n in positions})
+        for value in (-1.,float('nan'),float('inf')):
+            part={'slidenodes':[['id:','railName'],['a','rail',{'spring':value}]]}
+            with self.subTest(spring=value),self.assertRaises(ValueError):
+                module.fixed_coefficient_screen(part,positions,{n:1. for n in positions})
+
+    def test_subsystem_follows_current_production_driveline_roles(self):
+        for role in ('drive_shaft','shaft_carrier','rear_diff','front_diff','engine','fl_halfshaft'):
+            self.assertEqual(module.subsystem(role),'powertrain')
 
     def test_axle_statics_preserve_total_force_and_pitch_moment(self):
         result = module.axle_loads(dict(mass_kg=100.,center_m=[.4,.8,.6]), 0, 2.)
@@ -102,6 +119,7 @@ class NumericalSupportMassTests(unittest.TestCase):
         manifest = dict(vehicle_directory='vehicles/test',main_jbeam='main.jbeam',main_part='test',
                         nodes={'a':dict(position=[0,0,0],mass_kg=2.)})
         part = {'test':{'nodes':[['id','posX','posY','posZ'],['a',0,0,0,{'nodeWeight':2.}]]}}
+        manifest['physics_sha256']=physical_snapshot({'vehicles/test/main.jbeam':json.dumps(part).encode()},manifest)['sha256']
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'vehicle.zip'
             with zipfile.ZipFile(path, 'w') as archive:
@@ -119,6 +137,49 @@ class NumericalSupportMassTests(unittest.TestCase):
             path.mkdir()
             with self.assertRaises(FileExistsError):
                 module.write_report({}, path)
+
+    def test_complete_audit_uses_wheel_roles_with_arbitrary_component_ids(self):
+        nodes, allocations, roles, wheels = {}, {'chassis-object':{}}, {'chassis-object':'frame'}, {}
+        part = dict(nodes=[['id','posX','posY','posZ']],beams=[['id1:','id2:']],
+            pressureWheels=[['name','hubGroup','group','node1:','node2:','nodeS','nodeArm:','wheelDir']])
+        options = dict(numRays=12,nodeWeight=.2,hubNodeWeight=.15,radius=.3,hubRadius=.16,tireWidth=.18,hubWidth=.14)
+        for i,(corner,x,y) in enumerate([('FL',1,0),('FR',-1,0),('RL',1,2),('RR',-1,2)]):
+            owner=f'cad-object-{i:03d}'
+            allocations[owner]={};roles[owner]=corner.lower()+'_wheel'
+            a,b=corner+'a',corner+'b'
+            for name,xx in ((a,x-.1),(b,x+.1)):
+                nodes[name]=dict(position=[xx,y,.3],mass_kg=2.)
+                allocations['chassis-object'][name]=2.
+                part['nodes'].append([name,xx,y,.3,{'nodeWeight':2.}])
+            part['pressureWheels'].append([corner,'hub','tire',a,b,9999,a,1,dict(options)])
+            wheels[corner]=dict(wheel_mass_kg=8.4,cad_wheel_mass_kg=8.4,
+                mass_allocation=dict(support_mass_source='separate_reported_ballast',added_per_axle_node_kg=0.))
+        ledger=dict(policy='reported_ballast',target_kg=2.,added_mass_kg=0.,added_by_component_kg={},nodes={})
+        manifest=dict(vehicle_directory='vehicles/test',main_jbeam='main.jbeam',main_part='test',
+            nodes=nodes,mass_allocations=allocations,component_roles=roles,wheels=wheels,numerical_mass=ledger,
+            cad_dry_mass_kg=49.6,expected_dry_mass_kg=49.6,connection_budget={'final_step_eigenvalue':0.})
+        manifest['physics_sha256']=physical_snapshot({'vehicles/test/main.jbeam':json.dumps({'test':part}).encode()},manifest)['sha256']
+        with tempfile.TemporaryDirectory() as folder:
+            folder=Path(folder)
+            source=folder/'manifest.json';source.write_text(json.dumps(manifest))
+            archive=folder/'vehicle.zip'
+            with zipfile.ZipFile(archive,'w') as stream:
+                stream.writestr('vehicles/test/main.jbeam',json.dumps({'test':part}))
+            result=module.audit(source,archive,floors=[2.])
+            entries={r['owner']:r for r in result['components']}
+            for i in range(4):
+                entry=entries[f'cad-object-{i:03d}']
+                self.assertAlmostEqual(entry['ring_mass_kg'],8.4)
+                self.assertAlmostEqual(entry['source_discrete_moments']['mass_kg'],8.4)
+                self.assertGreater(entry['source_discrete_moments']['inertia_com_kg_m2'][0][0],0)
+            self.assertAlmostEqual(sum(r['source_discrete_moments']['mass_kg'] for r in entries.values()),49.6)
+            # Ring geometry leaves explicit masses/tangents unchanged, but is
+            # still part of the production physics seal.
+            part['pressureWheels'][1][-1]['radius'] += .01
+            with zipfile.ZipFile(archive,'w') as stream:
+                stream.writestr('vehicles/test/main.jbeam',json.dumps({'test':part}))
+            with self.assertRaisesRegex(ValueError,'physics seal'):
+                module.audit(source,archive,floors=[2.])
 
 
 if __name__ == '__main__':

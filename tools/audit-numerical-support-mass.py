@@ -56,11 +56,17 @@ def table_rows(table):
 
 
 def load_part(manifest, archive):
+    from vehicle_revisions import physical_snapshot
     name = manifest['vehicle_directory'].rstrip('/') + '/' + manifest['main_jbeam']
     with zipfile.ZipFile(archive) as source:
-        if source.namelist().count(name) != 1:
+        names = source.namelist()
+        if len(set(names)) != len(names) or names.count(name) != 1:
             raise ValueError('Archive must contain exactly one matching main JBeam')
-        raw = source.read(name)
+        contents = {n:source.read(n) for n in names if n.endswith(('.jbeam', '.lua', '.pc'))}
+        raw = contents[name]
+    seal = manifest.get('physics_sha256')
+    if not seal or physical_snapshot(contents, manifest)['sha256'] != seal:
+        raise ValueError('Archive does not match the production physics seal')
     document = json.loads(raw)
     if set(document) != {manifest['main_part']}:
         raise ValueError('Audit requires a single generated main part')
@@ -179,9 +185,10 @@ def category(reasons):
 
 
 def subsystem(role):
+    from driveline import drive_role
     if role == 'frame':
         return 'frame'
-    if role in {'engine', 'cvt', 'rear_final_drive', 'front_diff', 'front_propshaft', 'cvt_output_shaft'} or role.endswith('_halfshaft'):
+    if drive_role(role):
         return 'powertrain'
     if role.endswith('_wheel'):
         return 'wheels'
@@ -190,6 +197,16 @@ def subsystem(role):
     if role.startswith(('rl_', 'rr_')):
         return 'rear_suspension'
     return 'body_and_accessories'
+
+
+def owner_ring(owner, roles, rings):
+    role = roles.get(owner, '')
+    if not role.endswith('_wheel'):
+        return None
+    corner = role.removesuffix('_wheel').upper()
+    if corner not in rings:
+        raise ValueError('Unsupported wheel component role: '+role)
+    return rings[corner]
 
 
 def fixed_coefficient_screen(part, positions, weights):
@@ -202,13 +219,23 @@ def fixed_coefficient_screen(part, positions, weights):
         if section in trial:
             trial[section] = [trial[section][0], *[r+[o] for r, o in table_rows(trial[section])]]
     for section in ('beams', 'hydros'):
-        for _, options in table_rows(trial.get(section, [['id1:', 'id2:']])):
+        for row, options in table_rows(trial.get(section, [['id1:', 'id2:']])):
+            if len(row) != 2:
+                raise ValueError('Unsupported explicit beam columns')
             if options.get('beamType', '|NORMAL') not in ('|NORMAL', '|BOUNDED'):
                 raise ValueError('Unsupported explicit beam tangent')
             if options.get('beamPrecompressionTime') and options.get('beamType', '|NORMAL') != '|BOUNDED':
                 raise ValueError('Time-dependent precompression requires native state')
+            if options.get('beamType', '|NORMAL') == '|NORMAL' and options.get('beamPrecompression', 1.) != 1.:
+                raise ValueError('Prestressed normal beams require a separate equilibrium/tangent audit')
             for key in ('beamSpring', 'beamDamp'):
                 positive(options.get(key, 0), key, zero=True)
+    for section, width, keys in (('torsionbars', 4, ('spring', 'damp')), ('slidenodes', 2, ('spring',))):
+        for row, options in table_rows(trial.get(section, [[]])):
+            if len(row) != width:
+                raise ValueError('Unsupported '+section+' columns')
+            for key in keys:
+                positive(options[key], section+' '+key, zero=True)
     before = copy.deepcopy(trial)
     nodes = {n: dict(position=positions[n], options={'nodeWeight': positive(v, 'screen mass')}) for n, v in weights.items()}
     # With no selected adjustable beam and a deliberately unreachable cap, the
@@ -217,7 +244,7 @@ def fixed_coefficient_screen(part, positions, weights):
         receipt = budget_connections(trial, nodes, [], limit=1e100)
     if trial != before or receipt['limited_connections']:
         raise ValueError('Read-only screen attempted to change a constraint')
-    value = receipt['final_step_eigenvalue']
+    value = positive(receipt['final_step_eigenvalue'], 'step eigenvalue', zero=True)
     return dict(step_seconds=receipt['step_seconds'], step_eigenvalue=value,
         production_screen_limit=3.2, within_explicit_tangent_limit=value <= 3.2,
         maximum_uniform_coefficient_multiplier=3.2/value if value > 0 else None,
@@ -277,7 +304,7 @@ def audit(manifest_path, archive, expectations=None, floors=(0., .25, .5, 1., 1.
         if {o for o,v in reference['components'].items() if v['mass_kg'] > 0} != set(allocation):
             raise ValueError('Analytic component identities differ')
         for owner, values in allocation.items():
-            ring = rings.get(owner[:2].upper()) if m['component_roles'][owner].endswith('_wheel') else None
+            ring = owner_ring(owner, m['component_roles'], rings)
             feasibility.close(sum(values.values()) + (ring['mass_kg'] if ring else 0),
                               reference['components'][owner]['mass_kg'], owner+' analytic mass')
         properties['analytic_continuum'] = source
@@ -289,13 +316,15 @@ def audit(manifest_path, archive, expectations=None, floors=(0., .25, .5, 1., 1.
         row = dict(owner=owner, role=role, subsystem=subsystem(role),
             source_explicit_kg=sum(values.values()), numerical_kg=extra[owner],
             generated_explicit_kg=sum(m['mass_allocations'][owner].values()))
-        ring = rings.get(owner[:2].upper()) if role.endswith('_wheel') else None
+        ring = owner_ring(owner, m['component_roles'], rings)
         row['ring_mass_kg'] = ring['mass_kg'] if ring else 0.
         row['source_discrete_moments'] = moments(positions, values, [ring] if ring else [])
         row['generated_moments'] = moments(positions, m['mass_allocations'][owner], [ring] if ring else [])
         row['analytic_continuum'] = reference['components'].get(owner) if reference else None
         components.append(row)
         subsystems[row['subsystem']] = subsystems.get(row['subsystem'], 0.) + extra[owner]
+    feasibility.close(sum(r['source_explicit_kg']+r['ring_mass_kg'] for r in components), m['cad_dry_mass_kg'], 'all source component masses')
+    feasibility.close(sum(r['generated_explicit_kg']+r['ring_mass_kg'] for r in components), m['expected_dry_mass_kg'], 'all generated component masses')
     base = positive(ledger['target_kg'], 'loaded floor')
     for name in sorted(positions):
         row = ledger['nodes'].get(name, {})
@@ -368,7 +397,8 @@ def audit(manifest_path, archive, expectations=None, floors=(0., .25, .5, 1., 1.
         fixed_local_coefficient_to_mass_ratio_relative=r/w['num_rays']) for r in (12, 16, 24, 32)] for n,w in rings.items()}
     from importlib.metadata import version
     dependencies = [Path(__file__), ROOT/'tools/audit-mass-feasibility.py',
-        ROOT/'beamng.cad/FramePipeline/rigid_bracing.py', ROOT/'beamng.cad/FramePipeline/support_mass_fit.py']
+        ROOT/'beamng.cad/FramePipeline/rigid_bracing.py', ROOT/'beamng.cad/FramePipeline/support_mass_fit.py',
+        ROOT/'beamng.cad/FramePipeline/driveline.py', ROOT/'beamng.cad/FramePipeline/vehicle_revisions.py']
     return dict(format='beamng.cad.numerical-mass-audit/1',
         inputs=dict(manifest_sha256=sha(manifest_path), archive_sha256=sha(archive), jbeam_sha256=jbeam_sha,
                     analytic_expectations_sha256=sha(expectations) if expectations else None,
