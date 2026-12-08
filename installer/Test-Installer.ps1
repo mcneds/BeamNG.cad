@@ -302,9 +302,15 @@ function Assert-Rejected([string]$step, $rejected, $installed, [bool]$handbook, 
 function Get-RegistryKeySnapshot([Microsoft.Win32.RegistryKey]$key, [string]$path, [switch]$IncludeSecurity) {
     # One canonical row per key/value retains empty keys, unnamed values and registry kinds.
     [ordered]@{ key = $path } | ConvertTo-Json -Compress
-    if ($IncludeSecurity) {
+    $link = [BeamngInstallerTests.NativeRegistrySnapshot]::ReadLink($key, $path)
+    if ($IncludeSecurity -or $null -ne $link) {
         $sections = [Security.AccessControl.AccessControlSections]'Access, Owner, Group'
         [ordered]@{ key = $path; security = $key.GetAccessControl($sections).GetSecurityDescriptorSddlForm($sections) } | ConvertTo-Json -Compress
+    }
+    if ($null -ne $link) {
+        # A link is a leaf. Capture the source value, never the target or its children.
+        [ordered]@{ key = $path; name = 'SymbolicLinkValue'; kind = 'REG_LINK'; type = $link.Type; value = $link.Data } | ConvertTo-Json -Compress -Depth 10
+        return
     }
     foreach ($name in $key.GetValueNames() | Sort-Object) {
         [ordered]@{
@@ -313,17 +319,18 @@ function Get-RegistryKeySnapshot([Microsoft.Win32.RegistryKey]$key, [string]$pat
         } | ConvertTo-Json -Compress -Depth 10
     }
     foreach ($name in $key.GetSubKeyNames() | Sort-Object) {
-        $child = $key.OpenSubKey($name)
+        $child = [BeamngInstallerTests.NativeRegistrySnapshot]::Open($key, $name, "$path\$name")
         if ($null -eq $child) { throw "Registry key changed while reading fixture: $path\$name" }
         try { Get-RegistryKeySnapshot $child "$path\$name" -IncludeSecurity:$IncludeSecurity }
         finally { $child.Dispose() }
     }
 }
 function Get-RegistryTreeSnapshot([Microsoft.Win32.RegistryHive]$hive, [string]$path, [switch]$IncludeSecurity) {
+    Initialize-NativeInstallerTestHelpers
     $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hive, [Microsoft.Win32.RegistryView]::Registry64)
     $key = $null
     try {
-        $key = $base.OpenSubKey($path)
+        $key = [BeamngInstallerTests.NativeRegistrySnapshot]::Open($base, $path, "$hive\$path")
         if ($null -ne $key) { Get-RegistryKeySnapshot $key "$hive\$path" -IncludeSecurity:$IncludeSecurity }
     } finally {
         if ($null -ne $key) { $key.Dispose() }
@@ -521,6 +528,46 @@ using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 using System.Text;
 namespace BeamngInstallerTests {
+    public sealed class RegistryLinkValue {
+        public uint Type;
+        public byte[] Data;
+    }
+    public static class NativeRegistrySnapshot {
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegOpenKeyExW")]
+        private static extern int OpenKey(SafeRegistryHandle parent, string name, int options,
+            int access, out SafeRegistryHandle result);
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegQueryValueExW")]
+        private static extern int QueryValue(SafeRegistryHandle key, string name, IntPtr reserved,
+            out uint type, byte[] data, ref uint length);
+        public static RegistryKey Open(RegistryKey parent, string name, string logicalPath) {
+            SafeRegistryHandle handle;
+            // OPEN_LINK applies to the leaf. The normal HKCU Software/Classes OS alias
+            // remains usable when opening a fixed fixture root; recursive opens use one leaf.
+            int error = OpenKey(parent.Handle, name, 8, 0x20019 | 0x100, out handle);
+            if (error != 0) {
+                if (handle != null) handle.Dispose();
+                if (error == 2 || error == 3) return null;
+                throw new Win32Exception(error, "Opening registry snapshot source failed: " + logicalPath);
+            }
+            try { return RegistryKey.FromHandle(handle, RegistryView.Registry64); }
+            catch { handle.Dispose(); throw; }
+        }
+        public static RegistryLinkValue ReadLink(RegistryKey key, string logicalPath) {
+            uint type, length = 0;
+            int error = QueryValue(key.Handle, "SymbolicLinkValue", IntPtr.Zero, out type, null, ref length);
+            if (error == 2) return null;
+            if (error != 0) throw new Win32Exception(error, "Reading registry link type failed: " + logicalPath);
+            if (type != 6) return null;
+            if (length > 65536) throw new InvalidOperationException("Registry fixture link exceeds the snapshot bound: " + logicalPath);
+            var data = new byte[(int)length];
+            uint expectedLength = length;
+            error = QueryValue(key.Handle, "SymbolicLinkValue", IntPtr.Zero, out type, data, ref length);
+            if (error != 0) throw new Win32Exception(error, "Reading registry link bytes failed: " + logicalPath);
+            if (type != 6 || length != expectedLength)
+                throw new InvalidOperationException("Registry link changed during snapshot: " + logicalPath);
+            return new RegistryLinkValue {Type = type, Data = data};
+        }
+    }
     public sealed class RegistryLinkFixture : IDisposable {
         private SafeRegistryHandle key;
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegCreateKeyExW")]
