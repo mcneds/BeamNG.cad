@@ -264,6 +264,33 @@ class CalibrationReportBindingTests(unittest.TestCase):
                 verified.check_state(state, 'steel')
                 self.assertEqual(state, before)
 
+    def test_reference_shapes_are_checked_only_for_the_selected_consumers(self):
+        pair = self.pair()
+        verified = load_calibration_report(pair.artifact_path)
+        verified.check_reference(['flex', 'torsion'])
+        with self.assertRaisesRegex(ValueError, 'reference measurements'):
+            verified.check_reference(['flex'], require_yield=True)
+        for name in ('flex', 'torsion'):
+            pair.report_data['responses'][name]['reference']['first_yield_force_n'] = 8
+        def reissue(report):
+            write_json(pair.report_path, report)
+            pair.spec['report_sha256'] = digest(pair.report_path)
+            write_json(pair.artifact_path, pair.spec)
+            return load_calibration_report(pair.artifact_path)
+        reissue(pair.report_data).check_reference(['flex', 'torsion'], require_yield=True)
+        for path in (('mass', 'target_mass_kg'), ('responses', 'flex', 'reference', 'compliance_m_n'),
+                     ('responses', 'torsion', 'reference', 'first_yield_force_n')):
+            for invalid in (None, False, 0, -1, 'not-scored', float('nan'), float('inf')):
+                with self.subTest(path=path, invalid=invalid):
+                    report = copy.deepcopy(pair.report_data); target = report
+                    for name in path[:-1]: target = target[name]
+                    target[path[-1]] = invalid
+                    verified = reissue(report)
+                    before = {p: p.read_bytes() for p in (pair.artifact_path, pair.report_path)}
+                    with self.assertRaisesRegex(ValueError, 'positive finite'):
+                        verified.check_reference(['flex', 'torsion'], require_yield=True)
+                    self.assertEqual(before, {p: p.read_bytes() for p in before})
+
     def test_state_must_belong_to_the_case_sources_configuration_and_report(self):
         pair = self.pair()
         verified = load_calibration_report(pair.artifact_path)

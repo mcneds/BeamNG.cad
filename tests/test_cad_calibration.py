@@ -268,11 +268,11 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(new['fixtures'],review['fixtures'])
 
     def test_qualified_receipt_retains_the_stated_qualification_scope(self):
+        from test_frame_qualification import admitted_study
+        from frame_harness.acceptance import load_frame_qualification
         job=self.make_generation();self.make_artifact(job)
-        state=worker.read(job/'study/calibration-study.json')
-        scope='Equivalent-model tests only; heat treatment and ductile rupture remain unvalidated'
-        state['acceptance']={'4130-annealed':dict(accepted=True,reasons=[],qualification_scope=scope)}
-        write_json(job/'study/calibration-study.json',state)
+        state=admitted_study(job)
+        scope=load_frame_qualification(job/'study',state,'4130-annealed').decision['qualification_scope']
         output=self.root/'qualified-package';worker.package(job,'4130-annealed',output)
         receipt=worker.read(output/'static_frame_build.json')
         self.assertEqual(receipt['qualification_status'],'qualified')

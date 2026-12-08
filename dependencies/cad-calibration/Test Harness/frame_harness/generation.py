@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 from pathlib import Path
 from .models import TestScenario
 
@@ -141,6 +142,23 @@ class VerifiedCalibrationReport:
     @property
     def report(self):
         return json.loads(self.report_bytes)
+
+    def check_reference(self, names, *, require_yield=False):
+        """Check only the denominator inputs consumed by the selected decision."""
+        reference = self.report
+        def positive(value):
+            return type(value) in (int, float) and math.isfinite(value) and value > 0
+        try:
+            if not positive(reference['mass']['target_mass_kg']):
+                raise ValueError('Offline report requires a positive finite target mass')
+            for name in set(names) - {'spring'}:
+                response = reference['responses'][name]['reference']
+                if not positive(response['compliance_m_n']):
+                    raise ValueError('Offline report requires positive finite ' + name + ' compliance')
+                if require_yield and not positive(response['first_yield_force_n']):
+                    raise ValueError('Offline report requires positive finite ' + name + ' yield force')
+        except (KeyError, TypeError) as error:
+            raise ValueError("Offline report lacks the selected screen's reference measurements") from error
 
     def check_state(self, state, case):
         spec = self.spec

@@ -5,7 +5,6 @@ from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 import hashlib
 import json
-import math
 from pathlib import Path
 import shutil
 import sys
@@ -22,20 +21,6 @@ from frame_harness.verification import screen_result
 from harness_jobs import canonical, protocol_digest
 
 
-def _reference_for_screens(reference, names):
-    """Check the measurements the selected screens consume before starting a recording."""
-    def positive(value):
-        return type(value) in (int, float) and math.isfinite(value) and value > 0
-    try:
-        if not positive(reference["mass"]["target_mass_kg"]):
-            raise ValueError("Offline report requires a positive finite target mass")
-        for name in set(names) - {"spring"}:
-            if not positive(reference["responses"][name]["reference"]["compliance_m_n"]):
-                raise ValueError("Offline report requires positive finite " + name + " compliance")
-    except (KeyError, TypeError) as error:
-        raise ValueError("Offline report lacks the selected screen's reference measurements") from error
-
-
 def plan(names, project, calibration, report):
     if (not isinstance(names, (list, tuple)) or not names or any(not isinstance(name, str) for name in names)
             or set(names)-{"spring","flex","torsion"} or len(set(names)) != len(names)):
@@ -49,7 +34,7 @@ def plan(names, project, calibration, report):
         spec,reference=evidence.spec,evidence.report
         if reference["offline_accepted"] is not True:
             raise ValueError("Select a calibration that passed offline acceptance")
-        _reference_for_screens(reference, names)
+        evidence.check_reference(names)
         config=spec["reference_config"]
         generation=inputs(project)
         files=set(generation["sources"])|set(generation["assets"])
