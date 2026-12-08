@@ -230,8 +230,42 @@ jobs:
       - run: python -m pip install -r tools/requirements-project-map.txt numpy scipy matplotlib pillow vtk
       - run: python tools/run-python-tests.py tests
 
+  vehicle-benchmark:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install the recorded benchmark environment
+        run: python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
+      - name: Exercise the complete production vehicle workflow
+        run: python -B tools/benchmarks/check_vehicle_workflow.py "$RUNNER_TEMP/analytic-roadster"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: analytic-roadster-verification
+          path: |
+            ${{ runner.temp }}/analytic-roadster/result.json
+            ${{ runner.temp }}/analytic-roadster/receipts
+            ${{ runner.temp }}/analytic-roadster/logs
+            ${{ runner.temp }}/analytic-roadster/baseline/result.json
+            ${{ runner.temp }}/analytic-roadster/baseline/relocation-proof.json
+          if-no-files-found: error
+          retention-days: 7
+
   python:
-    needs: [scope, project-map, python-tests]
+    needs: [scope, project-map, python-tests, vehicle-benchmark]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -241,12 +275,13 @@ jobs:
           MAP_RESULT: ${{ needs.project-map.result }}
           FULL: ${{ needs.scope.outputs.full }}
           BUILD_RESULT: ${{ needs.python-tests.result }}
+          BENCHMARK_RESULT: ${{ needs.vehicle-benchmark.result }}
         run: |
           test "$SCOPE_RESULT" = success
           test "$MAP_RESULT" = success
           case "$FULL" in
-            true) test "$BUILD_RESULT" = success ;;
-            false) test "$BUILD_RESULT" = skipped; echo 'Prose profile passed; numerical suite omitted.' ;;
+            true) test "$BUILD_RESULT" = success; test "$BENCHMARK_RESULT" = success ;;
+            false) test "$BUILD_RESULT" = skipped; test "$BENCHMARK_RESULT" = skipped; echo 'Prose profile passed; numerical suite omitted.' ;;
             *) exit 1 ;;
           esac
 

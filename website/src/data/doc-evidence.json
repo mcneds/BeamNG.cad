@@ -319,7 +319,7 @@
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "a192b572047e0b393242df8151251b7718d9a31cbecd4fb63a1be764a5d24086",
+        "website/scripts/doc-evidence.mjs": "b749f02b8936ecee77512570b4cd63c3067c2b166e6d83eeb135bb86fdb64480",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -667,6 +667,39 @@
         "website/src/components/HullComparison.astro": "36ea2079d52dc4b767123708394295b6990b4e65cca15485bdb598e1766c93a4",
         "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50",
         "website/src/lib/hull-comparison.ts": "580c446f47467d31ee9920c4b58534bbdd8f78fdbb080c3fb5b47e40fb9bb3a7"
+      }
+    },
+    "portable-benchmark": {
+      "label": "Portable analytic vehicle benchmark",
+      "sources": [
+        "tools/benchmarks/vehicle_benchmark.py",
+        "tools/benchmarks/check_vehicle_workflow.py",
+        "tools/benchmarks/current-baseline.json",
+        "tools/benchmarks/requirements.txt",
+        "tools/benchmarks/requirements-rebuild.txt",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt"
+      ],
+      "refresh": "Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.",
+      "reviewed": "2026-12-08",
+      "hashes": {
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt": "51f95c2485e0459499dba4bff5ae281208290215c3cd85de995ef7966cca9343",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json": "a8a5a7c2e7352e51f25c6a6c3ac214c1636bec61aa0c4fc7917c13057d15393a",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip": "9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip": "82df392cce62251dab24fd2b6be71829ab16bdefdd12b8f82db4252f1591b216",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json": "3db7ac5b22cfcd634fa0f4ab6f02a74a3903fc825b3574c0572bcf6ed477974b",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
+        "tools/benchmarks/check_vehicle_workflow.py": "a0e7ab8aae37536b0fc96648b3a17d0a2091a896723710cc14fd61dfbe079a97",
+        "tools/benchmarks/current-baseline.json": "c4cd326b333776fdfa069e999751c93106adb12525ac0c5c31bbe78c7690df00",
+        "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
+        "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
+        "tools/benchmarks/vehicle_benchmark.py": "c0bf7e0e2cca22ef2e7a693d1f76253ae236a311f610666802800a035f9eab85"
       }
     }
   }
