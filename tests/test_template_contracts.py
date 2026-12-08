@@ -2,6 +2,7 @@
 import copy
 from dataclasses import FrozenInstanceError
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,6 +11,13 @@ import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 PIPE=ROOT/'beamng.cad/FramePipeline'
+override=os.environ.get('BEAMNG_TEST_FRAME_PIPELINE')
+if override is not None:
+    PIPE=Path(override)
+    required=('component_worker.py','full_vehicle_worker.py','mvp_inventory.py','template_catalog.json')
+    if not PIPE.is_absolute() or not PIPE.is_dir() or any(not (PIPE/name).is_file() for name in required):
+        raise ValueError('BEAMNG_TEST_FRAME_PIPELINE must be an absolute FramePipeline directory containing '+', '.join(required))
+    PIPE=PIPE.resolve()
 sys.path.insert(0,str(PIPE))
 from full_vehicle_worker import ValidatedTemplateInput,template_input
 from mvp_inventory import ValidatedConfiguration,configuration
