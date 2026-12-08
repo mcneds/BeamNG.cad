@@ -29,7 +29,7 @@
   <Import Project="RuntimeFiles.props" />
 
   <ItemGroup>
-    <Compile Include="MainSwAddIn.cs;StlAssemblyExporter.cs;Preparation\**\*.cs;UI\**\*.cs;FramePipeline\**\*.cs;Properties\**\*.cs"
+    <Compile Include="MainSwAddIn.cs;StlAssemblyExporter.cs;Diagnostics\**\*.cs;Preparation\**\*.cs;UI\**\*.cs;FramePipeline\**\*.cs;Properties\**\*.cs"
              Exclude="Properties\Resources.Designer.cs" />
     <None Update="@(CadRuntimeFile)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\dependencies\cad-calibration\Test Harness\frame_harness\**\*.py;..\dependencies\cad-calibration\Test Harness\frame_harness\**\*.lua" Exclude="..\dependencies\cad-calibration\Test Harness\frame_harness\**\__pycache__\**">

@@ -12,9 +12,10 @@ import sqlite3
 import subprocess
 import sys
 import time
+import uuid
 
 from capture_manifest import digest
-from runtime_record import inspect_revision, record
+from runtime_record import inspect_revision, matches_variant, numerical_acceptance, record, recorded_runtime
 
 
 TERMINAL = {"completed", "failed", "cancelled"}
@@ -115,6 +116,9 @@ def connect(root):
         job TEXT NOT NULL, number INTEGER NOT NULL, receipt TEXT NOT NULL,
         sha256 TEXT NOT NULL, PRIMARY KEY (job, number))""")
     db.execute("CREATE TABLE IF NOT EXISTS build_receipts (job TEXT PRIMARY KEY, sha256 TEXT NOT NULL)")
+    db.execute("""CREATE TABLE IF NOT EXISTS vehicle_attempts (
+        job TEXT NOT NULL, number INTEGER NOT NULL, spawn_job TEXT NOT NULL UNIQUE,
+        PRIMARY KEY (job, number))""")
     db.execute("""CREATE TABLE IF NOT EXISTS sweep_jobs (job TEXT, point INTEGER, kind TEXT, child TEXT,
                 PRIMARY KEY(job, point, kind))""")
     return db
@@ -232,28 +236,114 @@ class Cancellation:
 
 
 def checked_receipt(path, expected):
-    receipt = json.loads(path.read_bytes())
+    """Read historical evidence without treating it as authority to credit a new repeat."""
+    return checked_record(path, expected)[0]
+
+
+def checked_record(path, expected, *, pinned=None, admitting=False):
+    data = path.read_bytes()
+    receipt_hash = hashlib.sha256(data).hexdigest()
+    if pinned is not None and pinned != receipt_hash:
+        raise ValueError("Recorded receipt changed")
+    receipt = json.loads(data)
     observed = receipt.get("observed", {})
     spawn = receipt.get("spawned", {})
     if receipt.get("recordingCompleted") is not True or receipt.get("recordingStatus") != "completed":
         raise ValueError(receipt.get("reason") or "Recording incomplete")
     if receipt.get("scenarioStatus") not in ("passed", "failed"):
         raise ValueError("Recording scenario status is invalid")
+    if not isinstance(spawn, dict) or not isinstance(receipt.get("runtime", {}), dict):
+        raise ValueError("Recording contains invalid instance or runtime evidence")
     if "runtimeMode" in expected and receipt.get("runtime", {}).get("mode") != expected["runtimeMode"]:
         raise ValueError("Recording runtime mode differs from plan")
+    runtime_session = receipt.get("runtime", {}).get("sessionId")
+    if runtime_session is not None and runtime_session != spawn.get("session_id"):
+        raise ValueError("Recording runtime session differs from the spawned instance")
+    checks = receipt.get("checks", {})
+    if not isinstance(checks, dict) or any(type(value) is not bool for value in checks.values()):
+        raise ValueError("Recording contains invalid scenario checks")
+    verdict = receipt.get("scenarioStatus")
+    scope = receipt.get("qualificationStatus")
+    if (verdict not in ("passed", "failed") or scope not in ("not_qualified", "scenario_verified")
+            or (scope == "scenario_verified" and verdict != "passed")
+            or (verdict == "passed" and not checks)
+            or (checks and (verdict == "passed") != all(checks.values()))):
+        raise ValueError("Recording scenario verdict or qualification differs from its checks")
+    if "numericalAcceptance" in receipt:
+        claimed = receipt["numericalAcceptance"]
+        actual = numerical_acceptance(checks, expected["scoreLimits"], True)
+        if not isinstance(claimed, dict) or any(canonical(claimed.get(key)) != canonical(value)
+                                               for key, value in actual.items()):
+            raise ValueError("Recording numerical acceptance differs from the named protocol checks")
     score = expected.get("requestedScore", "scenario")
-    if score != "scenario" and type(receipt.get("checks", {}).get(score)) is not bool:
+    if score != "scenario" and type(checks.get(score)) is not bool:
         raise ValueError("Recording omitted the requested score: " + score)
     if (receipt["requestedRevision"] != expected["revision"] or receipt["snapshot"] != expected["snapshot"]
             or receipt["zipSha256"] != expected["zipSha256"] or receipt["scenario"] != expected["scenario"]
-            or any(observed.get(key) != expected[key] for key in ("revision","deviceId","runtimeDevice","effectiveRatio"))
-            or type(observed.get("vehicleId")) is not int or observed["vehicleId"] != spawn.get("vehicleId")
-            or not spawn.get("job_id") or not spawn.get("session_id")):
+            or not matches_variant(observed, expected, spawn.get("vehicleId"))
+            or any(not isinstance(spawn.get(key), str) or not spawn[key] for key in ("job_id", "session_id"))):
         raise ValueError("Recording identity differs from plan")
     telemetry = (path.parent / receipt["telemetry"]).resolve()
     if not telemetry.is_relative_to(path.parent.resolve()) or digest(telemetry) != receipt["telemetrySha256"]:
         raise ValueError("Recording telemetry differs from receipt")
-    return receipt
+    if admitting:
+        if verdict == "passed" and any(key not in checks for key in expected["scoreLimits"]):
+            raise ValueError("Passing recording omitted named protocol checks")
+        # Admission uses the scorer's original result, including for a legacy plan.
+        # Previously committed evidence remains readable without rerunning that scorer.
+        result_path = telemetry.with_name("result.json")
+        if not result_path.is_file():
+            raise ValueError("Missing original harness result for this repeat")
+        scored = json.loads(result_path.read_bytes())
+        if scored.get("telemetry_sha256") != receipt["telemetrySha256"]:
+            raise ValueError("Recording differs from the trace scored by the harness")
+        fields = {"scenario": "scenario", "scenarioStatus": "status", "qualificationStatus": "qualification_status",
+                  "recordingStatus": "recording_status", "observed": "api_observed", "spawned": "api_spawn",
+                  "metrics": "metrics", "checks": "checks"}
+        if any(key not in receipt or source not in scored or canonical(receipt[key]) != canonical(scored[source])
+               for key, source in fields.items()):
+            raise ValueError("Recording disagrees with the original harness result")
+        runtime = recorded_runtime(telemetry.parent)
+        if runtime["mode"] != expected.get("runtimeMode", "rendered"):
+            raise ValueError("Recording runtime mode differs from plan")
+        if (runtime != receipt.get("runtime") or runtime["sessionId"] != spawn["session_id"] or
+                runtime["executable"].lower() != "beamng.drive.x64.exe"):
+            raise ValueError("Recording runtime differs from its Drive launch")
+    return receipt, receipt_hash
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class VerifiedVehicleRecording:
+    """Scored evidence checked for one dispatched repeat; saved JSON is only a record."""
+    path: Path
+    sha256: str
+    attempt_id: str
+    _plan: str
+
+    def __init__(self, path, expected, attempt_id):
+        path = Path(path).resolve()
+        receipt, pin = checked_record(path, expected, admitting=True)
+        if not attempt_id or receipt["spawned"]["job_id"] != attempt_id:
+            raise ValueError("Recorded instance differs from the dispatched repeat")
+        object.__setattr__(self, "path", path)
+        object.__setattr__(self, "sha256", pin)
+        object.__setattr__(self, "attempt_id", attempt_id)
+        object.__setattr__(self, "_plan", canonical(expected))
+
+
+def _credit_recording(db, root, job, number, verified):
+    if type(verified) is not VerifiedVehicleRecording:
+        raise TypeError("Credit a VerifiedVehicleRecording checked by the vehicle job owner")
+    root = Path(root).resolve()
+    expected = json.loads(db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()[0])["plan"]
+    attempt = db.execute("SELECT spawn_job FROM vehicle_attempts WHERE job=? AND number=?", (job, number)).fetchone()
+    if (verified._plan != canonical(expected) or not attempt or verified.attempt_id != attempt[0]
+            or verified.path != (root / job / f"repeat-{number}" / "run-receipt.json").resolve()):
+        raise ValueError("Recording belongs to a different planned repeat")
+    checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
+    with db:
+        db.execute("INSERT INTO repeats VALUES(?,?,?,?)",
+                   (job, number, str(verified.path.relative_to(root)), verified.sha256))
 
 
 def execute_repeats(db, root, job, folder, request, token):
@@ -264,12 +354,14 @@ def execute_repeats(db, root, job, folder, request, token):
         receipt_path = output / "run-receipt.json"
         prior = db.execute("SELECT sha256 FROM repeats WHERE job=? AND number=?", (job, number)).fetchone()
         if prior:
-            if digest(receipt_path) != prior[0]:
-                raise ValueError("Previously recorded receipt changed")
-            checked_receipt(receipt_path, expected)
+            checked_record(receipt_path, expected, pinned=prior[0])
             continue
         with db:
             db.execute("UPDATE jobs SET active=? WHERE id=?", (number, job))
+            if not output.exists():
+                db.execute("""INSERT INTO vehicle_attempts VALUES(?,?,?) ON CONFLICT(job, number)
+                              DO UPDATE SET spawn_job=excluded.spawn_job""", (job, number, uuid.uuid4().hex))
+        attempt = db.execute("SELECT spawn_job FROM vehicle_attempts WHERE job=? AND number=?", (job, number)).fetchone()
         if not receipt_path.exists():
             if token.is_set():
                 raise InterruptedError("Cancelled by caller")
@@ -278,12 +370,12 @@ def execute_repeats(db, root, job, folder, request, token):
             with (folder / "executor.log").open("a", encoding="utf-8") as log, redirect_stdout(log):
                 record(Path(request["package"]), expected["revision"], expected["scenario"],
                        request["game"], request["profile"], output, cancel=token,
-                       startup_timeout=request.get("startupTimeout"), no_ui=expected.get("runtimeMode") == "no_ui")
+                       startup_timeout=request.get("startupTimeout"), no_ui=expected.get("runtimeMode") == "no_ui",
+                       attempt_id=attempt[0])
         if protocol_digest() != expected["implementation"]:
             raise ValueError("Harness implementation changed while recording")
-        checked_receipt(receipt_path, expected)
-        with db:
-            db.execute("INSERT INTO repeats VALUES(?,?,?,?)", (job, number, str(receipt_path.relative_to(root)), digest(receipt_path)))
+        verified = VerifiedVehicleRecording(receipt_path, expected, attempt[0] if attempt else None)
+        _credit_recording(db, root, job, number, verified)
 
 
 def execute(db, root, job):
@@ -332,9 +424,7 @@ def result(db, root, job):
                            (job, summary["recordedRepeats"])).fetchall()
     for row in inventory:
         path = root / row["receipt"]
-        if digest(path) != row["sha256"]:
-            raise ValueError("Recorded receipt changed")
-        receipt = checked_receipt(path, summary["plan"])
+        receipt, _ = checked_record(path, summary["plan"], pinned=row["sha256"])
         repeat = dict(number=row["number"], path=str(path), sha256=row["sha256"], receipt=receipt)
         if "requestedScore" in summary["plan"]:
             score = summary["plan"]["requestedScore"]

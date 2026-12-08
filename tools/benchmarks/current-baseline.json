@@ -1,0 +1,46 @@
+{
+  "format": "beamng.cad.benchmark-integration-baseline",
+  "version": 1,
+  "fixture": "analytic-roadster-v1",
+  "capture_snapshot": "5f28f78c141517cad646f0b8d9cc9c3e5bd5e62c39bf7943000139add3728e29",
+  "historical_golden_sha256": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
+  "historical_pipeline_revision": "3d966f406beee793965c9d2ee6cfcfe72e97dfe5",
+  "reviewed_main_revision": "8456124123a2a0797aeb001e2598236a7f84e1bd",
+  "physics_sha256": "9c6a71547f4926785e42dbd0e409268a01e8606555c5a2a65c9b4b88f505038d",
+  "historical_physics_sha256": "1c5d7d03e75e3ecfa9e3ce6fa68bb696d3c76b9b31538ef9179935d299735491",
+  "payload_sha256": "c50d4acfa7d30bd37d9b8071a29d69549d5831751b6c106caa0c75ab4ccc5b88",
+  "unchanged_package_entries": 41,
+  "physical_snapshot_difference": {
+    "path": "/contract/cad_dry_mass_kg",
+    "historical": 227.3150260168636,
+    "current": 227.31502601686358
+  },
+  "cause": {
+    "commit": "fd8124544b5a036424e8d0dbcd7e42966dbe4176",
+    "source": "beamng.cad/FramePipeline/full_vehicle_worker.py",
+    "function": "build",
+    "historical": "sum(c.read_geometry(comp)[1][0] for comp in source[\"Components\"])",
+    "current": "expected = 0.; expected += moments[0]",
+    "effect": "One ULP in recorded source-mass sum; every other physical snapshot field and all 41 packaged entry bytes are unchanged."
+  },
+  "acceptance": "Exact current physics digest, exact historical physics digest after restoring only the pinned historical source-mass field, and exact original package entry hashes. No arithmetic tolerance is applied to these seals.",
+  "qualification_status": "diagnostic",
+  "recording_status": "not_run",
+  "native_execution": false,
+  "producer": {
+    "python": "3.12.16",
+    "dependencies": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "Pillow": "13.0.0"
+    },
+    "pythonHashSeed": "0",
+    "openblasThreads": "1"
+  },
+  "environment": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python_implementation": "CPython",
+    "matplotlib": "3.10.8"
+  }
+}

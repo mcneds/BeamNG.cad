@@ -1,6 +1,6 @@
 // The remaining application group owns the shared shell, settings and new,
 // unclassified UI sources. More specific workflow patterns take precedence.
-export const applicationRoots = ['beamng.cad/Preparation', 'beamng.cad/UI', 'beamng.cad/MainSwAddIn.cs'];
+export const applicationRoots = ['beamng.cad/Diagnostics', 'beamng.cad/Preparation', 'beamng.cad/UI', 'beamng.cad/MainSwAddIn.cs'];
 const workflows = {
   'project-companions': {
     label: 'Projects and companion assemblies',

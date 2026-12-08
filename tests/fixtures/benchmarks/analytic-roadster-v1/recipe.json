@@ -1,0 +1,1658 @@
+{
+  "kind": "synthetic_native_vehicle",
+  "version": 4,
+  "variant": "primary",
+  "dimensions": {
+    "wheelbase": 1.9,
+    "track": 1.5,
+    "tube_wall": 0.002,
+    "panel_thickness": 0.002,
+    "caster_degrees": 0.0
+  },
+  "source": "Independent synthetic geometry; no Mochi measurements or artifacts",
+  "components": [
+    {
+      "id": "frame",
+      "role": "frame",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            0,
+            0.66
+          ],
+          "b": [
+            -0.31,
+            0,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00010027963750258614
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            1.9,
+            0.24
+          ],
+          "b": [
+            -0.31,
+            0,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004536459791783658
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            1.9,
+            0.66
+          ],
+          "b": [
+            -0.31,
+            0,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004536459791783658
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            1.9,
+            0.66
+          ],
+          "b": [
+            -0.31,
+            1.9,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00010027963750258614
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            0,
+            0.24
+          ],
+          "b": [
+            -0.31,
+            0,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00014803184583715094
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            0,
+            0.66
+          ],
+          "b": [
+            -0.31,
+            0,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00014803184583715094
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            0,
+            0.66
+          ],
+          "b": [
+            0.31,
+            0,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00010027963750258614
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            1.9,
+            0.24
+          ],
+          "b": [
+            -0.31,
+            1.9,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00014803184583715094
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            1.9,
+            0.24
+          ],
+          "b": [
+            0.31,
+            0,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004536459791783658
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            1.9,
+            0.66
+          ],
+          "b": [
+            -0.31,
+            1.9,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00014803184583715094
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            1.9,
+            0.66
+          ],
+          "b": [
+            0.31,
+            0,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004536459791783658
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            1.9,
+            0.66
+          ],
+          "b": [
+            0.31,
+            1.9,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00010027963750258614
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            0,
+            0.24
+          ],
+          "b": [
+            0.31,
+            1.9,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004771877008124291
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            0,
+            0.24
+          ],
+          "b": [
+            -0.31,
+            1.9,
+            0.24
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.0004771877008124291
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.31,
+            0,
+            0.24
+          ],
+          "b": [
+            -0.31,
+            1.9,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00046459733116145684
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.31,
+            0,
+            0.24
+          ],
+          "b": [
+            0.31,
+            1.9,
+            0.66
+          ],
+          "radius": 0.02,
+          "wall": 0.002,
+          "analytic_volume_m3": 0.00046459733116145684
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.004691399914020183,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "engine",
+      "role": "engine",
+      "primitives": [
+        {
+          "kind": "box",
+          "center": [
+            0,
+            1.65,
+            0.46
+          ],
+          "size": [
+            0.22,
+            0.16,
+            0.13
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0.004576
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.004576,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "cvt",
+      "role": "cvt",
+      "primitives": [
+        {
+          "kind": "box",
+          "center": [
+            0.23,
+            1.65,
+            0.46
+          ],
+          "size": [
+            0.1,
+            0.12,
+            0.065
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0.0007800000000000001
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0007800000000000001,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rear_final_drive",
+      "role": "rear_final_drive",
+      "primitives": [
+        {
+          "kind": "box",
+          "center": [
+            0,
+            1.9,
+            0.34
+          ],
+          "size": [
+            0.15,
+            0.12,
+            0.1
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0.0018
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0018,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "front_diff",
+      "role": "front_diff",
+      "primitives": [
+        {
+          "kind": "box",
+          "center": [
+            0,
+            0,
+            0.34
+          ],
+          "size": [
+            0.12,
+            0.1,
+            0.09
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0.00108
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00108,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "front_propshaft",
+      "role": "front_propshaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0,
+            0.12,
+            0.34
+          ],
+          "b": [
+            0,
+            1.7799999999999998,
+            0.34
+          ],
+          "radius": 0.019,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.0005475795995207008
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0005475795995207008,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "cvt_output_shaft",
+      "role": "cvt_output_shaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.23,
+            1.65,
+            0.46
+          ],
+          "b": [
+            0,
+            1.9,
+            0.34
+          ],
+          "radius": 0.017,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00010526164856565677
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00010526164856565677,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_upper_wishbone",
+      "role": "fl_upper_wishbone",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.26,
+            -0.16,
+            0.495
+          ],
+          "b": [
+            0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 7.61309738840882e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.26,
+            0.16,
+            0.495
+          ],
+          "b": [
+            0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 7.61309738840882e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0001522619477681764,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_lower_wishbone",
+      "role": "fl_lower_wishbone",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.26,
+            -0.16,
+            0.225
+          ],
+          "b": [
+            0.67,
+            0.0,
+            0.2
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 8.309319557502934e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.26,
+            0.16,
+            0.225
+          ],
+          "b": [
+            0.67,
+            0.0,
+            0.2
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 8.309319557502934e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00016618639115005868,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_tie_rod",
+      "role": "fl_tie_rod",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.2751970446955387,
+            0.14,
+            0.38501676823096775
+          ],
+          "b": [
+            0.66,
+            0.14,
+            0.36
+          ],
+          "radius": 0.011,
+          "wall": 0.002,
+          "analytic_volume_m3": 4.84578466861452e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 4.84578466861452e-05,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_upright",
+      "role": "fl_upright",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.67,
+            0.0,
+            0.2
+          ],
+          "b": [
+            0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.027,
+          "wall": 0.005,
+          "analytic_volume_m3": 0.00021008453967645132
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021008453967645132,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_spring_damper",
+      "role": "fl_spring_damper",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.28,
+            -0.03,
+            0.73
+          ],
+          "b": [
+            0.55,
+            0,
+            0.215
+          ],
+          "radius": 0.021,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00021401863841855875
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021401863841855875,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_halfshaft",
+      "role": "fl_halfshaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.08,
+            0,
+            0.34
+          ],
+          "b": [
+            0.75,
+            0,
+            0.29
+          ],
+          "radius": 0.016,
+          "wall": 0.004,
+          "analytic_volume_m3": 0.00023640065348454382
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00023640065348454382,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fl_wheel",
+      "role": "fl_wheel",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.67,
+            0,
+            0.29
+          ],
+          "b": [
+            0.83,
+            0,
+            0.29
+          ],
+          "radius": 0.28,
+          "wall": 0.008,
+          "analytic_volume_m3": 0.0022197237053204048
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0022197237053204048,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_upper_wishbone",
+      "role": "fr_upper_wishbone",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.26,
+            -0.16,
+            0.495
+          ],
+          "b": [
+            -0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 7.61309738840882e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.26,
+            0.16,
+            0.495
+          ],
+          "b": [
+            -0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 7.61309738840882e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0001522619477681764,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_lower_wishbone",
+      "role": "fr_lower_wishbone",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.26,
+            -0.16,
+            0.225
+          ],
+          "b": [
+            -0.67,
+            0.0,
+            0.2
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 8.309319557502934e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.26,
+            0.16,
+            0.225
+          ],
+          "b": [
+            -0.67,
+            0.0,
+            0.2
+          ],
+          "radius": 0.016,
+          "wall": 0.002,
+          "analytic_volume_m3": 8.309319557502934e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00016618639115005868,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_tie_rod",
+      "role": "fr_tie_rod",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.2751970446955387,
+            0.14,
+            0.38501676823096775
+          ],
+          "b": [
+            -0.66,
+            0.14,
+            0.36
+          ],
+          "radius": 0.011,
+          "wall": 0.002,
+          "analytic_volume_m3": 4.84578466861452e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 4.84578466861452e-05,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_upright",
+      "role": "fr_upright",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.67,
+            0.0,
+            0.2
+          ],
+          "b": [
+            -0.63,
+            0.0,
+            0.47
+          ],
+          "radius": 0.027,
+          "wall": 0.005,
+          "analytic_volume_m3": 0.00021008453967645132
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021008453967645132,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_spring_damper",
+      "role": "fr_spring_damper",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.28,
+            -0.03,
+            0.73
+          ],
+          "b": [
+            -0.55,
+            0,
+            0.215
+          ],
+          "radius": 0.021,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00021401863841855875
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021401863841855875,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_halfshaft",
+      "role": "fr_halfshaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.08,
+            0,
+            0.34
+          ],
+          "b": [
+            -0.75,
+            0,
+            0.29
+          ],
+          "radius": 0.016,
+          "wall": 0.004,
+          "analytic_volume_m3": 0.00023640065348454382
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00023640065348454382,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "fr_wheel",
+      "role": "fr_wheel",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.67,
+            0,
+            0.29
+          ],
+          "b": [
+            -0.83,
+            0,
+            0.29
+          ],
+          "radius": 0.28,
+          "wall": 0.008,
+          "analytic_volume_m3": 0.0022197237053204048
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0022197237053204048,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rl_trailing_arm",
+      "role": "rl_trailing_arm",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.4,
+            1.33,
+            0.29
+          ],
+          "b": [
+            0.6,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00025619495471725334
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.64,
+            1.33,
+            0.29
+          ],
+          "b": [
+            0.6,
+            1.5,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 7.406850191816038e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.6,
+            1.5,
+            0.29
+          ],
+          "b": [
+            0.6,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00016964600329384875
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.4,
+            1.33,
+            0.29
+          ],
+          "b": [
+            0.64,
+            1.33,
+            0.29
+          ],
+          "radius": 0.025,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.0001063114953974786
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.6,
+            1.9,
+            0.29
+          ],
+          "b": [
+            0.75,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 6.36172512351933e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.6,
+            1.9,
+            0.29
+          ],
+          "b": [
+            0.5700000000000001,
+            1.8199999999999998,
+            0.23
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 4.4278906809985756e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0007141171133719201,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rl_spring_damper",
+      "role": "rl_spring_damper",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.28,
+            1.8699999999999999,
+            0.73
+          ],
+          "b": [
+            0.5700000000000001,
+            1.8199999999999998,
+            0.23
+          ],
+          "radius": 0.021,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00021325184156301206
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021325184156301206,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rl_halfshaft",
+      "role": "rl_halfshaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.08,
+            1.9,
+            0.34
+          ],
+          "b": [
+            0.75,
+            1.9,
+            0.29
+          ],
+          "radius": 0.016,
+          "wall": 0.004,
+          "analytic_volume_m3": 0.00023640065348454382
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00023640065348454382,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rl_wheel",
+      "role": "rl_wheel",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            0.67,
+            1.9,
+            0.29
+          ],
+          "b": [
+            0.83,
+            1.9,
+            0.29
+          ],
+          "radius": 0.28,
+          "wall": 0.008,
+          "analytic_volume_m3": 0.0022197237053204048
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0022197237053204048,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rr_trailing_arm",
+      "role": "rr_trailing_arm",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.4,
+            1.33,
+            0.29
+          ],
+          "b": [
+            -0.6,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00025619495471725334
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.64,
+            1.33,
+            0.29
+          ],
+          "b": [
+            -0.6,
+            1.5,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 7.406850191816038e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.6,
+            1.5,
+            0.29
+          ],
+          "b": [
+            -0.6,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00016964600329384875
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.4,
+            1.33,
+            0.29
+          ],
+          "b": [
+            -0.64,
+            1.33,
+            0.29
+          ],
+          "radius": 0.025,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.0001063114953974786
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.6,
+            1.9,
+            0.29
+          ],
+          "b": [
+            -0.75,
+            1.9,
+            0.29
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 6.36172512351933e-05
+        },
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.6,
+            1.9,
+            0.29
+          ],
+          "b": [
+            -0.5700000000000001,
+            1.8199999999999998,
+            0.23
+          ],
+          "radius": 0.024,
+          "wall": 0.003,
+          "analytic_volume_m3": 4.4278906809985756e-05
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0007141171133719201,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rr_spring_damper",
+      "role": "rr_spring_damper",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.28,
+            1.8699999999999999,
+            0.73
+          ],
+          "b": [
+            -0.5700000000000001,
+            1.8199999999999998,
+            0.23
+          ],
+          "radius": 0.021,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00021325184156301206
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00021325184156301206,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rr_halfshaft",
+      "role": "rr_halfshaft",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.08,
+            1.9,
+            0.34
+          ],
+          "b": [
+            -0.75,
+            1.9,
+            0.29
+          ],
+          "radius": 0.016,
+          "wall": 0.004,
+          "analytic_volume_m3": 0.00023640065348454382
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00023640065348454382,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "rr_wheel",
+      "role": "rr_wheel",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.67,
+            1.9,
+            0.29
+          ],
+          "b": [
+            -0.83,
+            1.9,
+            0.29
+          ],
+          "radius": 0.28,
+          "wall": 0.008,
+          "analytic_volume_m3": 0.0022197237053204048
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.0022197237053204048,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "steering_rack",
+      "role": "steering_rack",
+      "primitives": [
+        {
+          "kind": "tube",
+          "center": null,
+          "size": null,
+          "a": [
+            -0.2751970446955387,
+            0.14,
+            0.39501676823096776
+          ],
+          "b": [
+            0.2751970446955387,
+            0.14,
+            0.39501676823096776
+          ],
+          "radius": 0.016,
+          "wall": 0.003,
+          "analytic_volume_m3": 0.00015043292041949188
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00015043292041949188,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "panel_floor",
+      "role": "panel_floor",
+      "primitives": [
+        {
+          "kind": "sheet",
+          "center": [
+            0,
+            0.95,
+            0.245
+          ],
+          "size": [
+            0.55,
+            1.634,
+            0
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "panel_nose",
+      "role": "panel_nose",
+      "primitives": [
+        {
+          "kind": "sheet",
+          "center": [
+            0,
+            -0.1,
+            0.6
+          ],
+          "size": [
+            0.48,
+            0.25,
+            0
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0
+        }
+      ],
+      "surface_mass_mode": "ignore",
+      "thickness": 0.002,
+      "visual_parent": "frame",
+      "analytic_volume_m3": 0,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    },
+    {
+      "id": "accessory",
+      "role": "accessory",
+      "primitives": [
+        {
+          "kind": "box",
+          "center": [
+            0,
+            0.855,
+            0.7
+          ],
+          "size": [
+            0.06,
+            0.07,
+            0.04
+          ],
+          "a": null,
+          "b": null,
+          "radius": null,
+          "wall": null,
+          "analytic_volume_m3": 0.00016800000000000002
+        }
+      ],
+      "surface_mass_mode": "thickness",
+      "thickness": 0.002,
+      "analytic_volume_m3": 0.00016800000000000002,
+      "material": "AISI 4130 Steel, annealed at 865C"
+    }
+  ],
+  "hardpoints": {
+    "FL": {
+      "hub": [
+        0.75,
+        0,
+        0.29
+      ],
+      "hub_axis": [
+        0.85,
+        0,
+        0.29
+      ],
+      "shock_top": [
+        0.28,
+        -0.03,
+        0.73
+      ],
+      "shock_bottom": [
+        0.55,
+        0,
+        0.215
+      ],
+      "upper_inner_front": [
+        0.26,
+        -0.16,
+        0.495
+      ],
+      "upper_inner_rear": [
+        0.26,
+        0.16,
+        0.495
+      ],
+      "upper_ball": [
+        0.63,
+        0.0,
+        0.47
+      ],
+      "lower_inner_front": [
+        0.26,
+        -0.16,
+        0.225
+      ],
+      "lower_inner_rear": [
+        0.26,
+        0.16,
+        0.225
+      ],
+      "lower_ball": [
+        0.67,
+        0.0,
+        0.2
+      ],
+      "tie_inner": [
+        0.2751970446955387,
+        0.14,
+        0.38501676823096775
+      ],
+      "tie_outer": [
+        0.66,
+        0.14,
+        0.36
+      ]
+    },
+    "FR": {
+      "hub": [
+        -0.75,
+        0,
+        0.29
+      ],
+      "hub_axis": [
+        -0.85,
+        0,
+        0.29
+      ],
+      "shock_top": [
+        -0.28,
+        -0.03,
+        0.73
+      ],
+      "shock_bottom": [
+        -0.55,
+        0,
+        0.215
+      ],
+      "upper_inner_front": [
+        -0.26,
+        -0.16,
+        0.495
+      ],
+      "upper_inner_rear": [
+        -0.26,
+        0.16,
+        0.495
+      ],
+      "upper_ball": [
+        -0.63,
+        0.0,
+        0.47
+      ],
+      "lower_inner_front": [
+        -0.26,
+        -0.16,
+        0.225
+      ],
+      "lower_inner_rear": [
+        -0.26,
+        0.16,
+        0.225
+      ],
+      "lower_ball": [
+        -0.67,
+        0.0,
+        0.2
+      ],
+      "tie_inner": [
+        -0.2751970446955387,
+        0.14,
+        0.38501676823096775
+      ],
+      "tie_outer": [
+        -0.66,
+        0.14,
+        0.36
+      ]
+    },
+    "RL": {
+      "hub": [
+        0.75,
+        1.9,
+        0.29
+      ],
+      "hub_axis": [
+        0.85,
+        1.9,
+        0.29
+      ],
+      "shock_top": [
+        0.28,
+        1.8699999999999999,
+        0.73
+      ],
+      "shock_bottom": [
+        0.5700000000000001,
+        1.8199999999999998,
+        0.23
+      ],
+      "hinge_inner": [
+        0.4,
+        1.33,
+        0.29
+      ],
+      "hinge_outer": [
+        0.64,
+        1.33,
+        0.29
+      ]
+    },
+    "RR": {
+      "hub": [
+        -0.75,
+        1.9,
+        0.29
+      ],
+      "hub_axis": [
+        -0.85,
+        1.9,
+        0.29
+      ],
+      "shock_top": [
+        -0.28,
+        1.8699999999999999,
+        0.73
+      ],
+      "shock_bottom": [
+        -0.5700000000000001,
+        1.8199999999999998,
+        0.23
+      ],
+      "hinge_inner": [
+        -0.4,
+        1.33,
+        0.29
+      ],
+      "hinge_outer": [
+        -0.64,
+        1.33,
+        0.29
+      ]
+    }
+  },
+  "templates": {
+    "front_suspension": "double_wishbone",
+    "rear_suspension": "trailing_arm",
+    "drivetrain": "cvt_rear_front_output"
+  },
+  "recipe_sha256": "fb8aaa9e953867ddccfd8d836dd4e126008b811e5ac31b6db8133654e55280ff"
+}

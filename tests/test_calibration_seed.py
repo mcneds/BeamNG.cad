@@ -115,5 +115,19 @@ class CalibrationSeedTests(unittest.TestCase):
                         self.assertEqual([0,1], completed)
                         self.assertEqual(make.call_args.kwargs['elastic_seed'],part)
                         self.assertFalse(result['candidates']['4130-annealed']['offline_accepted'])
+                        from frame_harness.build import sha256
+                        from frame_harness.generation import load_calibration_report
+                        artifact=root/'study/4130-annealed/calibration.json'
+                        evidence=load_calibration_report(artifact)
+                        self.assertEqual(evidence.spec['report_sha256'],sha256(artifact.with_name('report.json')))
+                        evidence.check_state(result,'4130-annealed')
+                        study=root/'study/calibration-study.json'
+                        changed=json.loads(study.read_bytes())
+                        changed['candidates']['4130-annealed']['mass']['actual_mass_kg']=2
+                        write_json(study,changed);before=study.read_bytes()
+                        with self.assertRaisesRegex(ValueError,'candidate differs'):
+                            run_calibration(HarnessProject(source=source),root/'reference.json',root/'study',
+                                            resume=True,live=False,case='4130-annealed')
+                        self.assertEqual(study.read_bytes(),before)
 
 if __name__=='__main__':unittest.main()

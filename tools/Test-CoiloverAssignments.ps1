@@ -119,6 +119,17 @@ public static class CoiloverAssignmentsTest {
   var duplicate=New(code,"FrameAssignment");Put(duplicate,"Configuration","Default");((IList)Get(duplicate,"Selections")).Add(New(code,"SelectionReference"));
   bool rejected=false;try{service.GetMethod("Assign").Invoke(null,new object[]{saved,"shaft",duplicate,new List<string>{"housing"},document});}catch(TargetInvocationException e){rejected=e.InnerException is InvalidOperationException;}
   Check(rejected&&((IList)Get(split,"Pieces")).Count==3,"duplicate moving-body assignment rejected atomically");
+  var pieces=(IList)Get(split,"Pieces");
+  var housing=pieces.Cast<object>().Single(piece=>Equals(Get(piece,"Kind"),"housing"));
+  var pinned=File.ReadAllBytes(path);
+  var malformed=New(code,"FrameAssignment");Put(malformed,"Configuration","Default");
+  ((IList)Get(malformed,"Selections")).Add(null);
+  try{
+   service.GetMethod("Assign").Invoke(null,new object[]{saved,"housing",malformed,new List<string>{"hole"},document});
+   throw new Exception("Accepted a missing coilover body reference");
+  }catch(TargetInvocationException ex){Check(ex.InnerException is InvalidOperationException,"missing coilover reference refused");}
+  Check(Object.ReferenceEquals(pieces,Get(split,"Pieces"))&&pieces.Count==3&&pieces.Contains(housing)&&
+   pinned.SequenceEqual(File.ReadAllBytes(path)),"failed replacement preserves saved bytes and the original housing object");
   using(var appearance=(Control)Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.CoiloverAppearancePanel"),true))
   using(var form=new Form {Text="Default spring appearance",Width=620,Height=650}){
    form.Controls.Add(appearance);form.Show();Application.DoEvents();
@@ -180,15 +191,15 @@ public static class CoiloverAssignmentsTest {
    var setComponent=appearance.GetType().GetMethod("SetComponent",privateMembers);setComponent.Invoke(appearance,new[]{generated});
    var picker=(ComboBox)appearance.Controls.Find("CoiloverGeometryReference",true).Single();
    var springStatus=appearance.Controls.Find("CoiloverSpringAppearanceStatus",true).Single();
-   Check(new[]{"Housing crossover datum face (optional)","Separator crossover datum face (optional) (saved)",
+   Check(new[]{"Housing separator datum face (optional)","Separator datum face (optional) (saved)",
     "Original main spring body (required)","Original tender spring body (required)"}
     .All(label=>picker.Items.Cast<object>().Any(item=>picker.GetItemText(item)==label))&&springStatus.Visible,
     "dual spring setup labels blank and saved crossover datums optional and original coils required");
    var request=Find(appearance,"CoiloverGuideRequest");
    var instruction=Find(appearance,"CoiloverGuideInstruction");
    var diagram=Find(appearance,"CoiloverGuideDiagram");
-   var requests=new[]{"Housing spring seat face","Shaft spring seat face","Shock axis","Housing crossover datum face",
-    "Separator crossover datum face","Housing concentric reference","Separator concentric reference","Separator seat toward housing",
+   var requests=new[]{"Housing spring seat face","Shaft spring seat face","Shock axis","Housing separator datum face",
+    "Separator datum face","Housing concentric reference","Separator concentric reference","Separator seat toward housing",
     "Separator seat toward shaft","Original main spring body","Original tender spring body","Main spring appearance donor","Tender spring appearance donor"};
    var highlights=new HashSet<Rectangle>();
    var instructions=new HashSet<string>();

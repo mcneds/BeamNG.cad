@@ -247,6 +247,38 @@ class ExperimentAuthoringTests(unittest.TestCase):
         self.assertEqual(inspected["baselineRatio"], 8)
         self.assertEqual(definition["parameters"]["rear_reduction"], 8)
 
+    def test_preview_and_capture_edit_share_signed_ratio_without_mutating_inputs(self):
+        project = json.loads(self.manifest.with_name("project.json").read_bytes())
+        before = deepcopy(project)
+        preview = capture_variant.describe_ratio_override(project, "rearReduction", 7)
+        request = dict(parentSnapshot=self.spec["capture"]["snapshot"], changes=[
+            dict(parameter="finalDriveRatio", deviceId="rearReduction", value=7)])
+        child, definition = capture_variant._apply_configuration(project, None, request)
+        self.assertEqual(project, before)
+        self.assertIsNone(definition)
+        self.assertEqual(preview, dict(deviceId="rearReduction", runtimeDevice="drive_rearReduction",
+                                     baselineRatio=8, requestedRatio=7, effectiveRatio=-7))
+        device = next(d for d in child["Driveline"]["devices"] if d["id"] == "rearReduction")
+        self.assertEqual(device["parameters"]["gearRatio"], 7)
+        self.assertEqual(device["parameters"]["direction"], -1)
+        staged = deepcopy(project)
+        applied = capture_variant.override_ratio(staged, self.root, "rearReduction", 7,
+                                                  self.spec["capture"]["snapshot"])
+        self.assertEqual(applied, dict(snapshot=self.spec["capture"]["snapshot"], **preview))
+        self.assertEqual(staged, child)
+
+    def test_preview_and_capture_mutation_refuse_invalid_ratios_without_edits(self):
+        project = json.loads(self.manifest.with_name("project.json").read_bytes())
+        before = deepcopy(project)
+        for value in (True, "7", None, 0, -1, float("nan"), float("inf")):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "invalid_ratio"):
+                    capture_variant.describe_ratio_override(project, "rearReduction", value)
+                with self.assertRaisesRegex(ValueError, "invalid_ratio"):
+                    capture_variant.override_ratio(project, self.root, "rearReduction", value,
+                                                   self.spec["capture"]["snapshot"])
+                self.assertEqual(project, before)
+
     def make_package(self):
         import vehicle_revisions
         project = json.loads(self.manifest.with_name("project.json").read_bytes())

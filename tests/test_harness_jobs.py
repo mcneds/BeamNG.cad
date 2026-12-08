@@ -1,6 +1,8 @@
 """Exercise the public job lifecycle, evidence joins and architecture catalog."""
 import json
+import hashlib
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -54,11 +56,21 @@ class HarnessJobs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different inputs"):
                 jobs.submit_saved_vehicle(self.db, "first", "other-package", self.plan, **self.options)
 
-    def recording(self, output):
+    def recording(self, output, attempt_id=None):
         output.mkdir()
         (output/"vehicle.csv").write_bytes(b"t\n0\n")
         receipt = json.loads((self.fixture/"run-receipt.json").read_bytes())
-        receipt["spawned"]["job_id"] = output.name
+        receipt["spawned"]["job_id"] = attempt_id or output.name
+        launch = dict(session_id=receipt["spawned"]["session_id"], argv=["BeamNG.drive.x64.exe"])
+        (output / "session.json").write_text(json.dumps(launch))
+        checks = {name: False for name in self.plan["scoreLimits"]}
+        receipt.update(checks=checks, metrics={}, runtime=jobs.recorded_runtime(output),
+                       numericalAcceptance=jobs.numerical_acceptance(checks, self.plan["scoreLimits"], True))
+        original = dict(scenario=receipt["scenario"], status=receipt["scenarioStatus"],
+                        qualification_status=receipt["qualificationStatus"], recording_status=receipt["recordingStatus"],
+                        api_spawn=receipt["spawned"], api_observed=receipt["observed"], checks=checks, metrics={},
+                        telemetry_sha256=receipt["telemetrySha256"], directory=str(output))
+        (output / "result.json").write_text(json.dumps(original))
         (output/"run-receipt.json").write_text(json.dumps(receipt))
 
     def execute(self, runner):
@@ -80,7 +92,7 @@ class HarnessJobs(unittest.TestCase):
             status = jobs.read_job(self.root, self.job)
             self.assertEqual((status["state"], status["activeRepeat"]), ("running", 1))
             self.assertEqual(status["plan"], self.plan)
-            self.recording(args[5])
+            self.recording(args[5], kwargs["attempt_id"])
             jobs.cancel(self.db,self.job)
         self.assertEqual(self.execute(run)["state"],"cancelled")
         read = subprocess.run([sys.executable,"-B",str(PIPELINE/"harness_jobs.py"),"test.result",
@@ -92,13 +104,15 @@ class HarnessJobs(unittest.TestCase):
     def test_reconcile_committed_receipt_and_detect_tampering(self):
         folder=self.root/self.job
         folder.mkdir()
-        self.recording(folder/"repeat-1")
+        with self.db:
+            self.db.execute("INSERT INTO vehicle_attempts VALUES(?,?,?)", (self.job, 1, "ab" * 16))
+        self.recording(folder/"repeat-1", "ab" * 16)
         with self.db:
             self.db.execute("UPDATE jobs SET state='running' WHERE id=?",(self.job,))
         seen=[]
         def run(*args,**kwargs):
             seen.append(args[5].name)
-            self.recording(args[5])
+            self.recording(args[5], kwargs["attempt_id"])
         self.assertEqual(self.execute(run)["state"],"completed")
         self.assertEqual(seen,["repeat-2"])
         (folder/"repeat-1/vehicle.csv").write_bytes(b"changed")
@@ -107,7 +121,7 @@ class HarnessJobs(unittest.TestCase):
 
     def test_protocol_change_during_recording(self):
         def run(*args, **kwargs):
-            self.recording(args[5])
+            self.recording(args[5], kwargs["attempt_id"])
         with patch.object(jobs,"plan",return_value=self.plan), patch.object(jobs,"record",side_effect=run), \
                 patch.object(jobs,"protocol_digest",return_value="changed"):
             state=jobs.execute(self.db,self.root,self.job)
@@ -126,7 +140,7 @@ class HarnessJobs(unittest.TestCase):
             self.assertEqual(modern["version"], 2)
             self.assertEqual(set(modern["scorerEnvironment"]), {"python", "numpy"})
             matched = jobs.submit_saved_vehicle(self.db, "matching-scorer", "package", modern, **self.options)
-            with patch.object(jobs, "record", side_effect=lambda *args, **kw: self.recording(args[5])):
+            with patch.object(jobs, "record", side_effect=lambda *args, **kw: self.recording(args[5], kw["attempt_id"])):
                 self.assertEqual(jobs.execute(self.db, self.root, matched)["state"], "completed")
             job = jobs.submit_saved_vehicle(self.db, "changed-scorer", "package", modern, **self.options)
             with patch("numpy.__version__", "other"), patch.object(jobs, "record") as runner:
@@ -187,9 +201,167 @@ class HarnessJobs(unittest.TestCase):
         path.write_text(json.dumps(original))
         self.assertEqual(jobs.checked_receipt(path, self.plan)["scenarioStatus"], "failed")
 
+    def test_receipt_requires_consistent_completion_score_and_qualification(self):
+        output = self.root / "receipt-facts"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        original = json.loads(path.read_bytes())
+        self.assertEqual(jobs.checked_receipt(path, self.plan), original)
+        for altered in (dict(original, recordingCompleted="false"), dict(original, recordingCompleted=1),
+                        dict(original, recordingStatus="failed"), dict(original, qualificationStatus="qualified"),
+                        dict(original, scenarioStatus="passed"), dict(original, checks={"settled": "false"}),
+                        dict(original, runtime={"sessionId": "different-session"}),
+                        dict(original, numericalAcceptance=dict(original["numericalAcceptance"], status="passed"))):
+            with self.subTest(altered=altered):
+                raw = json.dumps(altered).encode()
+                path.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    jobs.checked_record(path, self.plan)
+                self.assertEqual(path.read_bytes(), raw)
+        original["numericalAcceptance"]["historical_note"] = "retained extra metadata"
+        path.write_text(json.dumps(original))
+        self.assertEqual(jobs.checked_receipt(path, self.plan), original)
+
+    def test_legacy_plan_cannot_admit_an_unscored_repeat_after_restart(self):
+        folder = self.root / self.job
+        folder.mkdir()
+        self.recording(folder / "repeat-1")
+        (folder / "repeat-1/result.json").unlink()
+        state = self.execute(lambda *args, **kw: self.fail("unexpected launch"))
+        self.assertIn("Missing original harness result", state["reason"])
+        self.assertEqual(state["recordedRepeats"], 0)
+
+    def test_another_repeat_cannot_reuse_the_first_spawn(self):
+        def replay(*args, **kwargs):
+            output = args[5]
+            if output.name == "repeat-1":
+                self.recording(output, kwargs["attempt_id"])
+            else:
+                shutil.copytree(output.with_name("repeat-1"), output)
+        state = self.execute(replay)
+        self.assertEqual(state["recordedRepeats"], 1)
+        self.assertIn("dispatched", state["reason"])
+
+    def test_replacing_scored_trace_and_receipt_checksum_is_refused(self):
+        output = self.root / "substituted-trace"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        receipt = json.loads(path.read_bytes())
+        trace = output / "vehicle.csv"
+        trace.write_bytes(b"t\n1\n")
+        receipt["telemetrySha256"] = hashlib.sha256(trace.read_bytes()).hexdigest()
+        path.write_text(json.dumps(receipt))
+        refused = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "trace scored"):
+            jobs.VerifiedVehicleRecording(path, self.plan, output.name)
+        self.assertEqual(refused, path.read_bytes())
+
+    def test_coherent_receipt_cannot_replace_the_original_failed_score(self):
+        output = self.root / "substituted-score"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        receipt = json.loads(path.read_bytes())
+        checks = {name: True for name in receipt["checks"]}
+        receipt.update(checks=checks, scenarioStatus="passed", qualificationStatus="scenario_verified",
+                       numericalAcceptance=jobs.numerical_acceptance(checks, self.plan["scoreLimits"], True))
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "original harness result"):
+            jobs.VerifiedVehicleRecording(path, self.plan, output.name)
+
+    def test_new_pass_requires_named_checks_even_when_original_score_agrees(self):
+        output = self.root / "truncated-passing-checks"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        receipt = json.loads(path.read_bytes())
+        checks = {"capture_saved": True}
+        receipt.update(checks=checks, scenarioStatus="passed", qualificationStatus="scenario_verified",
+                       numericalAcceptance=jobs.numerical_acceptance(checks, self.plan["scoreLimits"], True))
+        path.write_text(json.dumps(receipt))
+        source = output / "result.json"
+        scored = json.loads(source.read_bytes())
+        scored.update(checks=checks, status="passed", qualification_status="scenario_verified")
+        source.write_text(json.dumps(scored))
+        # Older committed rows remain readable under their stored receipt hash.
+        self.assertEqual(jobs.checked_record(path, self.plan, pinned=jobs.digest(path))[0], receipt)
+        with self.assertRaisesRegex(ValueError, "omitted named protocol checks"):
+            jobs.VerifiedVehicleRecording(path, self.plan, output.name)
+
+    def test_receipt_cannot_relabel_the_launched_runtime(self):
+        output = self.root / "substituted-runtime"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["runtime"]["mode"] = "no_ui"
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "Drive launch"):
+            jobs.VerifiedVehicleRecording(path, self.plan, output.name)
+
+    def test_new_admission_requires_the_requested_rendered_or_no_ui_launch(self):
+        output = self.root / "unrequested-no-ui"
+        self.recording(output)
+        path = output / "run-receipt.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["runtime"]["mode"] = "no_ui"
+        path.write_text(json.dumps(receipt))
+        launch = output / "session.json"
+        session = json.loads(launch.read_bytes())
+        session["argv"].append("-noui")
+        launch.write_text(json.dumps(session))
+        self.assertEqual(jobs.checked_record(path, self.plan, pinned=jobs.digest(path))[0], receipt)
+        with self.assertRaisesRegex(ValueError, "runtime mode differs from plan"):
+            jobs.VerifiedVehicleRecording(path, self.plan, output.name)
+        issued = jobs.VerifiedVehicleRecording(path, dict(self.plan, runtimeMode="no_ui"), output.name)
+        self.assertEqual(issued.sha256, jobs.digest(path))
+
+    def test_credit_requires_issued_recording_and_rechecks_evidence(self):
+        output = self.root / self.job / "repeat-1"
+        output.parent.mkdir()
+        attempt = "ab" * 16
+        with self.db:
+            self.db.execute("INSERT INTO vehicle_attempts VALUES(?,?,?)", (self.job, 1, attempt))
+        self.recording(output, attempt)
+        path = output / "run-receipt.json"
+        with self.assertRaisesRegex(TypeError, "VerifiedVehicleRecording"):
+            jobs._credit_recording(self.db, self.root, self.job, 1, json.loads(path.read_bytes()))
+        issued = jobs.VerifiedVehicleRecording(path, self.plan, attempt)
+        with self.assertRaises(AttributeError):
+            issued.attempt_id = "other"
+        (output / "vehicle.csv").write_bytes(b"replaced")
+        with self.assertRaisesRegex(ValueError, "telemetry"):
+            jobs._credit_recording(self.db, self.root, self.job, 1, issued)
+        self.assertEqual(jobs.status(self.db, self.job)["recordedRepeats"], 0)
+
+    def test_historical_v1_and_v2_records_remain_readable_without_new_admission(self):
+        for number in range(1, self.plan["repeats"] + 1):
+            output = self.root / self.job / f"repeat-{number}"
+            output.mkdir(parents=True)
+            (output / "vehicle.csv").write_bytes(b"t\n0\n")
+            path = output / "run-receipt.json"
+            path.write_bytes((self.fixture / "run-receipt.json").read_bytes())
+            with self.db:
+                self.db.execute("INSERT INTO repeats VALUES(?,?,?,?)",
+                                (self.job, number, str(path.relative_to(self.root)), jobs.digest(path)))
+        with self.db:
+            self.db.execute("DROP TABLE vehicle_attempts")
+            self.db.execute("UPDATE jobs SET state='completed' WHERE id=?", (self.job,))
+        request = json.loads(self.db.execute("SELECT request FROM jobs WHERE id=?", (self.job,)).fetchone()[0])
+        for version in (1, 2):
+            with self.subTest(version=version):
+                request["plan"]["version"] = version
+                if version == 2:
+                    request["plan"]["scorerEnvironment"] = {"python": "historical", "numpy": "historical"}
+                with self.db:
+                    self.db.execute("UPDATE jobs SET request=? WHERE id=?", (jobs.canonical(request), self.job))
+                before = (self.root / "jobs.sqlite3").read_bytes()
+                reply = jobs.read_job(self.root, self.job, evidence=True)
+                self.assertEqual(reply["recordedRepeats"], self.plan["repeats"])
+                self.assertTrue(all(row["receipt"]["scenarioStatus"] == "failed" and
+                                    row["receipt"]["qualificationStatus"] == "not_qualified" for row in reply["repeats"]))
+                self.assertEqual((self.root / "jobs.sqlite3").read_bytes(), before)
+
     def test_reject_other_revision_and_report_profile_contention(self):
         def run(*args,**kwargs):
-            self.recording(args[5])
+            self.recording(args[5], kwargs["attempt_id"])
             p=args[5]/"run-receipt.json"
             row=json.loads(p.read_bytes())
             row["observed"]["revision"]="5"*64

@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import datetime,timezone
 import contextlib
 import csv
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ from .build import sha256,write_json
 from .capture import usable_capture
 from .storage import check_development_paths
 from .models import HarnessProject
+from .vehicle_protocols import matches_variant
 from .runner import exclusive_userpath,prepare_userpath,read_json,check_recording_space
 
 SCENARIOS={'settle':30.,'supported':18.,'articulation':24.,'acceleration':25.,'braking':30.,'reverse':18.,'left_turn':22.,'right_turn':22.}
@@ -125,14 +128,16 @@ def analyze(directory,manifest,scenario,completion):
         if (not spawn.get('job_id') or spawn['job_id']!=completion.get('job_id') or
                 not spawn.get('session_id') or spawn['session_id']!=completion.get('session_id') or
                 spawn.get('model')!=manifest.get('model') or type(spawn.get('vehicleId')) is not int or
-                type(observed.get('vehicleId')) is not int or observed['vehicleId']!=spawn['vehicleId'] or
-                any(observed.get(k)!=expected[k] for k in ('revision','deviceId','runtimeDevice','effectiveRatio'))):
+                'runtimeDevice' not in expected or not matches_variant(observed, expected, spawn['vehicleId'])):
             result.update(reason='Loaded vehicle revision or effective ratio differs from request',recording_status='rejected')
             return result
     from .vehicle_assessment import assess
     result['assessment']=assess(result)
     if completion.get('status')!='completed':return result
-    with path.open(encoding='utf-8') as stream:rows=list(csv.DictReader(stream))
+    with io.BytesIO(path.read_bytes()) as snapshot:
+        result['telemetry_sha256'] = hashlib.sha256(snapshot.getbuffer()).hexdigest()
+        with io.TextIOWrapper(snapshot, encoding='utf-8', newline='') as stream:
+            rows = list(csv.DictReader(stream))
     if len(rows)<10 or len(rows)!=completion.get('samples'):result.update(reason='Incomplete telemetry',recording_status='incomplete');return result
     data={k:np.array([float(row[k]) for row in rows]) for k in rows[0]};t=data['t'];metrics=result['metrics'];checks=result['checks']
     if not all(np.isfinite(v).all() for v in data.values()):result.update(reason='Nonfinite telemetry',recording_status='invalid');return result
@@ -307,15 +312,17 @@ def analyze(directory,manifest,scenario,completion):
     return result
 
 
-def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None,evidence_root=None,expected_api_variant=None,no_ui=False,require_instance=False):
+def run_vehicle(manifest_path,scenario='settle',*,project=None,progress=print,cancel=None,session=None,diagnostic=None,evidence_root=None,expected_api_variant=None,no_ui=False,require_instance=False,attempt_id=None):
     if scenario not in SCENARIOS and scenario not in DIAGNOSTIC_SCENARIOS:raise ValueError('Unknown vehicle scenario')
+    if attempt_id is not None and (not isinstance(attempt_id, str) or uuid.UUID(hex=attempt_id).hex != attempt_id):
+        raise ValueError('Invalid vehicle attempt ID')
     if diagnostic not in (None,'no_aero','no_self_collision','balance_ballast','symmetric_ballast','drop','drop_no_internal_static'):raise ValueError('Unknown diagnostic intervention')
     drop=diagnostic in ('drop','drop_no_internal_static')
     if drop and scenario!='settle':raise ValueError('Drop diagnostic requires settling')
     if diagnostic and (scenario not in ('settle','acceleration') or diagnostic=='no_aero' and scenario!='acceleration'):
         raise ValueError('Diagnostic intervention requires a settling or acceleration pilot')
     manifest_path=Path(manifest_path).resolve();m,folder=intake(manifest_path);project=project or HarnessProject.load()
-    stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:6]
+    stamp=attempt_id or (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')+'-'+uuid.uuid4().hex[:6])
     archive_root = Path(evidence_root).absolute() if evidence_root is not None else manifest_path.parent / 'tests'
     run = archive_root / (stamp + '-' + scenario)
     check_development_paths(session.root if session is not None else project.userpath, run)

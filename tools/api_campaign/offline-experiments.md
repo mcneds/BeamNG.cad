@@ -23,16 +23,11 @@ and associates the same analytic signals with its actual capture and API revisio
 The signals remain an arithmetic fixture; they are not measured or simulated
 responses of that vehicle.
 
-Use the redistribution-safe `analytic-roadster-v1` capture from
-[the benchmark candidate](https://github.com/mcneds/BeamNG.cad/pull/88), pinned at
-`db4a054d02d26d35c29c5b34a10a029c647185b5`. Keep this dependency in a separate
-checkout while its integration is pending:
+Use the redistribution-safe `analytic-roadster-v1` capture already included in
+[the public benchmark](../benchmarks/README.md):
 
 ```sh
-git clone https://github.com/mcneds/BeamNG.cad.git benchmark-source
-git -C benchmark-source fetch origin fix/vehicle-benchmarks
-git -C benchmark-source checkout --detach db4a054d02d26d35c29c5b34a10a029c647185b5
-python -m zipfile -e benchmark-source/tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip artifacts/roadster-capture
+python -m zipfile -e tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip artifacts/roadster-capture
 python -B beamng.cad/FramePipeline/vehicle_capture.py build artifacts/roadster-capture/capture.json --snapshot 5f28f78c141517cad646f0b8d9cc9c3e5bd5e62c39bf7943000139add3728e29 --device rearReduction --ratio 8 --output artifacts/roadster-revision
 python tools/api_campaign/offline_example.py --capture artifacts/roadster-capture/capture.json --package artifacts/roadster-revision --output artifacts/roadster-experiment --mcp
 ```

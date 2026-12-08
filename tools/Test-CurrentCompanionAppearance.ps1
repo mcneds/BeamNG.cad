@@ -1,10 +1,15 @@
-param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[ValidateRange(1,2147483647)][int]$EngineBodies,[string]$WorkingReceipt)
+param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[ValidateRange(1,2147483647)][int]$EngineBodies,[string]$WorkingReceipt,[string]$DiagnosticEvidence)
+# Fresh runs save companion-diagnostics.json under Destination. To reuse a saved
+# Engine receipt, pass -WorkingReceipt <receipt> -DiagnosticEvidence <that JSON>.
+# Its exact operation must still be retained; historical text logs cannot replace it.
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SolidWorksSlot.ps1"
 $BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory -ExistingProcessId $SolidWorksProcessId
 try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 if($WorkingReceipt -and -not $EngineBodies){throw 'Specify EngineBodies when verifying a saved working receipt'}
+if($WorkingReceipt -and -not $DiagnosticEvidence){throw 'Saved receipt timing requires its companion-diagnostics.json from a diagnostics-enabled creation. Supply -DiagnosticEvidence; older captures require fresh diagnostic evidence.'}
+if($DiagnosticEvidence -and -not $WorkingReceipt){throw 'DiagnosticEvidence is only used with WorkingReceipt; a fresh creation records its own correlation.'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 if(Test-Path -LiteralPath $Destination){throw 'Choose a new owned evidence folder'}
 [void][IO.Directory]::CreateDirectory($Destination)
@@ -26,6 +31,62 @@ public static class CurrentCompanionAppearanceTest {
  static string Hash(string path){
   using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
   using(var sha=System.Security.Cryptography.SHA256.Create())return Convert.ToBase64String(sha.ComputeHash(stream));
+ }
+ static string Text(Dictionary<string,object> record,string key){object value;return record.TryGetValue(key,out value)?value as string:null;}
+ static long Number(Dictionary<string,object> record,string key){object value;return record.TryGetValue(key,out value)&&value!=null?Convert.ToInt64(value):-1;}
+ static void ValidateDiagnosticEvidence(Dictionary<string,object> evidence,string receiptPath){
+  if(!System.Text.RegularExpressions.Regex.IsMatch(Text(evidence,"session_id")??"",@"\A[0-9a-f]{32}\z")||
+     !System.Text.RegularExpressions.Regex.IsMatch(Text(evidence,"operation_id")??"",@"\A[0-9a-f]{32}\z")||
+     Text(evidence,"receipt_sha256")!=Hash(receiptPath))
+   throw new InvalidOperationException("Diagnostic correlation is missing or belongs to a different saved receipt. Capture fresh diagnostic evidence.");
+ }
+ static Dictionary<string,object> CaptureDiagnosticEvidence(Assembly code,object result,string receiptPath,string folder){
+  var service=code.GetType("BeamNG.Cad.Diagnostics.DiagnosticLog");
+  var session=service.GetMethod("Start",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,null);
+  var evidence=new Dictionary<string,object> {
+   {"session_id",session.GetType().GetProperty("Id").GetValue(session,null)},
+   {"operation_id",Get(result,"DiagnosticOperationId")},{"receipt_sha256",Hash(receiptPath)}
+  };
+  ValidateDiagnosticEvidence(evidence,receiptPath);
+  File.WriteAllText(Path.Combine(folder,"companion-diagnostics.json"),new JavaScriptSerializer().Serialize(evidence));
+  return evidence;
+ }
+ static void CheckEngineDiagnostics(Assembly code,Dictionary<string,object> evidence){
+  var service=code.GetType("BeamNG.Cad.Diagnostics.DiagnosticLog");
+  var root=(string)service.GetProperty("LogDirectory",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null,null);
+  var directory=Path.Combine(root,"session-"+Text(evidence,"session_id"));
+  var records=new List<Dictionary<string,object>>();
+  try {
+   foreach(var file in Directory.GetFiles(directory,"events-*.jsonl").OrderBy(path=>path,StringComparer.Ordinal))
+    using(var stream=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+    using(var reader=new StreamReader(stream)){
+     string line;
+     while((line=reader.ReadLine())!=null){
+      var record=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(line);
+      if(Text(record,"session_id")==Text(evidence,"session_id")&&Text(record,"operation_id")==Text(evidence,"operation_id"))records.Add(record);
+     }
+    }
+  }catch(Exception error){throw new InvalidOperationException("Exact companion diagnostic evidence is unavailable or incomplete; retained logs may have rotated. Capture fresh diagnostic evidence.",error);}
+  var starts=records.Where(record=>Text(record,"kind")=="operation_start").ToArray();
+  var ends=records.Where(record=>Text(record,"kind")=="operation_end").ToArray();
+  if(starts.Length!=1||ends.Length!=1||Text(ends[0],"outcome")!="completed")
+   throw new InvalidOperationException("The complete correlated companion operation is unavailable; retained logs may have rotated. Capture fresh diagnostic evidence.");
+  // This fixture contains one group. Ordinals identify it without persisting its CAD name.
+  var component=records.Where(record=>Number(record,"component_index")==0).ToArray();
+  var graphicsEnter=component.Where(record=>Text(record,"kind")=="native_enter"&&Text(record,"stage")=="RefreshRenderMaterials").ToArray();
+  var graphicsReturn=component.Where(record=>Text(record,"kind")=="native_return"&&Text(record,"stage")=="RefreshRenderMaterials").ToArray();
+  var geometrySaved=component.Where(record=>Text(record,"kind")=="native_return"&&Text(record,"stage")=="SaveDocumentAs").ToArray();
+  var appearancesSaved=component.Where(record=>Text(record,"kind")=="native_return"&&Text(record,"stage")=="SaveDocument").ToArray();
+  if(graphicsEnter.Length==0||graphicsReturn.Length==0||geometrySaved.Length!=1||appearancesSaved.Length!=1)
+   throw new InvalidOperationException("Required companion appearance boundaries are unavailable or ambiguous. Capture fresh diagnostic evidence; timing was not verified.");
+  Check(graphicsEnter.Length==1&&graphicsReturn.Length==1&&Text(graphicsEnter[0],"call_id")==Text(graphicsReturn[0],"call_id"),"Engine updates the graphics scene once");
+  Check(Number(geometrySaved[0],"sequence")<Number(graphicsEnter[0],"sequence")&&
+        Number(graphicsEnter[0],"sequence")<Number(graphicsReturn[0],"sequence")&&
+        Number(graphicsReturn[0],"sequence")<Number(appearancesSaved[0],"sequence"),"Engine appearance boundaries retain their native call order");
+  var start=DateTimeOffset.Parse(Text(geometrySaved[0],"utc"),System.Globalization.CultureInfo.InvariantCulture);
+  var end=DateTimeOffset.Parse(Text(appearancesSaved[0],"utc"),System.Globalization.CultureInfo.InvariantCulture);
+  Check(end>=start,"Engine appearance timing is ordered");
+  Console.WriteLine("Engine appearance pass: "+(end-start).TotalSeconds.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" seconds");
  }
  static void Check(bool value,string message){if(!value)throw new Exception(message);Console.WriteLine("PASS "+message);}
  static string Reference(ModelDoc2 doc,object entity){return Convert.ToBase64String((byte[])doc.Extension.GetPersistReference3(entity));}
@@ -63,7 +124,7 @@ public static class CurrentCompanionAppearanceTest {
   if(finish!=null){sample.Mapping=finish.MappingType;sample.MappingSize=new[]{finish.Width,finish.Height};}
   return sample;
  }
- static void CheckEngine(Assembly code,ISldWorks app,ModelDoc2 output,Tuple<Component2,Body2>[] bodies,List<BodySample> samples,string receiptPath){
+ static void CheckEngine(Assembly code,ISldWorks app,ModelDoc2 output,Tuple<Component2,Body2>[] bodies,List<BodySample> samples,string receiptPath,Dictionary<string,object> diagnosticEvidence){
   var receipt=code.GetType("BeamNG.Cad.Preparation.CompanionAssemblyLink").GetMethod("Read").Invoke(null,new object[]{receiptPath});
   var group=((IEnumerable)Get(receipt,"Groups")).Cast<object>().Single();
   var sources=(List<string>)Get(group,"SourceBodies");var copied=(List<string>)Get(group,"CopiedBodies");
@@ -84,15 +145,15 @@ public static class CurrentCompanionAppearanceTest {
   }
   Check(true,samples.Count+" sampled Engine bodies retain placement and physical material after reopen");
   Check(sampledFaces>0&&nativeFinishes>0,sampledFaces+" sampled Engine faces retain color, including "+nativeFinishes+" native finishes and mapping sizes");
-  var checkpoints=File.ReadAllLines(Path.Combine(Path.GetDirectoryName(receiptPath),"companion-progress.log"));
-  Check(checkpoints.Count(line=>line.EndsWith(" Engine | Refreshing graphics",StringComparison.Ordinal))==1&&
-        checkpoints.Count(line=>line.EndsWith(" Engine | Graphics refreshed",StringComparison.Ordinal))==1,"Engine updates the graphics scene once");
-  var start=checkpoints.Single(line=>line.EndsWith(" Engine | Imported geometry saved",StringComparison.Ordinal));
-  var end=checkpoints.Single(line=>line.EndsWith(" Engine | Appearances saved",StringComparison.Ordinal));
-  Console.WriteLine("Engine appearance pass: "+(DateTimeOffset.Parse(end.Split(' ')[0])-DateTimeOffset.Parse(start.Split(' ')[0])).TotalSeconds.ToString("F1")+" seconds");
+  CheckEngineDiagnostics(code,diagnosticEvidence);
  }
- public static void Run(int pid,string dll,string projectPath,string folder,int engineBodies,string workingReceipt){
+ public static void Run(int pid,string dll,string projectPath,string folder,int engineBodies,string workingReceipt,string diagnosticEvidencePath){
   var code=Assembly.LoadFrom(dll);var type=code.GetType("BeamNG.Cad.Preparation.VehicleProject");var sourceProject=type.GetMethod("Load").Invoke(null,new object[]{projectPath});
+  Dictionary<string,object> diagnosticEvidence=null;
+  if(!string.IsNullOrEmpty(workingReceipt)){
+   diagnosticEvidence=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(File.ReadAllText(diagnosticEvidencePath));
+   ValidateDiagnosticEvidence(diagnosticEvidence,workingReceipt);
+  }
   var app=(ISldWorks)typeof(CurrentAssignmentInspectionTest).GetMethod("Find",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{pid});
   var original=app.ActiveDoc as ModelDoc2;var source=(ModelDoc2)app.GetOpenDocumentByName((string)Get(sourceProject,"SourceDocument"));
   if(source==null){int openError=0,openWarning=0;source=(ModelDoc2)app.OpenDoc6((string)Get(sourceProject,"SourceDocument"),2,3,"",ref openError,ref openWarning);if(source==null)throw new Exception("Could not open source read-only: "+openError);}
@@ -135,6 +196,7 @@ public static class CurrentCompanionAppearanceTest {
     while(!task.IsCompleted){context.Drain();System.Windows.Forms.Application.DoEvents();System.Threading.Thread.Sleep(15);}task.GetAwaiter().GetResult();
     var result=task.GetType().GetProperty("Result").GetValue(task,null);output=(ModelDoc2)Get(result,"Document");copied=Get(result,"Project");
     workingReceipt=(string)Get(result,"ReceiptPath");outputPath=output.GetPathName();
+    diagnosticEvidence=CaptureDiagnosticEvidence(code,result,workingReceipt,folder);
     Console.WriteLine("Closing the saved working assembly before reopening");
     app.ActivateDoc3(source.GetTitle(),false,0,ref error);app.CloseDoc(output.GetTitle());output=null;
    }else{
@@ -150,7 +212,7 @@ public static class CurrentCompanionAppearanceTest {
    foreach(var group in (IList)Get(copied,"Components")){
     var name=(string)Get(group,"Name");var bodies=Bodies(selector,Assignment(code,group));
     Check(bodies.Length==(engineBodies>0?engineBodies:expected[name].Item3),name+" body count survives copying and reopen ("+bodies.Length+")");
-    if(engineBodies>0){CheckEngine(code,app,output,bodies,samples,workingReceipt);continue;}
+    if(engineBodies>0){CheckEngine(code,app,output,bodies,samples,workingReceipt,diagnosticEvidence);continue;}
     var pair=bodies[0];var reader=New(code,"SolidWorksAppearances",app,pair.Item1,pair.Item2);var face=((object[])pair.Item2.GetFaces()).Cast<Face2>().First();var actual=Call(reader,"Read",face);
     Check(((double[])Get(actual,"BaseColor")).Zip(expected[name].Item1,(a,b)=>Math.Abs(a-b)<1e-8).All(v=>v),name+" effective render colour matches source after reopen; actual="+string.Join(",",(double[])Get(actual,"BaseColor"))+" expected="+string.Join(",",expected[name].Item1));
     if(expected[name].Item2!=null){var texture=(string)Get(actual,"TextureFile");Check(!string.IsNullOrEmpty(texture)&&Hash(texture)==expected[name].Item2&&texture.StartsWith(folder,StringComparison.OrdinalIgnoreCase),name+" texture bytes are carried into the working folder");}
@@ -183,7 +245,7 @@ try {
   if(-not $app){throw 'Owned SolidWorks did not register'}
   Write-Output ('OWNED_CAD_PROCESS='+$owned.Id)
  }
- [CurrentCompanionAppearanceTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ProjectPath,[IO.Path]::GetFullPath($Destination),$EngineBodies,$WorkingReceipt)
+ [CurrentCompanionAppearanceTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ProjectPath,[IO.Path]::GetFullPath($Destination),$EngineBodies,$WorkingReceipt,$DiagnosticEvidence)
 } finally {
  if($owned){try{$app.ExitApp()}catch{};if(-not $owned.WaitForExit(10000)){Stop-Process -Id $owned.Id -Force -ErrorAction SilentlyContinue}}
 }

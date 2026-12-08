@@ -84,17 +84,12 @@ def validate_project(project,driveline=None,attachment_source=None):
     active_anchors, active_connections = active_points(source)
     validate(source | dict(Anchors=active_anchors),c.read_geometry)
     validate_identity(project['Identity']);seen=set();ids=set()
-    from mvp_inventory import configuration
-    from driveline import SHAFT_ROLE
+    from mvp_inventory import ValidatedConfiguration
     driveline=project.get('Driveline') or driveline
-    _,active_roles,_=configuration(read(HERE/'template_catalog.json'),project|dict(Driveline=driveline))
-    drive_owners={e['component'] for table in ('endpoints','shafts','devices') for e in (driveline or {}).get(table,[])}
-    shaft_owners={s['component'] for s in (driveline or {}).get('shafts',[])}
+    selection=ValidatedConfiguration(read(HERE/'template_catalog.json'),project|dict(Driveline=driveline))
+    selection.require_component_roles(project['Components'],driveline)
     body_owners={v['Id'] for v in source['Components'] if not v.get('_AttachmentAppearanceOnly')}
     for component in project['Components']:
-        if component.get('MvpRole')==SHAFT_ROLE and component['Id'] not in shaft_owners:
-            raise ValueError(component['Name']+': bind this Driveshaft CAD group to a shaft in Driveline before packaging')
-        if component.get('MvpRole') and component['MvpRole'] not in active_roles and component['Id'] not in drive_owners:raise ValueError(component['Name']+': tagged outside the current vehicle setup. Change the setup or revise this assignment before packaging.')
         if component['Id'] in ids:raise ValueError('Duplicate component identity')
         ids.add(component['Id'])
         bodies=set(component.get('BodyIds') or [])
@@ -429,10 +424,10 @@ def main():
     elif args.action=='frame-current':
         project=read(args.project)
         from full_vehicle_worker import template_input
-        from vehicle_templates import frame_mount_plan
         # Definition errors must be resolved before spending time on calibration.
-        definition,_,source,fallbacks=template_input(project)
-        plan=frame_mount_plan(definition,source['Components'])
+        accepted=template_input(project)
+        _,_,source,fallbacks=accepted.as_tuple()
+        plan=accepted.mount_plan()
         report=dict(AttachmentFallbacks=fallbacks)
         if args.attachment_report:c.write(args.attachment_report,report)
         try:
@@ -489,10 +484,10 @@ def main():
         build_vehicle(args.project,args.output,args.cgal,args.save_report,args.source_project)
     elif args.action=='mount-plan':
         from full_vehicle_worker import template_input
-        from vehicle_templates import frame_mount_plan
         project=read(args.project)
-        definition,_,source,fallbacks=template_input(project)
-        c.write(args.output,frame_mount_plan(definition,source['Components']))
+        accepted=template_input(project)
+        _,_,_,fallbacks=accepted.as_tuple()
+        c.write(args.output,accepted.mount_plan())
         if args.attachment_report:c.write(args.attachment_report,dict(AttachmentFallbacks=fallbacks))
     elif args.action=='properties':
         from property_revisions import recalibrate_component

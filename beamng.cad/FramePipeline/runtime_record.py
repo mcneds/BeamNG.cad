@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 
 from build_static_frame import completed_build
+from calibration_worker import HARNESS  # Register the shipped recording harness.
+from frame_harness.vehicle_protocols import matches_variant
 
 
 def inspect_revision(revision_dir, expected_revision):
@@ -53,8 +55,28 @@ def frozen_manifest(output, archive, build, manifest_bytes):
         yield staged_manifest
 
 
-def record(revision_dir, expected_revision, scenario, game, profile, output, *, cancel=None, startup_timeout=None, no_ui=False):
-    from calibration_worker import HARNESS
+def recorded_runtime(folder):
+    session = json.loads((folder / "session.json").read_bytes())
+    return dict(executable=Path(session["argv"][0].replace("\\", "/")).name,
+                mode="no_ui" if "-noui" in session["argv"] else "rendered", sessionId=session["session_id"])
+
+
+def numerical_acceptance(checks, limits, completed):
+    """A recording and strict Boolean named checks establish a numerical verdict."""
+    if not isinstance(checks, dict):
+        raise ValueError("Named scenario checks must be an object")
+    named = {key: checks.get(key) for key in limits}
+    if any(value is not None and type(value) is not bool for value in named.values()):
+        raise ValueError("Named scenario checks must be boolean")
+    if completed is not True or not named or None in named.values():
+        status = "unscored"
+    else:
+        status = "passed" if all(named.values()) else "failed"
+    return dict(scope="named protocol score limits", status=status, checks=named)
+
+
+def record(revision_dir, expected_revision, scenario, game, profile, output, *, cancel=None, startup_timeout=None,
+           no_ui=False, attempt_id=None):
     from frame_harness.models import HarnessProject
     from frame_harness.vehicle import run_vehicle
 
@@ -65,11 +87,11 @@ def record(revision_dir, expected_revision, scenario, game, profile, output, *, 
     if startup_timeout is not None:
         project = replace(project, startup_timeout=startup_timeout)
     with frozen_manifest(output, archive, build, manifest_bytes) as staged_manifest:
-        result = run_vehicle(staged_manifest, scenario, project=project, evidence_root=output, cancel=cancel, no_ui=no_ui)
+        result = run_vehicle(staged_manifest, scenario, project=project, evidence_root=output, cancel=cancel,
+                             no_ui=no_ui, attempt_id=attempt_id)
     folder = Path(result["directory"])
     observed = result.get("api_observed") or {}
-    matched = type(observed.get("vehicleId")) is int and all(observed.get(k) == requested[k] for k in
-                  ("revision", "runtimeDevice", "deviceId", "effectiveRatio"))
+    matched = matches_variant(observed, requested, (result.get("api_spawn") or {}).get("vehicleId"))
     telemetry = folder / "vehicle.csv"
     completed = matched and result.get("recording_status") == "completed" and telemetry.is_file()
     receipt = dict(version=1, scenario=scenario, snapshot=requested["snapshot"], requestedRevision=expected_revision,
@@ -79,21 +101,22 @@ def record(revision_dir, expected_revision, scenario, game, profile, output, *, 
     receipt["checks"] = result.get("checks", {})
     receipt["metrics"] = result.get("metrics", {})
     from frame_harness.vehicle_protocols import SCENARIO_LIMITS
-    named = {k:receipt["checks"].get(k) for k in SCENARIO_LIMITS.get(scenario, {})}
-    numerical = "unscored" if not completed or not named or None in named.values() else ("passed" if all(named.values()) else "failed")
-    receipt["numericalAcceptance"] = dict(scope="named protocol score limits", status=numerical, checks=named)
+    receipt["numericalAcceptance"] = numerical_acceptance(receipt["checks"], SCENARIO_LIMITS.get(scenario, {}), completed)
+    if (receipt["scenarioStatus"] == "passed" and SCENARIO_LIMITS.get(scenario)
+            and receipt["numericalAcceptance"]["status"] != "passed"):
+        raise ValueError("Passing recording lacks passing named protocol checks")
     if no_ui:
         receipt["visualEvidence"] = "Screenshot capture was not requested in no-UI mode"
     launch = folder / "session.json"
     if launch.is_file():
-        session = json.loads(launch.read_bytes())
-        receipt["runtime"] = dict(executable=Path(session["argv"][0]).name, mode="no_ui" if "-noui" in session["argv"] else "rendered",
-                                  sessionId=session["session_id"])
+        receipt["runtime"] = recorded_runtime(folder)
     if result.get("reason"):
         receipt["reason"] = result["reason"]
     if completed:
         from capture_manifest import digest
-        receipt.update(telemetry=telemetry.relative_to(output).as_posix(), telemetrySha256=digest(telemetry),
+        if digest(telemetry) != result.get("telemetry_sha256"):
+            raise ValueError("Recording differs from the trace scored by the harness")
+        receipt.update(telemetry=telemetry.relative_to(output).as_posix(), telemetrySha256=result["telemetry_sha256"],
                        timeBase="Elapsed simulation seconds from vehicle updateGFX(dt) since recording start; requested sample interval 0.02 s",
                        coordinates="Forward and left are fixed at spawn. Up is BeamNG world +Z. Positive wheel travel is upward relative to the chassis mount.",
                        units={"t":"s","speed":"m/s","forward_speed":"m/s","forward_distance":"m","lateral_distance":"m",
