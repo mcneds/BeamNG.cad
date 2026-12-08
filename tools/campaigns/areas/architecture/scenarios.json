@@ -468,10 +468,25 @@
     "records": []
   },
   {
+    "id": "runtime-diagnostics",
+    "owner": "beamng.cad/Diagnostics/DiagnosticStore.cs",
+    "fixture": "tests/test_persistent_diagnostics.py",
+    "rule": "Flush critical diagnostic entries synchronously before invoking the native delegate on its caller thread. Bound local storage and isolate logging failures from production behavior. Reconstruct shareable exports from the closed diagnostic record schema.",
+    "loophole": "Diagnostic records describe observed execution; they do not grant native ownership, identify a crash cause or qualify engineering results. Rotation and unavailable storage can leave incomplete evidence.",
+    "counterexample": "Terminate a process inside its native delegate, export while a live writer rotates, inject private or malformed fields, and make storage unavailable. Preserve the last retained pre-call record, private data boundaries and the original delegate result or exception.",
+    "operations": [],
+    "records": [
+      "Diagnostics.DiagnosticRecord",
+      "Diagnostics.DiagnosticFrame",
+      "Diagnostics.DiagnosticSessionSummary",
+      "Diagnostics.DiagnosticStore+ExportManifest"
+    ]
+  },
+  {
     "id": "development-tools",
     "owner": "tools/check-project-map.py",
     "fixture": "tests/test_architecture.py",
-    "rule": "The runtime bundle and maintained clients must use shipped owners; diagnostics and CI tooling stay outside the runtime.",
+    "rule": "The runtime bundle and maintained clients must use shipped owners; development probes and CI tooling stay outside the runtime.",
     "loophole": "An exploratory script can reproduce a calculation without supplying a supported API receipt or qualifying a vehicle.",
     "counterexample": "Import a development-only module into a shipped worker or omit a shipped sidecar from the package.",
     "operations": [],

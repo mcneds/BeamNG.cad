@@ -53,3 +53,6 @@ Keep the assembly's `.truemesh-prep.json` and `.beamng-project.json` companions 
 Frame verification defaults to **Quick** in the UI. For a complete vehicle,
 open **Verify** and click **Verify scenarios** to run the repeated driving tests.
 
+## Local diagnostics
+
+**Diagnostics → Open Logs Folder** opens saved diagnostic sessions. **Export Diagnostics...** creates a sanitized ZIP for a support report; **Refresh status** checks for potentially interrupted sessions. Logging failures do not block authoring, and exports are never uploaded automatically. See [diagnostic contents, retention and recovery](/reference/troubleshooting/#export-companion-diagnostics).

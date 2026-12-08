@@ -53,8 +53,29 @@ Mochi exercises the pipeline from body ownership and frame calibration through j
 
 The driving campaign uses a [14-maneuver protocol](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/protocol.json) with explicit channel tolerances. Read the [checkpoint](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/checkpoint.json) for the accepted baseline and active investigation, and the [open questions](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/open-problems.json) for unresolved discrepancies. The [campaign procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/README.md) describes recording, reduction and scoring.
 
+For steering comparisons, distinguish sensor input, rack travel relative to
+its housing, housing motion relative to the chassis and each road-wheel angle.
+The [reference preparation](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/prepare.py)
+already tabulates individual corner geometry across suspension travel and
+rack displacement; the [dynamics model](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py)
+uses those wheel headings. Match the physical calibration and suspension state
+before changing input scaling. [The steering investigation](https://github.com/mcneds/BeamNG.cad/issues/64)
+tracks the remaining comparisons and previous explanations to check.
+
 ## Access and contribution
 
-The handbook, software tests, selected geometry and published evidence summaries are available in the repository. Most native Mochi campaign checks still require privately held vehicle inputs and recordings. A [public CAD-independent benchmark](https://github.com/mcneds/BeamNG.cad/issues/51) is being developed; the [contributor testing guide](/contributors/testing/) lists checks and their runtime requirements.
+The handbook, software tests, selected geometry and published evidence summaries
+are available in the repository. Use the [portable synthetic benchmark](/reference/vehicle-benchmarks/)
+for complete offline generation with analytic inputs, a captured configuration,
+calibration and a reproducible baseline. Its source geometry and evidence are
+independent of Mochi.
+
+Most native Mochi campaign checks still require privately held vehicle inputs
+and recordings. Match approved physical extracts to the exact captured
+configuration before using them as acceptance criteria. The
+[physical reference work](https://github.com/mcneds/BeamNG.cad/issues/52) retains
+unresolved measurements and configuration gaps; the
+[contributor testing guide](/contributors/testing/) lists available checks and
+their runtime requirements.
 
 The Mochi team retains rights to its CAD and derived assets. The software license excludes those materials unless separately licensed; see the [repository licensing terms](https://github.com/mcneds/BeamNG.cad#license). The images above reuse the handbook's existing published extracts, whose [shot manifest](/assets/expo/manifest.json) records their provenance.

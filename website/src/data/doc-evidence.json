@@ -258,13 +258,14 @@
         "website/src/data/checkpoint.json": "ba098f45b9304ee06bfaf509074d898ecc430644d95fa4fa2dc0b215fb9a44d7",
         "website/src/data/frame-tuning.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/data/mate-compilation.json": "a2f4fc33d6cefcc474ce47eb6b1d8fb9d337bd8550f948413a5f61703d9b1594",
-        "website/src/data/api-reference.json": "009bab9ff692ba1f9e38315dadee1f42e422aa2e8a0c4620da0ce189c85a29bc",
+        "website/src/data/api-reference.json": "051def6714554a4484fa08ebad9390acfaff0e2c4f8eeb6cd4f247f4e4dacd6e",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_protocols.py": "30931b9a75958b571e584f6f029f8b43d7a12cb09e5caa678b24c7dcfcaba234"
       }
     },
     "application": {
       "label": "Shared workspace and settings",
       "sources": [
+        "beamng.cad/Diagnostics",
         "beamng.cad/Preparation",
         "beamng.cad/UI",
         "beamng.cad/MainSwAddIn.cs"
@@ -279,17 +280,22 @@
       ],
       "reviewed": "2026-10-12",
       "hashes": {
-        "beamng.cad/MainSwAddIn.cs": "03be937d19b5adaab7a2349631ef3a65c7e26e3ce2bde9d87caf3f43269d9168",
+        "beamng.cad/MainSwAddIn.cs": "65a603c477359b654123a9367ade5e7511ac07c9ac65946f7af264b85036f48a",
         "beamng.cad/Preparation/MvpCatalog.cs": "95938b46ff51d9f8f39fd5cd42c62b45b87dd2fba8eb92497141fb914cf66af6",
-        "beamng.cad/UI/ComponentWorkflow.cs": "0fdfabf571c0e302ee7d964217998555a8ec059e33fccd5dfcac112f1110608a",
+        "beamng.cad/UI/ComponentWorkflow.cs": "222d027f1256e1938926e8ab4a28384134f9d67e738d51ef4d7c684de20ab3b5",
         "beamng.cad/UI/ExporterSettings.cs": "05d6740307e30c980e6984a0bdf1febcf719b1eeb74ab2af6bc65ace400d2692",
-        "beamng.cad/UI/SettingsPanel.cs": "3e8e97ddbc1dbff2e04982941f21d7226501b49ca09060b9945f819b0445e486",
+        "beamng.cad/UI/SettingsPanel.cs": "e1040295938c19ffae6c24fcd2bfefb06a9b617f568bf2ce436ec26fde6d8778",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "09315d3cb502034c33020e5d723cdd00931fbbb31f3c74dd63bb5d0ef2f7b29d",
-        "beamng.cad/UI/ProjectWorkspace.cs": "a4fe66c9770d35ae3a85eddb32d06da819cdf0ef34bd98fc829fed4b3c2ca6e3",
+        "beamng.cad/UI/ProjectWorkspace.cs": "ca9dc048266682f8e4309330e6be6c815def296e0adfd93159c38cbda866bf2b",
         "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
-        "beamng.cad/UI/button_help.json": "dfd7b1b899b09cfc381301e74a00008c1994f2805b344825da21381d4461f7fc",
-        "beamng.cad/UI/RegisteredButton.cs": "bb0a2885df6b5b011ae20c1b8b4b95eaaceeb1590234ddbcadfca5f44b19582f"
+        "beamng.cad/UI/button_help.json": "b77a636d9ffccef78b524578451a3ea3ebb8dff1ef908bb6c0018f3edbdd5dfa",
+        "beamng.cad/UI/RegisteredButton.cs": "bb0a2885df6b5b011ae20c1b8b4b95eaaceeb1590234ddbcadfca5f44b19582f",
+        "beamng.cad/Diagnostics/DiagnosticRecord.cs": "d0829d15c56313705b06e8c382b747aff9a05efc248507a86ae59c2ab8ca9708",
+        "beamng.cad/Diagnostics/DiagnosticSession.cs": "cfd4841fe687611531250a9ccd653a6cb1416c2b7b5f79b88152d1237fa0f017",
+        "beamng.cad/Diagnostics/DiagnosticStage.cs": "cca218f0e63ba076122c90c48b1804b1e27ec7a997587473aff600768c0d7484",
+        "beamng.cad/Diagnostics/DiagnosticStore.cs": "83ac823c80fe2091a58591cd340ec09117a5d58fb304bda9d91fcbff0a0a6cd4",
+        "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507"
       }
     },
     "website": {
@@ -321,11 +327,11 @@
         "tools/HandbookAssemblyFixture.cs": "11f0c8e464cdf47256cb4fcbeac5a354ec01dfd7b7a7f3c90e8645f26ad45c56",
         "website/astro.config.mjs": "0b2cc3ed093d25ab1d14507f5aa216eb1ce40d5b5cbc50d74e07c65da8afe8b0",
         "website/package.json": "53fa988518c4e8c3e2b315b5316b0d141fd664f133d18e015d64d8c23d78ed4d",
-        "website/scripts/application-evidence.mjs": "d0c9b5f5923363d804bacba339b34f512a4c4f6604430c18d2b4df1457a7579c",
+        "website/scripts/application-evidence.mjs": "101b98666e541c042178a315e6cf6ec9a723953606e0c0aa60c733fbea038605",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy.mjs": "d4ff9b7909d86244a62fae051e7a42c0ddc8837fd9364e4178be376f438a9479",
-        "website/scripts/doc-evidence.mjs": "a192b572047e0b393242df8151251b7718d9a31cbecd4fb63a1be764a5d24086",
+        "website/scripts/doc-evidence.mjs": "b749f02b8936ecee77512570b4cd63c3067c2b166e6d83eeb135bb86fdb64480",
         "website/scripts/remark-doc-evidence.mjs": "71e9f0c5a778f23e16cf0e69afa7fc7e8f008aa90b6a4edbcb399f0e8863741f",
         "website/src/components/CapturedPanel.astro": "5a38f2dbe0ef2c62c56ae672b948f612d9e345f97aa48cc4ae1840accc7c032b",
         "website/src/components/ReviewedMarkdownContent.astro": "7b62eb98ecabbd0cbc68f74d6a4213e07030f31ffe93867256ba26c30f2f6b76",
@@ -340,6 +346,7 @@
     "project-companions": {
       "label": "Projects and companion assemblies",
       "sources": [
+        "beamng.cad/Diagnostics",
         "beamng.cad/Preparation",
         "beamng.cad/UI",
         "beamng.cad/MainSwAddIn.cs"
@@ -353,11 +360,11 @@
       "reviewed": "2026-10-12",
       "hashes": {
         "beamng.cad/Preparation/AssociationAssembly.MemberUpdates.cs": "0ee96ede00efbb0052853ab3d799f0c343776e7cec62f5c9bd5e03984f613d34",
-        "beamng.cad/Preparation/AssociationAssembly.Members.cs": "3fe4b1e7eba2b3c9e75943cb5a1b3a317db02906c209df9cd5d5b3603de711ae",
+        "beamng.cad/Preparation/AssociationAssembly.Members.cs": "36fb720d2d51475cc09ba7c2d583b96d0fcf74ed0bbf668d3ec11f668e98e1e6",
         "beamng.cad/Preparation/AssociationAssembly.Provenance.cs": "0141030e3f13fa91ce7ed0540bd22eaa76d88180360cd38dbb67c8293b70ecb3",
         "beamng.cad/Preparation/AssociationAssembly.References.cs": "769bd185ee7e414125b986c1e6a9b4decf86338bc4c53e8551cc88dfd0881167",
-        "beamng.cad/Preparation/AssociationAssembly.Update.cs": "26c0ef60f07c35c130a880327a2cc294a648ba502509338099a32ca740c56a6d",
-        "beamng.cad/Preparation/AssociationAssembly.cs": "387742b7ef434dcca0fd4a0dd4d736a2697dd1a73db80e99352c1212432064ae",
+        "beamng.cad/Preparation/AssociationAssembly.Update.cs": "a2c8cb2b0e749702d7275ef4564c673ef462afa346039e16da58c4c6359db97f",
+        "beamng.cad/Preparation/AssociationAssembly.cs": "a6c68417985b14cff0288779c78c0fd68819788001ba601bc98a7cac7f477e67",
         "beamng.cad/Preparation/CompanionAssemblyLink.cs": "5bf39e0c8bf8dad4e443aed5f0bc1f5dbb43c552df6394a594b10e137e37df5c",
         "beamng.cad/Preparation/VehicleProject.cs": "4201be46e989d831b705ce20a0f2b9cf1c9131dd0d550440a2b6fec16d92cf5c",
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "ae360bf62ed1e6496b6a036462558d23d746086c4f3ab0a02684c5853acb18a3",
@@ -636,9 +643,9 @@
       "hashes": {
         "beamng.cad/FramePipeline/api_operations.json": "ef0bd83b29e390047f8ffdc445b10a36af46a6bf52b82be5a6263801ecf27e71",
         "beamng.cad/UI/ButtonHandbook.cs": "b8be71ff10abd2a58e29da1aa8bfbe5821aa411ea0176636fa9fa5c467c965bc",
-        "beamng.cad/UI/button_help.json": "dfd7b1b899b09cfc381301e74a00008c1994f2805b344825da21381d4461f7fc",
+        "beamng.cad/UI/button_help.json": "b77a636d9ffccef78b524578451a3ea3ebb8dff1ef908bb6c0018f3edbdd5dfa",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "009bab9ff692ba1f9e38315dadee1f42e422aa2e8a0c4620da0ce189c85a29bc",
+        "website/src/data/api-reference.json": "051def6714554a4484fa08ebad9390acfaff0e2c4f8eeb6cd4f247f4e4dacd6e",
         "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
         "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
@@ -674,6 +681,39 @@
         "website/src/components/HullComparison.astro": "36ea2079d52dc4b767123708394295b6990b4e65cca15485bdb598e1766c93a4",
         "website/src/lib/cad-viewport.ts": "27464cf4472ee58bc366630cbbf98cb5f859cdba93f9a9897873ac4bd47cdd50",
         "website/src/lib/hull-comparison.ts": "580c446f47467d31ee9920c4b58534bbdd8f78fdbb080c3fb5b47e40fb9bb3a7"
+      }
+    },
+    "portable-benchmark": {
+      "label": "Portable analytic vehicle benchmark",
+      "sources": [
+        "tools/benchmarks/vehicle_benchmark.py",
+        "tools/benchmarks/check_vehicle_workflow.py",
+        "tools/benchmarks/current-baseline.json",
+        "tools/benchmarks/requirements.txt",
+        "tools/benchmarks/requirements-rebuild.txt",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt"
+      ],
+      "refresh": "Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.",
+      "reviewed": "2026-12-08",
+      "hashes": {
+        "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt": "51f95c2485e0459499dba4bff5ae281208290215c3cd85de995ef7966cca9343",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json": "a8a5a7c2e7352e51f25c6a6c3ac214c1636bec61aa0c4fc7917c13057d15393a",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip": "9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/generated-baseline.zip": "82df392cce62251dab24fd2b6be71829ab16bdefdd12b8f82db4252f1591b216",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json": "3db7ac5b22cfcd634fa0f4ab6f02a74a3903fc825b3574c0572bcf6ed477974b",
+        "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
+        "tools/benchmarks/check_vehicle_workflow.py": "a0e7ab8aae37536b0fc96648b3a17d0a2091a896723710cc14fd61dfbe079a97",
+        "tools/benchmarks/current-baseline.json": "c4cd326b333776fdfa069e999751c93106adb12525ac0c5c31bbe78c7690df00",
+        "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
+        "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
+        "tools/benchmarks/vehicle_benchmark.py": "c0bf7e0e2cca22ef2e7a693d1f76253ae236a311f610666802800a035f9eab85"
       }
     }
   }

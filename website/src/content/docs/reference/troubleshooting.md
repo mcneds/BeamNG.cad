@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Start with the current operation's **Log** and receipt. Keep the exact project, manifest and failed diagnostics when asking for help.
+Start with the current operation's **Log** and receipt. For an interrupted companion copy, open **Settings → Diagnostics** and export the retained session.
 
 | Symptom | Check and recovery |
 | --- | --- |
@@ -38,7 +38,19 @@ Start with the current operation's **Log** and receipt. Keep the exact project, 
 
 Never reuse old geometry just because an STL exists. Do not use example hardpoints or an alignment change to conceal a mismatch to captured CAD.
 
+## Export companion diagnostics
+
+1. Install a development build or release that includes **beamng.cad → Settings → Diagnostics**. Diagnostics begin when the add-in loads.
+2. After the next suitable companion-creation attempt, open **Settings → Diagnostics → Refresh status**. If SolidWorks exited, reopen it and load the add-in first.
+3. Choose **Export Diagnostics...** and save the ZIP outside the logs folder before making further attempts. **Open Logs Folder** also lets you inspect the local records.
+4. Review the ZIP before sharing it with the action you attempted, the add-in build and the SolidWorks version/service pack. Nothing is uploaded automatically.
+
+Sessions live in `%LOCALAPPDATA%\BeamNG.cad\Logs`. Each session has a random identity and rolling JSONL files. Defaults retain up to 16 sessions, four 1 MiB segments per session, and remove inactive sessions older than 14 days when a new session starts. Live sessions are preserved. If all slots are live or storage is unavailable, authoring continues with diagnostics unavailable; Settings shows that state.
+
+The export contains timestamps, operation identities, fixed stage names, anonymous group/body indices, native return codes, HRESULTs, durations, assembly version/module identity, available source revision, numeric SolidWorks revision, OS version and runtime version. Exception stack context uses module IDs, metadata tokens and IL offsets. It excludes exception text, CAD geometry, component names, persistent references, project/file paths, credentials, worker output and arbitrary files. Old `companion-progress.log` files are not included.
+
+A flushed `native_enter` without a matching return identifies a last attempted call. It does not establish the cause of an interruption. A session without a shutdown record may reflect termination, an add-in unload failure or unavailable logging. Rotation can remove earlier context; the ZIP summary flags truncated or omitted records.
+
 ## What to include in a report
 
-Record the operation, exact error, relevant source/build paths, tool versions, selected configuration and receipt status. Include the smallest relevant log or screenshot. Reference the failed manifest and retain its hashes; an unrelated later build cannot reproduce the same result.
-
+Include the sanitized diagnostic ZIP, operation, visible error, add-in build and SolidWorks version/service pack. Keep the original project, CAD, manifest and receipts locally so the same inputs can be revisited. Review screenshots and any additional attachments for private data before sharing them.

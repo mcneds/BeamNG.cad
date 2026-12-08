@@ -1,3 +1,4 @@
+using BeamNG.Cad.Diagnostics;
 using SolidWorks.Interop.sldworks;
 using System;
 using System.ComponentModel;
@@ -141,6 +142,17 @@ namespace BeamNG.Cad
             (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(ButtonHandbook.Find(null, label), false);
         public override void OnConnect()
         {
+            var diagnosticSession = DiagnosticLog.Start();
+            using (var operation = diagnosticSession.BeginOperation(DiagnosticOperationKind.AddInLifecycle, DiagnosticSource.AddIn))
+            {
+                try
+                {
+                    var revision = operation.Native(DiagnosticStage.HostVersion, () => Application.Sw.RevisionNumber());
+                    diagnosticSession.SetHostRevision(revision);
+                    operation.Complete();
+                }
+                catch (Exception error) { operation.Fail(error); }
+            }
             CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
                 OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
@@ -184,7 +196,8 @@ namespace BeamNG.Cad
         }
         public override void OnDisconnect()
         {
-            workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null;
+            try { workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null; }
+            finally { DiagnosticLog.Stop(); }
         }
         private async void Install()
         {
