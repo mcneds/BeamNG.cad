@@ -17,7 +17,7 @@ Original project-authored Test Harness and Vehicle Wizard software integrated un
 | PySide6 / Qt for Python | Vehicle Wizard UI | LGPLv3 and applicable GPL or commercial alternatives, depending on the Qt component. See [Qt licensing](https://doc.qt.io/qt-6/licensing.html) and [Qt for Python LGPL notice](https://doc.qt.io/qtforpython-6/overviews/qtdoc-lgpl.html). |
 | VTK | Vehicle Wizard viewport | BSD-3-Clause and bundled third-party notices. See [VTK copyright notice](https://github.com/Kitware/VTK/blob/master/Copyright.txt). |
 | Astro, Starlight, Astro Markdown Remark, Three.js | Documentation website | MIT, as recorded for the installed versions in `website/package-lock.json`; preserve each package's own license and notices. |
-| KaTeX, remark-math, rehype-katex | Handbook mathematics rendering | MIT, as recorded in `website/package-lock.json`. The bundled KaTeX font/style notice is retained in `website/public/licenses/katex.txt`. |
+| KaTeX, remark-math, rehype-katex | Handbook mathematics rendering | MIT, as recorded in `website/package-lock.json`. The bundled KaTeX font/style notice is retained in `website/public/assets/licenses/katex.txt`. |
 | TypeScript, Playwright | Documentation development and tests | Apache-2.0, as recorded in `website/package-lock.json`. |
 | Cheerio, Astro Check | Documentation validation | MIT, as recorded in `website/package-lock.json`. |
 | Wrangler | Cloudflare deployment tooling | MIT OR Apache-2.0, as recorded in `website/package-lock.json`. |

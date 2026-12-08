@@ -165,7 +165,7 @@ definitions.website.sources.push(
   'website/src/components/Equation.astro', 'website/src/styles/math.css',
   'website/src/styles/custom.css', 'website/scripts/preview-artifact.mjs',
   'website/scripts/preview-build.mjs', 'website/scripts/deploy-preview.mjs',
-  'website/scripts/preview-build.test.mjs', 'website/public/licenses/katex.txt',
+  'website/scripts/preview-build.test.mjs', 'website/public/assets/licenses/katex.txt',
 );
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
