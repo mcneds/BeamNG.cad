@@ -32,6 +32,8 @@ namespace BeamNG.Cad.DiagnosticProbe
                     case "bound-provider": BoundProvider(args[1], args[2]); break;
                     case "bound-cycle": BoundCycle(args[1], args[2], args[3], args[4]); break;
                     case "hold": Hold(args); break;
+                    case "appearance-hold": AppearanceHold(args[1], args[2], args[3]); break;
+                    case "appearance-context": AppearanceContext(args[1]); break;
                     case "rotate": Rotate(args[1], args[2], args[3]); break;
                     case "inspection-hold": InspectionHold(args[1], args[2]); break;
                     case "read": Read(args[1]); break;
@@ -229,6 +231,53 @@ namespace BeamNG.Cad.DiagnosticProbe
                 last_operation_id = session.LastOperationId,
                 unfinished_operations = session.UnfinishedOperations
             }).ToArray());
+        }
+
+        private static void AppearanceHold(string root, string readyPath, string stageName)
+        {
+            var stage = stageName == "AddAppearanceEntity" ? DiagnosticStage.AddAppearanceEntity :
+                stageName == "RegisterRenderMaterial" ? DiagnosticStage.RegisterRenderMaterial :
+                throw new ArgumentException("Unknown appearance hold stage.");
+            using (var session = DiagnosticSession.Start(root))
+            using (var operation = session.BeginOperation(DiagnosticOperationKind.CompanionCreation, DiagnosticSource.NativeCaller))
+            {
+                operation.Native(DiagnosticStage.SetAppearanceProperty, () => { },
+                    componentIndex: 17, appearanceIndex: 5, propertyIndex: 7);
+                operation.Native(stage, () => {
+                    // This marker is reachable only after the actual durable native_enter.
+                    File.WriteAllText(readyPath, Serialize(new {
+                        enabled = session.IsEnabled, id = session.Id,
+                        directory = session.DirectoryPath, operation_id = operation.Id
+                    }));
+                    Thread.Sleep(Timeout.Infinite);
+                }, componentIndex: 17, appearanceIndex: 5,
+                    entityIndex: stage == DiagnosticStage.AddAppearanceEntity ? (int?)23 : null);
+            }
+        }
+
+        private static void AppearanceContext(string root)
+        {
+            string id, directory;
+            bool sameException = false;
+            using (var session = DiagnosticSession.Start(root))
+            using (var operation = session.BeginOperation(DiagnosticOperationKind.CompanionCreation, DiagnosticSource.NativeCaller))
+            {
+                id = session.Id; directory = session.DirectoryPath;
+                operation.Native(DiagnosticStage.SetAppearanceProperty, () => { },
+                    componentIndex: 17, appearanceIndex: 5, propertyIndex: 0);
+                operation.Native(DiagnosticStage.AddAppearanceEntity, () => true,
+                    componentIndex: 17, appearanceIndex: 5, entityIndex: 23);
+                operation.Native(DiagnosticStage.RegisterRenderMaterial, () => true,
+                    componentIndex: -1, bodyIndex: -1, appearanceIndex: -1, entityIndex: -2, propertyIndex: -3);
+                var original = new COMException(SensitiveMessage, unchecked((int)0x80070005));
+                try
+                {
+                    operation.Native(DiagnosticStage.AddAppearanceEntity, new Action(() => Throw(original)),
+                        componentIndex: 17, appearanceIndex: 5, entityIndex: 24);
+                }
+                catch (COMException caught) { sameException = ReferenceEquals(original, caught); operation.Fail(caught); }
+            }
+            Print(new { id, directory, same_exception = sameException });
         }
 
         private static int LatestSegment(string directory) => Directory.GetFiles(directory, "events-*.jsonl")

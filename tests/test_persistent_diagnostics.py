@@ -25,6 +25,7 @@ RECORD_FIELDS = {
     "schema", "session_id", "sequence", "utc", "kind", "operation_id",
     "operation", "source", "stage", "call_id", "elapsed_ms",
     "component_index", "body_index", "error_code", "warning_code", "outcome",
+    "appearance_index", "entity_index", "property_index",
     "exception_kind", "hresult", "frames", "assembly_version", "module_id",
     "commit", "os_version", "runtime_version", "host_revision", "process_bits",
 }
@@ -437,6 +438,65 @@ class PersistentDiagnosticsTests(unittest.TestCase):
         self.assertEqual(recovered["last_operation_id"], writer["operation_id"])
         self.assertEqual(self.records(writer["directory"]), before_kill)
 
+    def test_forced_termination_identifies_appearance_attachment_and_registration(self):
+        for stage in ("AddAppearanceEntity", "RegisterRenderMaterial"):
+            with self.subTest(stage=stage):
+                root = self.root / stage
+                marker = self.base / (stage + "-ready.json")
+                process, writer = self.start_waiting_probe(
+                    ("appearance-hold", root, marker, stage), marker)
+                self.assertTrue(writer["enabled"])
+                live = self.summaries(root)[writer["id"]]
+                self.assertEqual((live["state"], live["last_stage"]), ("Active", stage))
+                # Observe the entry before killing the process: no shutdown flush
+                # or exception handler can supply the durable boundary we need.
+                before_kill = self.records(writer["directory"])
+                last = before_kill[-1]
+                self.assertEqual((last["kind"], last["stage"]), ("native_enter", stage))
+                self.assertEqual(last["operation_id"], writer["operation_id"])
+                self.assertEqual((last["component_index"], last["appearance_index"]), (17, 5))
+                if stage == "AddAppearanceEntity":
+                    self.assertEqual(last["entity_index"], 23)
+                else:
+                    self.assertNotIn("entity_index", last)
+                properties = [row for row in before_kill if row.get("stage") == "SetAppearanceProperty"]
+                self.assertEqual([row["kind"] for row in properties], ["native_enter", "native_return"])
+                self.assertTrue(all(row["property_index"] == 7 for row in properties))
+                self.kill(process)
+                recovered = self.summaries(root)[writer["id"]]
+                self.assertEqual((recovered["state"], recovered["last_stage"]), ("Interrupted", stage))
+                self.assertEqual(recovered["last_operation_id"], writer["operation_id"])
+                self.assertEqual(self.records(writer["directory"]), before_kill)
+                _, entries, exported = self.export(root=root)
+                self.assertEqual(exported, before_kill)
+                manifest = json.loads(entries["summary.json"])
+                self.assertEqual(manifest["sessions"][0]["state"], "Interrupted")
+                self.assertEqual(manifest["sessions"][0]["last_stage"], stage)
+
+    def test_appearance_indices_survive_returns_errors_and_export(self):
+        writer = self.run_probe("appearance-context", self.root)
+        self.assertTrue(writer["same_exception"])
+        local = self.records(writer["directory"])
+        _, _, exported = self.export()
+        self.assertEqual(local, exported)
+        properties = [row for row in exported if row.get("stage") == "SetAppearanceProperty"]
+        self.assertEqual([row["kind"] for row in properties], ["native_enter", "native_return"])
+        self.assertTrue(all((row["component_index"], row["appearance_index"], row["property_index"])
+                            == (17, 5, 0) for row in properties))
+        entities = [row for row in exported if row.get("stage") == "AddAppearanceEntity"]
+        self.assertEqual([(row["kind"], row["entity_index"]) for row in entities],
+                         [("native_enter", 23), ("native_return", 23),
+                          ("native_enter", 24), ("native_error", 24)])
+        self.assertTrue(all((row["component_index"], row["appearance_index"]) == (17, 5) for row in entities))
+        self.assertEqual(entities[-1]["hresult"], -2147024891)
+        self.assertEqual(entities[-1]["call_id"], entities[-2]["call_id"])
+        registration = [row for row in exported if row.get("stage") == "RegisterRenderMaterial"]
+        self.assertEqual([row["kind"] for row in registration], ["native_enter", "native_return"])
+        for row in registration:
+            self.assertTrue({"component_index", "body_index", "appearance_index", "entity_index", "property_index"}.isdisjoint(row),
+                            "Negative ordinals must be omitted before writing diagnostic records")
+        self.assertNotIn("PRIVATE-CAD-DOCUMENT", json.dumps(exported))
+
     def test_native_returns_preserve_objects_without_inspecting_private_payloads(self):
         writer = self.run_probe("return-values", self.root)
         self.assertEqual(writer["preserved"], [True] * 9)
@@ -695,6 +755,8 @@ class PersistentDiagnosticsTests(unittest.TestCase):
             "exception_kind": SECRET, "assembly_version": SECRET, "module_id": SECRET,
             "commit": SECRET, "os_version": SECRET, "runtime_version": SECRET,
             "host_revision": SECRET,
+            "appearance_index": -1, "entity_index": -2, "property_index": -3,
+            "appearance_name": SECRET, "entity_name": SECRET, "property_name": SECRET, "property_value": SECRET,
             "frames": [
                 {"module_id": uuid.uuid4().hex, "token": 123, "il_offset": 0,
                  "method": SECRET, "file_name": SECRET},
@@ -702,9 +764,16 @@ class PersistentDiagnosticsTests(unittest.TestCase):
             ],
         })
         self.append(writer["directory"], (json.dumps(injected) + "\n").encode("utf-8"))
+        for sequence, field in enumerate(("appearance_index", "entity_index", "property_index"), 9002):
+            malformed = dict(injected, sequence=sequence)
+            malformed[field] = SECRET
+            self.append(writer["directory"], (json.dumps(malformed) + "\n").encode("utf-8"))
         result, entries, rows = self.export()
         self.assertEqual(result["session_count"], 1)
+        self.assertGreaterEqual(result["skipped_count"], 3)
         self.assertGreater(len(rows), 0)
+        sanitized = next(row for row in rows if row["sequence"] == 9001)
+        self.assertTrue({"appearance_index", "entity_index", "property_index"}.isdisjoint(sanitized))
         self.assertNotIn(SECRET, b"\n".join(entries.values()).decode("utf-8"))
         for row in rows:
             self.assertLessEqual(set(row), RECORD_FIELDS)

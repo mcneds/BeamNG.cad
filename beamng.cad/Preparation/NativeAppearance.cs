@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Threading;
+using BeamNG.Cad.Diagnostics;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using Environment=System.Environment;
@@ -18,6 +20,11 @@ namespace BeamNG.Cad.Preparation
         private readonly double[] u,v,center;
         private static readonly PropertyInfo[] properties=typeof(IRenderMaterial).GetProperties()
             .Where(p=>p.CanRead&&p.CanWrite&&p.Name!="FileName"&&p.Name!="LinkToFile"&&p.Name!="IgnoreMissingFile").ToArray();
+        // property_index is the zero-based position in this filtered IRenderMaterial
+        // property list sorted by name with ordinal comparison. Do not log names or
+        // values, and retain the original setter order within each phase below.
+        private static readonly Dictionary<PropertyInfo,int> propertyIndices=properties.OrderBy(p=>p.Name,StringComparer.Ordinal)
+            .Select((property,index)=>new {property,index}).ToDictionary(p=>p.property,p=>p.index);
         public NativeAppearance(RenderMaterial source)
         {
             file=source.FileName;
@@ -55,8 +62,19 @@ namespace BeamNG.Cad.Preparation
             ApplyWithProgress(part,faces,folder,notes,null,null);
 
         internal void ApplyWithProgress(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes,
-            Action<int> attachingFace,Action registering)
+            Action<int> attachingFace,Action registering,DiagnosticOperation diagnostics=null,
+            int? componentIndex=null,int? appearanceIndex=null,CancellationToken token=default)
         {
+            T Native<T>(DiagnosticStage stage,Func<T> action,int? entityIndex=null,int? propertyIndex=null)
+            {
+                token.ThrowIfCancellationRequested();
+                return diagnostics==null?action():diagnostics.Native(stage,action,componentIndex,
+                    appearanceIndex:appearanceIndex,entityIndex:entityIndex,propertyIndex:propertyIndex);
+            }
+            void NativeAction(DiagnosticStage stage,Action action,int? propertyIndex=null) =>
+                Native(stage,()=>{action();return true;},propertyIndex:propertyIndex);
+
+            token.ThrowIfCancellationRequested();
             var sourceFile=Asset(file,folder,notes);
             if(string.IsNullOrEmpty(sourceFile))
             {
@@ -65,27 +83,38 @@ namespace BeamNG.Cad.Preparation
                 sourceFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"SOLIDWORKS Corp\SOLIDWORKS\data\graphics\materials\color.p2m");
                 if(!File.Exists(sourceFile))throw new FileNotFoundException("Cannot recreate the saved CAD finish; locate its appearance file.",file);
             }
-            var material=part.Extension.CreateRenderMaterial(sourceFile)??throw new InvalidOperationException("Could not recreate native appearance: "+file);
+            var extension=Native(DiagnosticStage.ReadAppearanceExtension,()=>part.Extension);
+            var material=Native(DiagnosticStage.CreateRenderMaterial,()=>extension.CreateRenderMaterial(sourceFile))??throw new InvalidOperationException("Could not recreate native appearance: "+file);
             // Shader/colour modes can reset colour and texture properties. Apply
             // modes first, then the saved values they control.
             foreach(var item in values.OrderBy(v=>v.Key.Name=="IlluminationShaderType"||v.Key.Name=="ColorForm"||v.Key.Name=="MappingType"?0:
                 v.Key.Name.EndsWith("Color",StringComparison.Ordinal)||v.Key.Name.EndsWith("TextureFilename",StringComparison.Ordinal)?2:1))
             {
+                token.ThrowIfCancellationRequested();
                 var value=item.Value;
                 if(item.Key.Name.EndsWith("TextureFilename",StringComparison.Ordinal))value=Asset((string)value,folder,notes);
-                item.Key.SetValue(material,value);
+                NativeAction(DiagnosticStage.SetAppearanceProperty,()=>item.Key.SetValue(material,value),propertyIndices[item.Key]);
             }
-            material.SetUDirection2(u[0],u[1],u[2]);material.SetVDirection2(v[0],v[1],v[2]);material.SetCenterPoint2(center[0],center[1],center[2]);
+            NativeAction(DiagnosticStage.SetAppearanceUDirection,()=>material.SetUDirection2(u[0],u[1],u[2]));
+            NativeAction(DiagnosticStage.SetAppearanceVDirection,()=>material.SetVDirection2(v[0],v[1],v[2]));
+            NativeAction(DiagnosticStage.SetAppearanceCenterPoint,()=>material.SetCenterPoint2(center[0],center[1],center[2]));
             var faceIndex=0;
             foreach(var face in faces)
             {
-                attachingFace?.Invoke(++faceIndex);
-                if(!material.AddEntity(face))throw new InvalidOperationException("Could not attach the copied appearance to an imported face.");
+                token.ThrowIfCancellationRequested();
+                faceIndex++;
+                attachingFace?.Invoke(faceIndex);
+                // entity_index follows the existing one-based progress counter.
+                if(!Native(DiagnosticStage.AddAppearanceEntity,()=>material.AddEntity(face),entityIndex:faceIndex))throw new InvalidOperationException("Could not attach the copied appearance to an imported face.");
             }
+            token.ThrowIfCancellationRequested();
             registering?.Invoke();
             int id1=0,id2=0;
-            var displayStates=part.ConfigurationManager.ActiveConfiguration.GetDisplayStates();
-            if(!part.Extension.AddDisplayStateSpecificRenderMaterial(material,(int)swDisplayStateOpts_e.swSpecifyDisplayState,displayStates,out id1,out id2))
+            var configurationManager=Native(DiagnosticStage.ReadAppearanceConfigurationManager,()=>part.ConfigurationManager);
+            var configuration=Native(DiagnosticStage.ReadAppearanceActiveConfiguration,()=>configurationManager.ActiveConfiguration);
+            var displayStates=Native(DiagnosticStage.ReadAppearanceDisplayStates,()=>configuration.GetDisplayStates());
+            extension=Native(DiagnosticStage.ReadAppearanceExtension,()=>part.Extension);
+            if(!Native(DiagnosticStage.RegisterRenderMaterial,()=>extension.AddDisplayStateSpecificRenderMaterial(material,(int)swDisplayStateOpts_e.swSpecifyDisplayState,displayStates,out id1,out id2)))
                 throw new InvalidOperationException("Could not save the copied native appearance: "+file);
         }
     }

@@ -189,11 +189,14 @@ namespace BeamNG.Cad.Diagnostics
         public void Stage(DiagnosticStage stage, int? componentIndex = null, int? bodyIndex = null) =>
             Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage), ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex) }, false);
 
-        public T Native<T>(DiagnosticStage stage, Func<T> action, int? componentIndex = null, int? bodyIndex = null)
+        public T Native<T>(DiagnosticStage stage, Func<T> action, int? componentIndex = null, int? bodyIndex = null,
+            int? appearanceIndex = null, int? entityIndex = null, int? propertyIndex = null)
         {
             var call = Guid.NewGuid().ToString("N");
             var name = DiagnosticRecord.StageName(stage);
-            Emit(new DiagnosticRecord { Kind = "native_enter", Stage = name, CallId = call, ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex) }, true);
+            Emit(new DiagnosticRecord { Kind = "native_enter", Stage = name, CallId = call,
+                ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex),
+                AppearanceIndex = Nonnegative(appearanceIndex), EntityIndex = Nonnegative(entityIndex), PropertyIndex = Nonnegative(propertyIndex) }, true);
             var elapsed = Stopwatch.StartNew();
             try
             {
@@ -202,6 +205,7 @@ namespace BeamNG.Cad.Diagnostics
                 Emit(new DiagnosticRecord {
                     Kind = "native_return", Stage = name, CallId = call, ElapsedMs = elapsed.ElapsedMilliseconds,
                     ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex),
+                    AppearanceIndex = Nonnegative(appearanceIndex), EntityIndex = Nonnegative(entityIndex), PropertyIndex = Nonnegative(propertyIndex),
                     Outcome = result is bool boolean ? (boolean ? "true" : "false") : (object)result == null ? "null" : "returned",
                     ErrorCode = result is int code ? (int?)code : null
                 }, false);
@@ -209,15 +213,18 @@ namespace BeamNG.Cad.Diagnostics
             }
             catch (Exception error)
             {
-                var record = new DiagnosticRecord { Kind = "native_error", Stage = name, CallId = call, ElapsedMs = elapsed.ElapsedMilliseconds, ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex), Outcome = "failed" };
+                var record = new DiagnosticRecord { Kind = "native_error", Stage = name, CallId = call, ElapsedMs = elapsed.ElapsedMilliseconds,
+                    ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex),
+                    AppearanceIndex = Nonnegative(appearanceIndex), EntityIndex = Nonnegative(entityIndex), PropertyIndex = Nonnegative(propertyIndex), Outcome = "failed" };
                 try { record.CaptureException(error); } catch (Exception) { }
                 Emit(record, true);
                 throw;
             }
         }
 
-        public void Native(DiagnosticStage stage, Action action, int? componentIndex = null, int? bodyIndex = null) =>
-            Native(stage, () => { action(); return true; }, componentIndex, bodyIndex);
+        public void Native(DiagnosticStage stage, Action action, int? componentIndex = null, int? bodyIndex = null,
+            int? appearanceIndex = null, int? entityIndex = null, int? propertyIndex = null) =>
+            Native(stage, () => { action(); return true; }, componentIndex, bodyIndex, appearanceIndex, entityIndex, propertyIndex);
 
         public void ReturnCode(DiagnosticStage stage, int error, int warning = 0) =>
             Emit(new DiagnosticRecord { Kind = "return_code", Stage = DiagnosticRecord.StageName(stage), ErrorCode = error, WarningCode = warning }, true);

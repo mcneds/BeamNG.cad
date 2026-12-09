@@ -44,7 +44,8 @@ try {
         @{Name='';Text=('Open saved project'+[char]0x2026);Anchor='open-saved-project'},
         @{Name='OpenSavedProject';Text='Open saved project';Anchor='open-saved-project-from-template'},
         @{Name='';Text='Resume current assembly';Anchor='resume-current-assembly'},
-        @{Name='OpenCompanion';Text='Open companion';Anchor='open-companion'}
+        @{Name='OpenCompanion';Text='Open companion';Anchor='open-companion'},
+        @{Name='CopyDetailedAppearances';Text='Copy detailed appearances';Anchor='copy-detailed-appearances'}
     )) {
         $control = New-Object System.Windows.Forms.Button
         $control.Name = $case.Name
