@@ -127,8 +127,17 @@ internal static class Program
         }
     }
 
+    private static string ReadSharedText(string path)
+    {
+        // The production logger remains open for writing while these assertions
+        // inspect its durable boundary. Windows requires the reader to share writes.
+        using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+        using(var reader=new StreamReader(stream))return reader.ReadToEnd();
+    }
+
     private static DiagnosticRecord[] Records(DiagnosticSession session)=>Directory.GetFiles(session.DirectoryPath,"events-*.jsonl")
-        .SelectMany(File.ReadAllLines).Select(line=>DiagnosticRecord.Decode(Encoding.UTF8.GetBytes(line))).OrderBy(r=>r.Sequence).ToArray();
+        .SelectMany(path=>ReadSharedText(path).Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries))
+        .Select(line=>DiagnosticRecord.Decode(Encoding.UTF8.GetBytes(line))).OrderBy(r=>r.Sequence).ToArray();
 
     private static string StageFor(string call)
     {
@@ -179,7 +188,7 @@ internal static class Program
             }
             Check(native.Where(r=>r.Kind=="native_enter"&&r.Stage=="AddAppearanceEntity").Select(r=>r.EntityIndex).SequenceEqual(new int?[]{1,2}),"Face indices must remain one-based and advance without a progress callback.");
             Check(native.All(r=>r.Stage=="AddAppearanceEntity"||r.EntityIndex==null),"Non-entity boundaries must not inherit a previous face index.");
-            var raw=string.Join("\n",Directory.GetFiles(session.DirectoryPath,"events-*.jsonl").Select(File.ReadAllText));
+            var raw=string.Join("\n",Directory.GetFiles(session.DirectoryPath,"events-*.jsonl").Select(ReadSharedText));
             Check(!raw.Contains(fixture.Root)&&!raw.Contains("PrimaryColor")&&!raw.Contains("fixture-display-state"),"Diagnostic persistence must not include native names, property names, paths or values.");
         }
     }
