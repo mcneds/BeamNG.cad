@@ -1,0 +1,20 @@
+---
+import manifest from '../../public/assets/wrapping/manifest.json';
+const cases = manifest.cases.filter(item => item.divisor === 4);
+---
+<div class="wrap-run-table" data-doc-evidence="frame-generation">
+  <table>
+    <caption>Saved runs with alpha divisor 4 and the same 3 × 5 × 7 grid</caption>
+    <thead><tr><th>Offset ratio</th><th>Alpha (m)</th><th>Offset (mm)</th><th>Proxy triangles</th><th>Hull vertices</th><th>Graph nodes</th></tr></thead>
+    <tbody>{cases.map(item => <tr>
+      <td>{item.offsetRatio}</td><td>{item.alphaM.toFixed(3)}</td><td>{(item.offsetM*1000).toFixed(2)}</td>
+      <td>{item.proxyTriangles}</td><td>{item.hullVertices}</td><td>{item.graphNodes}</td>
+    </tr>)}</tbody>
+  </table>
+  <p>These values come directly from the <a href="/assets/wrapping/manifest.json">saved atlas manifest</a>. They describe this frame and these presets.</p>
+</div>
+<style>
+  .wrap-run-table{overflow-x:auto;max-width:100%;}
+  table{font-variant-numeric:tabular-nums;}
+  caption{text-align:left;font-weight:600;margin-bottom:.6rem;}
+</style>

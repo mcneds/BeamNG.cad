@@ -1,0 +1,87 @@
+---
+title: "Physical models and idealizations"
+description: "Choose the right reference for a BeamNG.cad result: model purpose, equations, implementation, tradeoffs and verification."
+sidebar:
+  order: 0
+---
+
+import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
+import MethodIndex from '../../../components/MethodIndex.astro';
+
+Use [Understanding the math](/math/) for the dedicated method and solver
+chapters. Each explains the physical question, equations, choice of model,
+worked visual and implementation. This overview locates those models in the
+CAD-to-vehicle workflow.
+
+<ExpoFigures shots={[
+  {image:'frame-owner',alt:'The selected tube-frame owner in the Mochi CAD assembly.',caption:'Engineering inputs · geometry, sections, materials and ownership'},
+  {image:'frame-graph',alt:'A saved frame graph with surface edges and internal supports.',caption:'Generated structure · point masses, connections and contact surfaces'},
+  {image:'whoops',alt:'A recorded BeamNG run over crests next to a wheel-travel trace.',caption:'Runtime comparison · recorded motion against a separate prediction'}
+]} />
+
+## The twelve methods and their implementations
+
+Each contributor-table entry now has a dedicated chapter in the math guide.
+The [worked calibration example](/concepts/calibration/#worked-calibration-example)
+remains separate from the model explanations.
+
+<div id="model-method-list"><MethodIndex /></div>
+
+## Choose the model by the question
+
+Start with the [question-to-chapter table](/math/#start-with-the-question-you-have).
+The [solver chapters](/math/solvers/cad-reference/) explain how the method's
+coordinates, material law, loads and supports become a computable system.
+
+## Why use several representations?
+
+CAD describes engineering inputs and geometry. Independent references predict
+selected responses. The generator produces the nodes, connections, constraints,
+contact geometry and powertrain that BeamNG executes. Those representations
+use different coordinates and serve different questions; sharing their inputs
+does not make their predictions physically validated.
+
+## Tube, reference element and graph
+
+| Term | Meaning |
+| --- | --- |
+| Physical tube | A member with a path, cross-section and material. |
+| Timoshenko reference element | A line element with translations and rotations at each end, representing extension, bending, shear and torsion. |
+| JBeam axial connection | A connection that resists changes of distance between generated nodes. |
+| Generated graph | The complete arrangement of nodes, axial connections and angular constraints; its edges need not trace the individual physical tubes. |
+
+## Timoshenko tube reference
+
+Follow the [Timoshenko chapter](/math/methods/timoshenko/) from a physical tube
+to the element coordinates, bending/shear equations and a loaded response.
+The [CAD reference solver](/math/solvers/cad-reference/) explains frame assembly.
+
+### Numerical rigid-frame reference
+
+The optional [`FramePipeline/frame_reference.py::fit`][rigid-reference] is a
+different integration reference. It retains CAD node geometry and mass, adds
+chassis-only pivot braces where required, and fits a positive finite-stiffness
+operator within a frequency cap. The six whole-frame rigid motions remain free;
+moving suspension joints and external springs retain their existing laws. This
+helps isolate frame-support compliance in vehicle comparisons. It replaces
+material stiffness and fracture behaviour and explicitly reports
+`material_response_qualified=False`. It cannot substitute for the Timoshenko
+material calibration.
+
+
+## From structural graph to elastic response
+
+The [graph response chapter](/math/solvers/graph-response/) derives the axial
+and angular stiffness contributions and the supported solve. Connection
+stiffness has defined units and an explicit role in that operator.
+[Calibration fitting](/math/solvers/calibration-fitting/) explains how its
+coefficients are chosen against the separate reference.
+
+## Read the evidence at the right level
+
+The [math guide's evidence table](/math/#what-the-evidence-can-establish)
+distinguishes mathematical checks, simulation comparisons and physical
+measurements. Keep a generated package's input identity, implementation
+revision and runtime recording together when comparing results.
+
+[rigid-reference]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/frame_reference.py

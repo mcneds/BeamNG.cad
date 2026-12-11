@@ -19,8 +19,73 @@ A housing and a sheet with a cutout need different collision geometry. Select th
 
 [Assign a physical owner](/guides/components/) · [See the recorded panel release](/milestones/release-test/)
 
+## Choose the representation for the load path
+
+The same CAD sheet can be a detachable cover or part of the frame's structural
+load path. Its assignment selects the model as well as the geometry.
+
+| Role | Model used | What it provides |
+| --- | --- | --- |
+| Bulk component | Collision boundary, interior mass samples and a braced axial graph | CAD mass distribution and a numerically screened, provisional elastic structure. |
+| Ordinary planar panel | Clipped triangular surface, depth locators and optional plate-bending hinges | Openings, collision and provisional bending for one uniform sheet. |
+| Explicit stiff panel | Planar or formed CAD surface with numerical braces and orientation restraints | A stiff detachable collision sheet; authored mounts control release. |
+| Welded planar sheet | Constant-strain membrane triangles in the independent frame reference | In-plane stretching and shear transmitted through reviewed weld supports. |
+| Welded formed sheet | Faceted MITC3+ shell reference | Membrane, bending and transverse-shear contributions to the frame calibration target. |
+
+[`generate_component`][components] dispatches the component representations;
+[`welded_panels.prepare`][welded-panels] prepares the reviewed structural sheet
+inputs. The membrane and shell elements are reference calculations. The shipped
+vehicle still uses BeamNG nodes, beams, torsion bars and collision triangles.
+
+## Mass, COM and inertia
+
+For the derivation and moving-axis example, see the [parallel axis theorem](/math/methods/parallel-axis/).
+
+Mass determines translation under force. The centre of mass determines the
+lever arm of that force, while the inertia tensor describes the resistance to
+rotation about different axes. Matching only total mass can therefore preserve
+weight while changing pitch, roll or yaw response.
+
+For bodies with mass `mᵢ`, centre `cᵢ` and centroidal inertia `Iᵢ`, the assembly
+properties follow the [tensor parallel-axis theorem][inertia-theory]:
+
+```text
+M = Σᵢ mᵢ
+c = Σᵢ mᵢ cᵢ / M
+rᵢ = cᵢ − c
+Iassembly = Σᵢ [Rᵢ Iᵢ Rᵢᵀ + mᵢ ((rᵢ · rᵢ) Identity − rᵢ rᵢᵀ)]
+```
+
+`Rᵢ` rotates the body's inertia into the common coordinate system; each `cᵢ`
+must already be expressed there. The second term accounts for the distance from
+the body centre to the assembly centre. Ignoring it would make separated masses
+appear too easy to rotate. Mass uses kg, positions use m and inertia uses kg·m².
+
+[`native_moments`][components] reads the captured SolidWorks properties and
+rotates them into BeamNG coordinates. SolidWorks products of inertia become the
+negative off-diagonal entries of the inertia tensor. [`read_geometry`][components]
+combines bodies with the parallel-axis term. Where native properties are
+available, changing display tessellation does not change those mass targets. The
+supported fallback integrates a checked, closed solid mesh; it rejects an open
+solid rather than inventing a closure.
+
+An open CAD surface needs a physical thickness and density, or an explicit mass
+policy. A uniform sheet has `mass = density × area × thickness`.
+[`sheet_moments`][components] also accounts for the distribution through the
+thickness: for a flat sheet with unit normal `n`, its additional centroidal
+inertia is `mass × thickness² / 12 × (Identity − n nᵀ)`. A formed sheet uses the
+area-weighted local normals. This matters when comparing a thin lamina with a
+sheet of finite thickness.
+
+The target moments then feed the [positive node-mass fit](/concepts/calibration/#positive-node-masses).
+Interior samples and depth locators share the CAD total; they are not extra
+physical material. For the ordinary component graph, [`component_masses`][components]
+can permit a bounded 1% inertia-tensor error while keeping mass and COM exact,
+if an exact thin-sheet fit would leave almost massless numerical nodes. The
+report identifies that tradeoff.
+
 <details>
-<summary>Estimator defaults and panel bending</summary>
+<summary>Collision geometry and mesh budgets</summary>
 
 Bulk parts normally use a CGAL alpha wrap. Automatic mode first checks whether a
 single closed CAD solid already matches its convex boundary within 0.001% volume.
@@ -31,17 +96,183 @@ targeting at most 96 surface nodes; more than 240 is rejected.
 Interior mass samples allow inertia fitting without putting all mass on the
 collision boundary. The explicit convex option is available for appropriate shapes.
 
-Panels use a grid in the principal plane and Delaunay triangles. Candidate collider
+The ordinary planar template uses a grid in the principal plane and Delaunay triangles. Candidate collider
 triangles are clipped against the union of projected CAD triangles, so holes are
 not silently filled by a convex outline. Strongly curved panels are rejected by
 the planar template. Sparse depth locators give the sheet a volumetric numerical
-structure. Their mass is included in the fit, not added to the CAD total. Thin
-sheet mass fitting may use a bounded 1% tensor error to avoid nearly massless nodes.
-For a uniform panel with captured material properties, neighboring triangles also
-receive bending hinges. The plate rigidity is `D = E t³ / (12 (1 − ν²))`; each hinge
-uses `D × edge length / centroid separation`. Angular damping uses its effective
-nodal inertia. A coupled stiffness/damping screen reports any numerical reduction.
-This supplies bending restraint that nearly coplanar axial beams lack. It remains
-a provisional plate approximation, with no calibrated plasticity or fracture law.
+structure. [`exact_convex_solid`, `_panel_surfaces` and `_component_graph`][components]
+implement these steps. The latter rejects a graph with internal mechanisms
+before it is exported.
 
 </details>
+
+## Welded sheet reference
+
+The dedicated [CST membrane chapter](/math/methods/cst-membrane/) shows a
+solved triangular patch and its in-plane strain. Use the
+[MITC3+ shell chapter](/math/methods/mitc3-shell/) for transverse bending and
+shear, and [static condensation](/math/solvers/static-condensation/) for how the
+sheet's interior coordinates reduce to its frame boundary.
+
+A flat sheet welded to several tubes can carry shear across the bay. The
+reference in [`membrane.stiffness`][membrane] represents this with a
+**constant-strain triangle (CST)**: three vertices, two in-plane translations per
+vertex and linear displacement interpolation. The derivatives are constant
+inside each triangle, so the strain is constant there.
+
+For isotropic plane stress, the element stiffness is:
+
+```text
+ε = [∂u/∂x, ∂v/∂y, ∂u/∂y + ∂v/∂x]ᵀ = B q
+D = E / (1 − ν²) × [[1, ν, 0], [ν, 1, 0], [0, 0, (1 − ν)/2]]
+Ktriangle = thickness × area × Bᵀ D B
+```
+
+`q` contains the six nodal translations, `E` is Young's modulus and `ν` is
+Poisson's ratio. Plane stress neglects stress through the sheet thickness. The
+[ETH finite-element notes][cst-theory] derive the triangular interpolation and
+its constant strain matrix.
+
+This model fits the pipeline's planar CAD triangles and reviewed weld boundary
+with few unknowns. It adds stretching and shear stiffness to the tube frame;
+it supplies no independent out-of-plane plate bending. Finer triangles can
+resolve varying in-plane strain around openings, but cannot add a missing
+bending degree of freedom. That distinction determines when the formed-shell
+reference is needed.
+
+## Formed sheet reference
+
+An open, formed CAD midsurface with thickness and reviewed authored seams uses
+`reference_model = 'mitc3plus_faceted'`. [`welded_panels.authored_contact`][welded-panels]
+retains the noncoplanar surface, and [`shell.facet_matrix`][shell] gives each
+triangle its own local axes and normal. The reference has three translations and
+three rotations at each vertex, plus two internal tilt variables before local
+condensation.
+
+The [MITC3+ formulation by Lee, Lee and Bathe][mitc3plus] enriches the rotational
+interpolation with a cubic bubble and uses an assumed transverse-shear field.
+The purpose is to improve bending response without the artificial shear
+stiffness, called *shear locking*, that can dominate a thin shell. A triangle
+fits the exported faceted midsurface directly; a quadrilateral formulation would
+need a different meshing route.
+
+The implementation's bubble is `27 r s (1 − r − s)` in natural triangle
+coordinates. It follows the paper's shear tying construction and assembles
+membrane, bending and shear energy:
+
+```text
+U = ½ ∫ [t εᵀ D ε + (t³ / 12) κᵀ D κ + (5 / 6) G t γᵀ γ] dA
+    + drilling stabilization
+```
+
+`t` is thickness, `ε` is in-plane strain, `κ` is curvature and `γ` is transverse
+shear. `D` is the plane-stress material matrix above; this shell implementation
+uses `G = E / [2(1 + ν)]`. A weak drilling term ties rotation about the normal to
+the in-plane displacement spin. It gives zero energy to a common rigid-body
+rotation. The internal bubble tilts are condensed before the facet is assembled.
+
+This is a linear, small-strain faceted reference. The constant normal belongs
+to each CAD triangle; the model does not update the surface through large
+rotations or solve sheet plasticity, weld failure or buckling. Its local patch,
+rigid-motion and thin-strip checks are listed below.
+
+## Static condensation
+
+Only the sheet's weld boundary must remain coupled to the tube-reference solve.
+Split the sheet coordinates into retained boundary coordinates `qb` and internal
+coordinates `qi`. With no directly applied force on the internal coordinates,
+their equilibrium gives:
+
+```text
+qi = −Kii⁻¹ Kib qb
+Kcondensed = Kbb − Kbi Kii⁻¹ Kib
+qb = T qframe
+frame stiffness contribution = Tᵀ Kcondensed T
+```
+
+This [Schur-complement reduction][condensation-theory] retains the internal
+sheet's relaxation instead of fixing its interior. It is exact for this
+discrete linear static problem when `Kii` is invertible. It reduces the global
+system without removing the sheet's boundary stiffness. It does not preserve
+the sheet's independent dynamic modes; a dynamic reduction would also need
+inertia and frequency-dependent information.
+
+[`membrane.add_panels`][membrane] performs this reduction for either membrane or
+shell panels. The mapping `T` interpolates tube motion and includes the rigid
+offset to the sheet midsurface. The shell mapping also transfers rotations.
+An unsupported sheet region that makes the internal solve singular is rejected.
+[`shell.facet_matrix`][shell] uses the same algebra earlier to eliminate its two
+internal bubble tilts, leaving the eighteen vertex coordinates. These are two
+different reductions: one inside an element and one across the sheet's weld
+boundary.
+
+## Generated panel bending
+
+The ordinary planar component uses a different, provisional plate approximation
+in [`panel_bending.hinges`][panel-bending]. Adjacent collision triangles share a
+four-node angular hinge. For a uniform isotropic sheet its small-deflection
+[plate rigidity][plate-theory] and hinge coefficient are:
+
+```text
+Dplate = E t³ / [12 (1 − ν²)]
+kθ = Dplate × shared_edge_length / perpendicular_centroid_separation
+hinge energy = ½ kθ (change_in_angle)²
+```
+
+The centroid separation is measured across the common edge: one third of the
+sum of the two opposite vertex heights. This converts the plate's bending
+energy into a rotational spring. Doubling thickness multiplies this elastic
+bending rigidity by eight, while mass only doubles. Nearly coplanar axial
+connections alone cannot supply that first-order bending restraint.
+
+Hinges are added when the panel has a uniform captured elastic material or an
+explicitly declared provisional one. Mixed elastic materials are rejected by
+this template rather than averaged into an unmodelled laminate. Angular damping
+uses the [effective nodal inertia](/concepts/calibration/#modal-stability-and-damping).
+[`panel_bending.screen`][panel-bending] checks the coupled axial and angular
+stiffness/damping operator at the 0.5 ms step with its panel budget of 2.5. It
+first caps unusually stiff individual hinges, then checks their coupled effect,
+so one sliver triangle need not soften the whole panel's axial structure. The
+report records the retained stiffness and damping.
+
+The explicit [`stiff_panel.generate`][stiff-panel] route instead targets a stiff
+detachable sheet, including formed surfaces. It preserves physical mass and
+mount coordinates, uses a separately braced collision surface, and renders the
+CAD skin from its support nodes. Its stiffness and contact class remain
+provisional; authored mount strengths determine release. Neither generated
+panel route supplies a calibrated sheet plasticity or fracture law. The
+[recorded release test](/milestones/release-test/) retains its original scope.
+
+## Verification in the repository
+
+| Model property | Maintained check |
+| --- | --- |
+| Native inertia transforms and independence from display tessellation | [`test_native_component_moments.py`][native-mass-tests] |
+| Surface thickness, area, mass and inertia | [`test_surface_components.py`][surface-tests] |
+| Exact known solid moments and the tensor parallel-axis theorem | [`AnalyticMomentTests` in `test_vehicle_benchmark.py`][benchmark-tests] |
+| CST shear energy and increased welded-frame stiffness after condensation | [`test_plane_stress_shear_and_frame_compliance`][welded-tests] |
+| Shell rigid motions and constant membrane-strain energy | [`test_faceted_shell_has_six_rigid_modes_and_exact_membrane_patch_energy`][welded-tests] |
+| Thin-shell bending convergence under mesh refinement | [`test_thin_shell_bending_compliance_converges`][welded-tests] |
+| Hinge rigidity, rigid-motion invariance and sliver-hinge screening | [`PlateHingeTests`][panel-tests] |
+| Folded stiff-sheet mass, anchors, collision openings and packaged structure | [`test_stiff_panels.py`][stiff-tests] |
+
+These checks verify the discrete equations and input contracts. Measured panel
+damage or whole-vehicle behaviour requires the corresponding native fixtures.
+
+[components]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/components.py
+[welded-panels]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/welded_panels.py
+[membrane]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/membrane.py
+[shell]: https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/shell.py
+[panel-bending]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/panel_bending.py
+[stiff-panel]: https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/stiff_panel.py
+[native-mass-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_native_component_moments.py
+[surface-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_surface_components.py
+[benchmark-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_vehicle_benchmark.py
+[welded-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_welded_panels.py
+[panel-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_panel_bending.py
+[stiff-tests]: https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_stiff_panels.py
+[inertia-theory]: https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/dd277ec654440f4c2b5b07d6c286c3fd_MIT16_07F09_Lec26.pdf
+[cst-theory]: https://ethz.ch/content/dam/ethz/special-interest/baug/ibk/structural-mechanics-dam/education/femI/Lecture_6_ch.pdf
+[mitc3plus]: https://web.mit.edu/kjb/www/Principal_Publications/The_MITC3%2B_shell_element_and_its_performance.pdf
+[condensation-theory]: https://docs.mfem.org/4.8/classmfem_1_1StaticCondensation.html
+[plate-theory]: https://ocw.mit.edu/courses/2-080j-structural-mechanics-fall-2013/32670f14cec210d98c5c7fe9dbf73eb6_MIT2_080JF13_Lecture4.pdf

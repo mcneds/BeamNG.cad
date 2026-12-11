@@ -7,9 +7,11 @@ const slug=Astro.locals.starlightRoute.entry.id.replace(/\.mdx?$/,'');
 const group=groupFor(slug) as keyof typeof registry.groups;
 const workflowGroups = applicationGroupsForPage(slug) as (keyof typeof registry.groups)[];
 const groups = [...new Set([group, ...workflowGroups])];
+const previewCommit = process.env.HANDBOOK_PREVIEW_BUILD === '1' ? process.env.HANDBOOK_PREVIEW_COMMIT : undefined;
 ---
 <DefaultPageTitle />
+{previewCommit && /^[0-9a-f]{40}$/.test(previewCommit) && <p class="preview-stamp">Preview build · <a href={`https://github.com/mcneds/BeamNG.cad/commit/${previewCommit}`}>{previewCommit.slice(0,12)}</a></p>}
 {slug!=='404' && <p class="review-stamp">Implementation snapshot · {groups.map((id,i) => <span data-doc-evidence={id}>
   {i > 0 && ' · '}<a href={`/contributors/documentation/#${id}`}>{registry.groups[id].label}</a> ({registry.groups[id].reviewed})
 </span>)}</p>}
-<style>.review-stamp{font-size:.78rem;color:var(--sl-color-gray-2);margin:.5rem 0 0;}.review-stamp a{color:var(--sl-color-text-accent);}</style>
+<style>.review-stamp{font-size:.78rem;color:var(--sl-color-gray-2);margin:.5rem 0 0;}.review-stamp a,.preview-stamp a{color:var(--sl-color-text-accent);}.preview-stamp{font-size:.875rem;margin:.5rem 0;color:var(--sl-color-text);}</style>

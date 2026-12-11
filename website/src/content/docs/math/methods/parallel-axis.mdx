@@ -1,0 +1,176 @@
+---
+title: Combining mass, centre of mass and inertia
+description: Derive the tensor parallel-axis theorem and follow native CAD moments into assembly and suspension calculations.
+sidebar:
+  order: 8
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+**Mass determines resistance to translation; inertia also depends on where that mass lies relative to the rotation axis.** Two assemblies can have the same total mass and centre of mass yet respond differently to a torque.
+
+The parallel-axis theorem combines component properties without re-integrating all their geometry. BeamNG.cad uses it to form component and assembly mass-property targets. The independent vehicle reference applies the same theorem to its source components and to the generated mass representation.
+
+## Three properties with different meanings
+
+For a mass distribution $dm$ at position $\mathbf r$, total mass and centre of mass are
+
+$$
+M=\int dm,\qquad
+\mathbf c=\frac{1}{M}\int\mathbf r\,dm.
+$$
+
+Writing $\boldsymbol\rho=\mathbf r-\mathbf c$, the centroidal inertia tensor is
+
+$$
+\mathbf I_C=
+\int\left[
+(\boldsymbol\rho^\mathsf T\boldsymbol\rho)\mathbf 1
+-\boldsymbol\rho\boldsymbol\rho^\mathsf T
+\right]dm.
+$$
+
+$\mathbf 1$ denotes the identity matrix. The tensor maps angular velocity to angular momentum and appears in rotational kinetic energy:
+
+$$
+\mathbf H_C=\mathbf I_C\boldsymbol\omega,
+\qquad
+T_\mathrm{rotation}=\frac12\boldsymbol\omega^\mathsf T\mathbf I_C\boldsymbol\omega.
+$$
+
+About a unit axis $\mathbf n$ through the centre, the scalar moment is $\mathbf n^\mathsf T\mathbf I_C\mathbf n$. A diagonal entry such as $I_{zz}$ is one such moment. Off-diagonal entries describe the effect of axes that are not principal axes; they are not extra masses.
+
+## Derive the offset term
+
+Choose another origin $O$ whose vector to the centre is $\mathbf d$. A material point relative to $O$ is $\mathbf r_O=\mathbf d+\boldsymbol\rho$. Substitute this into the inertia integral and expand. The cross terms vanish because the centroid definition gives
+
+$$
+\int\boldsymbol\rho\,dm=\mathbf 0.
+$$
+
+The remaining terms are
+
+$$
+\boxed{\mathbf I_O=
+\mathbf I_C+
+M\left[(\mathbf d^\mathsf T\mathbf d)\mathbf 1-\mathbf d\mathbf d^\mathsf T\right]}.
+$$
+
+Projecting onto a unit axis $\mathbf n$ gives
+
+$$
+I_{O,\mathbf n}
+=I_{C,\mathbf n}
++M\left(\|\mathbf d\|^2-(\mathbf n^\mathsf T\mathbf d)^2\right).
+$$
+
+The bracket is the squared **perpendicular** distance between the parallel axes. Translation along the axis does not add inertia about that axis. In a planar drawing with axes perpendicular to the page, this reduces to $I_O=I_C+Md^2$.
+
+<DynamicsMathExplorer kind="parallel-axis" />
+
+## Assemble several components
+
+First express every component tensor in one common coordinate frame. If $\mathbf R_i$ rotates the component axes into the assembly axes,
+
+$$
+\mathbf I_i^\mathrm{assembly}=
+\mathbf R_i\mathbf I_i^\mathrm{local}\mathbf R_i^\mathsf T.
+$$
+
+Rotation changes the tensor's components without changing its principal moments. It must precede adding tensors that originally used different axes.
+
+Next calculate the assembly mass and centre:
+
+$$
+M=\sum_i m_i,\qquad
+\mathbf c=\frac{\sum_i m_i\mathbf c_i}{M}.
+$$
+
+Finally shift every already rotated centroidal tensor to this common centre:
+
+$$
+\mathbf I_\mathrm{assembly}=
+\sum_i\left[
+\mathbf I_i^\mathrm{assembly}
++m_i\left(\|\mathbf d_i\|^2\mathbf 1-\mathbf d_i\mathbf d_i^\mathsf T\right)
+\right],
+\qquad
+\mathbf d_i=\mathbf c_i-\mathbf c.
+$$
+
+Adding centroidal tensors without the offset terms would treat all component centres as coincident. Adding the offset term twice would count the mass separation twice. The origin associated with every input tensor must be known.
+
+## Work through the arm and hub
+
+The figure uses a uniform $6\,\mathrm{kg}$ arm of length $0.6\,\mathrm m$ and a $2\,\mathrm{kg}$ point hub at its end. Positions along the arm are measured from its first end. The arm centre is at $0.3\,\mathrm m$, the hub at $0.6\,\mathrm m$, and the combined centre is
+
+$$
+c=\frac{6(0.3)+2(0.6)}{8}=0.375\,\mathrm m.
+$$
+
+The arm's centroidal moment about an axis normal to the drawing is
+
+$$
+I_{a,C}=\frac{6(0.6)^2}{12}=0.18\,\mathrm{kg\,m^2}.
+$$
+
+About the assembly centre, the contributions are
+
+$$
+I_\mathrm{assembly}
+=0.18+6(0.3-0.375)^2+2(0.6-0.375)^2
+=0.315\,\mathrm{kg\,m^2}.
+$$
+
+The hub has zero centroidal inertia only because this teaching example models it as a point. A real wheel needs its own centroidal moments, including the spin-axis moment.
+
+About the arm's first end,
+
+$$
+I_\mathrm{end}
+=0.18+6(0.3)^2+2(0.6)^2
+=1.44\,\mathrm{kg\,m^2}.
+$$
+
+An independent route shifts the entire assembly at once:
+
+$$
+0.315+8(0.375)^2=1.44\,\mathrm{kg\,m^2}.
+$$
+
+Both routes must agree. Dividing this end moment by $L^2$ gives the $4\,\mathrm{kg}$ horizontal wheel-travel equivalent in the [kinetic-energy lesson](/math/methods/kinetic-energy/).
+
+## Changing coordinates versus changing the assembly
+
+Translate every component centre by the same vector $\mathbf a$. The new assembly centre is $\mathbf c+\mathbf a$, but the offsets remain
+
+$$
+(\mathbf c_i+\mathbf a)-(\mathbf c+\mathbf a)=\mathbf c_i-\mathbf c.
+$$
+
+The assembly's own centroidal inertia therefore stays unchanged. Its inertia about a fixed external origin generally changes. The figure's translation control moves the assembly **and its selected reference axis together**, so their separation also stays unchanged.
+
+This distinction catches a common diagnostic mistake: a different reported inertia after moving a coordinate origin does not necessarily mean the physical mass distribution changed. First compare tensors about the same point and expressed in the same orientation.
+
+## Native CAD properties and tensor conventions
+
+The native ingestion function reads captured centroidal properties, assembly axes and centre coordinates. It converts them to the generator's coordinate convention, then scales the unit-density tensor to the declared physical mass.
+
+SolidWorks provides products of inertia. In the symmetric inertia tensor used by the downstream calculations, the corresponding off-diagonal entries have their negatives. For example, the tensor entry is $I_{xy}=-\int xy\,dm$. Confusing the stored product with the signed tensor entry can change a rotated moment while leaving diagonal entries looking reasonable.
+
+The code checks finite values, rigid coordinate transforms, physical tensor eigenvalues and consistency between the captured centre and exported geometry. It then aggregates the bodies belonging to a component with the offset formula. Native moments retain the source material distribution; display tessellation serves a different purpose. A supported closed-mesh fallback can provide component moments when native properties are unavailable, subject to its geometry and mass-policy checks.
+
+The theorem itself supplies neither density nor ownership. Thickness, excluded surfaces, a declared custom mass and duplicate body ownership all change what mass distribution is being combined. They must be resolved before treating the aggregate as a physical target.
+
+## Why preserve moments?
+
+Centroidal moments and offsets give a compact, reusable description of rigid-body response. They are cheaper to combine repeatedly than integrating every triangle or volume cell at every step. They also allow the same component properties to be reused in suspension energy reductions and assembly comparisons.
+
+The tradeoff is that matching mass, centre and inertia is a rigid-body requirement. It does not specify deformation, joint compliance, modal response or tire contact. A generated point-mass representation can match these moments while still needing separate stiffness and numerical verification.
+
+## Implementation and further reading
+
+<MethodSources method="parallel-axis" />
+
+The tensor derivation and axis interpretation are covered by [MIT's lecture on the inertia tensor](https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/dd277ec654440f4c2b5b07d6c286c3fd_MIT16_07F09_Lec26.pdf). The public teaching fixture checks the arm-plus-hub aggregate against the project's independent assembly-moment function.

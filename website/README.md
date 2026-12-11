@@ -21,27 +21,63 @@ npm run preview
 
 Search works against the production build. `build` validates generated links, anchors, assets and search output. Playwright tests start and stop their own production preview. Build artifacts and browser results are ignored.
 
-## Deploy yourself
+## Review a complete PR preview
 
-Production uses `beamng-cad.mcneds.dev` and Pages project `beamng-cad-docs`, with [mcneds/BeamNG.cad](https://github.com/mcneds/BeamNG.cad) as the source repository. Connect `main` using the Git integration settings below. For manual deployment, use these commands; create the project only if it does not already exist.
+The **Verify → handbook** job retains the complete `dist/` as an artifact named
+`handbook-pr-<PR>-<actual-checkout-SHA>`. Download and extract that artifact, then
+serve the extracted directory over HTTP:
 
 ```powershell
-npx wrangler login
-npx wrangler pages project create beamng-cad-docs
-$env:SITE_URL = 'https://beamng-cad.mcneds.dev'
-$env:CLOUDFLARE_PAGES_PROJECT = 'beamng-cad-docs'
-npm run deploy
+python -m http.server 4321 --bind 127.0.0.1 --directory '<extracted directory>'
 ```
 
-Alternatively copy `.env.example` to `.env`. The deployment script checks and rebuilds before uploading `dist/`. For a fork, replace the hostname and project name with your own.
+Open `http://127.0.0.1:4321/`. `/preview-build/` identifies the actual checkout,
+PR head, PR base and build time; `/preview-build.json` also records every output
+file's hash. Keep the whole artifact together, including `_astro/`, fonts,
+`assets/` and `pagefind/`. A browser opened directly on an HTML file cannot test
+the complete site correctly.
 
-Attach your hostname in **Cloudflare → Workers & Pages → your project → Custom domains**, then follow the DNS instructions there. `SITE_URL` controls canonical metadata and the sitemap; it must be an HTTPS origin without a subpath. Local development can omit it.
+CI preserves GitHub's PR merge checkout. For an exact PR head preview, use a clean
+full repository worktree at that head, install with `npm ci`, then replace the
+two SHA placeholders below with the complete PR commits:
 
-For Git integration: root `website`, build `npm ci && npm run check && npm run build`, output `dist`, Node 24, and your `SITE_URL` environment value. Do not run the deploy script during a Pages build.
+```powershell
+npm run preview:build -- --pr=107 --head=FULL_PR_HEAD_SHA --base=FULL_PR_BASE_SHA --archive=../artifacts/preview-107.tar.gz
+npm test -- tests/site.spec.ts tests/math-handbook.spec.ts
+npm run preview
+```
 
-Commit website source, `package-lock.json`, `src/data/` and selected `public/` assets. Ignore `dist/`, dependencies, caches, test output and `.env`. From the project root, run `python tools/prepare-github.py` to inspect the source inventory, or add `--output artifacts/github-preview` to create a clean build checkout. See the [maintenance guide](src/content/docs/contributors/documentation.md#what-belongs-in-git) for dataset refresh commands.
+The build refuses a different checkout or uncommitted source changes, runs the
+canonical check/build commands, and archives only the resulting static site.
+Choose a fresh archive path for each run; existing archives are preserved.
+Extract a local archive with `tar -xzf <archive> -C <empty directory>`, then use
+the HTTP command above. `npm run check:preview` checks provenance, archive
+completeness and deployment refusal without Cloudflare access.
 
-Full instructions: [Deployment](src/content/docs/contributors/deployment.md) and [Maintenance](src/content/docs/contributors/documentation.md). Official references: [Cloudflare Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) and [custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/).
+## Deploy to the existing Pages project
+
+Production uses `beamng-cad.mcneds.dev` and Pages project `beamng-cad-docs`, with
+[mcneds/BeamNG.cad](https://github.com/mcneds/BeamNG.cad) as its source repository.
+Keep its existing hosting and custom domain. The production Git integration uses
+root `website`, build `npm ci && npm run check && npm run build`, output `dist`,
+Node 24, and `SITE_URL=https://beamng-cad.mcneds.dev`. Do not run a deployment
+script during a Pages build.
+
+For a PR preview, the deployment guide documents `npm run deploy:preview` with
+an explicit `pr-<PR>-<full-checkout-SHA>` branch and full commit. It verifies the
+artifact and the existing project's live production branch before uploading.
+The GitHub PR verification job has no deployment credentials and does not upload
+to Cloudflare.
+
+The existing production `npm run deploy` command still checks and builds before
+uploading `dist/`; it now uses the same canonical npm commands as CI. See
+[Deployment](src/content/docs/contributors/deployment.md) for its environment
+configuration and [Maintenance](src/content/docs/contributors/documentation.md)
+for reviewed input and asset requirements.
+
+Commit website source, `package-lock.json`, `src/data/` and selected `public/`
+assets. Ignore `dist/`, dependencies, caches, test output and `.env`. Keep raw
+engineering evidence and source archives outside the distributed site.
 
 ## Content boundaries
 

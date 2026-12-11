@@ -55,7 +55,83 @@ export const definitions={
   ...applicationDefinitions,
   'website':{label:'Documentation tooling and deployment',sources:['website/package.json','website/astro.config.mjs','website/scripts/deploy.mjs'],refresh:'Review runtime versions, build commands and Cloudflare deployment instructions.'},
 };
+
+// Theory pages need the independent reference owners as well as generation code.
+// Keep these reviews separate from the dated captures used by existing figures.
+const pipeline = 'beamng.cad/FramePipeline/';
+const harness = 'dependencies/cad-calibration/Test Harness/frame_harness/';
+const motion = 'tools/mochi_campaign/';
+definitions['vehicle-reference'] = {
+  label: 'Vehicle dynamics and tire references',
+  sources: [
+    ...['suspension_loads.py', 'suspension_inertia.py', 'mass_motion.py', 'vehicle_templates.py',
+      'tire_resolution.py', 'wheel_body_roles.py', 'driveline.py',
+      'driveline_physics.py', 'vehicle_drivetrain.py', 'brake_reaction.py'].map(path => pipeline + path),
+    harness + 'vehicle_motion.py',
+    'dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/kinematics.py',
+    ...['prepare.py', 'dynamics.py', 'predict.py', 'frame_modes.py', 'check_reference.py',
+      'characterize.py', 'tire_protocol.json', 'protocol.json', 'open-problems.json'].map(path => motion + path),
+    ...['test_synthetic_mechanisms.py', 'test_suspension_loads.py',
+      'test_physical_suspension_settings.py', 'test_suspension_inertia.py', 'test_mass_motion.py',
+      'test_tire_resolution.py', 'test_driveline.py', 'test_brake_reaction.py',
+      'test_vehicle_template_graph.py'].map(path => 'tests/' + path),
+    'website/src/components/explainers/PhysicalModelFigure.astro',
+    'website/src/components/explainers/physical-models.css',
+    'website/src/lib/physical-model-scenes.ts',
+    'website/src/lib/physical-model-controller.ts',
+    'website/src/lib/suspension-model-example.ts',
+    'website/scripts/suspension-model-example.test.mjs',
+    'tools/generate-docs-dynamics.py',
+    'website/src/data/dynamics-math-example.json',
+    'website/src/lib/dynamics-math-example.ts',
+    'website/src/lib/dynamics-math-scenes.ts',
+    'website/src/components/explainers/DynamicsMathExplorer.astro',
+    'website/src/components/explainers/dynamics-math.css',
+    'website/scripts/dynamics-math-example.test.mjs',
+    'website/tests/dynamics-math.spec.ts',
+    'website/tests/physical-models.spec.ts',
+    'website/public/assets/coilover-dual-rate.png',
+  ],
+  pages: ['concepts/mechanisms', 'concepts/wheels-drivetrain'],
+  refresh: 'Trace kinematics, virtual work, inertia reduction, reduced dynamics and tire laws to their current owners and tests. Preserve the distinction between offline prediction, BeamNG characterization and physical measurements.',
+};
+definitions['model-reference'] = {
+  label: 'Physical models and structural references',
+  sources: [
+    ...['reference.py', 'tube_reference.py', 'membrane.py', 'shell.py',
+      'calibration.py', 'elastic_fit.py', 'projection.py', 'mass_balance.py',
+      'frequency_registration.py', 'bracing.py', 'torsion.py'].map(path => harness + path),
+    ...['generation/AlphaWrap.py', 'generation/JBeamShellGenerator.py', 'prepare_frame.py',
+      'calibration_worker.py', 'support_mass_fit.py', 'rigid_point_mass.py',
+      'components.py', 'panel_bending.py', 'stiff_panel.py', 'welded_panels.py',
+      'weld_seams.py', 'joint_authoring.py', 'joint_contract.py', 'attachment_contract.py',
+      'translating_rack.py', 'frame_reference.py'].map(path => pipeline + path),
+    ...['test_joint_authoring.py', 'test_planned_mounts.py', 'test_translating_rack.py',
+      'test_frame_reference.py', 'test_surface_components.py', 'test_calibration_seed.py',
+      'test_native_component_moments.py', 'test_vehicle_benchmark.py', 'test_welded_panels.py',
+      'test_panel_bending.py', 'test_stiff_panels.py'].map(path => 'tests/' + path),
+    ...['test_calibration.py', 'test_elastic_fit.py', 'test_projection.py'].map(path =>
+      'dependencies/cad-calibration/Test Harness/tests/' + path),
+    // The model overview also describes the independent vehicle calculation.
+    ...definitions['vehicle-reference'].sources,
+    'website/src/lib/beam-model-example.ts',
+    'website/src/lib/physical-model-catalog.ts',
+    'website/src/components/MethodIndex.astro',
+    'website/src/components/MethodSources.astro',
+    'website/src/components/WrapRunTable.astro',
+    'website/scripts/beam-model-example.test.mjs',
+    'website/tests/engineering.spec.ts',
+  ],
+  pages: ['concepts/physical-models', 'concepts/wrapping', 'concepts/calibration',
+    'concepts/components', 'concepts/joints'],
+  refresh: 'Review model equations, selection tradeoffs, implementation links and limitations against the structural and vehicle reference owners. Review new schematics separately from historical solver and runtime data.',
+};
 export function groupFor(slug){
+  const page = slug.replace(/\.mdx?$/, '');
+  if(/^math\/methods\/(virtual-work|kinetic-energy|parallel-axis|compact-tire|tabulated-tire)$/.test(page) || /^math\/solvers\/(linkage-constraints|reduced-vehicle)$/.test(page))return 'vehicle-reference';
+  if(page==='math' || page.startsWith('math/'))return 'model-reference';
+  if(definitions['vehicle-reference'].pages.includes(page))return 'vehicle-reference';
+  if(definitions['model-reference'].pages.includes(page))return 'model-reference';
   if(/reference\/vehicle-benchmarks/.test(slug))return 'portable-benchmark';
   if(/reference\/(add-in-buttons|automation-api)|contributors\/api-reference/.test(slug))return 'automation-reference';
   if(/wrapping/.test(slug))return 'frame-generation';
@@ -73,8 +149,24 @@ definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.
 definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro', 'website/src/components/explainers/ComponentSections.astro');
 definitions.verification.sources.push('website/src/data', 'website/src/components/explainers/EvidenceChart.astro');
 for(const group of ['frame-generation','frame-calibration','mate-compilation'])definitions[group].sources.push('website/src/components/explainers/explorers.css');
-definitions.website.sources.push('website/scripts/application-evidence.mjs','website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro');
+definitions.website.sources.push('website/scripts/application-evidence.mjs','website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro','website/playwright.config.ts');
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro','website/src/components/WorkspacePanels.astro','website/src/components/CapturedPanel.astro','website/src/handbook/panels.ts','website/src/handbook/reference-navigation.ts','website/src/components/WinFormsControl.astro','website/src/handbook/views.ts','website/scripts/compare-menus.mjs','tools/Export-HandbookWorkspace.ps1','tools/HandbookAssemblyFixture.cs');
+// Teaching examples are checked independently of historical vehicle captures.
+definitions['model-reference'].sources.push(
+  'tools/generate-docs-structural.py', 'tests/test_docs_structural.py',
+  'website/src/data/structural-examples.json', 'website/src/lib/structural-math-scenes.ts',
+  'website/src/components/explainers/StructuralMathFigure.astro',
+  'website/src/components/explainers/structural-math.css', 'website/tests/structural-math.spec.ts',
+  'website/tests/math-handbook.spec.ts',
+);
+definitions.website.sources.push(
+  'website/package-lock.json', 'website/scripts/math-rendering.mjs',
+  'website/scripts/math-rendering.test.mjs', 'website/scripts/stamp-source-links.mjs',
+  'website/src/components/Equation.astro', 'website/src/styles/math.css',
+  'website/src/styles/custom.css', 'website/scripts/preview-artifact.mjs',
+  'website/scripts/preview-build.mjs', 'website/scripts/deploy-preview.mjs',
+  'website/scripts/preview-build.test.mjs', 'website/public/assets/licenses/katex.txt',
+);
 function filesAt(path){
   if(!existsSync(path))throw new Error('Missing documentation source '+relative(root,path));
   const include = file => !file.endsWith('doc-evidence.json') && /\.(py|ps1|cs|json|m|mjs|lua|ts|astro|svg|vert|frag|comp|png|webp|mp4)$/.test(file);

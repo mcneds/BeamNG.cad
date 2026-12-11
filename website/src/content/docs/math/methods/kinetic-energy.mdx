@@ -1,0 +1,183 @@
+---
+title: Kinetic energy and equivalent suspension inertia
+description: Derive generalized suspension mass from rigid-body translation and rotation, including coupled coordinates.
+sidebar:
+  order: 7
+---
+
+import DynamicsMathExplorer from '../../../../components/explainers/DynamicsMathExplorer.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+
+**Equivalent suspension inertia is the mass that reproduces kinetic energy for a specified suspension motion.** It depends on how each component moves, including its rotation. It is not obtained by collecting every moving part's mass at the wheel centre.
+
+BeamNG.cad's offline inertia library compares CAD rigid-body properties and generated point-mass allocations under the same motion. The independent vehicle reference also distinguishes wheel-hop inertia from moving-component gravity. Neither calculation replaces BeamNG's runtime solver.
+
+## Begin with energy, not a mass percentage
+
+For one rigid body with mass $m$, centre velocity $\mathbf v_C$, angular velocity $\boldsymbol\omega$ and centroidal inertia tensor $\mathbf I_C$ expressed in the current world frame,
+
+$$
+T=\frac12m\,\mathbf v_C^\mathsf T\mathbf v_C
++\frac12\boldsymbol\omega^\mathsf T\mathbf I_C\boldsymbol\omega.
+$$
+
+The first term translates the body's centre. The second rotates its material about that centre. Both are required: replacing a rotating arm by one particle at its centre preserves its mass and centre but removes the second term.
+
+If a single coordinate $q$ describes the allowed motion,
+
+$$
+\mathbf v_C=\frac{\partial\mathbf r_C}{\partial q}\dot q
+=\mathbf J_v\dot q,
+\qquad
+\boldsymbol\omega=\mathbf J_\omega\dot q.
+$$
+
+Substitute these expressions and collect $\dot q^2$:
+
+$$
+T=\frac12m_\mathrm{eq}(q)\dot q^2,
+\qquad
+m_\mathrm{eq}
+=m\,\mathbf J_v^\mathsf T\mathbf J_v
++\mathbf J_\omega^\mathsf T\mathbf I_C\mathbf J_\omega.
+$$
+
+For $q$ measured in metres, $\mathbf J_v$ is dimensionless, $\mathbf J_\omega$ has units of inverse metres, and $m_\mathrm{eq}$ is in kilograms. For an angular coordinate, the generalized inertia has units of $\mathrm{kg\,m^2}$ instead. The coordinate definition is part of the result.
+
+<DynamicsMathExplorer kind="kinetic-energy" />
+
+## A uniform arm contributes one third of its mass
+
+Take the horizontal hinged arm in the figure: length $L$, arm mass $m_a$, and point-hub mass $m_h$. The coordinate is vertical hub travel $q=L\sin\theta$. At $\theta=0$,
+
+$$
+\dot\theta=\frac{\dot q}{L},
+\qquad
+v_C=\frac{\dot q}{2},
+\qquad
+I_C=\frac{m_aL^2}{12}.
+$$
+
+The arm's energy is
+
+$$
+T_a=
+\frac12m_a\left(\frac{\dot q}{2}\right)^2
++\frac12\frac{m_aL^2}{12}\left(\frac{\dot q}{L}\right)^2
+=\frac12\left(\frac{m_a}{4}+\frac{m_a}{12}\right)\dot q^2
+=\frac12\frac{m_a}{3}\dot q^2.
+$$
+
+For $m_a=6\,\mathrm{kg}$, translation contributes $1.5\,\mathrm{kg}$ and rotation contributes $0.5\,\mathrm{kg}$. The arm therefore contributes $2\,\mathrm{kg}$ of equivalent inertia. The $2\,\mathrm{kg}$ point hub contributes its full mass, giving
+
+$$
+m_\mathrm{eq}=2+2=4\,\mathrm{kg}.
+$$
+
+At a hub speed of $1\,\mathrm{m/s}$ the total energy is $2\,\mathrm J$. Placing all $8\,\mathrm{kg}$ at the hub would instead store $4\,\mathrm J$ at the same speed. Matching total mass alone can therefore miss the motion's inertia by a factor of two in this example.
+
+The same answer follows from the [parallel-axis theorem](/math/methods/parallel-axis/): $I_\mathrm{pivot}=m_aL^2/3$, then $T_a=\tfrac12I_\mathrm{pivot}\dot\theta^2$. This gives a useful independent check on the translation-plus-rotation calculation.
+
+## The coordinate and pose both matter
+
+Away from the horizontal pose,
+
+$$
+\dot\theta=\frac{\dot q}{L\cos\theta},
+\qquad
+m_\mathrm{eq}(q)=
+\frac{m_a/3+m_h}{\cos^2\theta}.
+$$
+
+The masses have not changed. The required angular speed for a unit vertical hub speed has changed. As the arm approaches vertical, vertical hub displacement becomes a poor local coordinate: a small change in height can require a large rotation. The divergent equivalent inertia signals that coordinate singularity.
+
+For gravity, the derivative is unsquared:
+
+$$
+m_g=\sum_i m_i\frac{dz_i}{dq}.
+$$
+
+For kinetic energy, motion derivatives enter quadratically and rotation contributes separately. The arm example has $m_g=6/2+2=5\,\mathrm{kg}$ while its horizontal kinetic equivalent is $4\,\mathrm{kg}$. Substituting either into the other's equation changes the physical problem.
+
+## Obtain velocity from a rigid transform
+
+The production function accepts a homogeneous transform
+
+$$
+\mathbf H(q)=
+\begin{bmatrix}\mathbf R(q)&\mathbf t(q)\\0&1\end{bmatrix}
+$$
+
+that maps the original CAD coordinates into the current pose. For an original centroid $\mathbf c$,
+
+$$
+\mathbf J_v=
+\left[
+\frac{\partial\mathbf H}{\partial q}
+\begin{bmatrix}\mathbf c\\1\end{bmatrix}
+\right]_{1:3}.
+$$
+
+The angular derivative is encoded by
+
+$$
+[\mathbf J_\omega]_\times
+=\frac{\partial\mathbf R}{\partial q}\mathbf R^\mathsf T.
+$$
+
+Here $[\cdot]_\times$ is the skew-symmetric matrix representing a cross product. The function checks that the transform is a proper rigid motion and that its derivative is tangent to rotation, then takes the skew part to suppress small numerical asymmetry. The original centroidal tensor is rotated as $\mathbf I_C=\mathbf R\mathbf I_\mathrm{CAD}\mathbf R^\mathsf T$.
+
+These checks matter. A scaling transform is not a rigid rotation. An inertia tensor about the assembly origin is not a centroidal tensor. A finite difference using inconsistent coordinate units does not describe the requested motion.
+
+## Several coordinates produce a mass matrix
+
+If both wheel travel and steering can vary, collect their derivatives into Jacobian columns. For generalized velocities $\dot{\mathbf q}$,
+
+$$
+T=\frac12\dot{\mathbf q}^\mathsf T\mathbf M\dot{\mathbf q},
+\qquad
+\mathbf M=
+m\mathbf J_v^\mathsf T\mathbf J_v
++\mathbf J_\omega^\mathsf T\mathbf I_C\mathbf J_\omega.
+$$
+
+Off-diagonal entries describe energy coupling. They cannot generally be recovered from a list of independent scalar “effective masses.”
+
+For example, consider the arm at its flat pose with two length coordinates: a whole-arm vertical translation $z$ and the hub-rise coordinate $q$ for its hinge rotation. For the arm alone,
+
+$$
+\mathbf M=
+\begin{bmatrix}
+m_a&m_a/2\\
+m_a/2&m_a/3
+\end{bmatrix}.
+$$
+
+The same centroid velocity receives contributions from both coordinates. If translation and hinge motion reinforce one another, energy increases through the cross term; if they oppose, it decreases. This is not a negative physical mass.
+
+For mixed units, such as metres of travel and radians of steering, matrix entries have different units. An optimization must choose a meaningful coordinate scaling. Under $\mathbf q=\mathbf S\tilde{\mathbf q}$, the matrix transforms as
+
+$$
+\tilde{\mathbf M}=\mathbf S^\mathsf T\mathbf M\mathbf S.
+$$
+
+Collapsing entries into an unscaled scalar error would make the result depend on whether travel happened to be written in metres or millimetres.
+
+## Comparing CAD bodies with generated nodes
+
+For point masses at generated nodes,
+
+$$
+\mathbf M_\mathrm{nodes}
+=\sum_j m_j\mathbf J_j^\mathsf T\mathbf J_j.
+$$
+
+Their distributed velocities can reproduce rotational energy even though each node has no separate inertia tensor. The offline comparison is therefore between two representations evaluated under the same compatible motion: CAD centroidal moments versus the generated nodal distribution.
+
+The inertia library is suitable for mass-allocation diagnostics because it preserves translational, rotational and coupled contributions without a full transient run. Its limits are equally specific: rigid motion omits local flex, tire compliance is absent, and a local mass matrix does not supply damping, stiffness or all terms of a complete nonlinear equation of motion. In particular, if $\mathbf M$ varies with pose, its derivatives contribute additional inertial terms; one cannot generally write the complete dynamics as only $\mathbf M\ddot{\mathbf q}=\mathbf Q$.
+
+## Implementation and further reading
+
+<MethodSources method="kinetic-energy" />
+
+The library's physical-tensor and coordinate-invariance checks are exercised in [the suspension inertia regressions](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_suspension_inertia.py). [MIT's multibody dynamics notes](https://underactuated.mit.edu/multibody.html) develop generalized energy and equations of motion.
