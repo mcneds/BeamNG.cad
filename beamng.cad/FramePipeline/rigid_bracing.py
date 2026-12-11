@@ -217,8 +217,12 @@ def point_constraint(xyz,masses,frequency=250):
         arm2=np.linalg.norm(np.cross(w,axis))/np.linalg.norm(axis)
         candidates.append((min(arm1,arm2),[a,b,c,last]))
     if not candidates:raise ValueError('Spherical point constraint lacks separated parent points')
-    lever,ids=max(candidates,key=lambda v:v[0])
+    lever=max(value for value,_ in candidates)
     if lever<.01:raise ValueError('Spherical point constraint torque arm is too short')
+    # Equivalent axis orientations have the same lever. Retain the caller's
+    # parent order when coordinate roundoff changes their last few bits.
+    ids=next(ids for value,ids in candidates
+             if value>=.01 and np.isclose(value,lever,rtol=1e-10,atol=0.))
     g=gradient(xyz[ids]);inverse=float(np.sum(g*g/masses[ids,None]))
     spring=(2*math.pi*frequency)**2/inverse
     damping=.2*math.sqrt(spring/inverse)

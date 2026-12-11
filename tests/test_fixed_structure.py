@@ -11,6 +11,20 @@ from fixed_structure import attach
 
 
 class FixedStructureTests(unittest.TestCase):
+    def test_equal_distance_cutoffs_keep_supports_under_coordinate_roundoff(self):
+        xyz=np.random.default_rng(0).normal(size=(16,3))
+        xyz/=np.linalg.norm(xyz,axis=1)[:,None]
+        parents=[f'p{i:02}' for i in range(len(xyz))]
+        original=dict(nodes=[['id','posX','posY','posZ'],['child',0.,0.,0.,dict(nodeWeight=2.)]]+
+            [[name,*position,dict(nodeWeight=2.)] for name,position in zip(parents,xyz)],beams=[['id1:','id2:']])
+        baseline,_=attach(copy.deepcopy(original),['child'],parents)
+        expected=[row[1] for row in baseline]
+        for error in (-1e-14,1e-14):
+            part=copy.deepcopy(original);part['nodes'][1][1]=error
+            rows,_=attach(part,['child'],parents[::-1])
+            with self.subTest(error=error):
+                self.assertEqual([row[1] for row in rows],expected)
+
     def test_support_choice_avoids_nearby_tiny_mass_bottleneck(self):
         part=dict(nodes=[['id','posX','posY','posZ'],['child',0.,0.,0.,dict(nodeWeight=2.)]],beams=[['id1:','id2:']])
         parents=[]

@@ -9,6 +9,17 @@ from frame_harness.projection import axial_columns
 
 
 class AngularBracingTests(unittest.TestCase):
+    def test_spherical_lever_ties_keep_parent_order_under_coordinate_roundoff(self):
+        xyz=np.array([[0.,0,0],[1.,0,0],[0.,1.,0],[.5,.5,.5]])
+        expected=[1,0,2,3]
+        self.assertEqual(point_constraint(xyz,np.ones(4))[0],expected)
+        for error in (-1e-14,1e-14):
+            perturbed=xyz.copy();perturbed[0,0]+=error
+            with self.subTest(error=error):
+                self.assertEqual(point_constraint(perturbed,np.ones(4))[0],expected)
+        xyz[0,0]=.1
+        self.assertEqual(point_constraint(xyz,np.ones(4))[0],[2,0,1,3])
+
     def test_integer_json_coordinates_preserve_the_angular_gradient(self):
         points=np.array([[0,1,0],[0,0,0],[1,0,0],[1,0,1]])
         original=points.copy()
