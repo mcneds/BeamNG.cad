@@ -30,8 +30,17 @@ def attach(part, children, parents, frequency=160.):
         # Nearby tiny masses cannot sustain the requested stiffness at the
         # physics timestep. Include load-bearing candidates and score achievable
         # directional support, not geometric proximity alone.
-        nearby=sorted(valid,key=lambda i:(lengths[i],parents[i]))[:12]
-        supported=sorted(valid,key=lambda i:(-reduced[i]/lengths[i],parents[i]))[:8]
+        def shortlist(values,count):
+            ordered=sorted(valid,key=lambda i:(values[i],parents[i]))
+            if len(ordered)<=count:return ordered
+            cutoff=values[ordered[count-1]]
+            tied={i for i in valid if np.isclose(values[i],cutoff,rtol=1e-10,atol=0.)}
+            better=[i for i in ordered[:count] if i not in tied]
+            # Keep the bounded search, but do not drop a symmetric support
+            # because a fitted child position changes its distance by one ULP.
+            return better+sorted(tied,key=lambda i:parents[i])[:count-len(better)]
+        nearby=shortlist(lengths,12)
+        supported=shortlist(-reduced/np.maximum(lengths,1e-5),8)
         pool=sorted(set(nearby+supported))
         candidates = np.array(list(itertools.combinations(pool, 4)))
         if not len(candidates):raise ValueError('Insufficient distinct fixed supports')

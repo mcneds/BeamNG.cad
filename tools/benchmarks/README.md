@@ -21,12 +21,14 @@ From a fresh checkout of the revision under review:
 python -m venv .venv-benchmark
 source .venv-benchmark/bin/activate
 python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
-python -B tools/benchmarks/check_vehicle_workflow.py artifacts/benchmarks/current-001
+python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/current-001
 ```
 
 In Windows PowerShell, activate `.venv-benchmark/Scripts/Activate.ps1` instead.
-Choose a fresh output directory for each run. No local CAD files, native
-applications, Blender or CGAL installation are needed for this fixture.
+Choose a fresh output directory outside the checkout for each run; the staged
+worker's source-read guard also rejects output nested under the checkout.
+No local CAD files, native applications, Blender or CGAL installation are needed
+for this fixture.
 
 The maintained check runs the analytic and refusal tests with **zero skips**,
 then performs eight complete production builds. It inspects and validates the
@@ -73,13 +75,59 @@ A later [Ubuntu 24.04 EPYC 7763 / Haswell-dispatch run](https://github.com/mcned
 also failed the unchanged seals. One of 41 package entries differed, including
 12 discrete entries among 4,110 changed JBeam values. A near-tied engine
 reaction-node score selected a different node, moving the existing numerical
-support-mass floor. This is a reproduced amplification path; the earliest
-arithmetic cause and complete downstream explanation remain unresolved.
+support-mass floor. At that point the earliest arithmetic cause and complete
+downstream explanation remained unresolved.
 The [unchanged-head Xeon 6975P-C / SkylakeX retry](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633)
 passed all eight builds and exact seals. CPU features, dispatch and kernel
 changed together, while recorded interpreter/compiler/library versions and
 native-library hashes matched. Both attempts remain evidence; the retry does
 not establish hardware-independent determinism.
+
+The December 11, 2026 controlled reproduction isolates BLAS dispatch as a sufficient
+cause on one Intel Xeon Platinum 8573C host, using CPython 3.12.16 and the recorded
+packages. Identical engine mass-fit inputs first diverge in the SVD inside
+`frame_harness.mass_balance.balance`. The subsequent fitted masses reproduce
+the historical SkylakeX and Haswell values. Three discrete amplifications are
+repaired: engine reaction-score ties, fixed-support shortlist cutoff ties and
+equivalent spherical-constraint axes. The
+[recorded-choice regression](../../tests/test_numerical_selection.py) replays
+every observed choice with perturbed values and reversed insertion order; its
+three tests fail against the original selectors and pass with these repairs.
+
+Reproduce the ordinary workflow and the controlled dispatch diagnostic with
+separate fresh directories:
+
+```bash
+python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/default-001
+OPENBLAS_CORETYPE=Haswell python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/haswell-001
+```
+
+The ordinary SkylakeX run passes all eight builds, 32 benchmark tests without
+skips, 182 registered sidecars and unchanged exact seals. The Haswell diagnostic
+still fails the exact historical-entry gate after its two baseline builds.
+All 41 ordinary package entries retain their original bytes; Haswell differs
+only in the main JBeam. Its 4,095 remaining differing values are numeric, with
+no changed node identities, endpoints, field sets or list lengths:
+
+| Field | Maximum absolute difference | Maximum relative difference |
+| --- | --- | --- |
+| Node mass | 1.3501e-13 kg | 1.2870e-13 |
+| Beam spring | 1.2363e-4 N/m | 1.2073e-10 |
+| Torsion spring | 1.0059e-5 N·m/rad | 2.2810e-8 |
+
+Both producers retain the accepted component mass fits and the assembled
+step bound below 3.2 at 0.0005 s. These are offline numerical checks; simulation
+and physical qualification remain unexecuted. Source, relocated and registered
+sidecar output parity passes on the ordinary producer. A compiled add-in check
+requires the Windows/.NET build environment and remains a separate check.
+
+**Remaining release blocker:** full-precision floating output is still
+producer-dependent. A probe with another SVD driver changed the reference mass
+fractions and retained dispatch differences. Rounding serialized values would also
+change the historical golden. A reviewed numerical-producer/output-identity
+decision is required before changing that exact contract. The fixture, goldens,
+acceptance limits, required CI aggregate and production dispatch settings are
+unchanged.
 
 The Python patch pin identifies the tested interpreter version. Compiler,
 system math libraries and CPU features remain part of the numerical producer.

@@ -219,6 +219,67 @@ class VehicleTemplateGraphTests(unittest.TestCase):
         graph.groups['engine']=names[::-1]
         self.assertEqual(reaction_nodes(graph,'engine','cvt'),[first,second,arm])
 
+    def test_engine_reaction_lever_preserves_a_symmetric_tie_under_roundoff(self):
+        from types import SimpleNamespace
+        xyz={'a':np.array([-1.,0,0]),'b':np.array([1.,0,0]),
+             'c':np.array([0.,1.,0]),'d':np.array([0.,-1.,0]),'cvt':np.array([3.,0,0])}
+        nodes={n:{'options':{'nodeWeight':1.}} for n in xyz}
+        graph=SimpleNamespace(groups={'engine':['a','b','c','d'],'cvt':['cvt']},
+            drive_axes={'engine':[1.,0,0]},point=lambda n:xyz[n],nodes=nodes)
+        # Mirrored levers are equivalent. A mass-fit roundoff difference must
+        # not move the engine's numerical support floor to another node.
+        for perturbation in (-1e-13,1e-13):
+            nodes['d']['options']['nodeWeight']=1.+perturbation
+            for names in (['a','b','c','d'],['d','c','b','a']):
+                graph.groups['engine']=names
+                with self.subTest(perturbation=perturbation,names=names):
+                    self.assertEqual(reaction_nodes(graph,'engine','cvt'),['a','b','c'])
+        nodes['d']['options']['nodeWeight']=1.001
+        self.assertEqual(reaction_nodes(graph,'engine','cvt'),['a','b','d'])
+
+    def test_engine_reaction_axis_preserves_a_symmetric_tie_at_small_scores(self):
+        from types import SimpleNamespace
+        for scale,mass in ((1.,1.),(.01,1e-12)):
+            xyz={n:scale*np.array(p) for n,p in dict(a=(-1.,0,0),b=(1.,0,0),
+                c=(-1.,1.,0),d=(1.,1.,0),cvt=(3.,0,0)).items()}
+            nodes={n:{'options':{'nodeWeight':mass}} for n in xyz}
+            graph=SimpleNamespace(groups={'engine':['d','c','b','a'],'cvt':['cvt']},
+                drive_axes={'engine':[1.,0,0]},point=lambda n:xyz[n],nodes=nodes)
+            for n in ('c','d'):nodes[n]['options']['nodeWeight']=mass*(1.+1e-13)
+            with self.subTest(scale=scale,mass=mass):
+                self.assertEqual(reaction_nodes(graph,'engine','cvt'),['a','b','c'])
+                # Relative ties cannot admit zero-score, off-axis pairs, even
+                # when every positive score is below a common absolute floor.
+                for n in ('c','d'):nodes[n]['options']['nodeWeight']=mass*1.001
+                self.assertEqual(reaction_nodes(graph,'engine','cvt')[:2],['c','d'])
+
+    def test_engine_reaction_arm_tie_retains_the_geometric_minimum(self):
+        from types import SimpleNamespace
+        xyz={name:np.array(point) for name,point in dict(a=(-1.,0,0),b=(1.,0,0),
+            c=(0.,.019,0),d=(0.,.021,0),cvt=(3.,0,0)).items()}
+        nodes={name:{'options':{'nodeWeight':1.}} for name in xyz}
+        nodes['c']['options']['nodeWeight']=(.021/.019)**2*(1.-1e-13)
+        graph=SimpleNamespace(groups={'engine':['a','b','c','d'],'cvt':['cvt']},
+            drive_axes={'engine':[1.,0,0]},point=lambda name:xyz[name],nodes=nodes)
+        self.assertEqual(reaction_nodes(graph,'engine','cvt'),['a','b','d'])
+        xyz['d'][1]=.019
+        with self.assertRaisesRegex(ValueError,'no usable torque reaction triangle'):
+            reaction_nodes(graph,'engine','cvt')
+
+    def test_engine_reaction_axis_tie_retains_the_geometric_minimum(self):
+        from types import SimpleNamespace
+        xyz={name:np.array(point) for name,point in dict(a=(-.1,0.,0),b=(.1,0.,0),
+            c=(-1.,.03,0),d=(1.,.03,0),cvt=(3.,0.,0)).items()}
+        nodes={name:{'options':{'nodeWeight':1.}} for name in xyz}
+        for name in ('a','b'):nodes[name]['options']['nodeWeight']=100.
+        for name in ('c','d'):nodes[name]['options']['nodeWeight']=1.+1e-13
+        graph=SimpleNamespace(groups={'engine':['a','b','c','d'],'cvt':['cvt']},
+            drive_axes={'engine':[1.,0,0]},point=lambda name:xyz[name],nodes=nodes)
+        self.assertEqual(reaction_nodes(graph,'engine','cvt'),['c','d','a'])
+        for name in ('c','d'):xyz[name][1]=.01
+        with self.assertRaisesRegex(ValueError,'no usable torque reaction triangle'):
+            reaction_nodes(graph,'engine','cvt')
+
     def test_powertrain_housing_keeps_cad_mass_and_colliders_with_rigid_load_paths(self):
         import copy,tempfile
         project,frame,spec,cad=fixture('primary');graph=Structure(frame)
