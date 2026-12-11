@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
+import PhysicalModelFigure from '../../../components/explainers/PhysicalModelFigure.astro';
 
 Watch the front-left wheel move through a solved double-wishbone sweep. Follow the outer ball centres as the two arms rotate around their chassis pivots. The changing shock length gives the motion ratio.
 
@@ -13,7 +14,43 @@ Watch the front-left wheel move through a solved double-wishbone sweep. Follow t
 
 ## Ideal linkage
 
+Follow the constraint equations and a solved example in [linkage constraints](/math/solvers/linkage-constraints/).
+
 Two inner pivots define each arm’s hinge axis. The ball centres locate the upright while allowing rotation. The solver checks the remaining freedom, then computes toe, camber and shock travel over the reachable positions.
+
+[`vehicle_wizard.kinematics.Mechanism`](https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Vehicle%20Wizard/vehicle_wizard/kinematics.py)
+uses rigid rotations and translations to place the hardpoints. Its `constraints`
+method writes point-coincidence and fixed-length link residuals. Its `solve`
+method adds the requested hub height and solves the combined residual with
+`scipy.optimize.least_squares`:
+
+```text
+C(x, r) = 0
+hub_z(x) − hub_z(reference) = q
+```
+
+Here `x` contains the mechanism's pose variables, `r` is the steering displacement
+and `q` is vertical wheel travel. In a double wishbone, `x` has two arm angles and
+the upright's three rotation and three translation variables. Coincidence at the
+two outer ball centres supplies six scalar constraints; tie-rod length supplies
+the seventh. The final hub-height equation selects a pose along the remaining
+suspension motion.
+
+The `inspect` method differentiates `C` numerically and checks that
+`number of pose variables − rank(∂C/∂x) = 1` before the travel sweep. The rear
+radius/toe-link templates also check constraint rank at sampled travel positions.
+Unreachable poses, coincident hinge points, inadequate steering leverage and
+unsupported templates fail visibly. The supported templates encode particular
+double-wishbone, trailing-arm and locating-link arrangements; this is not an
+automatic solver for every possible CAD assembly.
+
+Solving the actual linkage retains bump steer, camber change and a changing
+coilover motion ratio. A constant motion ratio or a planar linkage approximation
+would lose those geometric effects. The cost is a nonlinear solve and a finite
+set of supported joint topologies. The
+[synthetic mechanism fixtures](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_synthetic_mechanisms.py)
+check one suspension freedom, reachable travel and hinge geometry on controlled
+inputs. Their synthetic hardpoints are test data, not a measured vehicle.
 
 ## Generated constraints and mass
 
@@ -23,6 +60,163 @@ Two inner pivots define each arm’s hinge axis. The ball centres locate the upr
 | The visible arm between those points | Its rigid appearance mesh follows three noncollinear nodes. The mesh adds no extra constraints. |
 | Loaded frame pivots | Their positions determine load paths. Add them before calibrating the frame. |
 
+The ideal solve enforces its link lengths and joint relations algebraically.
+The generated vehicle realizes those relations with nodes, finite-stiffness
+members, rails and actuators. Increasing stiffness reduces unwanted displacement
+but also raises numerical frequencies; it must fit the assembled timestep budget.
+Joint support placement, positive node masses and load paths therefore matter
+alongside the intended degrees of freedom. See [joint conversion](/concepts/joints/)
+and [component representations](/concepts/components/).
+
+## Effective suspension inertia
+
+The [kinetic-energy reduction chapter](/math/methods/kinetic-energy/) derives each contribution and compares gravitational loading with moving inertia.
+
+The mass moving with a wheel is not generally the sum of all nearby component
+masses. An arm rotating about a chassis pivot moves slowly near the pivot and
+quickly at its outer end. Its centre translates and the arm rotates, so both
+parts of its kinetic energy must be retained.
+
+For one travel coordinate `q`, let `rᵢ(q)` be component `i`'s centre of mass,
+`Rᵢ(q)` its rotation, and `Iᵢ` its CAD inertia tensor about its original centre of
+mass. A prime denotes differentiation with respect to `q`. The vector `aᵢ`
+contains angular velocity per unit travel rate; its skew matrix is `Rᵢ′ Rᵢᵀ`.
+
+```text
+vᵢ = rᵢ′ q̇                  ωᵢ = aᵢ q̇
+T  = ½ Σ [mᵢ |vᵢ|² + ωᵢᵀ Rᵢ Iᵢ Rᵢᵀ ωᵢ]
+   = ½ m_kin q̇²
+
+m_kin = Σ [mᵢ |rᵢ′|² + aᵢᵀ Rᵢ Iᵢ Rᵢᵀ aᵢ]
+```
+
+[`suspension_inertia.rigid_kinetic_mass`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/suspension_inertia.py)
+implements this reduction using the solved transform and its derivative. It
+rejects nonphysical inertia tensors, improper rotations and derivatives that are
+not tangent to rigid rotation. `nodal_kinetic_mass` computes the comparable
+quantity `Σ mⱼ |rⱼ′|²` for the generated point-mass allocation. Comparing the two
+tests the energy of the chosen suspension motion, rather than only total mass.
+
+For several coordinates, `rigid_kinetic_matrix` and `nodal_kinetic_matrix` preserve
+cross terms:
+
+```text
+T = ½ q̇ᵀ M(q) q̇
+M = Σ [m Jᵥᵀ Jᵥ + Jωᵀ I_world Jω]
+```
+
+An off-diagonal entry represents energy coupling between two motions. Translation
+coordinates in metres and rotation coordinates in radians must retain their
+units or an explicit coordinate scaling. A scalar mass comparison cannot replace
+that coupled matrix. The energy formulation follows the
+[multibody mass-matrix derivation in MIT's mechanics notes](https://underactuated.mit.edu/multibody.html).
+
+### A hinged arm separates load from inertia
+
+<PhysicalModelFigure kind="reduction" />
+
+Consider a uniform straight arm of mass `m`, hinged at one end and horizontal at
+the reference pose. Let `q` be the tip's small vertical travel. Its centre rises
+by `q/2`, so its [effective gravitational mass](/concepts/wheels-drivetrain/#virtual-work-and-spring-load)
+is `m/2`. Its kinetic mass referred to tip travel is `m/3`. Putting all its mass
+at the tip would instead give kinetic mass `m`.
+
+Those quantities answer different questions: gravity determines the spring force
+needed to support the mechanism; kinetic energy determines its resistance to
+acceleration. Neither is a measured natural frequency of the full vehicle. Tire
+stiffness, the sprung body, other coordinates and damping also enter that motion.
+
+The [inertia tests](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_suspension_inertia.py)
+verify the uniform-rod result against an exact nodal quadrature, invariance under
+a change of world coordinates, pure translation, and coupled-coordinate energy.
+This reduction is useful because CAD supplies component moments and the linkage
+supplies their motion. It preserves those inputs more faithfully than assigning
+an arbitrary fixed fraction of arm mass to the wheel, while remaining much
+smaller than a flexible-body model of every component.
+
+## Reduced vehicle dynamics
+
+The dedicated [reduced vehicle solver chapter](/math/solvers/reduced-vehicle/) follows the states, force calculation, integration and numerical checks.
+
+The development reference in
+[`tools/mochi_campaign/dynamics.py`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/dynamics.py)
+integrates body motion, four wheel-hop coordinates and four wheel-spin
+coordinates on a rigid road. It uses CAD linkage geometry, suspension forces,
+an engine/driveline approximation and a separate tire-force law. It is an
+independent numerical comparator for a specified fixture; it is not the algorithm
+executed by the generated JBeam or a measurement of the physical vehicle.
+
+| Stage and source owner | What enters the reference |
+| --- | --- |
+| [`prepare.total` and `prepare.corner_mass`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/prepare.py) | Component mass properties combined by the parallel-axis theorem; separate gravity and kinetic contributions from linkage motion. |
+| `prepare.prepare` | Wheel-spin properties and a table of solved hub position, toe, camber and shock length over wheel travel and rack stroke. |
+| `dynamics.geometry` | Bilinear interpolation of that pose table and its local shock-length slope. |
+| `dynamics.simulate` | Force and moment balance for forward/lateral motion, yaw, body heave, roll, pitch, wheel hop and spin; optional reduced frame-warp modes. |
+| [`predict.main`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/predict.py) | Separate CAD-mass, generated-mass and fixed-preload diagnostic cases; tire assumptions and successive timestep refinement. |
+
+For example, the implemented planar body balance is:
+
+```text
+m u̇ = ΣFx + m r v
+m v̇ = ΣFy − m r u
+Iz ṙ = Σ(xᵢ Fyᵢ − yᵢ Fxᵢ)
+```
+
+Here `u` and `v` are body-frame forward and left velocities, `r` is yaw rate,
+and `(xᵢ, yᵢ)` locates each wheel relative to the reference centre. The reduced
+wheel-hop equation uses kinetic and gravitational masses separately:
+
+```text
+m_kin z̈wheel = Fnormal − motion_ratio × Fspring − m_gravity g
+```
+
+The spring term includes the configured damping and stop forces. Tire normal
+load comes from a unilateral radial spring/damper: it cannot pull the wheel
+toward the road. Wheel spin integrates drive torque, braking torque, rolling
+resistance and the moment from longitudinal tire force. The
+[tire models](/concepts/wheels-drivetrain/#modified-pacejka-type-force-law)
+determine that force independently of BeamNG's pressure-wheel carcass.
+
+This reduction makes repeated sensitivity comparisons practical and exposes
+geometry, mass and tire assumptions separately. A full flexible multibody/contact
+model would resolve more internal motion but would need additional material,
+joint and contact inputs. A bicycle model would be cheaper but omit individual
+wheel hop, left/right loads and wheel-specific road crossings that this campaign
+checks.
+
+The present reference assumes a rigid road and small roll/pitch in the suspension
+displacement relation. It omits direct unsprung load transfer at hub height and
+does not feed the tabulated camber into either tire-force law. Its wheel and
+driveline constants belong to the sealed Mochi fixture. The pose table clamps at
+its boundaries, so `predict` also rejects excessive travel and checks that the
+intended wheels actually crossed the test road. None of those assumptions is a
+general-purpose vehicle validation claim.
+
+### Verify the reference before comparing vehicles
+
+[`check_reference.main`](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/check_reference.py)
+compares interpolated linkage values with direct midpoint solves, checks geometric
+steering direction and compares frame refinement using frequencies, mount-shape
+correlation and static compliance. `predict` successively halves the integration
+step and records whether the change is small relative to the maneuver's scoring
+tolerances. A completed trace and a converged trace are recorded separately. The
+[campaign procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/mochi_campaign/README.md)
+records the required inputs, comparisons and qualification boundaries; full
+reproduction also requires the matching vehicle and evidence inputs.
+
+An independent prediction runs without reading whole-vehicle recordings.
+Diagnostic replays can substitute measured speed, rack stroke, road-wheel angle
+or normal load to isolate an error source. Such a replay is conditional on those
+observations and must remain distinct from the independent score. Tire forces
+characterized inside BeamNG likewise measure that simulation's response, not a
+physical tire.
+
 ## Compare the same mechanism
 
 A linkage sweep predicts geometry. The BeamNG vehicle also has mass, compliance, collision and numerical limits. Compare both at the same wheel travel and with the same CAD hardpoints. [Joint conversion](/concepts/joints/) · [Compare a recording](/concepts/verification/)
+
+The shipped
+[`vehicle_motion.Predictor`](https://github.com/mcneds/BeamNG.cad/blob/main/dependencies/cad-calibration/Test%20Harness/frame_harness/vehicle_motion.py)
+performs a narrower geometry check using measured hub travel and recorded actuator
+targets. That comparison can locate a deformed link or a moving chassis pickup.
+It does not predict speed, tire forces or a complete vehicle natural frequency.

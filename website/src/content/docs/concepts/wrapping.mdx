@@ -5,10 +5,12 @@ sidebar:
   order: 2
 ---
 
-import WrapExplorer from '../../../components/explainers/WrapExplorer.astro';
 import ExpoFigures from '../../../components/explainers/ExpoFigures.astro';
 
-Follow the [Mochi reference frame](/reference/mochi/) through the saved stages. The generator closes the space around the tubes, projects the retained grid onto CAD, then builds the load-carrying graph.
+Frame generation converts captured tube surfaces into a coarser node graph.
+The full [CGAL alpha wrapping chapter](/math/methods/alpha-wrapping/) contains
+the saved 3D explorer, parameter equations, numerical comparisons and source
+functions for every stage.
 
 <ExpoFigures shots={[
   {image:'frame-owner',alt:'Tube-frame bodies highlighted on the CAD assembly.',caption:'Input · tagged tubes'},
@@ -16,16 +18,44 @@ Follow the [Mochi reference frame](/reference/mochi/) through the saved stages. 
   {image:'frame-graph',alt:'Frame shell and internal bracing.',caption:'Physics · shell beams and internal bracing'}
 ]}/>
 
-<WrapExplorer />
-
 ## What alpha and offset change
 
-Compare **CGAL proxy** and **Weld** on two saved presets. Increasing the alpha divisor lets the wrap enter smaller openings. Increasing the offset ratio moves the proxy closer to CAD. A denser proxy can still yield a similar coarse hull.
+The two controls determine the enclosure's length scales. The
+[parameter explanation](/math/methods/alpha-wrapping/#two-length-scales-with-explicit-units)
+shows their exact conversion and why changing a divisor can change two lengths.
 
 ## From proxy to hull
 
-The proxy separates enclosed cells from outside space. The retained grid boundary projects onto the original CAD surface. Welding joins nearby vertices; inspect tight corners where too much welding could erase detail.
+CGAL constructs the enclosing proxy. The generator retains a grid boundary,
+projects it onto the original CAD and welds nearby vertices. Explore those
+[separate transformations](/math/methods/alpha-wrapping/#how-the-project-turns-the-proxy-into-a-hull).
 
 ## From hull to graph
 
-Choose **Structural graph** to see shell connections and internal supports. **Local bracing** adds connections before fitting. For a free graph with N nodes, the rigidity check looks for rank 3N − 6. The six remaining motions move the whole frame. The load response is measured in [frame calibration](/concepts/calibration/).
+Surface edges, internal supports and local bracing provide connectivity. The
+[graph solver](/math/solvers/graph-response/) adds a stiffness law;
+[calibration fitting](/math/solvers/calibration-fitting/) compares its response
+with the independent structural reference.
+
+## Why use alpha wrapping?
+
+The [method comparison](/math/methods/alpha-wrapping/#why-use-this-construction)
+explains the tradeoff against a bounding box, convex hull and direct tessellation.
+
+## Parameters and discretization
+
+Use the [actual saved runs](/math/methods/alpha-wrapping/#compare-one-change-at-a-time)
+to compare enclosure detail with hull and graph size. Their parameter values
+are recorded examples, not vehicle defaults.
+
+## Collision geometry
+
+An enclosing surface bridges some real tube openings. Review the
+[collision consequences](/math/methods/alpha-wrapping/#collision-consequences-and-verification)
+when contacts occur through open space or between internal components.
+
+## Implementation and verification
+
+The [implementation table](/math/methods/alpha-wrapping/#implementation-in-beamngcad)
+links the proxy, grid and graph functions. The chapter also compares the add-in's
+fast estimate with an actual prepared hull and identifies the recorded datasets.

@@ -1,0 +1,259 @@
+---
+title: "Inverse fitting and calibration"
+description: "Fit fixed graph coefficients to independent structural responses using positive variables, analytic gradients and an assembled modal budget."
+sidebar:
+  order: 5
+---
+
+import PhysicalModelFigure from '../../../../components/explainers/PhysicalModelFigure.astro';
+import TuningExplorer from '../../../../components/explainers/TuningExplorer.astro';
+
+Calibration asks an inverse question: **which coefficients make this generated
+graph reproduce the chosen independent reference responses within its numerical
+limits?** The graph's geometry and topology stay fixed during this fit. The
+physical model determines the targets; the fit chooses coefficients for another
+representation of those targets.
+
+Start with the [CAD reference forward solve](/math/solvers/cad-reference/) and
+the [graph forward solve](/math/solvers/graph-response/) if the distinction is
+unfamiliar. Both calculate response from known coefficients. Fitting repeatedly
+calls the graph solve while changing its coefficients and comparing the result
+with the reference.
+
+## First fit one response by hand
+
+The teaching example compares the [Timoshenko cantilever](/math/methods/timoshenko/)
+with a planar axial graph of eight nodes and thirteen connections. Both have
+fixed left ends. The reference receives total force $F$ at its tip; the graph
+receives $F/2$ at each of its two tip nodes. The response coordinate is the
+graph's **mean downward tip displacement**.
+
+Initially each graph connection has $k_{j,0}=R/L_j$, where the illustrative
+coefficient $R=2\times10^6$ N is independent of the physical tube's $EA$. Scale
+every connection by one positive dimensionless parameter $s$:
+
+$$
+\mathbf K(s)=s\mathbf K_0,\qquad
+\mathbf u(s)=\frac1s\mathbf u_0,\qquad
+C_{\mathrm{graph}}(s)=\frac{C_0}{s}.
+$$
+
+The exact multiplier matching a reference compliance $C_*$ is therefore
+
+$$
+s_* = \frac{C_0}{C_*}.
+$$
+
+The [maintained example calculation][example] gives
+$C_0=71.326419$ µm/N and $C_*=32.348142$ µm/N. Hence
+$s_*=2.204962$. Under $100$ N, the initial graph's mean tip motion is
+$7.132642$ mm and the fitted motion is $3.234814$ mm, matching the reference.
+
+<PhysicalModelFigure kind="beam-calibration" />
+
+Matching this one scalar says nothing by itself about torsion, an asymmetric
+mount load, a second displacement coordinate or vibration frequencies. In this
+linear example, uniform stiffness scaling even leaves member force fractions
+unchanged: $s\mathbf k_0$ multiplies a displacement field reduced by $1/s$.
+The example has no mass, damping or damage law. Its purpose is to make the
+inverse operation explicit before considering the production constraints.
+
+## Hold the physical targets and graph identity fixed
+
+The production [`make_candidate`][calibration] starts with the generated graph,
+CAD body properties and independently solved reference cases. It associates
+material contributions with graph connections to obtain an initial estimate.
+It also fits positive node masses to the CAD mass, centre of mass and inertia;
+those masses affect the feasible spectral range.
+
+The mass fit is its own constrained problem. For fixed node positions, total
+mass, three first moments and six inertia components are linear functions of
+the unknown masses. `fit_masses` first seeks an exact positive allocation with
+a maximized minimum relative weight, then uses a strictly convex balancing
+step for a reproducible solution. If exact positive moments are unavailable,
+the bounded approximate result is identified in the report. The elastic fit
+does not freely add mass as a way to evade its frequency cap.
+
+Initial stiffness coefficients are estimates for this graph representation,
+not an assertion that each edge is one CAD tube. The source preserves the
+graph identity when using a saved elastic seed and rechecks the current target
+and numerical conditions. A good seed from different topology cannot be
+silently reused as though its coefficients had the same meaning.
+
+## Use positive variables and comparable residuals
+
+The optimizer works with logarithmic coefficient changes:
+
+$$
+k_j(x_j)=k_{j,0}e^{x_j}.
+$$
+
+This keeps every stiffness positive and makes a unit change in a variable a
+multiplicative change in stiffness. The first stage groups coefficients by
+dominant direction and frame region; refinement adjusts coefficients under
+any applicable audited reflection constraints. Reflection ties require matching
+material and geometric evidence, not visual symmetry alone.
+
+For load case $r$, let $C_r(\mathbf x)$ be graph compliance and $C_r^*$ its
+reference target. A signed residual is
+
+$$
+e_r=\log\frac{C_r(\mathbf x)}{C_r^*}.
+$$
+
+Positive residual means too compliant; negative residual means too stiff. A
+factor-of-two error has the same magnitude in either direction. A local
+numerical ceiling instead uses the one-sided residual
+
+$$
+e_r=\max\left(0,\log\frac{C_r(\mathbf x)}{C_{r,\mathrm{ceiling}}}\right).
+$$
+
+It does not penalize a connection for being stiffer than its ceiling. Additional
+residuals preserve the independent CAD response ratio at corresponding mounts:
+
+$$
+e_{ab}=\log\left[\frac{C_a/C_b}{C_a^*/C_b^*}\right].
+$$
+
+This prevents two separately acceptable one-sided responses from becoming
+arbitrarily unequal relative to the reference. It does not presume that the
+physical left and right targets are identical.
+
+## Derive the compliance gradient
+
+For fixed supports and one unit load pattern $\mathbf p$,
+$\mathbf K\mathbf u=\mathbf p$ and $C=\mathbf p^T\mathbf u$.
+Differentiating equilibrium with respect to a coefficient gives
+
+$$
+\frac{\partial\mathbf u}{\partial k_j}
+=-\mathbf K^{-1}\frac{\partial\mathbf K}{\partial k_j}\mathbf u,
+\qquad
+\frac{\partial\mathbf K}{\partial k_j}=\mathbf b_j\mathbf b_j^T.
+$$
+
+Symmetry of $\mathbf K$ then gives
+
+$$
+\frac{\partial C}{\partial k_j}
+=-(\mathbf b_j^T\mathbf u)^2,
+\qquad
+\frac{\partial\log C}{\partial x_j}
+=-\frac{k_j(\mathbf b_j^T\mathbf u)^2}{C}.
+$$
+
+For a fixed load and support condition, increasing a positive spring
+coefficient cannot increase compliance. Connections with little deformation in
+that case have little first-order influence on its response. Different load
+cases expose different useful directions in coefficient space.
+
+[`elastic_fit.objective`][objective] uses these analytic sensitivities and shares
+factorizations among cases with identical supports. The regression
+`test_analytic_gradient_matches_independent_finite_differences` checks the
+gradient independently; other checks compare sparse and dense evaluation and
+shared-support batching.
+
+## Balance the worst response against the modal limit
+
+The production objective uses a smooth high-order norm of response residuals,
+regularization of log changes and a penalty for excessive modal eigenvalues.
+Its structure is
+
+$$
+J(\mathbf x)=\rho\,\operatorname{mean}(x_j^2)
++\left(\sum_r|e_r|^8\right)^{1/4}
++1000\sum_{\lambda_i>\lambda_*}
+\left(\frac{\lambda_i}{\lambda_*}-1\right)^2,
+$$
+
+where $\lambda_*=(2\pi f_{\mathrm{limit}})^2$ and the eigenvalues come from
+the [mass-normalized graph operator](/math/solvers/modal-analysis/). The residual
+term is the square of an eighth-order norm: it gives poor cases more influence
+than an ordinary sum of squares. A family-stage regularizer and the subsequent
+coefficient refinement have their own implementation settings.
+
+The spectral penalty helps the search find usable directions, but the final
+coefficients are still checked and projected against the assembled modal cap.
+After projection, the independent response checks are repeated. An optimizer
+reporting success is not a substitute for these acceptance checks; a stopped
+optimizer can likewise leave a useful candidate whose actual responses need
+to be evaluated.
+
+## A lower bound explains incompatible local targets
+
+Suppose the supported mass-normalized stiffness is positive definite and obeys
+$\mathbf A\preceq\omega_{\max}^2\mathbf I$. Inverting its eigenvalues gives
+$\mathbf A^{-1}\succeq\mathbf I/\omega_{\max}^2$. With
+$\widetilde{\mathbf p}=\mathbf M^{-1/2}\mathbf p$,
+
+$$
+C=\widetilde{\mathbf p}^T\mathbf A^{-1}\widetilde{\mathbf p}
+\ge\frac{\mathbf p^T\mathbf M^{-1}\mathbf p}{\omega_{\max}^2}.
+$$
+
+A load concentrated on a small mass can therefore require more compliance
+than a very stiff CAD detail permits. This is a feasibility limitation of the
+available graph, masses and frequency budget. A longer optimizer run cannot
+make an incompatible set of inequalities become compatible.
+
+For local mounting cases the current policy uses
+
+$$
+C_{\mathrm{ceiling}}=\max\left(C_{\mathrm{CAD}},
+4\frac{\mathbf p^T\mathbf M^{-1}\mathbf p}{\omega_{\max}^2}\right).
+$$
+
+The factor of four is a production numerical policy reserving capacity for
+coupled directions. It is not a material property or a replacement for the
+original CAD target. Reports retain the CAD target, numerical ceiling and
+actual result separately. A numerically accepted local response can still be
+unqualified against the physical reference.
+
+## Inspect a retained production fit
+
+The explorer below uses selected graph and solver outputs from the retained
+calibration evidence. It independently recomputes the plotted response from
+the saved graph and checks it against the retained report. Its displayed date
+belongs to that historical snapshot; opening this chapter does not turn it into
+a new native verification run.
+
+<TuningExplorer />
+
+The initial and fitted states share node positions and connections. Select
+flex and torsion to compare different responses, then show the internal beams
+to inspect the full connection set. The plotted states are saved endpoints,
+not an invented optimizer trajectory. Deformation magnification affects the
+drawing, while the readouts retain the actual compliance values.
+
+## Separate elastic fit, damage onset and qualification
+
+An elastic response fit determines stiffness. Yield and rupture targets are
+separate problems. The production pipeline uses reference elastic first-yield
+proxies and connection force patterns to construct capacity envelopes; it
+retains conflicts when different cases cannot realize their desired onsets.
+Those thresholds do not add an unmodelled physical fracture mechanism.
+
+| Report question | Evidence required |
+| --- | --- |
+| Did this numerical fit meet its declared response and spectral checks? | Final coefficients, case-by-case responses, modal/damping screen and current input identity |
+| Did it match the original CAD reference? | Comparison against the original physical targets, including local cases with numerical ceilings |
+| Did the package behave as intended in BeamNG? | Recordings and scores for the exact exported package and declared runtime cases |
+| Does it represent hardware over the intended range? | Relevant physical measurements and quantified modelling/input uncertainty |
+
+Fitting is useful because a compact simulation graph can reproduce selected
+engineering responses without tracing every tube. It can also hide deficiencies
+if only one global scalar is fitted, if fixture definitions differ, or if
+qualification labels collapse distinct checks. Preserve the reference model,
+the raw targets and each failed or unexecuted check when interpreting a result.
+
+The [elastic-fit regressions][tests] cover analytic gradients, modal feasibility,
+one-sided ceilings, corresponding-mount ratios and shared factorization.
+They verify the offline algorithm. The [calibration workflow](/guides/calibration/)
+and [verification guide](/guides/verification/) connect these calculations to
+reviewed preparation and native evidence.
+
+[calibration]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py
+[objective]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/elastic_fit.py
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_elastic_fit.py
+[example]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/website/src/lib/beam-model-example.ts

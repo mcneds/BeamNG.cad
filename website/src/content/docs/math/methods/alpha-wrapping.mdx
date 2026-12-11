@@ -1,0 +1,266 @@
+---
+title: CGAL alpha wrapping
+description: Follow the saved CAD triangles through the CGAL enclosure, grid, projection and structural graph, with the parameters and implementation at each boundary.
+---
+
+import WrapExplorer from '../../../../components/explainers/WrapExplorer.astro';
+import HullComparison from '../../../../components/HullComparison.astro';
+import MethodSources from '../../../../components/MethodSources.astro';
+import WrapRunTable from '../../../../components/WrapRunTable.astro';
+import Equation from '../../../../components/Equation.astro';
+
+A tube frame is mostly empty space. Its CAD triangles describe the surfaces of
+individual tubes, including their intersections. Frame generation needs a
+coarser surface from which it can build a manageable structural graph and
+collision boundary. It must decide which openings to retain, which gaps to
+bridge and where the final nodes should lie.
+
+BeamNG.cad uses **CGAL alpha wrapping to construct an enclosing proxy**. It then
+uses a separate grid, projection and welding process to choose the final hull.
+That separation is why the CGAL mesh and the exported frame graph can have very
+different sizes.
+
+## Follow an actual saved frame
+
+The explorer contains nine saved runs on the same captured Mochi frame. Start
+with alpha divisor **7**, offset ratio **100**, and **Side** view after loading.
+Keep **Show CAD** enabled while comparing representations.
+
+<WrapExplorer />
+
+Read each stage as a different object:
+
+1. **CAD triangles:** inspect the tube surfaces and the open space between them.
+   The triangles describe shape; their edges are not the vehicle's structural
+   connections.
+2. **CGAL proxy:** look at the new enclosing surface. Compare its bridges across
+   gaps with the grey CAD underneath. The enclosure makes an inside/outside
+   decision possible.
+3. **Pruned grid:** notice that the boundary now follows a coarse lattice. Grid
+   resolution controls this discretization separately from the proxy triangles.
+4. **Project to CAD:** compare the lattice boundary with its projected position.
+   The projection target is the original CAD surface.
+5. **Weld:** inspect corners where nearby projected vertices have merged.
+6. **Structural graph:** inspect the boundary connections and internal supports.
+   This is a node graph whose mechanics will be evaluated and fitted.
+7. **Local bracing:** compare the additional connections with the base graph.
+   Added connectivity changes the available load paths before calibration.
+
+The readout reports the selected representation's size. A larger proxy triangle
+count does not by itself mean more exported nodes. All geometry shown by these
+controls comes from saved calculations. Camera controls operate on that geometry;
+they do not execute CGAL.
+
+## What alpha wrapping solves
+
+Let $\mathcal S$ be the set of input triangles. A wrapping algorithm seeks an
+outer surface around $\mathcal S$ that can be used as a valid boundary even when
+the input itself has intersections or gaps.
+
+CGAL constructs and refines a Delaunay tetrahedralization around the input.
+An outside region advances through eligible boundary facets; the alpha scale
+controls which passages it can enter. Refinement near an offset of the input
+keeps the wrap from crossing the source geometry. The resulting proxy is a
+closed, orientable, intersection-free triangular surface enclosing the input.
+The [CGAL manual](https://doc.cgal.org/latest/Alpha_wrap_3/index.html) explains the
+traversal and refinement criteria; the original formulation is
+[Portaneri et al., *Alpha wrapping with an offset*](https://doi.org/10.1145/3528223.3530152).
+
+For this pipeline, that enclosure supplies the geometric classifier used by the
+following grid operation. It does not assign a physical thickness, determine
+tube stiffness or identify a weld.
+
+## Two length scales, with explicit units
+
+The project exposes an **alpha divisor** $a$ and an **offset ratio** $r$. Both
+are dimensionless. Let $D$ be the diagonal of the input bounding box, in metres:
+
+$$
+D=\sqrt{(x_{\max}-x_{\min})^2+(y_{\max}-y_{\min})^2+
+        (z_{\max}-z_{\min})^2}.
+$$
+
+The exact conversion in `create_pruning_proxy` is:
+
+<Equation id="wrap-lengths" latex={String.raw`\alpha=\frac{D}{a},\qquad \delta=\frac{\alpha}{r}=\frac{D}{ar}`} caption="Convert the project's two dimensionless controls to the CGAL alpha and offset lengths." />
+
+| Quantity | Meaning | Effect of increasing the value |
+| --- | --- | --- |
+| $D$ | Input bounding-box diagonal, in metres | Scales both lengths if the two ratios stay fixed. |
+| $a$ | Alpha divisor | Decreases $\alpha$; the wrap can enter finer openings. It also decreases $\delta$ when $r$ is fixed. |
+| $r$ | Offset ratio relative to alpha | Decreases $\delta$ at a fixed $\alpha$, drawing the proxy closer to the input. |
+| $\alpha$ | CGAL feature scale, in metres | Larger values suppress finer openings. |
+| $\delta$ | CGAL offset distance, in metres | A larger offset separates the enclosure farther from the source. |
+
+These are the conventions used by this project. The
+[CGAL triangle-soup example](https://doc.cgal.org/latest/Alpha_wrap_3/Alpha_wrap_3_2triangle_soup_wrap_8cpp-example.html)
+instead divides the bounding-box diagonal directly by its relative-offset
+argument. Copying that example's numerical offset denominator into this
+project's offset-ratio field would therefore mean something different.
+
+### Compare one change at a time
+
+Set the alpha divisor to **4** and compare offset ratios **20**, **100** and
+**300** on **CGAL proxy**. Alpha is held fixed, so this comparison isolates the
+offset conversion. Then select **Weld** and **Structural graph** using the same
+presets.
+
+<WrapRunTable />
+
+The proxy gains triangles as it follows the source more closely in this saved
+comparison. The final hull changes much less because the later grid is held
+fixed. This is the practical reason for keeping enclosure detail separate from
+graph discretization.
+
+Now keep the offset ratio fixed and change the alpha divisor. Remember that
+both $\alpha$ and $\delta$ change under this project's parameterization.
+That is useful when exploring the generated shape, but it does not isolate a
+single physical length scale.
+
+## Why use this construction?
+
+The input triangles come from an assembly rather than a carefully prepared
+finite-element mesh. A robust enclosing proxy is useful because tube
+intersections and small tessellation gaps are common geometric inputs to this
+workflow. The chosen pipeline also needs control over final graph size
+independently of the surface detail required to form an enclosure.
+
+| Alternative | What it offers | Tradeoff for the frame pipeline |
+| --- | --- | --- |
+| Bounding box | Simple enclosure and inside/outside tests | The boundary can be far from the frame, especially around a sloped or recessed structure. |
+| Convex hull | A tighter simple enclosure | Every concavity is filled, including openings that matter to the outer shape. |
+| Direct CAD tessellation | Retains the captured surfaces | Tessellation and intersections carry through; those triangles do not define material beam elements or a suitable graph density. |
+| CGAL proxy used directly as the hull | A valid enclosing surface | Its vertex count follows the wrapping problem's geometric detail. |
+| CGAL proxy followed by a projected grid | Separate controls for enclosure detail and graph density | Projection and welding can change topology and erase features; the resulting hull needs its own review. |
+
+This rationale describes the suitability of the implemented approach. It is
+not a claim that one discretization is universally best for every structure.
+Very small or asymmetric features may require explicit authored connections
+and geometry choices outside a coarse enclosing hull.
+
+## How the project turns the proxy into a hull
+
+### Retain a grid boundary
+
+`create_pruned_voxel_grid` marks grid cells touched by the proxy using
+triangle–box intersection. Flood filling from outside identifies exterior
+empty cells. The retained region consists of intersecting cells and enclosed
+cells, and its exterior faces form the coarse boundary.
+
+The grid is an intermediate geometric discretization. Its cells are not
+continuum finite elements, and the algorithm does not integrate a material
+stress law over their volumes.
+
+### Project to the original CAD
+
+The boundary vertices are projected to the original CAD triangles with
+Blender's nearest-surface-point shrinkwrap, with the configured projection
+offset. The proxy supplies the enclosure for pruning; the CAD supplies the
+projection target. Using the proxy as the latter would preserve its gap bridges
+and distance offset in a different way.
+
+Symmetry, when selected, mirrors the authored half. That assumes the intended
+frame is symmetric. The saved atlas keeps symmetry off, and it records the
+projection offset and weld distance alongside the results.
+
+### Merge nearby vertices
+
+Welding merges close projected vertices before triangulation and graph
+construction. This can eliminate duplicate points and very short connections.
+It can also collapse an intended separation. Inspect mount regions, narrow
+openings and abrupt changes of shape when changing the weld distance.
+
+CGAL's enclosure guarantee belongs to the proxy it computed. The projected and
+welded surface is a later result with different geometry.
+
+## From geometry to structural response
+
+The triangulated boundary supplies graph edges. Internal supports and local
+bracing add connectivity. For an axial connection from $i$ to $j$, the first-order
+extension is:
+
+$$
+\Delta \ell_{ij}=\vect n_{ij}^{T}(\vect u_j-\vect u_i),
+\qquad
+\vect n_{ij}=\frac{\vect x_j-\vect x_i}
+{\|\vect x_j-\vect x_i\|}.
+$$
+
+Here $\vect x$ is the initial node position and $\vect u$ its displacement.
+Stacking these projections produces the axial rigidity operator $\mat R$:
+
+$$
+\Delta\vect\ell=\mat R\vect u.
+$$
+
+For a free, nondegenerate spatial graph with $N$ nodes, rank $3N-6$ means the
+linearized axial constraints leave only the six whole-body motions.
+This tests connectivity against infinitesimal mechanisms. It does not choose
+the connection coefficients or establish an acceptable dynamic time step.
+
+The [generated graph solver](/math/solvers/graph-response/) introduces stiffness.
+The [CAD structural reference](/math/solvers/cad-reference/) supplies independent
+response targets. [Calibration fitting](/math/solvers/calibration-fitting/)
+connects those two calculations.
+
+## The add-in preview and the prepared result
+
+The add-in provides a fast estimate while settings are being explored and a
+separate preparation action that computes the actual hull. The saved comparison
+below comes from the existing compiled add-in preview/export path.
+
+<HullComparison />
+
+This comparison uses a different, synthetic captured frame from the Mochi atlas
+above. The two views within this comparison share their source geometry and
+camera. Use them to understand the difference between the fast estimate and
+the prepared result, rather than as additional stages of the Mochi run.
+
+The native code is in
+[`PreviewGeometry.cs`](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/Preparation/PreviewGeometry.cs)
+and
+[`FramePreviewWindow.Search.cs`](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/UI/FramePreviewWindow.Search.cs).
+The browser reuses exported geometry through the shared CAD viewport. It does
+not embed the Windows preview or run its native solver.
+
+## Implementation in BeamNG.cad
+
+<MethodSources method="alpha-wrap" />
+
+The frame path calls
+[`alpha_worker.py`](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/alpha_worker.py)
+to execute the preparation worker. A separate component path in
+[`components.py`](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/components.py)
+can use the CGAL helper for a component surface; it does not make every
+component follow the frame's complete Blender/grid workflow.
+
+The handbook's
+[`WrapExplorer.astro`](https://github.com/mcneds/BeamNG.cad/blob/main/website/src/components/explainers/WrapExplorer.astro)
+and
+[`wrap-viewer.ts`](https://github.com/mcneds/BeamNG.cad/blob/main/website/src/lib/wrap-viewer.ts)
+select the committed atlas data. The
+[manifest](/assets/wrapping/manifest.json) records input and source hashes for
+those retained runs. Regeneration is a separate offline operation described in
+[website maintenance](/contributors/documentation/#frame-generation).
+
+## Collision consequences and verification
+
+An enclosing frame hull can bridge real open space. A contact with that boundary
+can therefore occur where a physical frame has an opening. The collision
+approximation must be assessed separately from whether the graph reproduces
+the selected structural loads.
+
+BeamNG's [nodes](https://documentation.beamng.com/modding/vehicle/sections/nodes/)
+and [triangles](https://documentation.beamng.com/modding/vehicle/sections/triangles/)
+participate in contact; adding collision triangles alone does not add a sheet
+material law. The assembly's
+[frame collision policy](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/beamng.cad/FramePipeline/vehicle_templates.py)
+also disables wrapped-frame self-collision while preserving its external and
+static collision settings.
+
+The [geometry checks](https://github.com/mcneds/BeamNG.cad/blob/main/website/tests/engineering.spec.ts)
+verify the published asset hashes, graph endpoints and saved representations.
+The [assembly regression](https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/tests/test_vehicle_template_graph.py)
+checks preservation of calibrated frame data and the intended collision-policy
+change. Contact through a real tube opening or an internal impact still needs
+a suitable runtime recording and engineering comparison.

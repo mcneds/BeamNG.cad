@@ -1,0 +1,219 @@
+---
+title: "The generated graph response solver"
+description: "Derive the linear axial-graph operator, supports, compliance and connection forces, then solve a real four-node example."
+sidebar:
+  order: 2
+---
+
+import StructuralMathFigure from '../../../../components/explainers/StructuralMathFigure.astro';
+
+The generated graph's offline response solver answers a forward question:
+**given these node positions, connections, spring coefficients and supports,
+what displacement and connection forces follow from a load?** It provides the
+linear rest-state response used during calibration. BeamNG later executes the
+exported native vehicle with its own time integration, contact and nonlinear
+behaviour.
+
+The [CAD reference](/math/solvers/cad-reference/) derives its stiffness from
+physical tube sections and reviewed sheets. This graph solver starts from
+specified connection coefficients. [Fitting](/math/solvers/calibration-fitting/)
+is the separate operation that changes those coefficients to match reference
+responses.
+
+## A connection measures one relative motion
+
+For an axial connection from node $a$ to node $b$, use rest positions
+$\mathbf x_a,\mathbf x_b$ to define
+
+$$
+L_j=\|\mathbf x_b-\mathbf x_a\|,\qquad
+\mathbf n_j=\frac{\mathbf x_b-\mathbf x_a}{L_j}.
+$$
+
+The first-order extension is
+$\Delta L_j=\mathbf n_j^T(\mathbf u_b-\mathbf u_a)$.
+[`projection.axial_columns`][projection] stores the opposite sign convention:
+column $\mathbf b_j$ has $+\mathbf n_j$ at node $a$ and $-\mathbf n_j$ at node
+$b$. Therefore its signed deformation is
+
+$$
+q_j=\mathbf b_j^T\mathbf u=-\Delta L_j.
+$$
+
+For this implementation, positive $q_j$ means shortening. Reversing every sign
+in a column leaves the stiffness unchanged, but reverses the signed coefficient
+reported for its force. That distinction matters when comparing source output
+with a plot whose legend defines positive force as tension.
+
+A native `beamSpring` coefficient $k_j$ is in N/m. A physical straight rod has
+axial stiffness $EA/L$, but an arbitrary generated graph edge need not be a
+physical rod and should not be assigned that interpretation automatically.
+
+## Add the connection energies
+
+The elastic energy of one connection is
+$U_j=\tfrac12k_jq_j^2$. Stack its gradient with the others in
+$\mathbf B=[\mathbf b_1\ \cdots\ \mathbf b_m]$. Then
+
+$$
+U=\frac12\sum_jk_j(\mathbf b_j^T\mathbf u)^2
+=\frac12\mathbf u^T\underbrace{\mathbf B\operatorname{diag}(\mathbf k)\mathbf B^T}
+_{\mathbf K}\mathbf u.
+$$
+
+Differentiating energy gives the equilibrium stiffness force, and hence
+
+$$
+\mathbf K\mathbf u=\mathbf f.
+$$
+
+Every graph node has three translations. An isolated axial connection constrains
+only one relative direction, so the assembled topology determines whether other
+motions are resisted. Positive coefficients alone cannot remove a geometric
+mechanism. Before fixture constraints, whole-graph rigid translations and
+rotations should have zero first-order energy.
+
+For nonnegative spring coefficients, the energy expression also shows that
+$\mathbf K$ is positive semidefinite. It becomes positive definite on the free
+fixture coordinates only if the supports and connections remove all relevant
+zero-energy motions.
+
+## Apply supports and solve
+
+`graph_responses` in [`calibration.py`][calibration] fixes all three translations
+of every declared support node. Partitioning into free and fixed coordinates
+with $\mathbf u_c=0$ gives
+
+$$
+\mathbf K_{ff}\mathbf u_f=\mathbf f_f.
+$$
+
+For nonzero prescribed support motion, the general right-hand side would be
+$\mathbf f_f-\mathbf K_{fc}\mathbf u_c$; the current fixture helper uses zero
+fixed motion. It solves the supported dense system and returns the work response
+and each signed connection force coefficient:
+
+$$
+C=\mathbf p_f^T\mathbf u_f,\qquad
+\mathbf s=\operatorname{diag}(\mathbf k)\mathbf B_f^T\mathbf u_f.
+$$
+
+Here $\mathbf p$ is a normalized unit-load pattern, so $C$ is in m/N and the
+stored forces are per unit applied force. For force amplitude $F$,
+$\mathbf u(F)=F\mathbf u(1)$ and $\mathbf s(F)=F\mathbf s(1)$.
+Reactions can be recovered as $\mathbf R=\mathbf K\mathbf u-\mathbf f$ at the
+constrained coordinates.
+
+Several cases sharing supports use the same supported matrix. The production
+helper stacks their load vectors and solves them together. It does not average
+their loads or compliances; each case retains its own response and force vector.
+
+## Work a supported tetrahedron
+
+Use three base vertices on an equilateral triangle of side $1$ m:
+
+$$
+\mathbf x_A=(-1/2,-\sqrt3/6,0),\quad
+\mathbf x_B=(1/2,-\sqrt3/6,0),\quad
+\mathbf x_C=(0,\sqrt3/3,0).
+$$
+
+Place apex $D$ at $(0,0,0.8)$ m, connect every pair of vertices, and give each of
+the six connections $k=10{,}000$ N/m. Fix the base nodes in all translations and
+apply a downward unit force at $D$. These are declared synthetic inputs, without
+a CAD material target.
+
+There are twelve translation coordinates before supports and three after
+fixing the base. Symmetry makes the apex stiffness diagonal to roundoff:
+
+$$
+\mathbf K_{ff}=
+\begin{bmatrix}
+5136.986301&0&0\\
+0&5136.986301&0\\
+0&0&19726.027397
+\end{bmatrix}\ \mathrm{N/m}.
+$$
+
+Each sloping member has squared length $L_s^2=0.8^2+1/3$. Its vertical stiffness
+contribution is $k(0.8/L_s)^2$. Summing the three gives
+
+$$
+k_z=\frac{3k(0.8)^2}{0.8^2+1/3},\qquad
+C=\frac{1}{k_z}=50.694444\ \mathrm{\mu m/N}.
+$$
+
+The production `axial_columns` and `graph_response` functions recover this
+independent scalar calculation. Each sloping member carries $0.411074$ N of
+compression under the unit load; their vertical components total $1$ N. The
+three base edges do not deform under this support condition.
+
+<StructuralMathFigure kind="graph-response" />
+
+Under $1$ N, the apex moves downward by $50.694444$ µm and stores $25.347222$ µJ.
+Under $2$ N, displacement doubles and energy quadruples:
+
+$$
+U(F)=\frac12F^2C.
+$$
+
+The second view scales the stored linear solution exactly. It does not change
+spring coefficients or fit a target. The same tetrahedron appears in the
+[modal chapter](/math/solvers/modal-analysis/) with equal node masses and free
+rigid-body motion; those are different boundary conditions serving a different
+question.
+
+## How an axial graph represents frame bending
+
+An individual axial edge cannot apply an independent bending moment at a node.
+A spatial arrangement of edges can resist overall frame bending through
+different axial extensions across its depth. Topology, lever arms and local
+support geometry therefore matter as well as the scalar spring values.
+
+The mounted-frame pipeline can also declare four-node native torsion bars before
+fitting. [`torsion.columns`][torsion] computes the gradient of a dihedral angle
+with respect to node translations. For a small angle change
+$\psi_j=\mathbf g_j^T\mathbf u$, the added energy is
+
+$$
+U_{\theta,j}=\frac12k_{\theta,j}\psi_j^2,
+\qquad
+\mathbf K_{\theta,j}=k_{\theta,j}\mathbf g_j\mathbf g_j^T.
+$$
+
+$k_{\theta,j}$ is in N·m/rad and its corresponding damping is in N·m·s/rad.
+The gradient has units of inverse length for the translational coordinates.
+The same rank-one assembly pattern works, but the angular coefficient is not
+an axial `beamSpring` value. No independent node-rotation coordinate is added.
+
+The actual exported torsion bars and their break relationships remain part of
+the production graph contract. A mathematical angular stiffness term by itself
+does not establish that the generated vehicle contains the required native
+construction.
+
+## Limits and verification
+
+This calculation linearizes the rest geometry. It omits contact, large
+geometric changes, dynamic damping forces, plastic deformation and broken
+connections. An offline response match establishes the selected tangent
+responses under the declared supports. Native simulation and physical
+validation answer further questions.
+
+| Check | What it exercises |
+| --- | --- |
+| [`test_axial_graph_analytical_load`][tests] | Independent analytical graph response |
+| [Two-mass projection tests][projection-tests] | Column directions, rigid translation and assembled stiffness/mass |
+| [Elastic-fit shared-support tests][fit-tests] | Equivalent batched responses and gradients |
+| [Structural teaching exporter][exporter] | Tetrahedron compliance, force recovery, energy and spectrum |
+
+Continue to [modal analysis](/math/solvers/modal-analysis/) for the cost of high
+stiffness at finite node mass, or [inverse fitting](/math/solvers/calibration-fitting/)
+for how this forward solve is used to choose graph coefficients.
+
+[projection]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/projection.py
+[calibration]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/calibration.py#L136
+[torsion]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/frame_harness/torsion.py
+[tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_calibration.py#L140
+[projection-tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_projection.py
+[fit-tests]: https://github.com/mcneds/BeamNG.cad/blob/cdf91006fcb0b88dfefb47f661b938b0e258bf9f/dependencies/cad-calibration/Test%20Harness/tests/test_elastic_fit.py
+[exporter]: https://github.com/mcneds/BeamNG.cad/blob/main/tools/generate-docs-structural.py

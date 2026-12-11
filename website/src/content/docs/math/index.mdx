@@ -1,0 +1,129 @@
+---
+title: Understanding the math
+description: Learn the models, numerical procedures and implementation choices that turn captured CAD into a BeamNG vehicle.
+---
+
+import MethodIndex from '../../../components/MethodIndex.astro';
+import Equation from '../../../components/Equation.astro';
+
+A tube in CAD, a beam element in the structural reference, and a connection
+between two JBeam nodes represent different things. Understanding those
+differences helps explain why a generated vehicle can have plausible geometry
+but the wrong stiffness, why moving a shock changes wheel rate, and why an
+apparently good static fit can still be numerically unstable.
+
+This section follows those questions through the mathematics and the actual
+implementation. **Methods and implementations** explain the physical or
+geometric model. **Solvers and numerical procedures** explain how the project
+assembles, reduces, solves and fits those models. Each chapter includes a worked
+visual, assumptions, alternatives, source functions and verification.
+
+## Start with the question you have
+
+| Your question | Start here | Continue with |
+| --- | --- | --- |
+| Why does the frame envelope bridge an opening? | [CGAL alpha wrapping](/math/methods/alpha-wrapping/) | [Generated graph response](/math/solvers/graph-response/) |
+| What does a reference beam represent? | [Timoshenko beams](/math/methods/timoshenko/) | [CAD structural reference](/math/solvers/cad-reference/) |
+| What does a structural sheet add? | [CST membranes](/math/methods/cst-membrane/) and [MITC3+ shells](/math/methods/mitc3-shell/) | [Static condensation](/math/solvers/static-condensation/) |
+| Why does the same spring act differently when its mounting position changes? | [Virtual work](/math/methods/virtual-work/) | [Linkage constraints](/math/solvers/linkage-constraints/) |
+| Which suspension mass moves with the wheel? | [Kinetic-energy reduction](/math/methods/kinetic-energy/) | [Parallel axis theorem](/math/methods/parallel-axis/) |
+| Why can stiffening the graph cause problems? | [Modes and numerical stability](/math/solvers/modal-analysis/) | [Calibration fitting](/math/solvers/calibration-fitting/) |
+| What predicts the vehicle's response to a road input? | [Reduced vehicle dynamics](/math/solvers/reduced-vehicle/) | [Compact tire law](/math/methods/compact-tire/) and [tabulated tire forces](/math/methods/tabulated-tire/) |
+
+For the application workflow, use [Set up a CAD vehicle](/start/first-vehicle/).
+For a complete tuning exercise, use the separate
+[worked calibration example](/concepts/calibration/#worked-calibration-example).
+
+## The representations have different jobs
+
+**Captured engineering inputs** describe bodies, tube paths, sections, materials,
+mass properties, hardpoints and declared connections. Display triangles help
+describe shape. They do not determine missing wall thicknesses, weld capacities,
+spring rates or tire friction.
+
+**Independent reference models** calculate selected engineering responses.
+The structural reference represents tubes and structural sheets under declared
+loads and restraints. The vehicle reference combines rigid-link kinematics,
+mass and inertia reductions, tire-force laws and a limited set of dynamic states.
+Their assumptions define the questions they can answer.
+
+**The generated BeamNG vehicle** represents its mechanics using the supported
+JBeam nodes, connections, angular constraints, pressure wheels and powertrain.
+The generated graph's edges need not follow individual CAD tubes. Calibration
+compares the graph's response with the structural reference, then chooses
+parameters that reproduce the selected targets.
+
+**Runtime recordings and physical measurements** answer additional questions:
+does the packaged vehicle behave as expected in BeamNG, and how closely does it
+match hardware under comparable conditions? Agreement between two calculations
+can identify implementation errors, but both calculations can share an incorrect
+input.
+
+## The complete method index
+
+These are the twelve entries in the
+[contributor methods table](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#mathematical-and-numerical-methods).
+Every entry has its own chapter. Related methods link to the numerical procedures
+that use them.
+
+<MethodIndex />
+
+## How to read an equation beside its implementation
+
+For a supported, linear static structural problem, the central relation is:
+
+<Equation id="static-equilibrium" latex={String.raw`\mat K_{ff}\vect u_f=\vect f_f`} caption="Equilibrium of the free structural coordinates after applying the supports." />
+
+Here $\mat K_{ff}$ maps the remaining free displacements and rotations to their
+generalized forces; $\vect u_f$ is the unknown response; and $\vect f_f$ is the
+applied load. Translational coordinates use metres and forces use newtons.
+Rotational coordinates use radians and their corresponding loads are moments
+in newton metres. A mixed translational/rotational stiffness matrix therefore
+has blocks with different units.
+
+The same equation form appears in both structural solvers, but **the matrices
+come from different models**. The CAD reference assembles tube and sheet
+contributions. The generated graph assembles axial and angular connections.
+The two systems do not have the same coordinates or necessarily the same number
+of unknowns.
+
+The [CAD reference chapter](/math/solvers/cad-reference/) shows how its matrix is
+assembled and supported. The [graph response chapter](/math/solvers/graph-response/)
+shows the graph's operator. The [fitting chapter](/math/solvers/calibration-fitting/)
+explains how responses from those separate systems become fitting targets.
+
+Implementation sections name the function responsible for each step, the
+inputs it consumes and the output it produces. Code links for the methods
+identify the reviewed implementation revision. The source group beneath each
+page title tracks the reviewed code and teaching calculations.
+
+## Read a visual as an experiment
+
+First identify what is held fixed: geometry, supports, material or input data.
+Then change one visible control and observe the named response. The caption
+states whether coordinates come from a saved calculation, a calculation performed
+by the teaching component or a schematic.
+
+Deformation is often magnified so a displacement can be seen. Use the numerical
+readout for its physical size. For saved geometry, the controls select actual
+stored results; a smooth camera movement does not mean the underlying solver is
+running in the browser.
+
+The teaching fixtures make individual relationships easy to inspect. Their
+input values are not default recommendations for your vehicle. Synthetic tire
+tables illustrate interpolation and require measured or characterized inputs
+before they can predict a particular tire.
+
+## What the evidence can establish
+
+| Evidence | What it establishes | What else may be needed |
+| --- | --- | --- |
+| An analytical identity or patch test | A specified mathematical property is reproduced for that case. | More load cases, convergence and checks of the input assumptions. |
+| Agreement with an independent numerical reference | The compared formulations produce compatible responses under the stated setup. | Investigation of common input errors and omitted physics. |
+| A BeamNG recording | The identified generated package produced the recorded behavior in that runtime. | Repeatability, different operating conditions and a suitable comparison target. |
+| Comparable physical measurements | Agreement with measured hardware for the tested conditions. | Coverage of other conditions and measurement uncertainty. |
+
+The [Mochi reference](/reference/mochi/) describes the engineering reference and
+its available evidence. The [Analytic Roadster](/reference/vehicle-benchmarks/)
+provides a synthetic, redistributable fixture for development. The
+[verification guide](/concepts/verification/) explains how results are assessed.
