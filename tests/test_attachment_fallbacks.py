@@ -45,6 +45,33 @@ class AttachmentFallbackTests(unittest.TestCase):
         self.project['Connections'].append(dict(Id=name, Name=name, AnchorA=name+'_a', AnchorB=name+'_b',
                                                 Template='breakable_fastener'))
 
+    def test_brake_hardware_requires_explicit_attachment_and_preserves_fixed_mass_once(self):
+        caliper=self.component('caliper','brake',mass=2.)
+        caliper['Brake']=dict(Type='caliper',Mount='axle',Station='rear')
+        self.project['Components'].append(caliper)
+        original=copy.deepcopy(self.project)
+        saved,fallbacks=package_source(self.project,{})
+        self.assertEqual(saved['Components'],original['Components'])
+        self.assertEqual(fallbacks,[])
+        self.assertNotIn('FrameAttachment',saved['Components'][1])
+
+        caliper['FrameAttachment']='fixed'
+        fixed=copy.deepcopy(self.project)
+        physical,report=physical_project(build_project(self.project),components.read_geometry)
+        self.assertEqual([c['Id'] for c in physical['Components']],['frame'])
+        contribution,=report['contributions']
+        self.assertEqual((contribution['source'],contribution['parent']),('caliper','frame'))
+        self.assertAlmostEqual(contribution['mass'],2.)
+        self.assertEqual(self.project,fixed)
+
+        self.project['JointWorkspace']=dict(Joints=[dict(Status='approved',Kind='revolute',Parent='frame',Child='caliper')])
+        with self.assertRaisesRegex(ValueError,'approved motion joints'):
+            build_project(self.project)
+        self.project.pop('JointWorkspace')
+        caliper['MassPolicy']='exclude'
+        with self.assertRaisesRegex(ValueError,'fixed frame attachments require CAD mass'):
+            build_project(self.project)
+
     def test_build_defaults_keep_cad_moments_and_use_appearance_without_mass(self):
         chair = self.component('chair', 'accessory', mass=3.)
         steel = self.component('steel', 'panel', template='panel', mass=12.)

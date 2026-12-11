@@ -250,7 +250,7 @@ namespace BeamNG.Cad.UI
         }
 
         private static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&
-            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
+            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole=="brake"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
                 Driveline.IsHousingRole(c.MvpRole));
 
         private void ValidateFrameAttachment(ComponentDefinition component,string mode)
