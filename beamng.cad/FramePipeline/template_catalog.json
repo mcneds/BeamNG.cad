@@ -647,6 +647,15 @@
       ]
     },
     {
+      "id": "brake",
+      "label": "Brake hardware",
+      "representation": "bulk",
+      "generator": "Set rotor or caliper and its mounting location in Brake component settings. Author physical mounts separately.",
+      "required": false,
+      "repeatable": true,
+      "hardpoints": []
+    },
+    {
       "id": "panel",
       "label": "Body panel",
       "representation": "panel",
@@ -914,14 +923,11 @@
     "drive_shaft",
     "panel",
     "accessory",
+    "brake",
     "fl_wheel",
-    "fl_brake",
     "fr_wheel",
-    "fr_brake",
     "rl_wheel",
-    "rl_brake",
-    "rr_wheel",
-    "rr_brake"
+    "rr_wheel"
   ],
   "mvp_base_associations": [
     {

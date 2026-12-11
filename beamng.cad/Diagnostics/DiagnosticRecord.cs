@@ -35,6 +35,9 @@ namespace BeamNG.Cad.Diagnostics
         [DataMember(Name="elapsed_ms", EmitDefaultValue=false)] public long? ElapsedMs;
         [DataMember(Name="component_index", EmitDefaultValue=false)] public int? ComponentIndex;
         [DataMember(Name="body_index", EmitDefaultValue=false)] public int? BodyIndex;
+        [DataMember(Name="appearance_index", EmitDefaultValue=false)] public int? AppearanceIndex;
+        [DataMember(Name="entity_index", EmitDefaultValue=false)] public int? EntityIndex;
+        [DataMember(Name="property_index", EmitDefaultValue=false)] public int? PropertyIndex;
         [DataMember(Name="error_code", EmitDefaultValue=false)] public int? ErrorCode;
         [DataMember(Name="warning_code", EmitDefaultValue=false)] public int? WarningCode;
         [DataMember(Name="outcome", EmitDefaultValue=false)] public string Outcome;
@@ -105,6 +108,8 @@ namespace BeamNG.Cad.Diagnostics
                 Stage = EnumName<DiagnosticStage>(raw.Stage), CallId = IsId(raw.CallId) ? raw.CallId : null,
                 ElapsedMs = raw.ElapsedMs >= 0 ? raw.ElapsedMs : null,
                 ComponentIndex = raw.ComponentIndex >= 0 ? raw.ComponentIndex : null, BodyIndex = raw.BodyIndex >= 0 ? raw.BodyIndex : null,
+                AppearanceIndex = raw.AppearanceIndex >= 0 ? raw.AppearanceIndex : null,
+                EntityIndex = raw.EntityIndex >= 0 ? raw.EntityIndex : null, PropertyIndex = raw.PropertyIndex >= 0 ? raw.PropertyIndex : null,
                 ErrorCode = raw.ErrorCode, WarningCode = raw.WarningCode,
                 Outcome = Outcomes.Contains(raw.Outcome ?? "") ? raw.Outcome : null,
                 ExceptionKind = Exceptions.Contains(raw.ExceptionKind ?? "") ? raw.ExceptionKind : null, HResult = raw.HResult,

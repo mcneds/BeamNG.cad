@@ -201,6 +201,10 @@ public static class CompanionStateTest {
    int locates=0;panelType.GetEvent("LocateRequested").AddEventHandler(panel,new Action(()=>locates++));locate.PerformClick();
    Check(locates==1&&updates==0,"locating a receipt never dispatches an assignment update");
    Check(!(bool)panelType.GetProperty("RefreshGeometry").GetValue(panel,null),"geometry replacement is opt-in");
+   var detailed=(CheckBox)panel.Controls.Find("CopyDetailedAppearances",true).Single();
+   Check(detailed.Checked&&(bool)panelType.GetProperty("CopyDetailedAppearances").GetValue(panel,null),"new copies retain detailed finishes by default");
+   detailed.Checked=false;Check(!(bool)panelType.GetProperty("CopyDetailedAppearances").GetValue(panel,null),"basic-colour recovery choice reaches the creation caller");
+   Check(detailed.Enabled,"basic-colour recovery remains available without a linked companion");
    panelType.GetMethod("SetState").Invoke(panel,new object[]{true,"Companion updates pending: 1 added, 1 removed, 2 changed."});open.PerformClick();update.PerformClick();Check(opens==1&&updates==1,"open and update actions dispatch separately");
    geometry.Checked=true;Check((bool)panelType.GetProperty("RefreshGeometry").GetValue(panel,null),"explicit geometry refresh choice reaches caller");
    Application.DoEvents();Check(panel.Width<form.ClientSize.Width&&panel.Height<form.ClientSize.Height,"companion controls fit compact workflow width");

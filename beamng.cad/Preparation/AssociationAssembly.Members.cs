@@ -62,7 +62,7 @@ namespace BeamNG.Cad.Preparation
                 Selections=m.Selections,BodyIds=m.BodyIds,CadSourceDocument=source.GetPathName(),AppearanceSelections=m.Selections,
                 AppearanceConfiguration=component.Configuration,AppearanceSourceDocument=source.GetPathName(),SurfaceMassMode=component.SurfaceMassMode,Thickness=component.Thickness}).ToList());
             export.SeatCamera=null;export.LimitStraps=null;export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.Driveline=null;export.TemplateDefinitionPath="";export.Save();
-            var copier=new AssociationAssembly(app,source) {copyPartsOnly=true};
+            var copier=new AssociationAssembly(app,source,old.CopyDetailedAppearances??copyDetailedAppearances) {copyPartsOnly=true};
             var generated=await copier.Create(export,Path.Combine(revision,"parts"),(value,message)=>progress?.Invoke(value*65/100,message),token,diagnostics);
             var generatedReceipt=JsonFile.Read<Receipt>(generated.ReceiptPath);
             if(generatedReceipt.Status!="parts_completed"||generatedReceipt.Groups.Any(g=>!File.Exists(g.Part)))
@@ -153,7 +153,7 @@ namespace BeamNG.Cad.Preparation
                 output.JointWorkspace.Invalidate(new[]{componentId},"Moving members replaced the original CAD instance; rescan/repair its joints");
                 output.FrameBuildReceipt=output.LastBuildReceipt=output.PhysicsBuildReceipt=output.PhysicsTemplateReceipt="";
                 var receipt=new Receipt {SourceProject=old.SourceProject,SourceDocument=old.SourceDocument,Configuration=old.Configuration,Assembly=outputPath,Project=output.FilePath,
-                    SourceComponents=old.SourceComponents,SourceTemplates=old.SourceTemplates,PreviousAssembly=old.Assembly,Groups=old.Groups};
+                    SourceComponents=old.SourceComponents,SourceTemplates=old.SourceTemplates,PreviousAssembly=old.Assembly,Groups=old.Groups,CopyDetailedAppearances=old.CopyDetailedAppearances??copyDetailedAppearances};
                 previousGroup.Members=receiptMembers;previousGroup.ComponentReference=receiptMembers[0].ComponentReference;previousGroup.Part=receiptMembers[0].Part;
                 var profile=FramePipeline.ModProfile.Load(current.ProfilePath);profile.Save(output.ProfilePath);
                 foreach(var c in output.Components.Where(c=>c.Template=="calibrated_frame"&&c.Selections.Count>0))PreparationFile.Load(outputPath).Save(new FrameAssignment {Id=c.Id,Configuration=configuration,Selections=c.Selections,Hull=c.Hull});

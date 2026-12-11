@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>8.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <DownloadSolidWorksInterop Condition="'$(SolidWorksInteropDirectory)' == ''">true</DownloadSolidWorksInterop>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../beamng.cad/Preparation/NativeAppearance.cs" Link="Production/NativeAppearance.cs" />
+    <Compile Include="../../../../beamng.cad/Diagnostics/*.cs" Link="Production/Diagnostics/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Use the exact interop package used by the add-in, without its Windows UI dependencies. -->
+  <ItemGroup Condition="'$(DownloadSolidWorksInterop)' == 'true'">
+    <PackageDownload Include="Xarial.XCad.SolidWorks" Version="[0.8.0]" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(SolidWorksInteropDirectory)' == ''">
+    <SolidWorksInteropDirectory>$(NuGetPackageRoot)/xarial.xcad.solidworks/0.8.0/lib/net461</SolidWorksInteropDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SolidWorks.Interop.sldworks"><HintPath>$(SolidWorksInteropDirectory)/SolidWorks.Interop.sldworks.dll</HintPath></Reference>
+    <Reference Include="SolidWorks.Interop.swconst"><HintPath>$(SolidWorksInteropDirectory)/SolidWorks.Interop.swconst.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

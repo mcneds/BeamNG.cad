@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>BeamNG.Cad.RegistrationActions.RegistryTests</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\RegistrationActions\RegistrationModel.cs" Link="RegistrationModel.cs" />
+    <Compile Include="..\RegistrationActions\RegistrationEngine.cs" Link="RegistrationEngine.cs" />
+    <Compile Include="..\RegistrationActions\WindowsRegistration.cs" Link="WindowsRegistration.cs" />
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+</Project>
