@@ -54,9 +54,12 @@ internal static class CompanionOpeningCheck
         var mode=File.ReadAllText(Path.Combine(run,"open-companion.txt")).Trim();
         var results=new Dictionary<string,object>();var guards=new List<string>();
         var paths=new[]{fixture["source"],fixture["earlier"],fixture["target"],fixture["receipt"]};
-        var before=paths.Concat(paths.Take(3).Select(p=>p+".companion.json")).ToDictionary(p=>p,Hash);
         var latest=SavedProjectOpening.Open(fixture["target"]);
+        var before=paths.Concat(paths.Take(3).Select(pathName=>pathName+".companion.json"))
+            .Concat(new[]{latest.ProfilePath,latest.SourceDocument,Path.Combine(Path.GetDirectoryName(latest.SourceDocument),"previous-working-assembly.json")})
+            .ToDictionary(pathName=>pathName,Hash);
         var native=new Dictionary<string,string>();
+        var configurations=new Dictionary<string,string>();
         foreach(var role in new[]{"source","previous"}){
             if(mode!="api"&&mode!=role+"-button")continue;
             var path=role=="source"?fixture["source"]:fixture["earlier"];
@@ -85,13 +88,17 @@ internal static class CompanionOpeningCheck
             string row=mode=="api"?Json.Serialize(CompanionOpening.Open(app,path,Hash(path),Hash(fixture["receipt"]))):Button(app,path,model,run);
             var returned=Json.Deserialize<Dictionary<string,object>>(row);
             var working=(Dictionary<string,object>)returned["WorkingProject"];
-            var actual=((ModelDoc2)app.ActiveDoc).GetPathName();
+            var active=(ModelDoc2)app.ActiveDoc;
+            var actual=active.GetPathName();
+            var configuration=active.ConfigurationManager.ActiveConfiguration.Name;
+            Check(!String.IsNullOrWhiteSpace(configuration)&&(string)returned["ActiveConfiguration"]==configuration,"Active configuration differs from receipt");
             Check((string)returned["Association"]==role && (string)returned["ActiveAssembly"]==actual && actual==latest.SourceDocument &&
                 (string)working["ProjectId"]==latest.ProjectId && (string)working["ProjectSha256"]==latest.ProjectSha256,"Activated project or lineage mismatch");
-            results.Add(role,returned);native.Add(role,actual);
+            results.Add(role,returned);native.Add(role,actual);configurations.Add(role,configuration);
         }
         Check(before.All(p=>Hash(p.Key)==p.Value),"Saved fixture changed during open");
         File.WriteAllText(Path.Combine(run,"opened-companion.json"),Json.Serialize(new {mode,runtime=app.RevisionNumber(),
-            addInSha256=Hash(typeof(CompanionOpening).Assembly.Location), archiveSha256=fixture["archiveSha256"],results,native,guards,preserved=before.Count}));
+            addInSha256=Hash(typeof(CompanionOpening).Assembly.Location), archiveSha256=fixture["archiveSha256"],
+            inputs=before,results,native,configurations,guards,preserved=before.Count}));
     }
 }
