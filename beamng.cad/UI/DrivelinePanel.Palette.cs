@@ -123,16 +123,8 @@ namespace BeamNG.Cad.UI
             if (type!=null) PlaceDevice(type,group,place);
         }
 
-        private void PlaceDevice(string type,ComponentDefinition owner,PointF place)
-        {
-            EditGraph(g => {
-                var device = DrivelineEditing.AddDevice(g,type,owner);
-                var key = DrivelineViewKey.For(g,"device",device.Id);
-                positions[key] = place;
-                layoutDirty = true;
-                return key;
-            });
-        }
+        private void PlaceDevice(string type,ComponentDefinition owner,PointF place) =>
+            Stage("add", type: type, owner: owner?.Id, location: place);
 
         private string ChooseDeviceType(ComponentDefinition group)
         {
@@ -145,7 +137,8 @@ namespace BeamNG.Cad.UI
                 var type = new ComboBox { Name="DrivelineDropType", Dock=DockStyle.Top, DropDownStyle=ComboBoxStyle.DropDownList };
                 foreach (var id in Driveline.DeviceTypes) type.Items.Add(new PaletteEntry {Token=id, Label=DeviceLabel(id)});
                 type.SelectedItem=type.Items.Cast<PaletteEntry>().FirstOrDefault(i=>i.Token==preferred);
-                var add = new Button { Text="Add device",DialogResult=DialogResult.OK,Enabled=type.SelectedItem!=null,AutoSize=true };
+                var add = RegisteredButton.AddDrivelineDevice();
+                add.Enabled = type.SelectedItem != null;
                 var cancel = new Button { Text="Cancel",DialogResult=DialogResult.Cancel,AutoSize=true };
                 type.SelectedIndexChanged+=(s,e)=>add.Enabled=type.SelectedItem!=null;
                 var actions=new FlowLayoutPanel { Dock=DockStyle.Bottom, AutoSize=true };

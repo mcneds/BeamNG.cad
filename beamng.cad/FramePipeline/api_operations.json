@@ -154,6 +154,28 @@
       }
     },
     {
+      "id": "driveline.prepareDraft",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, project ID and SHA-256. Choose empty, sample or import. For import supply standalone graph JSON or a reviewed definition with a driveline. For sample supply the full working parameter map or use saved values."],
+      "acceptedProvenance": ["Use the saved physical groups for the reviewed project. The 4WD sample assigns unique housings and leaves ambiguous groups and shaft sections open."],
+      "outputs": ["Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."],
+      "direction": {"requestFrom": ["Driveline editor", "offline automation"], "handledBy": "headless", "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."}
+    },
+    {
+      "id": "driveline.editDraft",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, project ID and SHA-256. Supply a version 3 graph with lengths in metres. Choose add with a type and optional group, ratios with optional working parameters, or settings, clutch, halfshaft, split or remove with a record kind and ID. Settings replace names and editable parameter values."],
+      "acceptedProvenance": ["Use the current graph and saved owners. Identify ports within the selected device. Keep existing record IDs when editing links and sections."],
+      "outputs": ["Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."],
+      "direction": {"requestFrom": ["Driveline editor", "offline automation"], "handledBy": "headless", "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."}
+    },
+    {
       "id": "driveline.applyGraph",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.DrivelineEdit.Apply",
