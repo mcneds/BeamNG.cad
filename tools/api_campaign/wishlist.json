@@ -576,6 +576,34 @@
       "acceptance": "Compare reloads after Apply and client submission. Refuse stale graph edits and missing owners without changing graph, mode or anchors. Exercise separate canvas layout failure."
     },
     {
+      "id": "package-apply-profile",
+      "title": "Apply a saved selector profile to a reviewed build",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery manager and independent project editors",
+      "direction": "Inspected build and saved profile to a new package receipt",
+      "decision": "Which completed child should the project select?",
+      "input": "Version 1 project and build inspection, Python and output paths, saved profile and preview hashes",
+      "output": "Parent and child inspections, profile path and applied hashes",
+      "source": "beamng.cad/FramePipeline/PackageRevision.cs",
+      "milestone": "package-actions",
+      "acceptance": "Compare both callers on the same project and profile. Reject stale inputs and recover selection of a completed child without regenerating it."
+    },
+    {
+      "id": "package-install",
+      "title": "Install a reviewed package",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery manager and independent deployment clients",
+      "direction": "Inspected archive and destination to a verified installation receipt",
+      "decision": "Which archive was installed and what did it replace?",
+      "input": "Version 1 delivery inspection, Python and game paths, reinstall choice",
+      "output": "Installed file, prior backup, action and installation receipt hashes",
+      "source": "beamng.cad/FramePipeline/PackageInstallation.cs",
+      "milestone": "package-actions",
+      "acceptance": "Compare replacement, unchanged retry and reinstall against both callers' receipts and backup bytes. Reject a changed destination before replacing it."
+    },
+    {
       "id": "package-select-build",
       "title": "Remember a reviewed package revision",
       "state": "available",
@@ -588,6 +616,34 @@
       "source": "beamng.cad/FramePipeline/PackageBuildSelection.cs",
       "milestone": "package-select-build",
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
+    },
+    {
+      "id": "package-save-profile",
+      "title": "Save a reviewed selector profile",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline project editors",
+      "direction": "Reviewed saved project to adjacent selector profile",
+      "decision": "Which selector fields and preview should future builds use?",
+      "input": "Version, saved project and profile pins, selector fields, image reference and digest",
+      "output": "Project identity, saved fields, previous and new profile hashes, preview hash and cleanup paths",
+      "source": "beamng.cad/FramePipeline/PackageProfile.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare Save for future builds with a separate client. Clear a draft preview and save it without deleting the image. Reject changed inputs and locked saves without changing the project, profile or packages."
+    },
+    {
+      "id": "package-create-preview",
+      "title": "Prepare a selector JPEG",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline package editors",
+      "direction": "Chosen image or reviewed build hull to managed JPEG",
+      "decision": "Which image should I use for this package?",
+      "input": "Version, reviewed project, source path and digest, package inspection for a hull",
+      "output": "Owner, source and receipt hashes, managed image path and digest, dimensions in pixels",
+      "source": "beamng.cad/FramePipeline/PackagePreview.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare the manager and an independent client on a square input and a hull reached through an older package. Refuse changed sources and unrelated parents without creating assets."
     },
     {
       "id": "companion-open-linked",
