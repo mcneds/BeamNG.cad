@@ -16,6 +16,7 @@ namespace BeamNG.Cad.UI
     {
         private readonly string m_Path;
         private readonly bool defaultStore;
+        private readonly string local;
         private Dictionary<string,string> loaded;
         private sealed class Choice
         {
@@ -41,9 +42,10 @@ namespace BeamNG.Cad.UI
         public string LastBuildReceipt { get; set; } = "";
         public string LastProjectPath { get; set; } = "";
         public string LoadError { get; private set; }
-        public ExporterSettings(string path)
+        public ExporterSettings(string path) : this(path, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) { }
+        private ExporterSettings(string path, string local)
         {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            this.local = local;
             defaultStore = path == null;
             m_Path = path ?? Path.Combine(local, "beamng.cad", "settings.xml");
             var source = m_Path;
@@ -58,12 +60,12 @@ namespace BeamNG.Cad.UI
             }
             catch (Exception e) when (e is IOException || e is System.Xml.XmlException || e is UnauthorizedAccessException)
             { LoadError = "Could not load settings: " + e.Message; }
-            if (path == null) PopulateDefaults(local);
+            if (path == null) PopulateDefaults();
             loaded=Values().ToDictionary(p=>p.Name,p=>(string)p.GetValue(this));
         }
         private static System.Reflection.PropertyInfo[] Values() => typeof(ExporterSettings).GetProperties()
             .Where(p => p.PropertyType == typeof(string) && p.Name != nameof(LoadError)).ToArray();
-        public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path);
+        public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path, local);
         private static Dictionary<string,Choice> ReadProjects(XElement root)
         {
             if(root==null||root.Name!="BeamNGCadProjects"||(string)root.Attribute("version")!="1")throw new InvalidDataException("Unsupported saved project selection format.");
@@ -126,25 +128,42 @@ namespace BeamNG.Cad.UI
             var selected=VehicleProject.ForDocument(document,LastProjectPath);
             SelectProject(selected);Save();return selected;
         }
-        private void PopulateDefaults(string local)
+        private string EffectiveModsDirectory(string configured)
+        {
+            if (!defaultStore || !string.IsNullOrEmpty(configured)) return configured;
+            var mods = Path.Combine(local, "BeamNG", "BeamNG.drive", "current", "mods");
+            return Directory.Exists(mods) ? mods : configured;
+        }
+        private void PopulateDefaults()
         {
             if (HarnessProfile.Length == 0) HarnessProfile = Path.Combine(local, "beamng.cad", "verification-profile");
-            var mods = Path.Combine(local, "BeamNG", "BeamNG.drive", "current", "mods");
-            if (ModsDirectory.Length == 0 && Directory.Exists(mods)) ModsDirectory = mods;
+            ModsDirectory = EffectiveModsDirectory(ModsDirectory);
             if (FrameOutput.Length == 0) FrameOutput = Path.Combine(local, "beamng.cad", "builds");
         }
         public void Save()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
             // Modeless windows hold independent settings snapshots. Preserve fields
             // changed by another window when this instance did not edit them.
-            if(File.Exists(m_Path))
+            var latest = File.Exists(m_Path) ? XDocument.Load(m_Path).Root : null;
+            var properties = Values();
+            var pathsEdited = GameDirectory != loaded[nameof(GameDirectory)] || ModsDirectory != loaded[nameof(ModsDirectory)];
+            var merged = properties.ToDictionary(p => p.Name, p =>
             {
-                var latest=XDocument.Load(m_Path).Root;
-                foreach(var property in Values())
-                    if(loaded.TryGetValue(property.Name,out var previous) && previous==(string)property.GetValue(this) && latest.Element(property.Name)!=null)
-                        property.SetValue(this,(string)latest.Element(property.Name));
+                var value = (string)p.GetValue(this);
+                return loaded[p.Name] == value ? (string)latest?.Element(p.Name) ?? value : value;
+            });
+            // Refuse an unsafe pair before changing the open editor, settings or project choices.
+            var game = merged[nameof(GameDirectory)];
+            var mods = EffectiveModsDirectory(merged[nameof(ModsDirectory)]);
+            if (pathsEdited && !string.IsNullOrWhiteSpace(game) && !string.IsNullOrWhiteSpace(mods))
+            {
+                game = Path.GetFullPath(game.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                mods = Path.GetFullPath(mods.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (mods.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("The mods folder must be outside the game installation.");
             }
+            foreach (var property in properties) property.SetValue(this, merged[property.Name]);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
             // Keep per-document choices separately so an already-running older
             // add-in cannot erase them when saving its legacy settings format.
             if(changedProjects.Count>0)
