@@ -350,15 +350,21 @@ def _credit_recording(db, root, job, number, verified):
     if type(verified) is not VerifiedVehicleRecording:
         raise TypeError("Credit a VerifiedVehicleRecording checked by the vehicle job owner")
     root = Path(root).resolve()
-    expected = json.loads(db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()[0])["plan"]
+    expected = execution_request(db, job, "test.run")["plan"]
+    if type(number) is not int or not 1 <= number <= expected["repeats"]:
+        raise ValueError("Recording is outside the planned repeat count")
     attempt = db.execute("SELECT spawn_job FROM vehicle_attempts WHERE job=? AND number=?", (job, number)).fetchone()
     if (verified._plan != canonical(expected) or not attempt or verified.attempt_id != attempt[0]
             or verified.path != (root / job / f"repeat-{number}" / "run-receipt.json").resolve()):
         raise ValueError("Recording belongs to a different planned repeat")
     checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
     with db:
-        db.execute("INSERT INTO repeats VALUES(?,?,?,?)",
-                   (job, number, str(verified.path.relative_to(root)), verified.sha256))
+        inserted = db.execute("""INSERT INTO repeats
+            SELECT v.job,v.number,?,? FROM vehicle_attempts v JOIN jobs j ON j.id=v.job
+            WHERE v.job=? AND v.number=? AND v.spawn_job=? AND j.state='running' AND j.active=v.number""",
+            (str(verified.path.relative_to(root)), verified.sha256, job, number, verified.attempt_id))
+        if inserted.rowcount != 1:
+            raise ValueError("Recording is not for the active repeat")
 
 
 def execute_repeats(db, root, job, token):

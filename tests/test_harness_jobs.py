@@ -326,6 +326,18 @@ class HarnessJobs(unittest.TestCase):
         issued = jobs.VerifiedVehicleRecording(path, self.plan, attempt)
         with self.assertRaises(AttributeError):
             issued.attempt_id = "other"
+        for state, active, reason in (("queued", 0, "running job"), ("completed", 0, "running job"),
+                                     ("running", 2, "active repeat")):
+            with self.db:
+                self.db.execute("UPDATE jobs SET state=?,active=? WHERE id=?", (state, active, self.job))
+            with self.assertRaisesRegex(ValueError, reason):
+                jobs._credit_recording(self.db, self.root, self.job, 1, issued)
+            self.assertEqual(jobs.status(self.db, self.job)["recordedRepeats"], 0)
+        with self.db:
+            self.db.execute("UPDATE jobs SET active=1 WHERE id=?", (self.job,))
+        for invalid in (True, 0, self.plan["repeats"] + 1):
+            with self.assertRaisesRegex(ValueError, "repeat count"):
+                jobs._credit_recording(self.db, self.root, self.job, invalid, issued)
         (output / "vehicle.csv").write_bytes(b"replaced")
         with self.assertRaisesRegex(ValueError, "telemetry"):
             jobs._credit_recording(self.db, self.root, self.job, 1, issued)
