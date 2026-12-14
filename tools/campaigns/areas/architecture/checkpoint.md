@@ -2,6 +2,14 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Public command registration, December 14, 2026
+
+Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.
+
+The registration-disabled net472 build and compiled architecture audit passed. The 26 button tests and seven contract tests passed. The managed handbook fixture checked the concrete delegates and isolated dispatch, including failed construction, caption changes, F1 and context menus. The project workspace, template and companion checks passed. The narrow frame check failed on both baseline and candidate at workstation scaling and passed in a DPI-unaware test thread. Local panel measurements differed from the saved snapshot. The baseline and candidate exported identical 18-panel JSON (SHA-256 `2cfd6b52093458217cd6bf634e5be62a7bcdba08cf078eae53fc04c6d93b0f7e`). Keep the hosted Windows fixture and snapshot checks required.
+
+The handbook build checked 69 pages. Browser tests passed 190 checks with two skips. The changed-source and automation reference checks passed. Unrelated stale evidence remains outside this review. Preserve native acceptance as a separate decision. The release owner schedules the [host matrix](audit.md#public-command-inventory). Compare the selected owner and receipt, including refusal on stale inputs, before granting any native credit.
+
 ## Final campaign integration — December 8, 2026
 
 The recovered contracts landed at `8def2f943ff3a6f06e04f842fab14726702c2dce` through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80) against public main `86c7580a62900ce20f48ec97d8a20ca6f3a4af13`. That base contains the completed #87/#86/#88 foundation and the [freshly reviewed #102 diagnostics](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633). The production reconciliation preserves the reviewed `f952d63` contract owners and diagnostics lifetime hooks. No competing validation path or numerical algorithm change was introduced.

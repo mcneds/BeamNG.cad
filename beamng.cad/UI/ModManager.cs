@@ -11,7 +11,7 @@ using ISldWorks = SolidWorks.Interop.sldworks.ISldWorks;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class ModManager : HandbookForm
+    internal sealed partial class ModManager : HandbookForm
     {
         private readonly ExporterSettings settings;
         private string profilePath;
@@ -66,7 +66,7 @@ namespace BeamNG.Cad.UI
             AddField(fields,"Author",author);AddField(fields,"Description",description);AddField(fields,"Configuration",configuration);
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             Button(actions,"Choose build...",()=> {using(var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput})if(picker.ShowDialog(this)==DialogResult.OK){ValidateProjectBuild(picker.FileName);receipt.Text=picker.FileName;explicitBuild=true;RememberBuild();RefreshStatus();}});
-            Button(actions,"Follow latest package",()=>InspectDelivery(true));
+            actions.Controls.Add(RegisteredButton.FollowLatestPackage(this));
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName="vehicle-copy.beamng-project.json"})
@@ -82,7 +82,7 @@ namespace BeamNG.Cad.UI
             Button(buttons,"Save for future builds",()=> {SaveProfile();metadataDirty=false;status.Text="Name and image saved for future builds. Apply to update the selected build.";});
             applyButton=Button(buttons,"Apply to selected build",()=>Run(Apply));
             installButton=Button(buttons,"Install selected build",()=>Run(Install));
-            Button(buttons,"Refresh status",RefreshStatus);
+            buttons.Controls.Add(RegisteredButton.RefreshStatus(this));
             Button(buttons,"Open build folder",()=>Open(Path.GetDirectoryName(receipt.Text)));
             Button(buttons,"Open mods folder",()=>Open(settings.ModsDirectory));
             Button(buttons,"Open calibration report",()=>Process.Start(new ProcessStartInfo(ModPackage.CalibrationReport(receipt.Text)){UseShellExecute=true}));

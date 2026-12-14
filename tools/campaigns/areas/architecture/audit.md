@@ -16,9 +16,23 @@ Each [scenario](scenarios.json) names its production owner, required fact, curre
 | Saved CLR records | Every compiled `DataContract` type appears in a scenario inventory. | Readers preserve compatibility and validate the fields they consume. Registration does not validate live CAD references. |
 | Owner-issued sessions and receipts | Catalogued factories must exist in the compiled assembly. Their returned session is sealed, has private constructors and exposes no writable fields or property setters outside the owner. | The operation checks its external inputs again at use; native operations additionally verify their owning thread, document and configuration. |
 | Durable jobs | Maintained Python workers may not reach through the verified job owner to its private persistence function. | Existing `PreparedBuild`, `PreparedSweep` and `VerifiedVehiclePlan` admission, retry identity, execution and receipt checks remain in their current owners. |
-| Components Capture | The generated factory binds its stable handbook ID to `component.captureMountPoints` and passes the registered native entry point to the UI adapter. The ordinary constructor is private. | The existing `MountPointCapture` owner performs capture and commit validation. Other controls retain their current construction. |
+| Public engineering controls | The generated factory binds a private route to a sealed view or a dialog confirmation. The [catalog](../../../../beamng.cad/UI/button_help.json) supplies its help and ordered operation IDs. | The original operation owner still validates selections, revisions and commits. |
 
-The factory generator checks the registered adapter and requires its placement in the workspace. It does not impose a raw WinForms constructor ban across the rest of the UI. The later typed command catalog requires a separate migration of the current controls and their help identities.
+## Public command inventory
+
+[commands.json](commands.json) records the migration. Look up an anchor in `routes` to find its factory, source file (defaults to the view), placement count (defaults to one), automation name, adapter target and any event subscriber. Match each operation ID to its execution host and entry point in `operations`. The build compares these expectations to both shipped catalogs. The [adapters](../../../../beamng.cad/UI/RegisteredButton.cs) use the view?s existing guard. Capture receives `MountPointCapture.Begin` directly. Dialog confirmation returns OK to the enclosing workflow, which retains the pin acquired before showing the dialog.
+
+| Surface | Placement and dispatch | Required host acceptance |
+| --- | --- | --- |
+| Overview, Project and template setup | Reuse the same factory on both pages. Resume has a second destination. Import and Continue switch identity and callback together. | Reopen, cancel and change active documents. Check layout selection, template backup and stale receipt refusal. |
+| Components, brakes, straps and mounts | Direct task guards, inspection and companion events, named assignment fields and dialog confirmations. Next step uses the explicit companion state. | Verify configuration, selections, midpoint, edit versus remeasure, strap removal, source versus copied-body removal and rollback on refusal. |
+| Build and appearance | Both packaging placements use one adapter. The variant dialog has its own Build anchor. | Compare saved appearance, calibration, native capture and pinned variant receipts. Check cancellation and changed inputs. |
+| Verify, delivery and jobs | Package checks branch by artifact. Submit plans before running. Query and cancel retain distinct operation IDs. The manager keeps explicit and latest receipt modes. | Exercise the pinned ZIP, scenario and attachment routes, stale revisions, job cancellation and result identity on the appropriate host. |
+| SolidWorks command bar | `bar` pins each group member, numeric ID and handbook anchor. Navigation, folder opening and the planned frame highlight have no public API binding. | In SolidWorks confirm command availability, hover, Ctrl-click and normal dispatch on a valid document and a switched document. |
+
+Use `count` for identical placements and `variantOf` for a distinct placement with the same public identity. A new public action requires a canonical route. Use `alternateFor` for a navigation state of the same control. A caption alone never changes the registered operation. Interface and planned controls may still use ordinary WinForms constructors. The planned attachment-draft Capture and named Materials highlight remain separate from the registered component actions. The API campaign owns promotion of pending operations.
+
+The source checks cover catalog admission, direct factory calls, known button helpers, registered task wiring and declared subscriptions. They do not infer arbitrary program behavior from C# text. Add a refusal fixture when introducing a new construction pattern. In the [reference procedure](../../../../website/src/content/docs/contributors/api-reference.md), follow the compiled control and reciprocal link checks before publishing.
 
 ## Running the checks
 
@@ -38,7 +52,7 @@ Normal Windows add-in builds generate the registered factory before compilation 
 python tools/campaigns/areas/architecture/audit.py --assembly beamng.cad/bin/ci/beamng.cad.dll
 ```
 
-The Windows CI fixture compiles independently authored saved records, helpers and closed or writable sessions, then runs the same assembly inspector and admission check. The managed button-handbook fixture verifies the real registered button's private construction, callback and stable hover/help identity after a caption change. These checks do not launch SolidWorks or BeamNG. Existing compiled workspace and handbook panel gates remain required.
+The Windows CI fixture compiles independently authored saved records, helpers and closed or writable sessions, then runs the same assembly inspector and admission check. Run `powershell.exe -NoProfile -STA -File tools/Test-ButtonHandbook.ps1 -BuildDirectory beamng.cad/bin/ci` against that build. It checks concrete factory delegates, clicks the compiled controls with isolated command receivers, exercises dialog results and intercepts F1 and menu navigation before browser or clipboard access. These checks do not launch SolidWorks or BeamNG. Existing compiled workspace and handbook panel gates remain required.
 
 ## Adding a contract
 

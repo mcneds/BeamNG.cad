@@ -5,18 +5,123 @@ namespace BeamNG.Cad.UI
 {
     internal sealed partial class ComponentWorkflow
     {
-        internal sealed partial class RegisteredButton : Button
-        {
-            internal ButtonHandbook.Entry Help { get; }
+        void IComponentWorkflowCommands.BrakeComponentSettings() => Run(EditBrakeComponent);
+        void IComponentWorkflowCommands.SetCaliperContactFaces() => Run(() => MeasureCaliper(false));
+        void IComponentWorkflowCommands.RemeasureCaliperFaces() => Run(() => MeasureCaliper(true));
+        void IComponentWorkflowCommands.AddLimitStrap() => Run(() => EditLimitStrap("Add"));
+        void IComponentWorkflowCommands.EditLimitStrap() => Run(() => EditLimitStrap("Edit"));
+        void IComponentWorkflowCommands.RemoveLimitStrap() => Run(() => EditLimitStrap("Remove"));
+        void IComponentWorkflowCommands.SetToSelected() => Run(AddComponent);
+        void IComponentWorkflowCommands.AssignWholeComponents() => Run(() => AddAssignment(true));
+        void IComponentWorkflowCommands.AddToComponent() => Run(() => AssignGeometry(false, true));
+        void IComponentWorkflowCommands.RemoveSelected() => Run(() => RemoveGeometry(false));
+        void IComponentWorkflowCommands.ClearBodies() => Run(() => RemoveGeometry(true));
+        void IComponentWorkflowCommands.NewComponent() => Run(NewTaggedGroup);
+        void IComponentWorkflowCommands.SaveVisualAssignment() => Run(ReplaceAppearance);
+        void IComponentWorkflowCommands.PackageSavedAppearances() => Run(PackageAppearances);
+        void IComponentWorkflowCommands.AlignAppearance() => Run(AlignAppearance);
+        void IComponentWorkflowCommands.GenerateComponentPreview() => Run(Preview);
+        void IComponentWorkflowCommands.EstimateFromCad() => Run(Suggest);
+        void IComponentWorkflowCommands.RefreshTaggedCad() => Run(RefreshTaggedCad);
+        void IComponentWorkflowCommands.BuildFinalDriveVariantFromCapture() => Run(BuildCapturedVariant, false);
+        void IComponentWorkflowCommands.PublishVehicleCapture() => Run(PublishCurrentCapture);
+        void IComponentWorkflowCommands.ChooseVehicleCalibration() => Run(ChooseVehicleCalibration);
+        void IComponentWorkflowCommands.ClearCalibration() => Run(ClearVehicleCalibration);
+        void IComponentWorkflowCommands.CheckArchiveSpawn() => Run(CheckArchiveSpawn, false);
+        void IComponentWorkflowCommands.VerifyScenarios() => Run(() => RunPackageChecks(attachmentsOnly: false), false);
+        void IComponentWorkflowCommands.VerifyPackage() => Run(VerifyAttachments, false);
+    }
 
-            private RegisteredButton(string id, Action execute)
+    internal sealed partial class ProjectWorkspace
+    {
+        void IProjectWorkspaceCommands.SeatCamera() => WithProjectGuard(EditSeatCamera);
+        void IProjectWorkspaceCommands.NewFromCad() => WithProjectGuard(NewProject);
+        void IProjectWorkspaceCommands.OpenSavedProject() => WithProjectGuard(OpenProject);
+        void IProjectWorkspaceCommands.ResumeCurrentAssembly() => WithProjectGuard(() => { if (ResumeActive()) Navigate("Overview"); });
+        void IProjectWorkspaceCommands.ResumeProject() => WithProjectGuard(() => { if (ResumeActive()) Navigate("Project"); });
+    }
+
+    internal sealed partial class TemplateImportPanel
+    {
+        void ITemplateImportPanelCommands.ResetToImportedTemplate() => ResetRequested?.Invoke();
+        void ITemplateImportPanelCommands.StartFreshFromCad() => FreshRequested?.Invoke();
+        void ITemplateImportPanelCommands.OpenSavedProjectFromTemplate() => OpenRequested?.Invoke();
+        void ITemplateImportPanelCommands.ImportPhysicsTemplate() => ImportRequested?.Invoke();
+        void ITemplateImportPanelCommands.ContinueTemplate() => ContinueRequested?.Invoke();
+    }
+
+    internal sealed partial class AssignmentInspectionPanel
+    {
+        void IAssignmentInspectionPanelCommands.ShowInSolidworks() => ShowCurrent();
+    }
+
+    internal sealed partial class CompanionAssemblyPanel
+    {
+        void ICompanionAssemblyPanelCommands.OpenCompanion() => OpenRequested?.Invoke();
+    }
+
+    internal sealed partial class WorkflowNextStep
+    {
+        void IWorkflowNextStepCommands.CompanionHandoff() => FollowRequested?.Invoke();
+        void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
+    }
+
+    internal sealed partial class ModManager
+    {
+        void IModManagerCommands.FollowLatestPackage() => Guard(() => InspectDelivery(true));
+        void IModManagerCommands.RefreshStatus() => Guard(RefreshStatus);
+    }
+
+    internal sealed partial class VehicleTestJobsForm
+    {
+        void IVehicleTestJobsFormCommands.SubmitPackage() => RunJob(Submit);
+        void IVehicleTestJobsFormCommands.Status() => RunJob(() => Query("job.status"));
+        void IVehicleTestJobsFormCommands.Results() => RunJob(() => Query("test.result"));
+        void IVehicleTestJobsFormCommands.CancelJob() => RunJob(() => Query("job.cancel"));
+    }
+
+    // Only the generated partial can pair a route with a view. A dialog returns
+    // OK to the existing workflow, which still validates and commits the edit.
+    internal sealed partial class RegisteredButton : Button
+    {
+        private readonly Route route;
+        private readonly ButtonHandbook.Entry primary, alternate;
+        private readonly Action execute, navigate;
+        private bool navigating;
+
+        internal ButtonHandbook.Entry Help => navigating ? alternate : primary;
+        internal event Action IdentityChanged;
+
+        internal void ShowContinuation(bool imported)
+        {
+            if (route != Route.ImportPhysicsTemplate) throw new InvalidOperationException();
+            SelectAction(imported, null);
+        }
+
+        internal void ShowNextStep(bool openCompanion, string caption)
+        {
+            if (route != Route.CompanionHandoff) throw new InvalidOperationException();
+            SelectAction(!openCompanion, caption);
+        }
+
+        private void SelectAction(bool navigation, string caption)
+        {
+            var changed = navigating != navigation;
+            navigating = navigation;
+            Text = caption ?? Help.label;
+            if (changed) IdentityChanged?.Invoke();
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            if (execute == null)
             {
-                if (execute == null) throw new ArgumentNullException(nameof(execute));
-                Help = ButtonHandbook.ById(id);
-                Text = Help.label;
-                AutoSize = true;
-                Click += (sender, args) => execute();
+                base.OnClick(e);
+                return;
             }
+            var dispatch = navigating ? navigate : execute;
+            base.OnClick(e);
+            dispatch();
         }
     }
 }

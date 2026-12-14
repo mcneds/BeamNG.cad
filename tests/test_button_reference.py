@@ -1,4 +1,6 @@
 import json
+from copy import deepcopy
+from runpy import run_path
 from pathlib import Path
 import re
 import unittest
@@ -6,6 +8,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "beamng.cad/UI"
+GENERATOR = run_path(str(ROOT / "tools/generate-action-buttons.py"))
+ADAPTERS = (UI / "RegisteredButton.cs").read_text(encoding="utf-8-sig")
 
 
 class ButtonReferenceTests(unittest.TestCase):
@@ -72,7 +76,8 @@ class ButtonReferenceTests(unittest.TestCase):
         button = next(b for b in self.buttons if b["id"] == "package-saved-appearances")
         self.assertEqual(button["operations"], ["component.packageAppearances"])
         source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
-        self.assertEqual(source.count('"Package saved appearances",()=>Run(PackageAppearances)'), 2)
+        self.assertEqual(source.count("RegisteredButton.PackageSavedAppearances(this)"), 2)
+        self.assertIn("PackageSavedAppearances() => Run(PackageAppearances)", ADAPTERS)
         handler = source.split("private async Task PackageAppearances()", 1)[1].split("private Task ", 1)[0]
         self.assertIn("AppearancePackaging.PackageAsync(", handler)
         for private_route in ("RunWorker", "ExportAsync", "CaptureSteeringAppearance", "ExportCoilover"):
@@ -114,7 +119,9 @@ class ButtonReferenceTests(unittest.TestCase):
         for key in ("refresh-status", "follow-latest-package"):
             self.assertEqual(entries[key]["operations"], ["package.inspectDelivery"])
         manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
-        for fragment in ('"Follow latest package",()=>InspectDelivery(true)', '"Refresh status",RefreshStatus',
+        self.assertIn("FollowLatestPackage() => Guard(() => InspectDelivery(true))", ADAPTERS)
+        self.assertIn("RefreshStatus() => Guard(RefreshStatus)", ADAPTERS)
+        for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)
 
@@ -190,38 +197,75 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_mount_capture_uses_public_operation(self):
         capture = next(button for button in self.buttons if button["id"] == "capture")
         self.assertEqual(capture["operations"], ["component.captureMountPoints"])
-        from runpy import run_path
-        render = run_path(str(UI.parents[1] / "tools/generate-action-buttons.py"))["render"]
         handler = (UI / "ComponentWorkflow.RegisteredActions.cs").read_text(encoding="utf-8-sig")
-        layout = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
-        operations = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())["operations"]
         self.assertIn("CaptureMountPoints(global::BeamNG.Cad.Preparation.MountPointCapture.Begin)",
-                      render([capture], operations, handler, layout))
-        for bad in (dict(capture, description=" "), dict(capture, operations=["missing"]),
-                    dict(capture, handler="OtherCapture")):
-            with self.assertRaises(ValueError):
-                render([bad], operations, handler, layout)
-        with self.assertRaises(ValueError):
-            render([capture], operations, handler + "new Button();", layout)
+                      GENERATOR["render"](*GENERATOR["inputs"]()))
         self.assertIn("var capture=begin(", handler)
         self.assertIn("capture.Commit(", handler)
         for private_write in ("new MountAnchors(", "PersistProject(", "project.Save("):
             self.assertNotIn(private_write, handler)
 
     def test_registered_action_rejects_malformed_or_ambiguous_catalogs(self):
-        from runpy import run_path
-        render = run_path(str(UI.parents[1] / "tools/generate-action-buttons.py"))["render"]
-        capture = next(button for button in self.buttons if button["id"] == "capture")
-        operations = json.loads((UI.parent / "FramePipeline/api_operations.json").read_bytes())["operations"]
-        handler = (UI / "ComponentWorkflow.RegisteredActions.cs").read_text(encoding="utf-8-sig")
-        layout = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
-        for invalid in ({"capture": capture}, [capture, None], [capture, capture]):
-            with self.subTest(catalog=invalid), self.assertRaises(ValueError):
-                render(invalid, operations, handler, layout)
-        for row in (dict(capture, coverage="planned"), dict(capture, label=" "),
-                    dict(capture, handler="Capture;Run"), dict(capture, operations=["capture.saved"])):
-            with self.subTest(entry=row), self.assertRaises(ValueError):
-                render([row], operations, handler, layout)
+        buttons, ops, inventory, sources = GENERATOR["inputs"]()
+        render = GENERATOR["render"]
+        capture = next(b for b in buttons if b["id"] == "capture")
+        for invalid in ({"capture": capture}, [capture, None], buttons + [capture], buttons[:-1] + [
+                dict(capture, id="another-command", handler=None)]):
+            with self.assertRaises(ValueError):
+                render(invalid, ops, inventory, sources)
+        for edit in (dict(coverage="planned"), dict(label=" "), dict(description=" "),
+                     dict(handler="OtherCapture"), dict(handler="Capture;Run"), dict(operations=["missing"]),
+                     dict(operations=["component.preview"]), dict(operations=["capture.saved"])):
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                render([dict(b, **edit) if b == capture else b for b in buttons], ops, inventory, sources)
+        with self.assertRaises(ValueError):
+            render(buttons, ops + [ops[0]], inventory, sources)
+        with self.assertRaises(ValueError):
+            render(buttons, [dict(o, entryPoint="BeamNG.Cad.Wrong.Begin") if o["id"] == "component.preview"
+                             else o for o in ops], inventory, sources)
+        with self.assertRaises(ValueError):
+            GENERATOR["unique"]([("Capture", 1), ("Capture", 2)])
+
+    def test_reject_incomplete_wrong_or_duplicate_registration(self):
+        buttons, ops, inventory, sources = GENERATOR["inputs"]()
+        for mutate in (
+            lambda r: r.pop("VerifyPackage"),
+            lambda r: r.update(OtherPreview=r["GenerateComponentPreview"]),
+            lambda r: r["VerifyScenarios"]["operations"].reverse(),
+            lambda r: r["RemoveSelected"]["operations"].pop(),
+            lambda r: r["ResumeProject"].update(variantOf="CaptureMountPoints"),
+            lambda r: r["CancelJob"].update(id="results"),
+            lambda r: r["PackageSavedAppearances"].update(count=1),
+            lambda r: r["ContinueTemplate"].update(alternateFor="NewComponent"),
+        ):
+            changed = deepcopy(inventory)
+            mutate(changed["routes"])
+            with self.assertRaises(ValueError):
+                GENERATOR["render"](buttons, ops, changed, sources)
+
+    def test_reject_bypasses_and_inconsistent_dispatch(self):
+        buttons, ops, inventory, sources = GENERATOR["inputs"]()
+        for file, before, after in [
+            ("ComponentWorkflow", "RegisteredButton.CaptureMountPoints(this)", "/*RegisteredButton.CaptureMountPoints(this)*/"),
+            ("ComponentWorkflow", "RegisteredButton.VerifyPackage(this)", "RegisteredButton.VerifyScenarios(this)"),
+            ("ComponentWorkflow", "", 'Button(panel, "Renamed preview", () => Run(Preview));'),
+            ("ComponentWorkflow.RegisteredActions", "", "new Button();"),
+            ("ModManager", "", 'new System.Windows.Forms.Button { Text = "Refresh status" };'),
+            ("VehicleTestJobsForm", "", 'toolbar.Items.Add("Cancel job");'),
+            ("VehicleTestJobsForm", "", 'Button("Status", () => Query("test.result"));'),
+            ("RegisteredButton", "MeasureCaliper(true)", "MeasureCaliper(false)"),
+            ("RegisteredButton", 'Query("job.cancel")', 'Query("job.status")'),
+            ("ComponentWorkflow.VehicleSetup", "Run(ResetPhysicsTemplate)", "Run(ImportPhysicsTemplate)"),
+            ("ComponentWorkflow.VehicleSetup", "", "companionPanel.OpenRequested += RequestOpenCompanion;"),
+            ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
+            ("MainSwAddIn", "Show = 11", "Show = 12"),
+        ]:
+            altered = dict(sources)
+            altered[file] = sources[file].replace(before, after, 1)
+            with self.subTest(file=file, after=after), self.assertRaises(ValueError):
+                GENERATOR["render"](buttons, ops, inventory, altered)
+        sources["NewPanel"] = 'new Button { Text = "Close" }; // RegisteredButton.VerifyPackage(this)'
+        GENERATOR["render"](buttons, ops, inventory, sources)
 
     def test_overview_shortcuts_and_package_check_keep_their_distinct_routes(self):
         workspace = (UI / "ProjectWorkspace.cs").read_text(encoding="utf-8-sig")
@@ -233,11 +277,13 @@ class ButtonReferenceTests(unittest.TestCase):
             self.assertIn(f'Action(panel,"{entry["label"]}",()=>Navigate("{target}")', workspace)
         self.assertIn('"OverviewVerifyPackage"', workspace)
         components = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
-        self.assertIn('Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false))', components)
+        self.assertIn('connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this))', components)
         handler = (UI/"ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig").split("Task VerifyAttachments()", 1)[1]
         self.assertIn("attachment_check.py", handler)
         self.assertIn("scenario_suite.py", handler)
-        self.assertIn('Button(verification,"Verify scenarios",()=>Run(()=>RunPackageChecks(attachmentsOnly:false),false))', components)
+        self.assertIn('verification.Controls.Add(RegisteredButton.VerifyScenarios(this))', components)
+        self.assertIn("VerifyPackage() => Run(VerifyAttachments, false)", ADAPTERS)
+        self.assertIn("VerifyScenarios() => Run(() => RunPackageChecks(attachmentsOnly: false), false)", ADAPTERS)
         self.assertEqual(entries["verify-scenarios"]["operations"], ["package.checkScenarios", "package.checkAttachments"])
         self.assertNotIn('"verify --manifest "', components)
         for pin in ("--manifest-sha256", "--archive-sha256", "--project-sha256"):

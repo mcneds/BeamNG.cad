@@ -13,6 +13,10 @@ $type = $assembly.GetType('BeamNG.Cad.UI.ProjectWorkspace',$true)
 $navigate = $type.GetMethod('Navigate',[Reflection.BindingFlags]'Instance,NonPublic')
 
 function Get-ButtonId([Windows.Forms.Button]$button) {
+    # Public controls keep their handbook anchor across caption changes.
+    if ($button -is [Windows.Forms.Button] -and $button.GetType().FullName -eq 'BeamNG.Cad.UI.RegisteredButton') {
+        return $button.GetType().GetProperty('Help',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($button).id
+    }
     return ($button.Text.ToLowerInvariant() -replace '[^a-z0-9]+','-').Trim('-')
 }
 
