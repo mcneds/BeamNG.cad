@@ -457,7 +457,13 @@ class PortableCaptureTests(unittest.TestCase):
                 archive_path = self.root/f"bad-{index}.zip"
                 with zipfile.ZipFile(archive_path,"w") as archive:
                     archive.writestr("capture.json","{}")
-                    archive.writestr(name,"invalid")
+                    # ZipFile.writestr normalizes backslashes on Windows. Set
+                    # the on-disk name explicitly so every host tests the same ZIP.
+                    member = zipfile.ZipInfo("invalid")
+                    member.filename = name
+                    archive.writestr(member,"invalid")
+                with zipfile.ZipFile(archive_path) as archive:
+                    self.assertEqual(archive.infolist()[-1].orig_filename,name)
                 output = self.root/f"bad-output-{index}"
                 with self.assertRaises(ValueError):
                     benchmark.unpack_capture(archive_path,output)

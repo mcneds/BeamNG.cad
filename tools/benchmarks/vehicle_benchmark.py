@@ -737,6 +737,10 @@ def unpack_capture(archive_path, output):
     if output.exists():
         raise FileExistsError("Use a fresh capture extraction directory")
     with zipfile.ZipFile(archive_path) as archive:
+        # ZipInfo normalizes backslashes on Windows and truncates at NUL.
+        # Validate the actual archive names before using the normalized keys.
+        if any(info.orig_filename != info.filename for info in archive.infolist()):
+            raise ValueError("Capture archive member name was normalized")
         names = archive.namelist()
         if len(set(name.casefold() for name in names)) != len(names):
             raise ValueError("Duplicate capture archive member")
