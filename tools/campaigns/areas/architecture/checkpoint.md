@@ -2,6 +2,18 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Durable job admission — December 14, 2026
+
+Follow-up on `f413588` found that a valid first recording still received credit on a queued job, on a completed job or while repeat two was active. The credit owner now requires a running vehicle job and a planned repeat number. The insertion itself checks the current active repeat and dispatched instance. Interrupted runs still recover through the normal executor. The separate question of corroborating the original score against raw completion and spawn files remains open.
+
+[PR #115](https://github.com/mcneds/BeamNG.cad/pull/115) landed at `d5ef932e3dacb7b02a215f835a488cb089061e53` with its [reviewed compiled checks](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700639198). On `35ff25c`, assigning the jobs module to another name let a caller pass the source scan and submit a raw plan through `_persist`. Replacing a ZIP between planning and submission also admitted both a new vehicle job and a prebuilt sweep. An unknown operation reached the vehicle executor. A sweep test actually executed a caller-supplied sweep against a build parent.
+
+The [store](../../../../beamng.cad/FramePipeline/harness_jobs.py) now requires an owner-issued input at insertion and rechecks new plans against current packages or capture bytes. Exact retries keep their original identity. Executors reload the running job for the required operation. The historical vehicle plan format omits the operation and identifies its scenario by protocol. Ordinary SQLite clients can still bypass this cooperative boundary by editing the database directly.
+
+The [offline cases](../../../../tests/test_api_extensions.py) exercise direct refusal, package replacement, preserved retries, proper sweep submission and incorrect dispatch. The 80-test cohort passed, including historical reads, experiment authoring and isolated packaging. The registration-disabled net472 build passed with 55 warnings, zero errors and 182 sidecars. Source and actual bundle produced identical independent scoring reports with ten refusals, no native launches and preserved build bytes. A separate Windows MCP smoke test timed out on both unchanged job code and the candidate during the first telemetry call. Preloading NumPy before stdio allowed the workflow to finish. The ordinary Windows transport remains unverified.
+
+Next, verify the hosted integration against current main and retain the native acceptance queue below. Run the job and scoring fixtures again if the runtime owners change.
+
 ## Public command registration, December 14, 2026
 
 Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.
@@ -26,7 +38,7 @@ The old audit accepted an extra factory, a same-name overload, an internal issue
 
 Offline Windows verification used a registration-disabled net472 build with 55 warnings and zero errors. The DLL audit, 182 sidecar inventory, project revision, saved brake, saved opening, companion-state, workspace, handbook and API/UI delivery checks passed. The handbook build checked 69 pages. Browser tests passed 188 with two skips. The changed-source documentation gate passed. Existing unrelated review differences remain visible in the full check. No native application ran.
 
-Next, close the job-store admission gap. A synthetic FramePipeline caller assigned the imported jobs module to a second name, passed the source check and persisted a raw build plan in an isolated database. Refuse that request at the actual write boundary with zero inserted rows. Preserve verified vehicle, build and sweep submissions, exact historical retries and refusal of conflicting inputs. Recheck changed package bytes before accepting a new job.
+The durable job check above follows up the indirect persistence bypass.
 
 ## Final campaign integration — December 8, 2026
 

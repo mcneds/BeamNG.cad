@@ -29,7 +29,7 @@ class HarnessJobs(unittest.TestCase):
         self.options = dict(game="game", profile="profile")
         with patch.object(jobs, "plan", return_value=self.plan):
             self.verified = jobs.VerifiedVehiclePlan.from_saved("package", self.plan)
-        self.job = jobs.submit_vehicle(self.db, "first", self.verified, **self.options)
+            self.job = jobs.submit_vehicle(self.db, "first", self.verified, **self.options)
 
     def test_submit_requires_verified_package_and_owns_immutable_plan(self):
         with self.assertRaises(TypeError):
@@ -82,7 +82,7 @@ class HarnessJobs(unittest.TestCase):
         def submit(_):
             with closing(jobs.connect(self.root)) as db:
                 return jobs.submit_vehicle(db, "same", self.verified, **self.options)
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with patch.object(jobs, "plan", return_value=self.plan), ThreadPoolExecutor(max_workers=4) as pool:
             self.assertEqual(len(set(pool.map(submit,range(8)))),1)
         with self.assertRaisesRegex(ValueError,"different inputs"):
             jobs.submit_vehicle(self.db, "first", self.verified, game="game", profile="different")
@@ -159,8 +159,8 @@ class HarnessJobs(unittest.TestCase):
                 self.plan = dict(self.plan, requestedScore=score)
                 with patch.object(jobs, "plan", return_value=self.plan):
                     verified = jobs.VerifiedVehiclePlan.from_saved("package", self.plan)
-                self.job = jobs.submit_vehicle(self.db, "contradictory-" + score,
-                                               verified, **self.options)
+                    self.job = jobs.submit_vehicle(self.db, "contradictory-" + score,
+                                                   verified, **self.options)
 
                 def run(*args, **kwargs):
                     self.recording(args[5])
@@ -326,6 +326,18 @@ class HarnessJobs(unittest.TestCase):
         issued = jobs.VerifiedVehicleRecording(path, self.plan, attempt)
         with self.assertRaises(AttributeError):
             issued.attempt_id = "other"
+        for state, active, reason in (("queued", 0, "running job"), ("completed", 0, "running job"),
+                                     ("running", 2, "active repeat")):
+            with self.db:
+                self.db.execute("UPDATE jobs SET state=?,active=? WHERE id=?", (state, active, self.job))
+            with self.assertRaisesRegex(ValueError, reason):
+                jobs._credit_recording(self.db, self.root, self.job, 1, issued)
+            self.assertEqual(jobs.status(self.db, self.job)["recordedRepeats"], 0)
+        with self.db:
+            self.db.execute("UPDATE jobs SET active=1 WHERE id=?", (self.job,))
+        for invalid in (True, 0, self.plan["repeats"] + 1):
+            with self.assertRaisesRegex(ValueError, "repeat count"):
+                jobs._credit_recording(self.db, self.root, self.job, invalid, issued)
         (output / "vehicle.csv").write_bytes(b"replaced")
         with self.assertRaisesRegex(ValueError, "telemetry"):
             jobs._credit_recording(self.db, self.root, self.job, 1, issued)
@@ -367,7 +379,8 @@ class HarnessJobs(unittest.TestCase):
             row["observed"]["revision"]="5"*64
             p.write_text(json.dumps(row))
         self.assertEqual(self.execute(run)["recordedRepeats"],0)
-        self.job=jobs.submit_vehicle(self.db, "contended", self.verified, **self.options)
+        with patch.object(jobs, "plan", return_value=self.plan):
+            self.job=jobs.submit_vehicle(self.db, "contended", self.verified, **self.options)
         def busy(*a,**k):
             raise RuntimeError("Another harness runner owns this user folder")
         self.assertIn("owns this user folder",self.execute(busy)["reason"])
