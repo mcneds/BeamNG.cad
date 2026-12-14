@@ -142,6 +142,28 @@ python -B tools/api_campaign/check_driveline_draft.py compare CASE
 
 The editor opens real dialogs on the fixture thread. Leave that thread's dialogs to the fixture. The client uses only the public assembly. Compare the complete draft receipts, selected records, graph digests, metre values and hashes of every input file. Only newly allocated IDs may differ. Require a one-to-one mapping and the same references on every port, shaft and connection. Retain the separate Apply, live CAD resolution and runtime checks.
 
+### Compare reviewed joint bindings
+
+Start an isolated development run. Build the add-in with registration disabled.
+On an inactive desktop in Windows PowerShell STA, create an empty fixture
+directory and run `tools/api_campaign/Test-JointBindings.ps1 -BuildDirectory BIN -Destination DIRECTORY`.
+A public client and the production editors each start from the same project bytes.
+The test reopens the saved data and compares both hashes, the backup, the
+receipt, SI centre and axis, point mode, owners and retained links. It also
+exercises cancellation, unsupported and unresolved joints, ownership errors
+and stale revisions. Keep fixture files and receipts private.
+
+For live qualification, coordinate a SolidWorks slot. Use disposable copies of
+an assembly and saved project with a reviewed native mate, paired hardpoints
+and a driveline port with an assigned moving member. Record the build,
+configuration and update stamp. Verify both binding pickers, a captured point,
+the joint centre, a mirrored point, both batch directions and removal. Repeat
+through a separate client on a restored copy. Reopen and compare bindings,
+selected owners, saved revisions, metres, axis direction and preflight results.
+Reassign the member and suppress a mate in separate trials. Refresh the scan
+and confirm the stale binding cannot be saved. Retain generation and runtime
+acceptance separately.
+
 ### Compare driveline Apply
 
 Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.

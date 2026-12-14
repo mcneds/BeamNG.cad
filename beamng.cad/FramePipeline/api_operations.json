@@ -187,6 +187,39 @@
       "direction": {"requestFrom": ["Driveline editor", "offline automation"], "handledBy": "headless", "reply": "Return the saved graph receipt or explain which owner, reference or revision to review. Check graph separately before building."}
     },
     {
+      "id": "joint.bindReviewed",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Bind",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, identity and SHA-256. Request ID, component ID, approved joint ID and point mode. Supply the retained anchor or mirror request ID when keeping a point."],
+      "acceptedProvenance": ["Current saved project, its active template selections and reviewed physical owners."],
+      "outputs": ["Previous and new hardpoint, joint centre in metres, axis, workspace mode, catalog hash and saved revision."],
+      "direction": {"requestFrom": ["Offline automation", "Joint and driveline editors"], "handledBy": "headless", "reply": "Check the saved binding and revision, or review the identified owner and retry."}
+    },
+    {
+      "id": "driveline.bindJoint",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, identity and SHA-256. Endpoint ID, component ID and approved joint ID. The saved moving member and any separate axis reference must be compatible."],
+      "acceptedProvenance": ["Current saved project, its active template selections and reviewed physical owners."],
+      "outputs": ["Previous and new endpoint binding, approved joint centre in metres, axis, member and saved revision."],
+      "direction": {"requestFrom": ["Offline automation", "Joint and driveline editors"], "handledBy": "headless", "reply": "Check the saved binding and revision, or review the identified owner and retry."}
+    },
+    {
+      "id": "joint.mirrorPoints",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Mirror",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, identity and SHA-256. Use add or remove with a destination request ID. Use leftToRight or rightToLeft to fill empty opposite hardpoints."],
+      "acceptedProvenance": ["Current saved project, its active template selections and reviewed physical owners."],
+      "outputs": ["Previous and new binding links across BeamNG X = 0, owners, workspace mode and saved revision."],
+      "direction": {"requestFrom": ["Offline automation", "Joint and driveline editors"], "handledBy": "headless", "reply": "Check the saved binding and revision, or review the identified owner and retry."}
+    },
+    {
       "id": "material.setSheetThickness",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",

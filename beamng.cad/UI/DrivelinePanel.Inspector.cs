@@ -535,8 +535,8 @@ namespace BeamNG.Cad.UI
                 });
                 if (showAxis && (end.Anchor!=null||end.Joint!=null||end.Position!=null))
                     PortCaptureButton(table,actions,"DrivelineCaptureAxis","Capture port axis point",end.Id,true,1,()=>CaptureEndpoint(end.Id,true));
-                if(draft.CompatiblePortJoints(project,end).Any())
-                    InspectorButton(actions, "DrivelineBindJoint", "Bind reviewed joint", () => BindEndpoint(end.Id));
+                if(draft.CompatiblePortJoints(project,end).Any(JointBindings.CanBind))
+                    actions.Controls.Add(RegisteredButton.BindPortJoint(this));
             } else InspectorRow(table, InspectorLabel("Assign physical CAD to capture or repair this datum."));
             if (optionalAlignment && hasAxisPoint)
                 InspectorButton(actions, "DrivelineClearAxis", "Clear axis point", () => ClearEndpointAxis(end.Id));

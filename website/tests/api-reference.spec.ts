@@ -24,6 +24,14 @@ test('older button links explain the current action outside the live inventory',
 });
 
 for (const [anchor, id, label] of [
+  ['bind-reviewed-joint', 'joint.bindReviewed', 'Bind reviewed joint'],
+  ['bind-reviewed-joint', 'driveline.bindJoint', 'Bind reviewed joint'],
+  ['bind-selected-joint', 'joint.bindReviewed', 'Bind selected joint'],
+  ['bind-joint-centre-and-axis', 'driveline.bindJoint', 'Bind joint centre and axis'],
+  ['mirror-from-opposite-side', 'joint.mirrorPoints', 'Mirror from opposite side'],
+  ['remove-mirrored-point', 'joint.mirrorPoints', 'Remove mirrored point'],
+  ['mirror-left-to-right', 'joint.mirrorPoints', 'Mirror left → right'],
+  ['mirror-right-to-left', 'joint.mirrorPoints', 'Mirror right → left'],
   ['load-4wd-sample', 'driveline.prepareDraft', 'Load 4WD sample'],
   ['new-empty-graph', 'driveline.prepareDraft', 'New empty graph'],
   ['import-reviewed-graph', 'driveline.prepareDraft', 'Import reviewed graph'],

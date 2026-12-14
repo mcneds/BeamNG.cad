@@ -41,6 +41,12 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertEqual(planned - contexts.keys(), set())
         self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
                          {"bind-reviewed-joint"})
+        commands = {b["id"]: b for b in self.buttons}
+        self.assertEqual(commands["bind-reviewed-joint"]["operations"], ["joint.bindReviewed", "driveline.bindJoint"])
+        self.assertEqual(commands["bind-selected-joint"]["operations"], ["joint.bindReviewed"])
+        self.assertEqual(commands["bind-joint-centre-and-axis"]["operations"], ["driveline.bindJoint"])
+        for key in ("mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"):
+            self.assertEqual(commands[key]["operations"], ["joint.mirrorPoints"])
         joint_sites = contexts["bind-reviewed-joint"]
         self.assertEqual(len(joint_sites), 2)
         self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))

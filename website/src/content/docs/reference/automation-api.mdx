@@ -432,6 +432,40 @@ Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
 when ready to save. On a stale revision, reopen the project and review the
 new owners before repeating the edit.
 
+## Bind reviewed joints and mirror hardpoints
+
+Use the saved project identity and SHA-256 you inspected. Select the hardpoint
+by its template request ID and physical group ID. The joint must be supported,
+approved, free of open issues and owned by that group.
+
+```csharp
+var bound = JointBindings.Bind(path, projectId, projectSha256, requestId,
+    groupId, jointId, "anchor", capturedAnchorId, version: 1);
+var mirrored = JointBindings.Mirror(path, projectId, bound.SavedProjectSha256,
+    "add", oppositeRequestId);
+```
+
+For **Bind selected joint**, use `center` without a reference to use the joint
+centre. Use `anchor` with the existing captured anchor ID or `mirror` with the
+existing opposite request ID to keep the reviewed point. A mirror stays linked
+to its opposite across BeamNG X = 0. Use `remove` with the destination request
+to remove just that link. The batch actions `leftToRight` and `rightToLeft`
+fill empty requests and preserve independently captured points.
+
+**Bind reviewed joint** on a driveline endpoint has a separate effect.
+
+```csharp
+var port = JointBindings.BindEndpoint(path, projectId, projectSha256,
+    endpointId, componentId, approvedJointId, version: 1);
+```
+
+Start this example from the revision reviewed for the endpoint. Check the
+moving member and any required axis. A separately captured axis point still
+determines direction. Inspect the previous and current binding IDs, joint
+centre in metres, axis, workspace mode and saved hash. Reopen the project and
+run **Check graph** before building. A saved binding still needs native mate
+and datum checks and generation preflight.
+
 ## Save a driveline graph
 
 Use `driveline.applyGraph` for **Apply driveline changes**. Record the project

@@ -68,19 +68,7 @@ namespace BeamNG.Cad.UI
                 else {ShowStage("Joints");SelectSuspensionSetup(null);}
             };
             drivelinePanel.ClearAxisRequested+=id=>Run(()=>ClearDrivelineAxis(id));
-            drivelinePanel.BindRequested+=id=>Run(()=>
-            {
-                var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
-                var joints=project.Driveline.CompatiblePortJoints(project,endpoint).ToList();
-                if(joints.Count==0)throw new InvalidOperationException("Review a native joint on this owner first, or capture the centre and a separate axis point.");
-                using(var picker=new HandbookForm {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
-                {
-                    var list=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=joints};var button=new Button {Text="Bind joint centre and axis",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};picker.Controls.Add(list);picker.Controls.Add(button);
-                    if(picker.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;
-                    endpoint.Joint=((JointDefinition)list.SelectedItem).Id;
-                }
-                Save();RefreshLists();return Task.CompletedTask;
-            });
+            drivelinePanel.BindRequested += BindReviewedEndpoint;
             drivelinePanel.HighlightRequested+=id=>Run(()=>
             {
                 var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
@@ -346,5 +334,29 @@ namespace BeamNG.Cad.UI
             if(string.IsNullOrEmpty(id)||project.ReferencedMountAnchorIds().Contains(id))return;
             project.Anchors.RemoveAll(a=>a.Id==id);
         }
+
+        private void BindReviewedEndpoint(string id) => Run(() =>
+        {
+            LastJointBinding = null;
+            var opened = project;
+            var pin = opened.OpenedRevision;
+            var endpoint = opened.Driveline.Endpoints.Single(e => e.Id == id);
+            var joints = opened.Driveline.CompatiblePortJoints(opened, endpoint).Where(JointBindings.CanBind).ToList();
+            if (joints.Count == 0)
+                throw new InvalidOperationException("Review a native joint on this owner first, or capture the centre and a separate axis point.");
+            using (var picker = new HandbookForm {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
+            {
+                var list = new ListBox {Dock=DockStyle.Fill, DisplayMember="Label", DataSource=joints};
+                var button = RegisteredButton.ConfirmEndpointJoint();
+                button.Dock = DockStyle.Bottom;
+                picker.Controls.Add(list);
+                picker.Controls.Add(button);
+                if (picker.ShowDialog(this) != DialogResult.OK) return Task.CompletedTask;
+                if (!ReferenceEquals(opened, project)) throw new InvalidOperationException("Review the current project again.");
+                ShowBinding(JointBindings.BindEndpoint(opened.FilePath, opened.Identity.Id, pin,
+                    id, endpoint.Component, ((JointDefinition)list.SelectedItem).Id));
+            }
+            return Task.CompletedTask;
+        });
     }
 }

@@ -207,6 +207,10 @@ remains free. You do not need to draw BeamNG nodes manually.
    centre without capturing a separate point. A captured point without a joint
    binding can supply the supported template's geometry; it does not create a
    new native joint. Off-axis bound points and stale joint approvals block generation.
+   **Mirror from opposite side** links an empty request to a captured point
+   across BeamNG X = 0. Both batch directions preserve existing bindings.
+   **Remove mirrored point** clears the destination link. Compare the saved
+   IDs in [the joint binding receipt](../../reference/automation-api/#bind-reviewed-joints-and-mirror-hardpoints).
    **Highlight CAD** selects the saved native geometry. The skeleton shows what
    is requested; its example coordinates are never assigned to your car. Changes
    to native mates trigger review again, including at build time.
