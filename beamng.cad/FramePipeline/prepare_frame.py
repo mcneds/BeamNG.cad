@@ -120,7 +120,9 @@ def write_dae(path, meshes):
             binding=element(technique,'instance_material',symbol=symbol,target='#'+material)
             if uvs is not None:element(binding,'bind_vertex_input',semantic='UVMap',input_semantic='TEXCOORD',input_set='0')
     element(element(root,'scene'),'instance_visual_scene',url='#Scene')
-    ET.ElementTree(root).write(path,encoding='utf-8',xml_declaration=True)
+    # A binary stream keeps the XML declaration's LF identical on Windows.
+    with path.open('wb') as stream:
+        ET.ElementTree(root).write(stream,encoding='utf-8',xml_declaration=True)
     for name,data in assets.items():(path.parent/name).write_bytes(data)
 
 def dae_materials(data, vehicle_directory=None):

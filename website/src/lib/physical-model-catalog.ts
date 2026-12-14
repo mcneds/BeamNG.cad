@@ -241,7 +241,7 @@ export const modelMethods: ModelMethod[] = [
       {
         path: 'beamng.cad/FramePipeline/vehicle_templates.py',
         symbol: 'generate',
-        line: 853,
+        line: 859,
         detail: 'Calls the suspension-load configuration in the supported vehicle-generation path.',
       },
     ],
