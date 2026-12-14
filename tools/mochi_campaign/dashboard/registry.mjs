@@ -8,6 +8,29 @@ const manifestPath = /^tools\/campaigns\/areas\/([a-z0-9]+(?:-[a-z0-9]+)*)\/camp
 const revisionPattern = /^[a-f0-9]{40}$/;
 const encoded = path => path.split("/").map(encodeURIComponent).join("/");
 const checkpointUrl = (revision, path) => github + "/blob/" + revision + "/" + encoded(path);
+const manifestFields = ["version", "id", "goal", "acceptance", "paths", "sharedPaths", "checks", "reviewers",
+  "maxOpen", "warnHours", "warnPaths", "autoMerge", "archived", "integration", "procedure", "checkpoint"];
+
+function validManifest(manifest, id, files) {
+  const textList = key => Array.isArray(manifest[key]) && manifest[key].every(value => typeof value === "string" && value.trim());
+  const policyPath = path => !/^[/\-]|[:\\]/.test(path) && !path.split("/").includes("..");
+  if (!object(manifest) || Object.keys(manifest).length !== manifestFields.length ||
+      !manifestFields.every(key => Object.hasOwn(manifest, key)) || id.length > 64 ||
+      manifest.id !== id || manifest.version !== 1 || !safeText(manifest.goal, 1200) ||
+      !safeText(manifest.acceptance, 1200) || !["paths", "sharedPaths", "checks", "reviewers"].every(textList) ||
+      !manifest.paths.length || !["maxOpen", "warnHours", "warnPaths"].every(key =>
+        Number.isSafeInteger(manifest[key]) && manifest[key] > 0) ||
+      !["autoMerge", "archived"].every(key => typeof manifest[key] === "boolean") ||
+      ![...manifest.paths, ...manifest.sharedPaths].every(policyPath) ||
+      !manifest.checks.every(check => /^(?:[a-zA-Z0-9_-]+\.ya?ml\/)?[a-zA-Z0-9_][a-zA-Z0-9 _.()-]*$/.test(check)) ||
+      !["procedure", "checkpoint"].every(key => relativePath(manifest[key]) && files.has(manifest[key])) ||
+      !/\.(json|md)$/.test(manifest.checkpoint)) return false;
+  const integration = manifest.integration;
+  return integration === null || (object(integration) && Object.keys(integration).length === 4 &&
+    ["branch", "owner", "gate", "expires"].every(key => typeof integration[key] === "string" && integration[key].trim()) &&
+    /^integration\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(integration.branch) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(integration.expires) && Number.isFinite(Date.parse(integration.expires)));
+}
 
 function validPage(page) {
   return object(page) && Object.keys(page).every(key => ["title", "summary", "sections"].includes(key)) &&
@@ -50,8 +73,11 @@ function checkpointSummary(path, contents) {
   if (path.endsWith(".json")) {
     const data = JSON.parse(contents);
     if (!object(data)) throw new Error("Invalid campaign checkpoint");
+    const fields = ["status", "next_check", "next"].filter(key => Object.hasOwn(data, key));
+    if (!fields.length || fields.some(key => typeof data[key] !== "string" || !data[key].trim())) {
+      throw new Error("Incomplete or invalid campaign checkpoint");
+    }
     summary = [data.status, data.next_check ?? data.next];
-    if (!summary.some(value => typeof value === "string" && value.trim())) throw new Error("Incomplete campaign checkpoint");
   } else {
     const paragraphs = contents.replaceAll("\r\n", "\n").split(/\n\s*\n/);
     summary = paragraphs.flatMap((paragraph, index) => {
@@ -70,16 +96,15 @@ export async function buildRegistry(revision, files, read) {
   if (typeof revision !== "string" || !revisionPattern.test(revision) || !files.has("tools/campaigns/campaign.py")) {
     throw new Error("Incomplete campaign file index");
   }
-  const manifests = [...files].filter(path => manifestPath.test(path)).sort();
+  const manifests = [...files].filter(path => path.startsWith(areasRoot) && path.endsWith("/campaign.json")).sort();
   if (!manifests.length || manifests.length > 100) throw new Error("Invalid campaign manifest count");
   const areas = [];
   for (const path of manifests) {
-    const id = path.match(manifestPath)[1];
+    const id = path.match(manifestPath)?.[1];
+    if (!id) throw new Error("Invalid campaign manifest location");
     const prefix = areasRoot + id + "/";
     const manifest = JSON.parse(await read(path));
-    if (!object(manifest) || manifest.id !== id || manifest.version !== 1 ||
-        !relativePath(manifest.checkpoint) || !/\.(json|md)$/.test(manifest.checkpoint) ||
-        !files.has(manifest.checkpoint)) throw new Error("Invalid campaign manifest or missing checkpoint for " + id);
+    if (!validManifest(manifest, id, files)) throw new Error("Invalid campaign manifest or missing checkpoint/procedure for " + id);
     const {goal, acceptance, archived, checkpoint} = manifest;
     const row = {id, goal, acceptance, archived, setup:"registered", implementation:null, verified:[],
       checkpoint:{url:checkpointUrl(revision, checkpoint), summary:checkpointSummary(checkpoint, await read(checkpoint))}};
@@ -129,7 +154,7 @@ export async function refreshRegistry(env, observed, upstream = fetch) {
     snapshot = await buildRegistry(revision, files, async path =>
       (await read("https://raw.githubusercontent.com/" + repository + "/" + revision + "/" + encoded(path))).text());
   }
-  const result = await store.fetch("https://store/update", {method:"POST",
+  const result = await store.fetch("https://store/registry", {method:"POST",
     body:JSON.stringify({digest:revision, observed, snapshot})});
   if (result.status !== 204 || result.headers.get("X-Snapshot-Digest") !== revision) {
     throw new Error("Campaign registry update refused: " + result.status);

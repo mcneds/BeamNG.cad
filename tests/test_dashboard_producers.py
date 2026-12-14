@@ -1,11 +1,15 @@
 from contextlib import closing
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+import importlib
+import io
 import json
 from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.api_campaign.roadmap import FINAL, final_review, inventory
 from tools.mochi_campaign.dashboard.campaign_work import AREA, architecture, report, workflow
@@ -131,3 +135,19 @@ class DashboardProducerTests(unittest.TestCase):
         buttons[0]["description"] = "Read /run/private/file"
         with self.assertRaisesRegex(ValueError, "private reference"):
             inventory(buttons, catalog, wishlist)
+
+    def test_api_launcher_keeps_legacy_mode_and_requires_a_new_observation_for_roadmap(self):
+        producer = importlib.import_module("tools.api_campaign.report")
+        with patch.object(producer, "publish") as publish, redirect_stdout(io.StringIO()):
+            producer.main(["--publish"])
+            legacy = publish.call_args.args[0]
+            self.assertNotIn("roadmap", legacy["snapshot"])
+            publish.reset_mock()
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                producer.main(["--publish", "--roadmap"])
+            publish.assert_not_called()
+            producer.main(["--publish", "--roadmap", "--observed", OBSERVED])
+            report = publish.call_args.args[0]
+            self.assertEqual(report["observed"], OBSERVED)
+            self.assertNotEqual(report["digest"], legacy["digest"])
+            self.assertFalse(report["snapshot"]["roadmap"]["complete"])

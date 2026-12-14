@@ -78,7 +78,8 @@ export function workReport(area, stored, revision) {
     return paragraph("Awaiting a complete campaign work report.");
   }
   const stale = Date.now() - Date.parse(stored.observed) > 15 * 60 * 1000;
-  return paragraph((stale ? "Report overdue. Last complete observation " : "Last observation ") + stored.observed) +
+  return '<p class="meta" data-work-observed="' + escapeHtml(stored.observed) + '">' +
+    (stale ? "Report overdue. Last complete observation " : "Last observation ") + escapeHtml(stored.observed) + "</p>" +
     (area === "architecture" ? architectureReport(stored.snapshot.architecture, revision) :
       workflowReport(stored.snapshot.workflow));
 }

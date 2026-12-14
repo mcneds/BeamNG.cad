@@ -1,11 +1,12 @@
 import {refreshRegistry, validRegistry} from "./registry.mjs";
 import {object, validCampaignWork, validDriving, validMilestones} from "./public/report-contract.js";
-import {areaSummary, directoryCards, escapeHtml, paragraph, workReport} from "./area_reports.mjs";
+import {areaSummary, directoryCards, escapeHtml, workReport} from "./area_reports.mjs";
 
 const origin = "https://mochi.mcneds.dev";
 const text = new TextEncoder();
 const stateCookie = "__Host-mochi_state";
 const sessionCookie = "__Host-mochi_owner";
+const overdue = 15 * 60 * 1000;
 const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 const configured = env => /^\d{15,22}$/.test(env.MOCHI_DISCORD_OWNER_ID || "") &&
@@ -96,6 +97,10 @@ export class CampaignStore {
   async fetch(request) {
     if (request.method === "GET") return Response.json(await this.storage.get("latest") || null);
     const value = await request.json();
+    const registry = new URL(request.url).pathname === "/registry";
+    if (registry && value.snapshot && (!validRegistry(value.snapshot) || value.digest !== value.snapshot.revision)) {
+      return new Response(null, {status:400});
+    }
     const result = await this.storage.transaction(async txn => {
       const current = await txn.get("latest");
       if (!value.snapshot && value.digest !== current?.digest) return {status:409};
@@ -103,11 +108,21 @@ export class CampaignStore {
       if (current && current.digest !== value.digest && Date.parse(current.observed) === Date.parse(value.observed)) {
         return {status:409};
       }
+      if (current?.digest === value.digest && value.snapshot) {
+        const same = canonicalSnapshot(current.snapshot) === canonicalSnapshot(value.snapshot);
+        const repair = registry && !validRegistry(current.snapshot);
+        if (!same && !repair) return {status:409};
+      }
       await txn.put("latest", {snapshot:value.snapshot ?? current.snapshot, digest:value.digest, observed:value.observed});
       return {status:204, digest:value.digest};
     });
     return new Response(null, {status:result.status, headers:result.digest ? {"X-Snapshot-Digest":result.digest} : {}});
   }
+}
+
+function canonicalSnapshot(snapshot) {
+  return JSON.stringify(snapshot, (_key, value) => object(value) ?
+    Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
 
 const campaigns = [
@@ -156,7 +171,8 @@ export async function handle(request, env, upstream = fetch) {
     let value;
     try { value = JSON.parse(body); } catch { return response(null, 400); }
     if (bytes > 96000 && !value?.snapshot?.roadmap) return response(null, 413);
-    if (!object(value) || typeof value.digest !== "string" || !/^[a-f0-9]{64}$/.test(value.digest) ||
+    if (!object(value) || Object.keys(value).some(key => !["digest", "observed", "snapshot"].includes(key)) ||
+        typeof value.digest !== "string" || !/^[a-f0-9]{64}$/.test(value.digest) ||
         typeof value.observed !== "string" ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value.observed) ||
         !Number.isFinite(Date.parse(value.observed)) ||
@@ -189,18 +205,20 @@ export async function handle(request, env, upstream = fetch) {
     if (path === "/api/campaign-work/revision") {
       const stored = await readCampaignWork(env);
       if (!stored) return response(null, 503);
-      return response(JSON.stringify({digest:stored.digest}), 200, {"Content-Type":"application/json"});
+      return response(JSON.stringify({digest:stored.digest}), 200,
+        {"Content-Type":"application/json", "X-Campaign-Work-Observed":stored.observed});
     }
     if (directory || campaign || area || path === "/api/campaigns") {
       const registry = await readRegistry(env);
       const areas = registry?.snapshot.areas ?? [];
       const registryMarker = '<span hidden data-registry-revision="' + (registry?.snapshot.revision ?? "") + '"></span>';
-      const status = !registry ? paragraph("Campaign registry unavailable.") :
-        Date.now() - Date.parse(registry.observed) > 15 * 60 * 1000 ?
-          paragraph("Campaign registry overdue. Showing the last synchronized revision.") : "";
+      const status = '<p class="meta" data-registry-observed="' + (registry ? escapeHtml(registry.observed) : "") + '">' +
+        (!registry ? "Campaign registry unavailable." : Date.now() - Date.parse(registry.observed) > overdue ?
+          "Campaign registry overdue. Showing the last synchronized revision." : "") + "</p>";
       if (path === "/api/campaigns") {
         if (!registry) return response(null, 503);
-        return response(JSON.stringify(registry.snapshot), 200, {"Content-Type":"application/json"});
+        return response(JSON.stringify(registry.snapshot), 200,
+          {"Content-Type":"application/json", "X-Registry-Observed":registry.observed});
       }
       if (directory) return campaignPage("Campaigns", registryMarker + status + directoryCards(campaigns, areas), "/directory.js");
       const row = areas.find(item => item.id === (area ?? campaign.slug));

@@ -12,6 +12,7 @@ const coverage = ["public", "planned", "interface"];
 const statuses = ["verified", "reviewed", "failed", "pending"];
 const states = ["exploring", "awaiting-evidence", "ready", "blocked", "in-review", "changes-requested", "awaiting-promotion"];
 const id = value => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+const onlyFields = (value, fields) => object(value) && Object.keys(value).every(key => fields.includes(key));
 
 export function validDriving(report) {
   if (!object(report)) return false;
@@ -50,9 +51,12 @@ export function validDriving(report) {
 
 export function validMilestones(report, historical = false) {
   const seen = new Set();
-  if (!object(report) || typeof report.next !== "string" || !optionalText(report.next, 400) ||
+  if (!onlyFields(report, ["next", "milestones", "roadmap"]) ||
+      typeof report.next !== "string" || !optionalText(report.next, 400) ||
       !list(report.milestones, 1024, row => {
-        if (!object(row) || !safeText(row.label, 100) || !optionalText(row.acceptance, 2000) ||
+        const fields = historical ? ["id", "label", "status", "acceptance", "verified"] : ["id", "label", "status", "acceptance"];
+        if (!onlyFields(row, fields) || !safeText(row.label, 100) || !optionalText(row.acceptance, 2000) ||
+            (row.verified !== undefined && typeof row.verified !== "boolean") ||
             !(statuses.includes(row.status) || (historical && row.status === undefined && typeof row.verified === "boolean"))) return false;
         if (row.id === undefined) return true;
         if (!id(row.id) || seen.has(row.id)) return false;
@@ -61,16 +65,19 @@ export function validMilestones(report, historical = false) {
       }) || !report.milestones.length) return false;
   if (report.roadmap === undefined) return true;
   if (!validRoadmap(report.roadmap)) return false;
-  if (!report.roadmap.complete) return true;
   const final = report.milestones.find(row => row.id === "api-plan-complete");
-  return ["verified", "reviewed"].includes(final?.status) &&
-    report.milestones.every(row => ["verified", "reviewed"].includes(row.status)) &&
+  const accepted = row => ["verified", "reviewed"].includes(row.status);
+  if (!final || !statuses.includes(final.status) || !safeText(final.acceptance, 2000) ||
+      accepted(final) !== report.roadmap.complete) return false;
+  if (!report.roadmap.complete) return true;
+  return report.milestones.every(accepted) &&
     Object.values(report.roadmap.families).every(rows => rows.every(row => row.coverage !== "planned")) &&
     report.roadmap.capabilities.every(row => !["planned", "implementing"].includes(row.state));
 }
 
 function validRoadmap(plan) {
-  if (!object(plan) || plan.version !== 1 || !safeText(plan.prompt, 16000) ||
+  if (!onlyFields(plan, ["version", "prompt", "inventorySha256", "complete", "families", "capabilities"]) ||
+      plan.version !== 1 || !safeText(plan.prompt, 16000) ||
       typeof plan.complete !== "boolean" || typeof plan.inventorySha256 !== "string" ||
       !/^[0-9a-f]{64}$/.test(plan.inventorySha256) || !object(plan.families)) return false;
   const families = Object.entries(plan.families);
@@ -78,15 +85,18 @@ function validRoadmap(plan) {
   const capabilities = new Set();
   return families.length > 0 && families.length <= 100 && families.every(([family, rows]) =>
     safeText(family, 100) && Array.isArray(rows) && rows.length > 0 && list(rows, 500, row => {
-      if (!object(row) || !id(row.id) || controls.has(row.id) || !safeText(row.label, 200) ||
+      if (!onlyFields(row, ["id", "label", "description", "coverage", "operations"]) ||
+          !id(row.id) || controls.has(row.id) || !safeText(row.label, 200) ||
           !safeText(row.description, 2000) || !coverage.includes(row.coverage) ||
           (row.operations !== undefined && !list(row.operations, 30, operation => safeText(operation, 100))) ||
           (row.coverage === "public" && !row.operations?.length)) return false;
       controls.add(row.id);
       return true;
     })) && list(plan.capabilities, 200, row => {
-    if (!object(row) || !id(row.id) || capabilities.has(row.id) || !safeText(row.title, 200) ||
+    if (!onlyFields(row, ["id", "state", "title", "ownerLayer", "acceptance", "milestone"]) ||
+        !id(row.id) || capabilities.has(row.id) || !safeText(row.title, 200) ||
         !safeText(row.ownerLayer, 100) || !safeText(row.acceptance, 2000) ||
+        (row.milestone != null && !id(row.milestone)) ||
         !["planned", "implementing", "candidate", "deferred"].includes(row.state)) return false;
     capabilities.add(row.id);
     return true;
@@ -94,26 +104,32 @@ function validRoadmap(plan) {
 }
 
 export function validCampaignWork(report) {
+  if (!onlyFields(report, ["architecture", "workflow"])) return false;
   const arch = report?.architecture;
   const flow = report?.workflow;
   const seen = new Set();
   const family = row => {
-    if (!object(row) || !id(row.id) || seen.has(row.id) || !safeText(row.rule, 1000) ||
+    if (!onlyFields(row, ["id", "rule", "counterexample", "owner", "fixture", ...kinds]) ||
+        !id(row.id) || seen.has(row.id) || !safeText(row.rule, 1000) ||
         !safeText(row.counterexample, 1000) || !relativePath(row.owner) || !relativePath(row.fixture) ||
         !kinds.every(key => list(row[key], 500, value => safeText(value, 160)))) return false;
     seen.add(row.id);
     return true;
   };
-  const workRow = row => object(row) && (row.pr === null || (count(row.pr) && row.pr > 0 && row.pr <= 999999999)) &&
+  const workRow = row => onlyFields(row, ["branch", "title", "next", "state", "pr", "landed", "minutes"]) &&
+    (row.pr === null || (count(row.pr) && row.pr > 0 && row.pr <= 999999999)) &&
     row.branch === (row.pr === null ? "Local slice" : "PR #" + row.pr) &&
     row.title === "" && row.next === "" && row.landed === "" && (row.minutes === null || count(row.minutes));
-  return object(arch) && typeof arch.revision === "string" && /^[a-f0-9]{40}$/.test(arch.revision) &&
+  return onlyFields(arch, ["revision", "date", "routes", "counts", "catalog", "families", "results"]) &&
+    typeof arch.revision === "string" && /^[a-f0-9]{40}$/.test(arch.revision) &&
     typeof arch.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(arch.date) && timestamp(arch.date) &&
-    count(arch.routes) && arch.routes > 0 && coverage.every(key => count(arch.catalog?.[key])) &&
+    count(arch.routes) && arch.routes > 0 && onlyFields(arch.catalog, coverage) &&
+    onlyFields(arch.counts, kinds) && coverage.every(key => count(arch.catalog[key])) &&
     coverage.some(key => arch.catalog[key] > 0) && list(arch.families, 100, family) && arch.families.length > 0 &&
     kinds.every(key => arch.counts?.[key] === new Set(arch.families.flatMap(row => row[key])).size) &&
     list(arch.results, 20, value => safeText(value, 400)) &&
-    object(flow) && ["active", "merged", "abandoned"].every(key => count(flow[key])) &&
+    onlyFields(flow, ["active", "merged", "abandoned", "queue", "recent"]) &&
+    ["active", "merged", "abandoned"].every(key => count(flow[key])) &&
     list(flow.queue, 30, row => workRow(row) && states.includes(row.state) && row.minutes === null) &&
     list(flow.recent, 8, row => workRow(row) && row.state === "merged") &&
     flow.queue.length === Math.min(flow.active, 30) && flow.recent.length === Math.min(flow.merged, 8);

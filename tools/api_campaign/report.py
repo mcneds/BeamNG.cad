@@ -89,14 +89,23 @@ def publish(payload):
             raise ValueError("Stored architecture checkpoint did not match the submission")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true")
-    parser.add_argument("--milestones-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--milestones-only", action="store_true")
+    mode.add_argument("--roadmap", action="store_true", help="include the roadmap in a published checkpoint")
     parser.add_argument("--observed", help="UTC observation time for a reviewed report update")
-    args = parser.parse_args()
-    payload = report(ROOT, None if args.milestones_only else ROOT.parents[1], args.observed)
+    args = parser.parse_args(argv)
+    if args.publish and args.roadmap and not args.observed:
+        parser.error("--publish --roadmap requires an explicit --observed UTC time newer than the stored checkpoint")
+    include_roadmap = args.roadmap or (not args.publish and not args.milestones_only)
+    payload = report(ROOT, ROOT.parents[1] if include_roadmap else None, args.observed)
     if args.publish:
         publish(payload)
     print(json.dumps(payload))
+
+
+if __name__ == "__main__":
+    main()

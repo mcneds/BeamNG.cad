@@ -19,7 +19,9 @@ Run from the repository root and capture output in the development run directory
 | Automation API | `python -B tools/api_campaign/report.py` reads the maintained checkpoint, its pinned evidence and receipts, the button and operation catalogs, the capability wishlist and `GOAL.md`. It emits the existing milestone fields with an optional roadmap. `--milestones-only` produces the earlier contract. Missing or mismatched milestone evidence remains failed. Missing or stale final review evidence keeps completion pending. A reviewed same-checkpoint publication can supply a new `--observed` UTC time. |
 | Handbook | The registered handbook page reads its current public checkpoint. It supplies the shared decision and next review and needs no specialized media inputs. |
 
-The registry, architecture inventory, workflow queue and API roadmap recover the relevant report contracts from the #98 history. The API controls describe the current catalog and wishlist. Their appearance in a report grants no workflow or native qualification credit. The API and Mochi clients retain their last rendered report across an interrupted or invalid fetch.
+The existing API checkpoint launcher publishes milestones by default. For a reviewed roadmap publication, use `Publish-Checkpoint.ps1 -Roadmap -Observed UTC` with an observation later than the stored checkpoint. A full payload cannot change the accepted snapshot under the same digest, and a matching heartbeat advances only its observation time.
+
+The #98 recovery references are `53fdb55` and `e12a223` for registry discovery and campaign work, `ce78d46` and `fb48a2e` for the API roadmap, and `4d73f25` for the deferred specialized documentation inputs. The API controls describe the current catalog and wishlist. Their appearance in a report grants no workflow or native qualification credit. The API and Mochi clients retain their last rendered report across an interrupted or invalid fetch.
 
 ## Deferred assets and operation
 

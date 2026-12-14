@@ -59,12 +59,16 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   const manifest = prefix + "handbook/campaign.json";
   const checkpoint = prefix + "handbook/checkpoint.md";
   const page = prefix + "handbook/page.json";
+  const area = (id, goal, acceptance) => ({id, version:1, goal, acceptance, archived:false, checkpoint,
+    procedure:"tools/campaigns/README.md", paths:[prefix + id + "/*"], sharedPaths:[], checks:[], reviewers:[],
+    autoMerge:true, warnHours:24, warnPaths:30, maxOpen:1, integration:null});
   const files = new Map([
     ["tools/campaigns/campaign.py", ""],
-    [manifest, {id:"handbook", version:1, goal:"Maintain the handbook", acceptance:"Verify public evidence.", archived:false, checkpoint}],
+    ["tools/campaigns/README.md", "# Campaign policy"],
+    [manifest, area("handbook", "Maintain the handbook", "Verify public evidence.")],
     [checkpoint, "# Handbook\n\nNext outcome: Review the guide."],
     [page, {title:"Handbook <script>", summary:"Read the handbook", sections:[{heading:"Notes", text:"<img src=example>"}]}],
-    [prefix + "mochi/campaign.json", {id:"mochi", version:1, goal:"Verify recorded evidence", acceptance:"Preserve scores", archived:false, checkpoint}],
+    [prefix + "mochi/campaign.json", area("mochi", "Verify recorded evidence", "Preserve scores")],
   ]);
   const revision = "a".repeat(40);
   const initial = "2026-12-01T12:00:00Z";
@@ -88,6 +92,12 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   const empty = new Map(files);
   empty.delete(checkpoint);
   await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, empty)), /missing checkpoint/);
+  const missingProcedure = new Map(files).set(manifest, {...files.get(manifest), procedure:undefined});
+  await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, missingProcedure)), /missing checkpoint\/procedure/);
+  const malformedCheckpoint = prefix + "handbook/checkpoint.json";
+  const incomplete = new Map(files).set(manifest, {...files.get(manifest), checkpoint:malformedCheckpoint})
+    .set(malformedCheckpoint, {status:"Running", next:{invalid:"object"}});
+  await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, incomplete)), /invalid campaign checkpoint/);
   await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, files, {truncated:true})), /Incomplete/);
   const facts = new Map(files).set(prefix + "handbook/dashboard.json",
     {implementation:null, verified:[{summary:"Verified on a workstation", evidence:"C:/Private/score.json"}]});
@@ -103,6 +113,43 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   });
   await assert.rejects(refreshRegistry(bound, initial, registrySource(revision, files)), /update refused/);
   assert.equal((await (await get(directory)).json()).revision, badRevision);
+});
+
+test("an API roadmap upgrade preserves accepted evidence and refuses inconsistent or opaque updates", async () => {
+  const bound = {...env, CAMPAIGN:isolatedStores()};
+  const cookie = await ownerCookie();
+  const api = "/api/architecture";
+  const publish = payload => handle(req(api, {method:"POST", headers:{Authorization:"Bearer test-publish"},
+    body:JSON.stringify(payload)}), bound);
+  const read = async () => (await handle(req(api, {headers:{cookie}}), bound)).json();
+  const legacy = {observed:"2026-12-01T12:00:00Z", digest:"a".repeat(64),
+    snapshot:{milestones:[{label:"Saved inputs",status:"verified"}], next:"Review the result."}};
+  assert.equal((await publish(legacy)).status, 204);
+  assert.equal((await publish({...legacy, snapshot:{next:legacy.snapshot.next, milestones:legacy.snapshot.milestones}})).status, 204);
+  assert.equal((await publish({...legacy, observed:"2026-12-01T12:01:00Z",
+    snapshot:{...legacy.snapshot, next:"Replace the next check."}})).status, 409);
+  assert.deepEqual(await read(), legacy);
+  const roadmap = {version:1, inventorySha256:"0".repeat(64), complete:false, prompt:"Review the saved workflow.",
+    families:{Fixture:[{id:"save", label:"Save", description:"Save the inputs.", coverage:"planned"}]}, capabilities:[]};
+  const upgraded = {observed:"2026-12-01T12:05:00Z", digest:"b".repeat(64), snapshot:{
+    ...legacy.snapshot, milestones:[...legacy.snapshot.milestones, {id:"api-plan-complete", label:"Plan review",
+      status:"pending", acceptance:"Verify all declared controls."}], roadmap,
+  }};
+  assert.equal((await publish({...upgraded, observed:legacy.observed})).status, 409);
+  const installed = await publish(upgraded);
+  assert.equal(installed.status, 204);
+  assert.equal(installed.headers.get("X-Architecture-Digest"), upgraded.digest);
+  for (const alter of [
+    snapshot => snapshot.milestones[1].status = "reviewed",
+    snapshot => snapshot.roadmap.complete = true,
+    snapshot => snapshot.milestones.pop(),
+    snapshot => snapshot.roadmap.families.Fixture[0].localPath = "C:/private/result.json",
+  ]) {
+    const snapshot = structuredClone(upgraded.snapshot);
+    alter(snapshot);
+    assert.equal((await publish({snapshot, observed:"2026-12-01T12:07:00Z", digest:"c".repeat(64)})).status, 400);
+  }
+  assert.deepEqual(await read(), upgraded);
 });
 
 test("architecture checkpoints are private and independent of driving heartbeats", async () => {

@@ -46,9 +46,11 @@ def inventory(buttons, catalog, wishlist):
             raise ValueError("Invalid API capability entry")
         seen.add(key)
         if state != "available":
+            milestone = row.get("milestone")
             capabilities.append({"id": key, "state": state, "title": report_text(row["title"], 200),
                                  "ownerLayer": report_text(row["ownerLayer"], 100),
-                                 "acceptance": report_text(row["acceptance"], 2000)})
+                                 "acceptance": report_text(row["acceptance"], 2000),
+                                 "milestone": None if milestone is None else report_text(milestone, 100)})
     scope = [sorted(buttons, key=lambda row: row["id"]), sorted(catalog["operations"], key=lambda row: row["id"])]
     pin = hashlib.sha256(json.dumps(scope, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return dict(version=1, inventorySha256=pin, families=families, capabilities=capabilities)
