@@ -1,0 +1,55 @@
+{
+  "gate": "package-profile",
+  "decision": "passed",
+  "version": 1,
+  "operations": [
+    "package.saveProfile",
+    "package.createPreview"
+  ],
+  "buttons": [
+    "save-for-future-builds",
+    "choose-image",
+    "use-hull-image"
+  ],
+  "interface": [
+    "remove-image"
+  ],
+  "runtime": "Separate Windows PowerShell STA processes against one registration-disabled add-in. The manager clicks use supplied picker responses. The independent client calls the public operations.",
+  "before": [
+    "The production Save action overwrote a competing profile and accepted an intervening project replacement in api-linked-20261214-185323-ff382393.",
+    "Use hull image followed an unrelated parent receipt and wrote a JPEG in api-linked-20261214-192829-c21d9258."
+  ],
+  "dependencyCheck": {
+    "base": "f2e16c4c86659969006132422e5775c9ec0a89c0",
+    "applicationRevision": "79cc66c9a07f3b28ccc764d63919e9cc6ca56459",
+    "dependency": "The development build supplied SavedFileBatch from the then-pending package selection work. See the integrated repeat for acceptance.",
+    "buildRun": "api-linked-20261214-193646-c90ec0d7",
+    "run": "api-linked-20261214-193720-9968e747",
+    "addInSha256": "192c29631922c3d1b5b64313cc141aa63f066e196e49bd62c70f8edae08304cf",
+    "projectSha256": "9317b8376fefb1638e171ba4d0e9bb72a3b087d4e854d2bce497e3494a7c944a",
+    "savedProfileSha256": "3efeb0bf04fc0dfa6518051e18e93bbda19efaeb1e28bc4dd8ed8d2508175eeb",
+    "clearedProfileSha256": "8398c8d4db799e6f193414688f235947f5177764d2e367e4d86e4502aa08f52f",
+    "photoSha256": "83de74d263b72fe630e911f138031631e5563a3f53b8d78dc8ef4c95d545a7f7",
+    "hullSha256": "ec99ebe53cc89f5f1e4aa3ab738ee04019ec5c92a53b65bd064cfefdbe619cf8"
+  },
+  "checks": [
+    "The client and manager returned matching project, profile and preview identities after normalizing only the caller's fixture path and the unique filename of each new image. Independent file reads checked both saved profiles, previous backups, replacement and removal hashes, input bytes and all six fields.",
+    "Saving the profile leaves the selected and installed ZIPs unchanged. Removing an image clears the draft. Saving that change leaves the original JPEG intact. Locks, stale or missing inputs, a changed vehicle owner and invalid values leave the complete file list and hashes unchanged.",
+    "The square input retained its aspect ratio with horizontal padding. The hull originally packaged without a project identity matched its exported JBeam source. Both callers produced identical 1024 by 576 pixel JPEGs per source. An unrelated parent, loop, changed archive or source, malformed OFF mesh or unreadable image produced no file."
+  ],
+  "limits": "No live picker, active SolidWorks viewport, running vehicle, process-crash recovery or release qualification.",
+  "integrated": {
+    "applicationRevision": "f6263d0206264eb1c7aa2f35c84eb1b7afb52b63",
+    "base": "cab32ca6d6a5a1a20a25fac821e7e31da5d9d4a5",
+    "buildRun": "api-linked-20261214-194455-0245cc90",
+    "run": "api-linked-20261214-194507-3c841c21",
+    "addInSha256": "48fa096dfa67892f27f3583b7c61482f6ee3b633ca9f4932c4b99bd9a7f4b1b6",
+    "projectSha256": "9756280b59f3cb040c16989bfc5cb5bdbc86183703f6a95c6b3ccb02ce886749",
+    "previewSha256": "445fe2bc3eb3cedccf82ea89335f315db5eeeddbfb68dcf1524456394ed5c0b4",
+    "photoSha256": "83de74d263b72fe630e911f138031631e5563a3f53b8d78dc8ef4c95d545a7f7",
+    "hullSha256": "ec99ebe53cc89f5f1e4aa3ab738ee04019ec5c92a53b65bd064cfefdbe619cf8",
+    "savedProfileSha256": "5b122a5622f85cbeedddfb15121bebbb17150a885dd828d21c15596dba089c8c",
+    "clearedProfileSha256": "8398c8d4db799e6f193414688f235947f5177764d2e367e4d86e4502aa08f52f",
+    "checks": "Production build using the merged shared writer. The client passed 20 profile and 15 preview cases. The manager passed 16 profile and 13 preview cases including delayed activation and image picker cancellation. All eight existing manager regression checks passed."
+  }
+}

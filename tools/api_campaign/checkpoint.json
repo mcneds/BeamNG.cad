@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T19:22:59Z",
-  "next": "Compare saved sheet thickness and coilover overrides, then profile and delivery edits. Retain the 153 unresolved controls and the live Workspace and Components checks with the release owner.",
+  "observed": "2026-12-14T19:47:03Z",
+  "next": "Check the displayed package revision before Apply and Install. Continue the 149 unresolved controls, retaining native viewport, workspace and companion acceptance separately.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -344,6 +344,13 @@
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
       "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
+    },
+    {
+      "id": "package-profile",
+      "label": "Save a project profile and prepare selector images",
+      "acceptance": "Compare the saved profile, generated JPEGs, source pins and receipts through Mod Manager and a separate client. Refuse stale owners, changed archives, invalid images and locked saves without unintended writes.",
+      "evidence": "evidence/package-profile.json",
+      "evidenceSha256": "5ef2fa5a16030d09017c2dc7aa80f6a592bcfe3c58c92a5a0bc54e6f4a0a9f44"
     },
     {
       "id": "offline-experiments",
