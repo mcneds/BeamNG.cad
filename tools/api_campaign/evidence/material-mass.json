@@ -1,0 +1,138 @@
+{
+  "gate": "material-mass",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "589462a590eb815e58736b8f0c33f915a0f2a508",
+  "base": "eadeabe9e2698b2f0d297c16a0d4ee4ac4ff1a53",
+  "operations": {
+    "material.setSheetThickness": [
+      "set-sheet-thickness",
+      "apply-thickness"
+    ],
+    "material.setCoiloverMaterial": [
+      "coilover-mass-material",
+      "steel-7-850-kg-m",
+      "6061-aluminum-2-700-kg-m",
+      "use-solidworks-material-for-selected-bodies",
+      "reset-selected-coilover-groups-to-solidworks-materials"
+    ]
+  },
+  "run": "api-linked-20261214-182846-92476c00",
+  "addInSha256": "5639137d0e9c5e61ee50ee29821ca15b777400a7cb6b027b32cbf244033ead0f",
+  "runtime": "Windows PowerShell STA, Debug add-in with registration disabled. Offscreen production Materials workspace, supplied managed CAD host and audit rows. Independent add-in API client.",
+  "fixture": "One synthetic version 3 project per case. Start each caller from the same project bytes. Retain previous bytes as the backup, reopen the project and compare it with the receipt from that caller.",
+  "pairs": {
+    "sheet": {
+      "input": "1b9ff65cf513389dbc42898e3f5ab640a80a64fc4e8e10f49e0f7764c5de655b",
+      "saved": "92a2413ae9c6a9614d4bc17d2583c78243922264289ca56b752a659a319d7f15",
+      "receipt": "921b9ee7269abc23096f75a5cca60dc9956d53aae3e2f33048b8e0f202697ad9"
+    },
+    "alloy": {
+      "input": "3a957660b2e95dd785046f7d6d1f906a37b5bd333b2106231f54726911c405ca",
+      "saved": "712e0485c4ef00c68e0f77868253f344a6226fb2074ee40df056d996a19659a8",
+      "receipt": "3a1204a88df48083361324a0974b40b18b379b6906e3a55d710b9935e45be0fb"
+    },
+    "steel": {
+      "input": "0e4348b506dbd91ec1314fefd7dbb30734eb0d4bf1116e7add6770b3c0a8f3fb",
+      "saved": "b68b3767650d1e96f159c0a222d05723dcbd66dc9dd17cbc9d4dcbf7988edbf7",
+      "receipt": "833424b1f97322fb8536583c863420fe0d9441dcb9b72b03963bc397de310b35"
+    },
+    "bodies": {
+      "input": "9f7de85d6b772f739745a9eaa84b6190beb76bcb7a89ab17aa8ea5b999bfd854",
+      "saved": "7405f464583fd56f975282c85e78f0de3e82c6ceb7669b8caaeb22a9b93b38ce",
+      "receipt": "fa56dec4bcc342925632349201dfdd4ef233146aaa173b1f7535bb49679c44d2"
+    },
+    "group": {
+      "input": "310d638b275409c0e057326601216e2c9fd22b27536e8788ca4f3cb9725b7d3c",
+      "saved": "b926032d46a7ca39823fd2a68a5304adb818b9eca71e476f6e134acb869d3069",
+      "receipt": "71d5a1d8b480a0ce9b0b5611ab365527ccae048a147e369740f24e8243d87a01"
+    }
+  },
+  "checks": [
+    "Each pair matched on saved bytes, project ID, namespace, request and result hashes and receipt bytes. Compared the group and body IDs, previous and saved inputs and unrelated assignments separately.",
+    "The bulk dialog changed sheets from 1 and 2 mm to 2.75 mm. Both reopened at 0.00275 m. Single-group navigation opens the physical editor instead.",
+    "The four menu items changed the rod to aluminum_6061 or steel, cleared the rod only, or cleared the rod and case in the selected spring group. The other coilover retained its steel override.",
+    "The workspace cancelled a bulk edit and rejected an unassigned body, stale project for both operations, changed model stamp, foreign project row, document and configuration without changing the fixtures. An explicitly accepted earlier 4 mm draft survived the stale audit refusal. No override was committed.",
+    "The independent client rejected fifteen invalid edits without changing files, including a mixed group selection, a repeated body ID, duplicate saved overrides, unsupported versions and an ineligible mass policy."
+  ],
+  "limits": "Saved project inputs only. Supplied audit rows do not establish native body resolution, part material readback or numerical mass qualification.",
+  "integrated": {
+    "applicationRevision": "30f6553e49cd05a928b43b7f2d190f9bae6121f8",
+    "base": "cab32ca6d6a5a1a20a25fac821e7e31da5d9d4a5",
+    "run": "api-linked-20261214-195210-f17712c1",
+    "addInSha256": "131fcecc5e8095a8cb18c0c4a371fe992e98f7d9d8d15860e74196c555215849",
+    "pairs": {
+      "sheet": {
+        "input": "6d164081ba4d98471d9b5c9f0cd7a04216ac5a205cb294a34b3ffba621229d2e",
+        "saved": "343e67ce6c08ab561904fc7cd2f74e9aa83410c89c1ef118ee483b70e86e1423",
+        "receipt": "eac0ef91cb183caddfee3e0312c55b11ef4fbf8ee6ef89c1be4aa0c4a9710ea7"
+      },
+      "alloy": {
+        "input": "c9b2463ab71a6aba70843f923e4214399b3b7fb09fb42a6a97742d682c46c2d4",
+        "saved": "80cfa605ca2ff8545556406870d50d0254804edf0c12c923c175b6b070adfd6f",
+        "receipt": "693c612cd585587e19694cec131276c4950077f99a6e80f8bd008c71924d7b12"
+      },
+      "steel": {
+        "input": "364bca6ca2b52346c96ace7d192f31f485ffd8a1f98322a525abb35b498f96fe",
+        "saved": "f31c9bb29e3a6b9cca2f9b46f1511d6bb39c5bfd8aafea1bb5a18b92cb75393b",
+        "receipt": "c2c86f672c0e31e833d1c58e493b8412af1ad0b6dc55fe4f4d27c1c29dac5a79"
+      },
+      "bodies": {
+        "input": "e91bb9bd9cfb8302ddf2f6d5e8dfc7d5acd00d2cb2378a685b591e0752118bf9",
+        "saved": "9e1d1a190fdb527f39eefaec96b417571a4aff9079105ce2935f991e6e8ac9ec",
+        "receipt": "98468bd628744890eeb8f8f212c3d3c04b5e57d38579d47c3b861396afcf7000"
+      },
+      "group": {
+        "input": "eb8ad9d4b337db08c930d785385ac5c5689a7265f67ca6c4a0ff2dab232ff267",
+        "saved": "217e0ae0b4af7faa0a65017725ded35d7f97af76d888a1527b53bc35e34780e3",
+        "receipt": "c7ae9b0ab7a098231a000704603b493841295c8014fb8b4a2df23171af3299ee"
+      }
+    },
+    "checks": [
+      "130 checks on the integrated writer. All five project and receipt pairs matched. Locked project and backup cases preserved the prior project, migration state, backup and unrelated temporary files for both callers. A stale attempt clears the previous success receipt.",
+      "The shared desktop Stop hit test failed in api-linked-20261214-195249-5c72ffbd and api-linked-20261214-195333-f7fefdcc. A diagnostic run in api-linked-20261214-195325-d38aa822 observed another process covering the test point. Three runs of the unchanged 12-check suite passed on a private desktop in api-linked-20261214-195505-c490b4b5. A separate precondition check in api-linked-20261214-195511-fed69ef8 verified the button before and after the cover three times. No live SolidWorks session was involved."
+    ]
+  },
+  "ownershipRecovery": {
+    "applicationRevision": "ff606989218dc4ff1214cfe111e10b34870fccfc",
+    "base": "a5545f778643ab9589cf228d105553e5512e4efd",
+    "run": "api-linked-20261214-202935-4418d46e",
+    "addInSha256": "85b07c89aa77a5b3d61036e5858d39ab558aacf56b319f97edaa6242ed2cdffb",
+    "pairs": {
+      "sheet": {
+        "input": "73df4931f117e868dd639fcd313b34b9a8d9acfee6628ed885e4594da86e4359",
+        "saved": "f4c5974878c964f2a9f2305042112f8d6fa9bcc565cb1affcec9712846957d93",
+        "receipt": "a742abeeed357be7083d3f9d6333b2447899cc937f086a61a2586a401306b425"
+      },
+      "alloy": {
+        "input": "53d6cae2edd52bfaa0e0f0718246945817b1442c04f75273df534ac8be247862",
+        "saved": "5ae4e9f1f86c6f19b5f048e75a66d8167afb812215a6bd281d9a3536ad0bd9bd",
+        "receipt": "83865e88c88efe3725f3d284b0b31c1904c57ba96eeb4d10fdf7ba2f4562e8d2"
+      },
+      "steel": {
+        "input": "1fbf5427c88e8487800e2318eaa782f5d836134529c0624518c37510c93aca7d",
+        "saved": "7438a87753309d609b3c888c33c33582113509636da0a9c8c2feeb6cef9a304e",
+        "receipt": "2e0d74d43df9ca1e29a505eca336b34acf2143f4f5c17a525be2185454aaa10b"
+      },
+      "bodies": {
+        "input": "e9e266b9a7591f9b30ee3a7a912855ee262717a51eb92bbdd9f7014540fab3ab",
+        "saved": "0c55da185f2b563e69c39f3131e96650dce2fdfc87a7a7e4b9a2ef0819e1535d",
+        "receipt": "2967d9ccb3d49b7a094d91826d6b1d95a47591a85a9edfef80155dc97c89fa50"
+      },
+      "group": {
+        "input": "31e75722e85a9d3b3abf807cd5f8c50b36b39ffaaa34542c9e52f1a436453eab",
+        "saved": "c63aca79e34b20e903442990186cf36182075d599a19e1bbd4f464eda1c5c114",
+        "receipt": "dd9df279ed47491b9b3e1425eaf9917c4a246d6efea25f138ea92e6d4340acce"
+      },
+      "retired": {
+        "input": "98da5d32dddea3295777df006c352fd9d5feed634b34b0566c8852b3bc93e9d3",
+        "saved": "c4e78b888f39c95a26f33edc895d077aaefe59c3ea0da222b56fc062a5d2e97f",
+        "receipt": "a85c7d91308916df79c6bd68ce950fb91107da6fce0a50d4227318ca63e9c64f"
+      }
+    },
+    "checks": [
+      "The previous build accepted an overlapping physical assignment in api-linked-20261214-202830-89401112. After correction, all 165 checks passed. Both callers rejected ambiguous ownership on a body reset and on a whole-group reset covering either a selected or an unselected shared body. The project and prior backup survived all refusals.",
+      "Six paired projects and receipts matched byte for byte. Resetting the former group cleared its case and retired rod overrides. Only the retired rod change reported RetiredOverride. The reassigned rod retained aluminum_6061 in its new group. The backup matched the exact prior project. An individual edit could not erase the retired entry."
+    ]
+  }
+}

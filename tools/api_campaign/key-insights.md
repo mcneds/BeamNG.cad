@@ -1,6 +1,10 @@
 # API Campaign insights
 
 - A selector image belongs to the draft until Save. Validate the selected receipt and the original JBeam at an unowned parent before rendering its hull. [Decision](evidence/package-profile.json)
+
+- A body can move to another coilover while an old override stays behind. A group reset checks every current owner and reports the retired entry without changing the new owner. [Decision](evidence/material-mass.json)
+
+- Applying an earlier physical draft invalidates its material audit. Refresh the rows and project revision before changing a coilover override or sheet thickness. [Decision](evidence/material-mass.json)
 - Choose build can save B while A remains installed. A blocked preferences update must restore the original project and backup so reopening agrees with the manager. [Decision](evidence/package-select-build.json)
 - A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
 - Both Locate buttons commit the same reviewed pair. A changed receipt or previous choice requires a new review. A blocked second replacement must restore both the working link and the previous backup. [Attachment check](README.md#verify-a-saved-companion-choice)

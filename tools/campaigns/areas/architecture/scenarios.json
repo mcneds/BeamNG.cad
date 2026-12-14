@@ -39,6 +39,8 @@
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
     "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+      "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
       "component.measureCaliperFaces": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",

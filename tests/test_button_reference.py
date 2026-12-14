@@ -102,8 +102,19 @@ class ButtonReferenceTests(unittest.TestCase):
         invalidate = workspace.split("private void MarkMaterialsStale(", 1)[1].split("}", 1)[0]
         self.assertIn("materialsStamp = null", invalidate)
         override = workspace.split("private void SaveCoiloverMassMaterials(", 1)[1].split("private bool SaveSheetThickness(", 1)[0]
-        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("materialsStamp!="))
-        self.assertLess(override.index("materialsStamp!="), override.index("context.Project.Save()"))
+        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("RequireMaterialAudit(rows)"))
+        self.assertLess(override.index("RequireMaterialAudit(rows)"), override.index("ProjectMassEdit.SetCoiloverMaterial("))
+        audit = workspace.split("private string RequireMaterialAudit(", 1)[1].split("private void ShowMassChange(", 1)[0]
+        for guard in ("materialsStamp != session.Model.GetUpdateStamp()", "row.AssemblyConfiguration != session.Configuration",
+                      "SameDocument(row.Document, session.Project.SourceDocument)", "materialAuditRows.Contains(row)",
+                      "row.ProjectId != materialAuditProject.Identity.Id", "materialAuditProject.OpenedSha256()"):
+            self.assertIn(guard, audit)
+        sheet = workspace.split("private bool SaveSheetThickness(", 1)[1].split("catch(", 1)[0]
+        self.assertLess(sheet.index("RequireMaterialAudit(rows)"), sheet.index("ProjectMassEdit.SetSheetThickness("))
+        self.assertNotIn("context.Project.Save()", sheet + override)
+        editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
+        self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
 
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
@@ -422,6 +433,11 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_reject_bypasses_and_inconsistent_dispatch(self):
         buttons, ops, inventory, sources = GENERATOR["inputs"]()
         for file, before, after in [
+            ("MaterialsPage", "RegisteredButton.SteelCoiloverBodies(this)", "RegisteredButton.ResetCoiloverGroups(this)"),
+            ("RegisteredButton", 'Choose("steel",false)', 'Choose("aluminum_6061",false)'),
+            ("MaterialsPage", "", 'menu.Items.Add("Use SolidWorks material for selected bodies", null, Wrong);'),
+            ("MaterialsPage.PhysicalProperties", "RegisteredButton.ApplyThickness()", 'new Button {Text="Apply thickness"}'),
+            ("ProjectWorkspace.Materials", "materials.CoiloverMassRequested += SaveCoiloverMassMaterials;", ""),
             ("ComponentWorkflow", "RegisteredButton.CaptureMountPoints(this)", "/*RegisteredButton.CaptureMountPoints(this)*/"),
             ("ComponentWorkflow", "RegisteredButton.VerifyPackage(this)", "RegisteredButton.VerifyScenarios(this)"),
             ("ComponentWorkflow", "", 'Button(panel, "Renamed preview", () => Run(Preview));'),

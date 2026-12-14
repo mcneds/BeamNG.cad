@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 68 public operations and 22 executable Python workers. The Windows build checks 80 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 70 public operations and 22 executable Python workers. The Windows build checks 80 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The saved-project scenario also registers `companion.reviewWorkspace` and `companion.openWorkspace`. The Project page keeps the review it displayed. The owning thread revalidates the requesting family and the source-selected destination before it activates CAD. Check both current-companion buttons and source recovery in `Test-CompanionState.ps1`.
 
@@ -13,6 +13,8 @@ The combined inventory assigns `project.openSaved` and its `SavedProjectOpening.
 In package-build, `package.selectBuild` commits an explicit `package.inspectDelivery` review. Choose build and `PackageBuildSelection.Commit` recheck the project, receipt and ZIP before remembering the selection. Only the manager updates recent preferences. Both callers leave the installed ZIP in place.
 
 The package-build scenario owns `package.createPreview` and `package.saveProfile`. The additional `ModIdentityExport` reader checks the original JBeam digest at the transition to an older package with no vehicle owner. Profile saves use the reviewed project and previous profile revision.
+
+The saved-project editor uses `material.setSheetThickness` and `material.setCoiloverMaterial` for project mass inputs. Only the application checks live model and configuration context. Both callers pass the saved revision and check body ownership. The operations leave physical CAD materials untouched.
 
 Each [scenario](scenarios.json) names its production owner, required fact, current boundary, refusal case and a maintained fixture. A fixture path is a verification route. It does not assert that every operation in the family has passed that fixture or that native CAD and vehicle behavior are qualified.
 

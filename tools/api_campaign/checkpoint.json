@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T19:47:03Z",
-  "next": "Check the displayed package revision before Apply and Install. Continue the 149 unresolved controls, retaining native viewport, workspace and companion acceptance separately.",
+  "observed": "2026-12-14T20:46:25Z",
+  "next": "Check the displayed package revision before Apply and Install. Continue the 142 unresolved controls, retaining native viewport, workspace and companion acceptance separately.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -344,6 +344,13 @@
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
       "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
+    },
+    {
+      "id": "material-mass",
+      "label": "Save sheet thickness and coilover mass materials",
+      "acceptance": "Match six edits by body and group across the manager and client. Reopen thickness in metres. Clear retired overrides without changing a new owner. Reject ambiguous ownership, stale audits and blocked saves without collateral writes.",
+      "evidence": "evidence/material-mass.json",
+      "evidenceSha256": "48811fcfff5e3c42f126dc8b08e641e68d35eead270f6118a75943ae68ae0c5d"
     },
     {
       "id": "package-profile",
