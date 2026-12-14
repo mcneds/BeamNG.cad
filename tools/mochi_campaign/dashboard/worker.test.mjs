@@ -126,19 +126,22 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   assert.equal((await (await get(directory)).json()).revision, badRevision);
 
   const authenticated = {...bound, CAMPAIGN:isolatedStores(), CAMPAIGN_GITHUB_READ_TOKEN:"test-github-read"};
-  const repoApi = "/repos/mcneds/BeamNG.cad/";
+  const repoApi = "/repos/mcneds/BeamNG.cad";
+  const contents = repoApi + "/contents/";
+  const publicRepository = {full_name:"mcneds/BeamNG.cad", private:false, visibility:"public"};
   let fileReads = 0;
   await refreshRegistry(authenticated, initial, async (url, options) => {
     const request = new URL(url);
     const headers = new Headers(options.headers);
     assert.equal(request.origin, "https://api.github.com");
-    assert.ok(request.pathname.startsWith(repoApi));
+    assert.ok(request.pathname === repoApi || request.pathname.startsWith(repoApi + "/"));
     assert.equal(headers.get("Authorization"), "Bearer test-github-read");
     assert.equal(options.redirect, "manual");
-    if (!request.pathname.startsWith(repoApi + "contents/")) return registrySource(revision, files)(url, options);
+    if (request.pathname === repoApi) return Response.json(publicRepository);
+    if (!request.pathname.startsWith(contents)) return registrySource(revision, files)(url, options);
     assert.equal(request.searchParams.get("ref"), revision);
     assert.equal(headers.get("Accept"), "application/vnd.github.raw+json");
-    const path = decodeURIComponent(request.pathname.slice((repoApi + "contents/").length));
+    const path = decodeURIComponent(request.pathname.slice(contents.length));
     assert.ok(files.has(path));
     const content = files.get(path);
     fileReads++;
@@ -149,10 +152,15 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   const saved = await (await storedRegistry()).json();
   assert.deepEqual(saved.snapshot, previous);
   await assert.rejects(refreshRegistry(authenticated, newer, async (url, options) => {
+    if (new URL(url).pathname === repoApi) return Response.json(publicRepository);
     assert.match(url, /\/git\/ref\/heads\/main$/);
     assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-github-read");
     return new Response(null, {status:403, headers:{"X-RateLimit-Remaining":"0"}});
   }), /403 \(main ref, rate limit exhausted\)/);
+  await assert.rejects(refreshRegistry(authenticated, newer, async url => {
+    assert.equal(new URL(url).pathname, repoApi);
+    return Response.json({...publicRepository, private:true, visibility:"private"});
+  }), /requires its configured public repository/);
   assert.deepEqual(await (await storedRegistry()).json(), saved);
 });
 

@@ -134,7 +134,7 @@ export async function refreshRegistry(env, observed, upstream = fetch) {
   const token = env.CAMPAIGN_GITHUB_READ_TOKEN?.trim();
   async function read(url, stage, accept = "application/vnd.github+json") {
     const headers = {"User-Agent":"BeamNG-cad-campaign-dashboard"};
-    if (url.startsWith(api + "/")) {
+    if (url === api || url.startsWith(api + "/")) {
       headers.Accept = accept;
       if (token) headers.Authorization = "Bearer " + token;
     }
@@ -149,6 +149,12 @@ export async function refreshRegistry(env, observed, upstream = fetch) {
   const response = await store.fetch("https://store/latest");
   if (!response.ok) throw new Error("Campaign registry store unavailable");
   const current = await response.json();
+  if (token) {
+    const source = await (await read(api, "repository visibility")).json();
+    if (source?.full_name !== repository || source.visibility !== "public" || source.private !== false) {
+      throw new Error("Campaign registry requires its configured public repository");
+    }
+  }
   const ref = await (await read(api + "/git/ref/heads/main", "main ref")).json();
   const revision = ref?.object?.sha;
   if (ref?.ref !== "refs/heads/main" || ref.object?.type !== "commit" ||
