@@ -42,12 +42,12 @@ namespace BeamNG.Cad.UI
         private readonly AssignmentInspectionPanel assignmentInspection=new AssignmentInspectionPanel();
         private readonly FrameAssignmentPanel frameAssignment=new FrameAssignmentPanel();
         private readonly CompanionAssemblyPanel companionPanel=new CompanionAssemblyPanel();
-        private readonly Button assignSelection=new Button {Name="AssignCurrentSelection",Text="Set to selected",AutoSize=true};
-        private readonly Button addToGroup=new Button {Name="AddToGroup",Text="Add to component",AutoSize=true};
-        private readonly Button removeSelectedBodies=new Button {Name="RemoveSelectedBodies",Text="Remove selected",AutoSize=true};
-        private readonly Button clearBodies=new Button {Name="ClearBodies",Text="Clear bodies",AutoSize=true};
-        private readonly Button assignComponents=new Button {Name="AssignWholeComponents",Text="Assign whole components",AutoSize=true};
-        private readonly Button newCadGroup=new Button {Name="NewCadGroup",Text="New component",AutoSize=true};
+        private readonly RegisteredButton assignSelection;
+        private readonly RegisteredButton addToGroup;
+        private readonly RegisteredButton removeSelectedBodies;
+        private readonly RegisteredButton clearBodies;
+        private readonly RegisteredButton assignComponents;
+        private readonly RegisteredButton newCadGroup;
         private readonly Label sourceAssignmentHint=new Label {AutoSize=true,MaximumSize=new System.Drawing.Size(390,0),
             Text="Add groups and restore bodies in the source project. Remove selected hides bodies here and excludes them from the mod."};
         private bool workingCopyCad;
@@ -95,6 +95,12 @@ namespace BeamNG.Cad.UI
             :this(app,model,preferences,false){}
         internal ComponentWorkflow(ISldWorks app,ModelDoc2 model,ExporterSettings preferences,bool useProjectMaterials)
         {
+            assignSelection=RegisteredButton.SetToSelected(this);
+            addToGroup=RegisteredButton.AddToComponent(this);
+            removeSelectedBodies=RegisteredButton.RemoveSelected(this);
+            clearBodies=RegisteredButton.ClearBodies(this);
+            assignComponents=RegisteredButton.AssignWholeComponents(this);
+            newCadGroup=RegisteredButton.NewComponent(this);
             this.app=app;this.model=model;selection=new FrameSelection(app,model,true);selection.ValidateDocument();
             sketchPointTools=new SketchPointTools(app,model,this);
             settings=preferences;project=OpenSelectedProject();
@@ -132,16 +138,11 @@ namespace BeamNG.Cad.UI
             partButtons.Controls.Add(frontShaftRoleHint);
             Labeled(partButtons,"Name",componentName);
             ReferenceLink(partButtons,()=>{referenceSkeleton.SelectRole(RoleFor(Selected));jointsPanel.ShowHardpoints();tabs.SelectedTab=referencePage;});
-            newCadGroup.Click+=(s,e)=>Run(NewTaggedGroup);
             partButtons.Controls.Add(sourceAssignmentHint);
             partButtons.Controls.Add(newCadGroup);
-            Button(partButtons,"Brake component settings...",()=>Run(EditBrakeComponent));
-            Button(partButtons,"Set caliper contact faces",()=>Run(()=>MeasureCaliper(false)));
-            Button(partButtons,"Remeasure caliper faces",()=>Run(()=>MeasureCaliper(true)));
-            assignSelection.Click+=(s,e)=>Run(AddComponent);assignComponents.Click+=(s,e)=>Run(()=>AddAssignment(true));
-            addToGroup.Click+=(s,e)=>Run(()=>AssignGeometry(false,true));
-            removeSelectedBodies.Click+=(s,e)=>Run(()=>RemoveGeometry(false));
-            clearBodies.Click+=(s,e)=>Run(()=>RemoveGeometry(true));
+            partButtons.Controls.Add(RegisteredButton.BrakeComponentSettings(this));
+            partButtons.Controls.Add(RegisteredButton.SetCaliperContactFaces(this));
+            partButtons.Controls.Add(RegisteredButton.RemeasureCaliperFaces(this));
             partButtons.Controls.Add(assignSelection);partButtons.Controls.Add(addToGroup);partButtons.Controls.Add(assignComponents);
             partButtons.Controls.Add(removeSelectedBodies);partButtons.Controls.Add(clearBodies);
             partButtons.Controls.Add(frameAssignment);
@@ -166,9 +167,9 @@ namespace BeamNG.Cad.UI
                 narrowInspection.Visible=narrow;
             };
             var appearance=Section(DetailPage(details,"Appearance"),"Assign the visible mesh","Generation uses the physical CAD by default. A separate appearance assignment overrides its visible mesh. Pending means the saved appearance still needs packaging; it does not change physical mass or ownership.");
-            Button(appearance,"Save visual assignment",()=>Run(ReplaceAppearance));
-            Button(appearance,"Package saved appearances",()=>Run(PackageAppearances));
-            Button(appearance,"Align appearance",()=>Run(AlignAppearance));
+            appearance.Controls.Add(RegisteredButton.SaveVisualAssignment(this));
+            appearance.Controls.Add(RegisteredButton.PackageSavedAppearances(this));
+            appearance.Controls.Add(RegisteredButton.AlignAppearance(this));
             continueTemplate=()=>
             {
                 tabs.SelectedTab=partPage;
@@ -196,11 +197,11 @@ namespace BeamNG.Cad.UI
             var hull=DetailPage(details,"Hull preview");
             AttachHullViewport((TabPage)hull.Parent,hull);
             var hullButtons=Section(hull,"Representation and density","Start with Auto and zero-valued density settings. Preview one group to inspect its collision representation. Suspension physics uses the reviewed parametric template when building a complete vehicle.");
-            Button(hullButtons,"Generate / preview",()=>Run(Preview));
+            hullButtons.Controls.Add(RegisteredButton.GenerateComponentPreview(this));
             Labeled(hullButtons,"Representation",template);Labeled(hullButtons,"Geometry method",method);
             hullButtons.Controls.Add(panelMethodHint);
             Labeled(hullButtons,"Spacing mm (0 auto)",spacing);Labeled(hullButtons,"Alpha mm (0 auto)",alpha);Labeled(hullButtons,"Wrap offset mm",wrapOffset);
-            Button(hullButtons,"Estimate from CAD",()=>Run(Suggest));
+            hullButtons.Controls.Add(RegisteredButton.EstimateFromCad(this));
             foreach(var panel in new[]{ownership,appearance,refit,hullButtons})
                 componentActions.AddRange(panel.Controls.OfType<Button>());
             var mountButtons=Flow();mountButtons.Controls.Add(mountOwner);mountButtons.SetFlowBreak(mountOwner,true);
@@ -223,7 +224,7 @@ namespace BeamNG.Cad.UI
             componentActions.Add(flipAutoNormal);
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
             Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
-            Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false));
+            connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this));
             // Leave room for wrapped preview feedback in the narrow task pane.
             foreach(Control command in connectionButtons.Controls)
                 command.Margin=new Padding(3,1,3,1);
@@ -289,25 +290,21 @@ namespace BeamNG.Cad.UI
             InitializeDriveline(tabs);
             var buildPage=new TabPage("Build");var buildStack=Sections();buildPage.AutoScroll=true;buildPage.Controls.Add(buildStack);tabs.TabPages.Add(buildPage);
             var refresh=Section(buildStack,"1. Export current CAD","For the first real-data pass, refresh the tagged groups and inspect the checklist. Fix missing roles, duplicate ownership and material inputs before building.");
-            Button(refresh,"Refresh tagged CAD",()=>Run(RefreshTaggedCad));
+            refresh.Controls.Add(RegisteredButton.RefreshTaggedCad(this));
             var generation=Section(buildStack,"2. Generate a fresh package","Load reviewed real hardpoints, then prepare, calibrate and package the frame with that mounting plan. This step refreshes physical CAD and builds the full vehicle.");
             Button(generation,"Regenerate physics / package",()=>Run(Build));
-            Button(generation,"Build final-drive variant from capture",()=>Run(BuildCapturedVariant,false));
+            generation.Controls.Add(RegisteredButton.BuildFinalDriveVariantFromCapture(this));
             Button(generation,"Vehicle test jobs",()=>new VehicleTestJobsForm(settings).Show());
-            Button(generation,"Publish vehicle capture",()=>Run(async()=>{
-                var output=NewFolder("vehicle-capture");
-                var capture=await PublishVehicleCapture(project.SourceDocument,selection.Configuration,output);
-                status.Text="Published vehicle capture "+capture+" at "+output;
-            }));
-            Button(generation,"Package saved appearances",()=>Run(PackageAppearances));
+            generation.Controls.Add(RegisteredButton.PublishVehicleCapture(this));
+            generation.Controls.Add(RegisteredButton.PackageSavedAppearances(this));
             generation.Controls.Add(vehicleCalibrationState);
-            Button(generation,"Choose vehicle calibration…",()=>Run(ChooseVehicleCalibration));
-            Button(generation,"Clear calibration",()=>Run(ClearVehicleCalibration));
+            generation.Controls.Add(RegisteredButton.ChooseVehicleCalibration(this));
+            generation.Controls.Add(RegisteredButton.ClearCalibration(this));
             var verifyPage=new TabPage("Verify") {AutoScroll=true};var verifyStack=Sections();verifyPage.Controls.Add(verifyStack);tabs.TabPages.Add(verifyPage);
             var verification=Section(verifyStack,"Review the generated package","Check archive spawn to confirm the completed ZIP loads in BeamNG. Verify scenarios runs the full suite for vehicle behavior and records separate evidence.");
             verification.Controls.Add(verificationState);
-            Button(verification,"Check archive spawn",()=>Run(CheckArchiveSpawn,false));
-            Button(verification,"Verify scenarios",()=>Run(()=>RunPackageChecks(attachmentsOnly:false),false));
+            verification.Controls.Add(RegisteredButton.CheckArchiveSpawn(this));
+            verification.Controls.Add(RegisteredButton.VerifyScenarios(this));
             Button(verification,"Manage project mod",()=>Run(()=>{if(NavigationRequested!=null)NavigationRequested("Delivery");else new ModManager(settings.Reload(),null,VehicleProject.Load(project.FilePath)) {SolidWorksApplication=app}.Show(this);return Task.CompletedTask;}));
             var logPage=new TabPage("Log");logPage.Controls.Add(log);tabs.TabPages.Add(logPage);
             editor.Controls.Add(tabs);Controls.Add(editor);Controls.Add(progress);Controls.Add(status);Controls.Add(activeProject);
@@ -464,7 +461,7 @@ namespace BeamNG.Cad.UI
                 role.SelectedItem=role.Items.Cast<ComponentGroupRole>().FirstOrDefault(item=>item.Id==lastNewGroupRoleId)??role.Items[0];
                 var name=new TextBox {Name="NewGroupName",Width=400,Text="New component"};
                 fields.Controls.Add(new Label {Text="Choose this new group's role and name.",AutoSize=true});fields.Controls.Add(role);fields.Controls.Add(name);
-                var add=new Button {Text="Create new group",DialogResult=DialogResult.OK,AutoSize=true};fields.Controls.Add(add);dialog.Controls.Add(fields);dialog.AcceptButton=add;
+                var add=RegisteredButton.CreateNewGroup();fields.Controls.Add(add);dialog.Controls.Add(fields);dialog.AcceptButton=add;
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;
                 selection.ValidateDocument();
                 receipt=creation.Create(name.Text,((ComponentGroupRole)role.SelectedItem).Id);
@@ -1217,7 +1214,7 @@ namespace BeamNG.Cad.UI
                 for(var i=0;i<3;i++)Field(fields,"XYZ"[i]+" offset mm",values[i]);
                 for(var i=0;i<3;i++)Field(fields,"XYZ"[i]+" rotation degrees",values[i+3]);
                 fields.Controls.Add(new Label {AutoSize=true,Text="A fresh absolute transform about the assembly origin. X left, Y rear, Z up. Physics stays unchanged."});
-                var apply=new Button {Text="Apply alignment",DialogResult=DialogResult.OK,AutoSize=true};fields.Controls.Add(apply);dialog.Controls.Add(fields);dialog.AcceptButton=apply;
+                var apply=RegisteredButton.ApplyAlignment();fields.Controls.Add(apply);dialog.Controls.Add(fields);dialog.AcceptButton=apply;
                 if(dialog.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;
                 // In the native host, closing the last WinForms modal loop
                 // restores a generic context. Reestablish UI dispatch before
@@ -1251,6 +1248,13 @@ namespace BeamNG.Cad.UI
             }
             catch{File.WriteAllBytes(project.FilePath,previous);project=VehicleProject.Load(project.FilePath);RefreshLists();throw;}
         }
+        private async Task PublishCurrentCapture()
+        {
+            var output=NewFolder("vehicle-capture");
+            var capture=await PublishVehicleCapture(project.SourceDocument,selection.Configuration,output);
+            status.Text="Published vehicle capture "+capture+" at "+output;
+        }
+
         private async Task RefreshTaggedCad()
         {
             var path = project.FilePath;

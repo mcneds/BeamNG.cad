@@ -1,3 +1,5 @@
+import reference from '../src/data/api-reference.json' with { type: 'json' };
+import { controls } from '../src/handbook/panels';
 import { test, expect } from '@playwright/test';
 
 test('look up an add-in button and follow its public counterpart', async ({ page }) => {
@@ -63,3 +65,31 @@ for (const [anchor, id, label] of [
     await expect(page).toHaveURL(new RegExp('#' + anchor + '$'));
   });
 }
+
+test('all public command links are reciprocal, including secondary operations and captured panels', async ({ page }) => {
+  const commands = reference.buttons.filter(b => b.coverage === 'public');
+  const links = async (path: string) => {
+    await page.goto('/reference/' + path + '/');
+    return page.locator('section[id] a[href^="../"]').evaluateAll(nodes =>
+      nodes.map(node => [node.closest('section[id]')?.id, node.getAttribute('href')]));
+  };
+  const buttons = await links('add-in-buttons');
+  const operations = await links('automation-api');
+  const panels = await links('workspace-panels');
+  const material = 'show-material-body-in-solidworks';
+  expect(controls.get(material)?.menu.stage).toBe('Materials');
+  expect(panels).toContainEqual([material, '../add-in-buttons/#' + material]);
+  expect(buttons).toContainEqual([material, '../workspace-panels/#' + material]);
+  expect(controls.get('show-in-solidworks')?.menu.stage).not.toBe('Materials');
+  for (const command of commands) {
+    for (const operation of command.operations ?? []) {
+      const anchor = operation.replaceAll('.', '-');
+      expect(buttons).toContainEqual([command.id, '../automation-api/#' + anchor]);
+      expect(operations).toContainEqual([anchor, '../add-in-buttons/#' + command.id]);
+    }
+    if (controls.has(command.id)) {
+      expect(buttons).toContainEqual([command.id, '../workspace-panels/#' + command.id]);
+      expect(panels).toContainEqual([command.id, '../add-in-buttons/#' + command.id]);
+    }
+  }
+});
