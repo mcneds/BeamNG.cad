@@ -73,6 +73,14 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class DrivelinePanel
     {
+        void IDrivelinePanelCommands.LoadDrivelineSample() => RunEditor(LoadSample);
+        void IDrivelinePanelCommands.NewDrivelineGraph() => RunEditor(NewGraph);
+        void IDrivelinePanelCommands.ImportDrivelineGraph() => RunEditor(ImportReviewed);
+        void IDrivelinePanelCommands.FillSampleRatios() => RunEditor(FillRatios);
+        void IDrivelinePanelCommands.AddLaunchClutch() => RunEditor(RepairClutch);
+        void IDrivelinePanelCommands.UseWheelHalfshaft() => RunEditor(UseHalfshaft);
+        void IDrivelinePanelCommands.SplitDrivelineSection() => RunEditor(SplitSelected);
+        void IDrivelinePanelCommands.RemoveDrivelineSelection() => RemoveSelected();
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
     }
 

@@ -390,6 +390,47 @@ In **Components → CAD assignment**, choose **New component**, enter the name a
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
 
+## Prepare and edit a driveline draft
+
+Use `driveline.prepareDraft` to start an empty graph, load the 4WD sample
+or import a reviewed graph. Keep the project ID and revision you read when
+opening the editor. An import accepts a standalone graph or an object with
+a `driveline` property.
+
+```csharp
+var draft = DrivelineDraft.Prepare(projectPath, projectId, openedProjectSha256,
+    "import", reviewedJson: File.ReadAllText(reviewedFile), version: 1);
+var changed = DrivelineDraft.Edit(projectPath, projectId, openedProjectSha256,
+    draft.GraphJson, "split", kind: "shaft", id: sectionId, version: 1);
+```
+
+The receipt identifies the project and action. Inspect `GraphJson` and its
+SHA-256, then use the returned JSON as the next input. A split selects the
+new shared endpoint. New records have fresh IDs. Existing records keep their
+IDs, which are local to the record kind. A port ID belongs to its device.
+
+For `sample`, omit `sampleParameters` to use the saved project values.
+An explicit dictionary replaces the working values. A missing ratio then
+uses the sample default. Only unique physical housings are assigned.
+Shaft sections and ambiguous groups await a choice.
+
+For version 3 graphs, use `driveline.editDraft` with one of these actions.
+
+| Action | Arguments and effect |
+| --- | --- |
+| `add` | Supply `deviceType` and optionally `componentId`. The receipt selects the new device. |
+| `settings` | Supply kind `device`, ID, `deviceName`, a name for each port ID in `portNames`, and the full dictionary of editable `parameters`. Omitting an editable value clears it. |
+| `clutch` | Supply kind `device` and a connected engine ID to insert a launch clutch. |
+| `halfshaft` | Supply kind `connection` and the ID of the direct or internal route to a wheel input. |
+| `split` | Supply kind `shaft` and a fixed-axis section ID. Assign the new section before building. |
+| `remove` | Supply the record kind and ID. Removing a device also removes its attached routes. |
+| `ratios` | Fill absent gear ratios on the original sample. Supply the working project values as `parameters` or omit them to use saved values. |
+
+Both operations leave the project, measurements and canvas files unchanged.
+Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
+when ready to save. On a stale revision, reopen the project and review the
+new owners before repeating the edit.
+
 ## Save a driveline graph
 
 Use `driveline.applyGraph` for **Apply driveline changes**. Record the project
