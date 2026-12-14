@@ -15,6 +15,8 @@ Start at the relevant owner in ARCHITECTURE.md. Choose a real caller that can cu
 - Separate a limit strap being edited from one accepted by the owning project. Exercise a stale mount and a saved legacy project.
 - Assess the next boundary using an actual use, starting with the distinction between completed recording, accepted score and physical qualification.
 
+For Python worker changes, register the executable under its owner in [scenarios](scenarios.json). Include direct host adapters as well as command-line programs. Use [worker admission tests](../../../../tests/test_engineering_contracts.py) for registration refusals and the caller's own fixture for the actual handoff.
+
 For repeat credit, run [vehicle scoring contracts](../../../../tests/test_vehicle_scoring_contracts.py) and the [independent recording client](../../../../tests/fixtures/architecture/vehicle_score_refusal.py) against source and the staged bundle. Check both completed failed scores and successful scenario scores. A synthetic run grants no native acceptance.
 
 For configuration changes, run [project revision](Test-ProjectRevision.ps1) and [brake contact](Test-SavedBrakeContact.ps1) against the compiled DLL. Include direct changes to a loaded draft and confirm the original file survives refusal. The [managed owner fixture](../../../../tests/test_managed_engineering_contracts.py) exercises strap resolution, mutation and reuse. Keep live occurrence checks in the [native strap fixture](../../../../tools/LimitStrapFixture.cs).
