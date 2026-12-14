@@ -4,11 +4,13 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 65 public operations and 22 executable Python workers. The Windows build checks 79 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 66 public operations and 22 executable Python workers. The Windows build checks 79 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The saved-project scenario also registers `companion.reviewWorkspace` and `companion.openWorkspace`. The Project page keeps the review it displayed. The owning thread revalidates the requesting family and the source-selected destination before it activates CAD. Check both current-companion buttons and source recovery in `Test-CompanionState.ps1`.
 
 The combined inventory assigns `project.openSaved` and its `SavedProjectOpening.Open` factory to saved-project, and `package.inspectDelivery` and its `PackageDeliveryInspection.Open` factory to package-build. Their Resume and Latest variants share the same operation owners. `companion.openLinked` and its `CompanionOpening.Open` factory also belong to saved-project and require the owning SolidWorks thread. The headless `companion.attach` factory `CompanionAttachment.Review` admits a reviewed pair for `Commit`. Both Locate buttons recheck the selected receipt and prior links before replacement. These additions declare no new saved `DataContract` type. The Drive frame profiler remains development tooling and supplies no public operation or native acceptance receipt.
+
+In package-build, `package.selectBuild` commits an explicit `package.inspectDelivery` review. Choose build and `PackageBuildSelection.Commit` recheck the project, receipt and ZIP before remembering the selection. Only the manager updates recent preferences. Both callers leave the installed ZIP in place.
 
 Each [scenario](scenarios.json) names its production owner, required fact, current boundary, refusal case and a maintained fixture. A fixture path is a verification route. It does not assert that every operation in the family has passed that fixture or that native CAD and vehicle behavior are qualified.
 

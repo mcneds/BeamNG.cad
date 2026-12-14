@@ -73,6 +73,8 @@ namespace BeamNG.Cad.FramePipeline
             var entry = zip.GetEntry(prefix + "info.json") ?? throw new InvalidDataException("missing_selector: package lacks vehicle selector metadata.");
             using var stream = entry.Open();
             var info = (ModSelectorInfo)new DataContractJsonSerializer(typeof(ModSelectorInfo)).ReadObject(stream);
+            if (string.IsNullOrWhiteSpace(info?.Name))
+                throw new InvalidDataException("missing_selector: choose a package with a nonblank vehicle Name in info.json.");
             var result = new PackageDeliveryInspection {
                 Selection = latest ? "latest" : "explicit", Project = project, ProjectId = project?.Identity.Id,
                 ProjectPath = project?.FilePath, ProjectSha256 = projectPin == null ? null : ModPackage.Hash(projectPin),

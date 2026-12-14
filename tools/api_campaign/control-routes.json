@@ -104,8 +104,8 @@
     },
     {
       "controls": ["choose-build"],
-      "sites": ["UI/ModManager:ChooseBuild", "UI/ModManager:InspectBuild", "UI/ModManager:RememberBuild"],
-      "effect": "Inspect the selected archive against its project before remembering the build in project and settings.",
+      "sites": ["UI/ModManager:ChooseBuild", "UI/ModManager:PackageDeliveryInspection.Open", "UI/ModManager:PackageBuildSelection.CommitWithPreferences", "UI/ExporterSettings:PlanBuildSelection", "FramePipeline/PackageBuildSelection:PackageBuildSelectionReceipt Commit"],
+      "effect": "Inspect the selected archive and save the reviewed revision through package.selectBuild. Only the manager also updates recent paths. The installed ZIP stays in place.",
       "check": "Select B from A and compare both saved selections. Refuse changed archives, wrong identity and missing selectors without writes. Lock project and preferences separately and check displayed, remembered and persisted choices after failure."
     },
     {
