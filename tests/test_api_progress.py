@@ -24,6 +24,13 @@ class ApiProgressTests(unittest.TestCase):
         rows = report(self.root)["snapshot"]["milestones"]
         return next(row["status"] for spec, row in zip(checkpoint["milestones"], rows) if spec["id"] == gate)
 
+    def test_checkpoint_fits_the_dashboard_milestone_limits(self):
+        snapshot = report(self.root)["snapshot"]
+        self.assertLessEqual(len(snapshot["next"].encode("utf-16-le")) // 2, 400)
+        self.assertIn(len(snapshot["milestones"]), range(1, 51))
+        for row in snapshot["milestones"]:
+            self.assertIn(len(row["label"].encode("utf-16-le")) // 2, range(1, 101))
+
     def test_delivery_inspection_distinguishes_selected_and_installed_revisions(self):
         gate_id = "package-inspect-delivery"
         self.assertEqual(self.status(gate_id), "verified")
