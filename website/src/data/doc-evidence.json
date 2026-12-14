@@ -393,7 +393,7 @@
         "beamng.cad/Preparation/AssociationAssembly.Update.cs": "a2c8cb2b0e749702d7275ef4564c673ef462afa346039e16da58c4c6359db97f",
         "beamng.cad/Preparation/AssociationAssembly.cs": "a6c68417985b14cff0288779c78c0fd68819788001ba601bc98a7cac7f477e67",
         "beamng.cad/Preparation/CompanionAssemblyLink.cs": "5bf39e0c8bf8dad4e443aed5f0bc1f5dbb43c552df6394a594b10e137e37df5c",
-        "beamng.cad/Preparation/VehicleProject.cs": "4201be46e989d831b705ce20a0f2b9cf1c9131dd0d550440a2b6fec16d92cf5c",
+        "beamng.cad/Preparation/VehicleProject.cs": "46debbf32e50b00f5d7c3c14ccfb2340a5846e16a0d8e4606871b647cb987a3a",
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "c373798b388d4b131fe364c3292f744c909d35e0c7626d8eb3527a847fc28070",
         "beamng.cad/UI/ProjectSession.cs": "ca9fdb2c495743a7b30acc47db700b087c2d646a6a7f742caaa5b4fd225625ce",
         "beamng.cad/UI/ProjectWorkspace.Links.cs": "3c98180d32bd5094093c4864bb855d04c82221fd1777ad4c99109bd4a830831c",
@@ -542,8 +542,8 @@
         "beamng.cad/UI/DrivelinePanel.Palette.cs": "5812a2ba2530899cc4f9922ab92ae4c8e423261b5d4cbf0fc29fe811c15ddd53",
         "beamng.cad/UI/FastenerEditor.cs": "d988869ac81cf8cea5e51ee2db52005dac6d41b02732add418186f8f18df490e",
         "beamng.cad/Preparation/AttachmentBuildIntake.cs": "3f420217ccc72b5eb75500ca56751757bfd3231c1b653aa5c78ccb53c8dfd7b6",
-        "beamng.cad/Preparation/LimitStrap.cs": "1150e91aebc8606c6c1674e8558db835bad6f202c9ec81b1d8eb2f357a2ff294",
-        "beamng.cad/Preparation/VehicleConfiguration.cs": "31dc25ad8db02c04f39ccd38ed8ca3f4eefd22ff7d9798fcf55986d93d53083b",
+        "beamng.cad/Preparation/LimitStrap.cs": "c5fde283bcc5f1a9348f8d14ea8aa278deb86edf7f7ee32c655206993c471079",
+        "beamng.cad/Preparation/VehicleConfiguration.cs": "098ce2b47f5cc75749eb4c72b39ee3529b96177d490479897a5e43d760e6dea1",
         "beamng.cad/UI/ComponentWorkflow.Brakes.cs": "7932d36b2fab93cd26ae62373604abe8e4839c87c80707b7404b983fb943ebf5",
         "beamng.cad/UI/ComponentWorkflow.LimitStraps.cs": "e84886a1c4643967305c95ab340b714e43a0668ced5c95488cd469b62e86a8ff",
         "beamng.cad/UI/ComponentWorkflow.SuspensionSetup.cs": "fffab30de978a388e10bb7462e0bbfdf8505f986ea3e890099788372bdfb9892",
@@ -555,6 +555,7 @@
     "package-delivery": {
       "label": "Build, verify and install",
       "sources": [
+        "beamng.cad/Diagnostics",
         "beamng.cad/Preparation",
         "beamng.cad/UI",
         "beamng.cad/MainSwAddIn.cs"
@@ -567,11 +568,11 @@
       ],
       "reviewed": "2026-12-14",
       "hashes": {
-        "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "beamng.cad/UI/ModManager.cs": "f765f8260ecab57bdbfa8382083ba04458ee84e33bf8bc7d06fc0e4adfe8be9d",
         "beamng.cad/Preparation/CapturedVariantApi.cs": "184599ed316b2d12c61d429f3f7c1dec44f6ba351bbe3e384faf2eb44dabe5e8",
-        "beamng.cad/UI/VehicleTestJobsForm.cs": "a4eded6263f21a68528eba6d11cad2e942701e7edb762e584b99ab9fc86984bd",
-        "beamng.cad/UI/VehicleReadiness.cs": "d50117f94168215e87acfffef476cf72334a3d638b6f9aac6993a071c435bc4a"
+        "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "beamng.cad/UI/ModManager.cs": "ceb6971a6072da6e9500bb06ce70586a7e7c6e0b27d32d470bfe6b6a3bdff1f0",
+        "beamng.cad/UI/VehicleReadiness.cs": "d50117f94168215e87acfffef476cf72334a3d638b6f9aac6993a071c435bc4a",
+        "beamng.cad/UI/VehicleTestJobsForm.cs": "a4eded6263f21a68528eba6d11cad2e942701e7edb762e584b99ab9fc86984bd"
       }
     },
     "expo-figures": {

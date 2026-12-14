@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
+
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)
 - The owner selected physical 2 mm 4130 for the archived nose sheet (1.884 kg). The archive supplies no physical nose attachment, so its successful zero-mass control cannot qualify relocation. [Control decision](evidence/archived-control.json)
 - A 68-component CAD vehicle rebuilt with all 77 asset hashes matching while the generator and all 21 CGAL workers were denied reads from 89 original locations. Pin solver thread count and hash seed when comparing independent builds. [Relocation decision](evidence/vehicle-inputs.json)
@@ -65,6 +67,7 @@
 - Fresh CAD projects from the workspace, standalone setup and offline caller reopened with matching layouts and profiles. Each caller received a new project identity. [Fresh project evidence](evidence/project-create-from-cad.json)
 
 - Following the latest saved package selected revision B while the installed ZIP still matched revision A. The manager and the independent client compared the installed bytes with the selected archive. [Delivery inspection evidence](evidence/package-inspect-delivery.json)
+- A matching ZIP hash can still hide missing selector metadata. Inspect before remembering a build. The [selection regression](README.md#reproduce-package-delivery-inspection) checks refusal without writes. A public command to persist that choice remains a [wishlist candidate](wishlist.json).
 
 - The recorded saved-project comparison opened B detached while A was active and resumed each assembly's remembered identity. Missing and replaced selections were refused. Its original build/runtime remain pinned in the [saved-project reopening evidence](evidence/project-open-saved.json); current managed reopening and native picker parity are separate checks.
 
