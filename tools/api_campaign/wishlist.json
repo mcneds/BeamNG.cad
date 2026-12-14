@@ -478,6 +478,20 @@
       "acceptance": "Compare explicit and latest package selection in the Mod Manager and an independent client. Identify the selected build and installed archive, reject stale or unrelated inputs and preserve the selected package and saved files."
     },
     {
+      "id": "package-select-build",
+      "title": "Remember a reviewed package revision",
+      "state": "candidate",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager Choose build and independent project editors",
+      "direction": "Explicit delivery inspection to saved project selection",
+      "decision": "Which inspected build should this project remember?",
+      "input": "Versioned project path, identity and revision pin, reviewed receipt and archive hashes",
+      "output": "Previous and new selection, project revision and inspected package identity",
+      "source": "beamng.cad/UI/ModManager.cs",
+      "milestone": null,
+      "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
+    },
+    {
       "id": "companion-open-linked",
       "title": "Open the linked companion revision",
       "state": "available",
