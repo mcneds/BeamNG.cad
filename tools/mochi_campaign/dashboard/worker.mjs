@@ -1,5 +1,5 @@
 import {refreshRegistry, validRegistry} from "./registry.mjs";
-import {coversManifestInventory} from "./registry-inventory.mjs";
+import {registryFromProof} from "./registry-inventory.mjs";
 import {object, validCampaignWork, validDriving, validMilestones} from "./public/report-contract.js";
 import {areaSummary, directoryCards, escapeHtml, workReport} from "./area_reports.mjs";
 
@@ -171,24 +171,24 @@ export async function handle(request, env, upstream = fetch) {
     if (!env.MOCHI_PUBLISH_TOKEN || !(await equal(request.headers.get("Authorization"), "Bearer " + env.MOCHI_PUBLISH_TOKEN))) return response(null, 403);
     const body = await request.text();
     const bytes = text.encode(body).length;
-    if (bytes > (architecture ? 512000 : 96000)) return response(null, 413);
+    if (bytes > (architecture || registryPublish ? 512000 : 96000)) return response(null, 413);
     let value;
     try { value = JSON.parse(body); } catch { return response(null, 400); }
-    if (bytes > 96000 && !value?.snapshot?.roadmap) return response(null, 413);
+    if (bytes > 96000 && !registryPublish && !value?.snapshot?.roadmap) return response(null, 413);
     const digestPattern = registryPublish ? /^[a-f0-9]{40}$/ : /^[a-f0-9]{64}$/;
-    const fields = registryPublish ? ["digest", "observed", "snapshot", "proof"] : ["digest", "observed", "snapshot"];
+    const fields = registryPublish ? ["digest", "observed", "proof"] : ["digest", "observed", "snapshot"];
     if (!object(value) || Object.keys(value).some(key => !fields.includes(key)) ||
         typeof value.digest !== "string" || !digestPattern.test(value.digest) ||
         typeof value.observed !== "string" ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value.observed) ||
         !Number.isFinite(Date.parse(value.observed)) ||
         Date.parse(value.observed) > Date.now() + 60000 ||
-        (registryPublish ? !validRegistry(value.snapshot) || value.snapshot.revision !== value.digest :
-          architecture ? !validMilestones(value.snapshot) :
-          ("snapshot" in value && !(campaignWork ? validCampaignWork : validDriving)(value.snapshot)))) return response(null, 400);
+        (!registryPublish && (architecture ? !validMilestones(value.snapshot) :
+          ("snapshot" in value && !(campaignWork ? validCampaignWork : validDriving)(value.snapshot))))) return response(null, 400);
     if (registryPublish) {
-      const {digest, observed, snapshot, proof} = value;
-      if (!(await coversManifestInventory(snapshot, proof))) return response(null, 400);
+      const {digest, observed, proof} = value;
+      const snapshot = await registryFromProof(digest, proof);
+      if (!snapshot) return response(null, 400);
       const registry = env.CAMPAIGN.getByName("campaign-registry");
       const saved = await registry.fetch("https://store/registry", {method:"POST",body:JSON.stringify({digest, observed, snapshot})});
       if (saved.status !== 204) return response(null, saved.status);

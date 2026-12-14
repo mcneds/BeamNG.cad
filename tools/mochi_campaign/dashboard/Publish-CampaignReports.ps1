@@ -25,7 +25,7 @@ $previousEnvironment = @{}
 
 function Read-RegistryProjection([string]$Revision) {
     $start = [Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = (Get-Command $Node -CommandType Application).Source
+    $start.FileName = (Get-Command $Node -CommandType Application | Select-Object -First 1).Source
     $start.Arguments = '"' + (Join-Path $PSScriptRoot 'registry-report.mjs') + '" ' + $Revision + ' --manifest-proof'
     $start.WorkingDirectory = $transport
     $start.UseShellExecute = $false
@@ -89,8 +89,8 @@ try {
             Generate = {
                 $projection = (Read-RegistryProjection $revision).Trim()
                 $report = $projection | ConvertFrom-Json
-                if ($report.snapshot.revision -ne $revision) { throw 'Registry revision does not match the requested commit' }
-                '{"observed":"' + $observed + '","digest":"' + $revision + '",' + $projection.Substring(1)
+                if ($report.revision -ne $revision) { throw 'Registry revision does not match the requested commit' }
+                '{"observed":"' + $observed + '","digest":"' + $revision + '","proof":' + ($report.proof | ConvertTo-Json -Depth 5 -Compress) + '}'
             }
         },
         @{
