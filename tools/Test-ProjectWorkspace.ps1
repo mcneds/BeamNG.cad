@@ -1818,6 +1818,8 @@ public static class ProjectWorkspaceTest {
    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
    var pickFixture=serializer.Serialize(points.Select(position).ToArray());
    Check(submit("Capture CAD points","Tank mounts",null),"four mounting sites open one capture prompt");
+   Check(Equals(Prop(Prop(workflow,"CurrentProject"),"OpenedRevision"),Prop(ReadAttachmentProject(project,path),"OpenedRevision")),
+    "Capture advances the project revision used for the next mount edit");
    var batch=saved();
    Check(batch.Length==4&&batch.Select(a=>(string)Field(a,"Id")).Distinct().Count()==4&&batch.Zip(points,(anchor,point)=>
     (string)Field(anchor,"Kind")=="point"&&((IList)Field(anchor,"References")).Count==1&&at(anchor,position(point))).All(match=>match),
