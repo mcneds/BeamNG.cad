@@ -782,15 +782,23 @@
       "id": "set-material-for-current-cad-selection",
       "group": "Materials and joints",
       "label": "Set material for current CAD selection",
-      "description": "Choose a material for the selected CAD bodies.",
-      "coverage": "planned"
+      "description": "Review solid bodies in the current selection and apply a material to their source parts. Save changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "set-material-for-saved-component",
       "group": "Materials and joints",
       "label": "Set material for saved component",
-      "description": "Apply a material to the component's saved body selection.",
-      "coverage": "planned"
+      "description": "Review the saved component's solid bodies. Instances sharing the same part configuration share the change.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "refresh-materials",
@@ -814,8 +822,12 @@
       "id": "assign-to-cad-selection",
       "group": "Materials and joints",
       "label": "Assign to CAD selection…",
-      "description": "Choose and apply a physical material to the current CAD selection.",
-      "coverage": "planned"
+      "description": "Review the selected bodies and the part scope of any surfaces. Save the changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "select-shown-missing-materials",
@@ -828,8 +840,12 @@
       "id": "assign-material",
       "group": "Materials and joints",
       "label": "Assign material…",
-      "description": "Choose a material for the selected review rows.",
-      "coverage": "planned"
+      "description": "Check the selected audit rows and the part configurations shared by surfaces before applying. Save the changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "set-sheet-thickness",
@@ -1387,8 +1403,12 @@
       "id": "set-material-for-saved-frame",
       "group": "Frame",
       "label": "Set material for saved frame",
-      "description": "Choose the CAD material for the saved frame selection.",
-      "coverage": "planned"
+      "description": "Review the saved frame's solid bodies and assign a CAD material. Save the changed parts and prepare again.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "live-proxy-preview",
@@ -2488,6 +2508,64 @@
         ],
         "outputs": [
           "Select and verify the audited body. Report its identity and restore the previous selection on failure."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.reviewCadAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Assembly, configuration, update stamp and scope. Use the project path, identity and SHA-256 for an audit with original rows, selection, solidSelection or component. Give a group ID for component or frame."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Reviewed occurrence IDs, unique targets, part inheritance scope and available database entries with hashes. No material changes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.applyCadAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Original review and one material option from that review on the same STA. Recheck project and frame revisions, CAD ownership and material source before applying."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Confirmed writes, unchanged and unconfirmed targets, cancellation, affected occurrences, possible writes and diagnostics. Use Save All in SolidWorks to persist changes."
         ],
         "direction": {
           "requestFrom": [

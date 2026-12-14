@@ -494,15 +494,15 @@
     {
       "id": "material-apply-cad",
       "title": "Assign the reviewed CAD material",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "solidworks",
       "consumer": "Materials audit, current selection and CAD automation",
       "direction": "Reviewed part or body targets to the active CAD configuration",
       "decision": "Which physical CAD bodies or part configurations should receive this material?",
       "input": "Versioned project identity and revision, active document, configuration, update stamp, reviewed target references, material database and name",
       "output": "Confirmed and unconfirmed targets, resolved material and diagnostics by identity",
-      "source": "beamng.cad/UI/ProjectWorkspace.Materials.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/CadMaterialAssignment.cs",
+      "milestone": "material-assignment-native",
       "acceptance": "Compare the assignment scope and native material readback. Reject a changed model, configuration, update stamp or expanded target scope before assignment. Preserve prior materials on cancellation."
     },
     {

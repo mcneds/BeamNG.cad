@@ -388,6 +388,11 @@
       "evidenceSha256": "50443dc94d71e851eeb6fd8c8da20000a8b39d4fd683ce7724854bff7cefaece"
     },
     {
+      "id": "material-assignment-native",
+      "label": "Verify saved material assignments in SolidWorks",
+      "acceptance": "Compare the assignment scope and native material readback. Reject a changed model, configuration, update stamp or expanded target scope before assignment. Preserve prior materials on cancellation."
+    },
+    {
       "id": "offline-experiments",
       "label": "Offline telemetry import and experiment preparation",
       "acceptance": "Use synthetic CSV and numeric JSON MCAP through the four offline operations; verify exact associations, units, clock offsets and refusal cases; prepare existing owner plans without execution or physical qualification.",

@@ -229,6 +229,305 @@ public static class CadMaterialCheck
             }
             Require(cad.Writes==0 && original.All(pair=>Digest(pair.Key)==pair.Value),"Inspection wrote an input");
             File.WriteAllText(Path.Combine(folder,"audit.json"),Json.Serialize(audit));
+            CheckAssignments(cad,path,pin,audit,aluminium);
         }
+    }
+
+    static CadMaterialAssignmentReceipt Apply(MaterialAssemblyFixture cad,CadMaterialReview review,string name)
+    {
+        var task=CadMaterialAssignment.ApplyAsync(cad.App,review,review.Choices.Single(option=>option.Name==name),CancellationToken.None);
+        Pump(()=>task.IsCompleted);
+        var receipt=task.GetAwaiter().GetResult();
+        if(receipt.Review.ProjectId!=null && receipt.MayHaveWritten)
+        {
+            var path=cad.Document+".beamng-project.json";
+            Require(receipt.SavedProjectSha256==Digest(path) && Digest(path+".bak")==Hash(initial),
+                "Client project or backup mismatch "+receipt.Error);
+        }
+        return receipt;
+    }
+
+    static void PickMaterial(Control view,string caption,string material,Action whileOpen,Func<bool> done)
+    {
+        var button=Children(view).OfType<Button>().Single(item=>item.Text.TrimEnd((char)0x2026,'.')==caption);
+        for(Control parent=button.Parent;parent!=null;parent=parent.Parent)
+            if(parent is TabPage)((TabControl)parent.Parent).SelectedTab=(TabPage)parent;
+        Application.DoEvents();
+        Require(button.Visible&&button.Enabled,"Disabled "+caption);
+        Exception problem=null;
+        bool seen=false;
+        using(var timer=new System.Windows.Forms.Timer {Interval=20})
+        {
+            timer.Tick+=(sender,args)=>{
+                var picker=Application.OpenForms.Cast<Form>().SingleOrDefault(form=>form.Name=="MaterialPicker" && form.Visible);
+                if(picker==null)return;
+                timer.Stop();
+                seen=true;
+                try
+                {
+                    if(whileOpen!=null)whileOpen();
+                    if(material==null){((Button)picker.Controls.Find("MaterialPickerCancel",true).Single()).PerformClick();return;}
+                    var list=(ListView)picker.Controls.Find("MaterialPickerChoices",true).Single();
+                    list.Items.Cast<ListViewItem>().Single(row=>row.Text==material).Selected=true;
+                    var apply=(Button)picker.Controls.Find("MaterialPickerApply",true).Single();
+                    Require(apply.Enabled,"Picker disabled");
+                    apply.PerformClick();
+                }
+                catch(Exception error){problem=error;picker.Close();}
+            };
+            timer.Start();
+            button.PerformClick();
+            Pump(done);
+        }
+        if(problem!=null)throw problem;
+        if(!seen)throw new Exception("Picker did not open for "+caption+" "+string.Join(" ",Children(view)
+            .Where(c=>c is Label || c is TextBox).Select(c=>c.Text).Where(t=>!string.IsNullOrEmpty(t)&&t.Length>40).Take(5)));
+    }
+
+    static void Compare(Control view,string property,CadMaterialAssignmentReceipt expected,string path)
+    {
+        var actual=(CadMaterialAssignmentReceipt)Get(view,property);
+        Require(actual!=null,property+" no receipt");
+        var left=Json.Serialize(actual);
+        var right=Json.Serialize(expected);
+        if(left!=right)
+        {
+            int at=0;
+            while(at<left.Length && at<right.Length && left[at]==right[at])at++;
+            throw new Exception(property+" differed at "+at+" "+left.Substring(at,Math.Min(left.Length-at,100))+
+                " vs "+right.Substring(at,Math.Min(right.Length-at,100)));
+        }
+        if (expected.Review.ProjectId != null)
+        {
+            Require(expected.SavedProjectSha256==Digest(path) && expected.SavedProjectSha256!=expected.Review.ProjectSha256 &&
+                Digest(path+".bak")==Hash(initial) && expected.InvalidatedGroups.SequenceEqual(new[]{"spring"}),
+                "Saved revision or invalidation mismatch "+expected.Error);
+        }
+        else Require(Digest(path)==Hash(initial),"Frame wrote project");
+        var folder=Path.GetDirectoryName(path);
+        var name=expected.Review.Scope+(expected.Review.IncludesPartTargets?"-sheet":"")+(expected.Error==null?"":"-incomplete");
+        File.WriteAllText(Path.Combine(folder,name+"-client.json"),right);
+        File.WriteAllText(Path.Combine(folder,name+"-button.json"),left);
+        Console.WriteLine("PASS paired "+name);
+    }
+
+    static byte[] initial;
+    static void Reset(MaterialAssemblyFixture cad)
+    {
+        File.WriteAllBytes(cad.Document+".beamng-project.json",initial);
+        cad.Materials[0]="Steel";cad.Materials[1]=null;cad.Materials[2]="Steel";
+        cad.Inherited="Aluminium";
+        cad.Selected.Clear();
+        cad.Selected.Add(cad.Bodies[1]);
+        cad.Writes=0;
+    }
+
+    static void CompareWrites(MaterialAssemblyFixture cad,string path,string pin,CadMaterialInspection audit,CadMaterialBody aluminium)
+    {
+        var token=CancellationToken.None;
+        var app=cad.App;
+        var settings=New("UI.ExporterSettings",Path.Combine(Path.GetDirectoryName(path),"assign.xml"));
+        Reset(cad);
+        using(var host=new Form {Width=1050,Height=780,ShowInTaskbar=false})
+        using(var view=(Control)New("UI.ProjectWorkspace",app,settings))
+        {
+            host.Controls.Add(view);host.Show();
+            var project=TypeOf("Preparation.VehicleProject").GetMethod("Load").Invoke(null,new object[]{path});
+            Call(view,"SelectProject",project,app.ActiveDoc);
+            Require((bool)Call(view,"Navigate","Materials"),"Open Materials");
+            Func<bool> done=()=>Field(view,"materialTask")==null;
+            Pump(done);
+            var page=(Control)Field(view,"materials");
+            Call(page,"FocusScope","spring");
+            ((ComboBox)page.Controls.Find("MaterialsStatusFilter",true).Single()).SelectedIndex=1;
+            var list=(ListView)page.Controls.Find("MaterialsRows",true).Single();
+            foreach(ListViewItem row in list.Items) row.Selected=Equals(Get(row.Tag,"BodyId"),aluminium.BodyId);
+            Application.DoEvents();
+            PickMaterial(page,"Assign material",null,null,done);
+            Require(cad.Writes==0 && Get(view,"LastProjectAssignment")==null,"Picker cancellation wrote");
+            var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"audit",token,path,Owner,pin,
+                null,audit,new[]{aluminium});
+            var expected=Apply(cad,review,"Steel");
+            Reset(cad);
+            PickMaterial(page,"Assign material","Steel",null,done);
+            Compare(view,"LastProjectAssignment",expected,path);
+            Require(cad.Writes==1 && cad.Materials[1]=="Steel","Wrong audit target");
+            Reset(cad);
+            review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
+            expected=Apply(cad,review,"Aluminium");
+            Reset(cad);
+            PickMaterial(page,"Assign to CAD selection","Aluminium",null,done);
+            Compare(view,"LastProjectAssignment",expected,path);
+            Require(cad.Writes==1 && cad.Materials[1]=="Aluminium","Wrong selection");
+            Reset(cad);
+            PickMaterial(page,"Assign to CAD selection","Steel",()=>cad.Selected[0]=cad.Bodies[2],done);
+            Require(cad.Writes==0 && Digest(path)==pin && Get(view,"LastProjectAssignment")==null &&
+                ((Control)Field(page,"feedback")).Text.Contains("stale_selection"),"Changed selection accepted");
+            Reset(cad);
+            cad.Sheet=true;
+            review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
+            expected=Apply(cad,review,"Steel");
+            Reset(cad);
+            PickMaterial(page,"Assign to CAD selection","Steel",null,done);
+            Compare(view,"LastProjectAssignment",expected,path);
+            Require(cad.Writes==1 && cad.Materials[1]==null && cad.Inherited=="Steel","Replaced sheet override");
+            Reset(cad);
+            PickMaterial(page,"Assign to CAD selection","Steel",()=>cad.Materials[0]=null,done);
+            Require(cad.Writes==0 && Digest(path)==pin && Get(view,"LastProjectAssignment")==null &&
+                ((Control)Field(page,"feedback")).Text.Contains("stale_scope"),"Expanded part scope accepted");
+            cad.Sheet=false;
+            Reset(cad);
+            cad.FailReadback=true;
+            review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
+            expected=Apply(cad,review,"Steel");
+            Reset(cad);
+            PickMaterial(page,"Assign to CAD selection","Steel",null,done);
+            Compare(view,"LastProjectAssignment",expected,path);
+            Require(cad.Writes==1 && expected.Unconfirmed.Count==1,"Lost unconfirmed body");
+            cad.FailReadback=false;
+        }
+        Reset(cad);
+        foreach(var scope in new[]{"component","solidSelection"})
+        using(var form=(Form)New("UI.ComponentWorkflow",app,app.ActiveDoc,settings))
+        {
+            form.Show();Application.DoEvents();
+            Call(form,"ShowStage","Components");Call(form,"FocusComponent","spring");Application.DoEvents();
+            {
+                var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,scope,token,path,Owner,pin,
+                    scope=="component"?"spring":null);
+                var expected=Apply(cad,review,"Steel");
+                Reset(cad);
+                PickMaterial(form,scope=="component"?"Set material for saved component":"Set material for current CAD selection",
+                    "Steel",null,()=>Field(form,"cancel")==null);
+                Compare(form,"LastComponentAssignment",expected,path);
+                Require(cad.Writes==1 && cad.Materials[1]=="Steel","Wrong component target");
+                Reset(cad);
+            }
+        }
+        using(var form=(Form)New("UI.FrameWorkflow",app,app.ActiveDoc,settings))
+        {
+            form.Show();Application.DoEvents();
+            var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"frame",token,null,null,null,"frame");
+            var expected=Apply(cad,review,"Aluminium");
+            Reset(cad);
+            PickMaterial(form,"Set material for saved frame","Aluminium",null,()=>Field(form,"cancellation")==null);
+            Compare(form,"LastFrameAssignment",expected,path);
+            Require(cad.Writes==1 && cad.Materials[2]=="Aluminium","Wrong saved frame target");
+            Reset(cad);
+            var frame=cad.Document+".truemesh-prep.json";
+            var before=File.ReadAllBytes(frame);
+            try
+            {
+                PickMaterial(form,"Set material for saved frame","Aluminium",()=>File.AppendAllText(frame," "),
+                    ()=>Field(form,"cancellation")==null);
+                Require(cad.Writes==0 && Get(form,"LastFrameAssignment")==null &&
+                    ((Control)Field(form,"status")).Text.Contains("stale_frame"),"Changed frame accepted");
+            }
+            finally { File.WriteAllBytes(frame,before); }
+        }
+    }
+
+    static void CheckWriteRefusals(MaterialAssemblyFixture cad,string path,string pin)
+    {
+        Reset(cad);
+        var token=CancellationToken.None;
+        var app=cad.App;
+        Func<string,CadMaterialReview> review=scope=>CadMaterialAssignment.Review(app,cad.Document,
+            "Default",12,scope,token,path,Owner,pin,scope=="component"?"spring":null);
+        var selected = review("selection");
+        var option = selected.Choices.Single(item=>item.Name=="Steel");
+        var saved = review("component");
+        Reject(()=>CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,
+            path,Owner,pin,null,null,null,2),"unsupported_version");
+        Reject(()=>CadMaterialAssignment.ApplyAsync(app,selected,option,token,null,null,2).GetAwaiter().GetResult(),"unsupported_version");
+        Reject(()=>CadMaterialAssignment.ApplyAsync(app,saved,option,token).GetAwaiter().GetResult(),"unreviewed_material");
+        cad.Configuration="Other";
+        Reject(()=>Apply(cad,selected,"Steel"),"wrong_configuration");
+        cad.Configuration="Default";
+        cad.Stamp++;
+        Reject(()=>Apply(cad,selected,"Steel"),"stale_document");
+        cad.Stamp--;
+        cad.Selected[0]=cad.Bodies[2];
+        Reject(()=>Apply(cad,selected,"Steel"),"stale_selection");
+        cad.Selected[0]=cad.Bodies[1];
+        File.AppendAllText(path," ");
+        try { Reject(()=>Apply(cad,selected,"Steel"),"stale_project"); }
+        finally { File.WriteAllBytes(path,initial); }
+        try
+        {
+            CadMaterialAssignment.ApplyAsync(app,selected,option,new CancellationToken(true)).GetAwaiter().GetResult();
+            throw new Exception("Ignored cancellation");
+        }
+        catch(OperationCanceledException){}
+        var db=File.ReadAllBytes(cad.Database);
+        try
+        {
+            File.WriteAllText(cad.Database,File.ReadAllText(cad.Database).Replace("7850","7900"));
+            try {Apply(cad,selected,"Steel");throw new Exception("Accepted edited entry");}
+            catch(InvalidOperationException error) {Require(error.Message.Contains("changed on disk"),error.Message);}
+        }
+        finally { File.WriteAllBytes(cad.Database,db); }
+        cad.Sheet=true;
+        var sheet=review("selection");
+        Require(sheet.IncludesPartTargets && sheet.PartScope.Contains("Body 1"),"Missing sheet part scope");
+        cad.Materials[0]=null;
+        Reject(()=>Apply(cad,sheet,"Steel"),"stale_scope");
+        cad.Materials[0]="Steel";
+        Require(cad.Writes==0 && Digest(path)==pin && cad.Inherited=="Aluminium" && cad.Materials[1]==null,
+            "Rejected material operation changed CAD or the project");
+        var assigned=Apply(cad,sheet,"Steel");
+        Require(assigned.Error==null && cad.Writes==1 && cad.Inherited=="Steel" && cad.Materials[1]==null &&
+            assigned.Assigned.Count==1 && assigned.Unconfirmed.Count==0,"Sheet write "+assigned.Error);
+        cad.Sheet=false;
+        Reset(cad);
+        cad.FailReadback=true;
+        var failed=Apply(cad,review("selection"),"Steel");
+        Require(failed.MayHaveWritten && failed.Unconfirmed.Count==1 && failed.Assigned.Count==0 &&
+            failed.Error!=null && failed.InvalidatedGroups.Contains("spring"),"Failed readback not tracked");
+        cad.FailReadback=false;
+        Reset(cad);
+        using(var stop=new CancellationTokenSource())
+        {
+            var batch=review("component");
+            var task=CadMaterialAssignment.ApplyAsync(app,batch,batch.Choices.Single(item=>item.Name=="Aluminium"),
+                stop.Token,(done,total,label)=>stop.Cancel());
+            Pump(()=>task.IsCompleted);
+            var partial=task.GetAwaiter().GetResult();
+            Require(partial.Cancelled && partial.MayHaveWritten && partial.Unconfirmed.Count==1 &&
+                partial.Assigned.Count==1 && cad.Writes==1 && cad.Materials[1]==null,"Partial cancellation lost outcome");
+        }
+        Reset(cad);
+        var single=review("selection");
+        var write=CadMaterialAssignment.ApplyAsync(app,single,single.Choices.Single(item=>item.Name=="Steel"),
+            token,(done,total,label)=>File.AppendAllText(path," "));
+        Pump(()=>write.IsCompleted);
+        var lost=write.GetAwaiter().GetResult();
+        Require(lost.Assigned.Count==1 && lost.SavedProjectSha256==null && lost.Error.Contains("material_cache_pending") &&
+            File.ReadAllBytes(path).SequenceEqual(initial.Concat(new byte[]{32})),"Overwrote concurrent edit");
+        Reset(cad);
+        Console.WriteLine("PASS database, scope, sheet inheritance, cancellation, unconfirmed write and concurrent edit");
+    }
+
+    static void CheckAssignments(MaterialAssemblyFixture cad,string path,string pin,CadMaterialInspection audit,CadMaterialBody aluminium)
+    {
+        var token=CancellationToken.None;
+        var app=cad.App;
+        initial=File.ReadAllBytes(path);
+        cad.AllowWrites=true;
+        cad.Selected.Clear();
+        cad.Selected.Add(cad.Bodies[1]);
+        var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"component",token,path,Owner,pin,"spring");
+        var changed=Apply(cad,review,"Steel");
+        Require(changed.Assigned.Count==1 && changed.AlreadyAssigned.Count==1 && cad.Writes==1 &&
+            cad.Materials[1]=="Steel" && changed.Unconfirmed.Count==0 && changed.MayHaveWritten,
+            "Component assignment "+Json.Serialize(changed));
+        Require(ReferenceEquals(cad.Selected.Single(),cad.Bodies[1]),"Assignment lost selection");
+        Reset(cad);
+        var current=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
+        var applied=Apply(cad,current,"Aluminium");
+        Require(applied.Assigned.Count==1 && cad.Materials[1]=="Aluminium","Explicit override "+applied.Error);
+        Console.WriteLine("PASS saved and selected assignment");
+        CompareWrites(cad,path,pin,audit,aluminium);
+        CheckWriteRefusals(cad,path,pin);
     }
 }

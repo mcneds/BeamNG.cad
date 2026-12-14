@@ -408,6 +408,23 @@ class ButtonReferenceTests(unittest.TestCase):
                               "ComponentAssignments.RemovePhysical(", "project.Save("):
             self.assertNotIn(private_write, assign + remove)
 
+    def test_cad_assignment_reviews_the_targets_again_before_using_the_existing_writer(self):
+        commands = {item["id"]: item for item in self.buttons}
+        for key in ("assign-material", "assign-to-cad-selection", "set-material-for-current-cad-selection",
+                    "set-material-for-saved-component", "set-material-for-saved-frame"):
+            self.assertEqual(commands[key]["operations"], ["material.reviewCadAssignment", "material.applyCadAssignment"])
+        for source in ("ProjectWorkspace.Materials", "ComponentWorkflow.Materials", "FrameWorkflow"):
+            handler = (UI / (source + ".cs")).read_text(encoding="utf-8-sig")
+            self.assertLess(handler.index("CadMaterialAssignment.Review("), handler.index("MaterialPicker.Pick("))
+            self.assertLess(handler.index("MaterialPicker.Pick("), handler.index("CadMaterialAssignment.ApplyAsync("))
+            self.assertNotIn("new BulkMaterialAssignment(", handler)
+        operation = (UI.parent / "Preparation" / "CadMaterialAssignment.cs").read_text(encoding="utf-8-sig")
+        apply = operation.split("Task<CadMaterialAssignmentReceipt> ApplyAsync", 1)[1]
+        write = apply.index("assignment.ApplyAsync(")
+        for guard in ("RequireVersion(", "VerifyHost(", "Resolve(", "RequireReviewedScope(", "context.Verify("):
+            self.assertIn(guard, apply[:write])
+        self.assertIn("CadMaterialInvalidation.Save(", apply[write:])
+
     def test_components_and_materials_highlights_have_distinct_routes(self):
         same_label = {b["name"]: b for b in self.buttons if b["label"] == "Show in SolidWorks"}
         self.assertEqual(same_label["ShowAssignedGeometry"]["operations"], ["component.showAssignment"])

@@ -124,6 +124,9 @@ not set density, elastic properties, component mass or inertia.
    selection…** for the current CAD selection. Choose the material that describes
    the real part. Assigning a surface changes its owning part configuration;
    other bodies and instances using that configuration can share the change.
+   Review those bodies before applying. If you stop a batch after it starts,
+   inspect any unconfirmed parts. See [reviewed assignments](../../reference/automation-api/#assign-a-reviewed-solidworks-material)
+   for the receipt and cache recovery procedure.
 4. Use SolidWorks **Save All**, then **Refresh materials**. A **Live / save part**
    row still describes unsaved CAD. After material, mass or thickness changes,
    also run **Refresh tagged CAD** to replace the physical exports.

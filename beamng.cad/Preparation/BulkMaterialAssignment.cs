@@ -71,6 +71,7 @@ namespace BeamNG.Cad.Preparation
         private bool contextDirty;
         private MaterialUiUpdateScope quietUi;
         public int Count => targets.Count;
+        internal string[] TargetLabels => targets.Select(target => target.Label).ToArray();
         public bool HasPartTargets => targets.Any(target=>target.IsPart);
         public string ScopePreview { get; }
         public string ScopeFingerprint { get; }
@@ -218,9 +219,13 @@ namespace BeamNG.Cad.Preparation
 
         public void RequireSameScope(BulkMaterialAssignment current)
         {
-            if(current==null || !ReferenceEquals(assembly,current.assembly) ||
-                assemblyConfiguration!=current.assemblyConfiguration || ScopeFingerprint!=current.ScopeFingerprint)
-                throw new InvalidOperationException("Material assignment scope changed. Refresh and choose the targets again.");
+            RequireReviewedScope(current?.assembly, current?.assemblyConfiguration, current?.ScopeFingerprint);
+        }
+
+        internal void RequireReviewedScope(ModelDoc2 owner, string configuration, string fingerprint)
+        {
+            if(!ReferenceEquals(assembly,owner) || assemblyConfiguration!=configuration || ScopeFingerprint!=fingerprint)
+                throw new InvalidOperationException("stale_scope: Material assignment scope changed. Refresh and choose the targets again.");
         }
 
         private static IEnumerable<Body2> SourceBodies(ModelDoc2 part,bool includeSurfaces)

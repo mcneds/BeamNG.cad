@@ -39,7 +39,7 @@ public sealed class MaterialAssemblyFixture
                 if (output != null)
                 {
                     value = output.Value;
-                    arguments[1] = output.Argument;
+                    arguments[arguments.Length - 1] = output.Argument;
                 }
                 if (value == null && resultType.IsValueType && resultType != typeof(void))
                     value = Activator.CreateInstance(resultType);
@@ -62,6 +62,7 @@ public sealed class MaterialAssemblyFixture
     public bool Sheet, MissingOwner;
     public bool RejectSelection;
     public int Writes;
+    public bool AllowWrites, FailReadback;
     public readonly List<Body2> Selected = new List<Body2>();
     public readonly Body2[] Bodies = new Body2[3];
     public readonly string[] Materials = { "Steel", null, "Steel" };
@@ -76,6 +77,8 @@ public sealed class MaterialAssemblyFixture
         var manager = Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? config : null);
         var features = Stub<FeatureManager>(call => null);
         Component2 component = null;
+        bool editingPart = false;
+        var partSelection = new List<Body2>();
         var selection = Stub<SelectionMgr>(call => {
             switch (call.MethodName)
             {
@@ -97,24 +100,46 @@ public sealed class MaterialAssemblyFixture
                     case "GetMaterialPropertyName": return new WithOutput {Value=Materials[slot],Argument=Database};
                     case "Select2":
                         if (RejectSelection && !(bool)call.Args[0]) return false;
-                        if (!(bool)call.Args[0]) Selected.Clear();
-                        Selected.Add(Bodies[slot]);
+                        var list = editingPart ? partSelection : Selected;
+                        if (!(bool)call.Args[0]) list.Clear();
+                        list.Add(Bodies[slot]);
                         return true;
-                    case "SetMaterialProperty": Writes++; throw new Exception("Unexpected material write");
+                    case "SetMaterialProperty":
+                        if (!AllowWrites || !editingPart || partSelection.Single()!=Bodies[slot] ||
+                            (string)call.Args[0]!="Default" || (string)call.Args[1]!=Path.GetFileName(Database))
+                            throw new Exception("Unexpected material write");
+                        Writes++;
+                        if (!FailReadback) Materials[slot]=(string)call.Args[2];
+                        return 1;
                 }
                 return null;
             });
         }
+        ModelDocExtension extension = null;
+        var sourceSelection = Stub<SelectionMgr>(call => {
+            if (call.MethodName=="GetSelectedObjectCount2") return partSelection.Count;
+            if (call.MethodName=="GetSelectedObject6") return partSelection[(int)call.Args[0]-1];
+            if (call.MethodName=="CreateSelectData") return Stub<SelectData>(data => null);
+            return null;
+        });
         var part = Stub<FixturePart>(call => {
             switch (call.MethodName)
             {
                 case "GetTitle": return Path.GetFileName(partPath);
+                case "get_Extension": return extension;
+                case "get_SelectionManager": return sourceSelection;
+                case "ClearSelection2": partSelection.Clear(); return null;
                 case "get_FeatureManager": return features;
                 case "GetPathName": return partPath;
                 case "get_ConfigurationManager": return manager;
                 case "GetBodies2": return Bodies.Cast<object>().ToArray();
                 case "GetMaterialPropertyName2": return new WithOutput {Value=Inherited,Argument=Database};
-                case "SetMaterialPropertyName2": Writes++; throw new Exception("Unexpected part material write");
+                case "SetMaterialPropertyName2":
+                    if (!AllowWrites || !editingPart || (string)call.Args[0]!="Default" ||
+                        (string)call.Args[1]!=Database) throw new Exception("Unexpected part material write");
+                    Writes++;
+                    Inherited=(string)call.Args[2];
+                    return null;
             }
             return null;
         });
@@ -122,6 +147,7 @@ public sealed class MaterialAssemblyFixture
             switch (call.MethodName)
             {
                 case "GetSuppression2": return 3;
+                case "GetBodies3": return new WithOutput {Value=Bodies.Cast<object>().ToArray(),Argument=null};
                 case "get_Name2": return "Component-1";
                 case "GetPathName": return partPath;
                 case "get_ReferencedConfiguration": return "Default";
@@ -130,7 +156,7 @@ public sealed class MaterialAssemblyFixture
             return null;
         });
         object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2] };
-        var extension = Stub<ModelDocExtension>(call => {
+        extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {
                 case "GetObjectByPersistReference3":
@@ -160,9 +186,12 @@ public sealed class MaterialAssemblyFixture
             switch (call.MethodName)
             {
                 case "Frame": return Stub<Frame>(frame => frame.MethodName == "GetHWndx64" ? (object)window.ToInt64() : null);
-                case "GetOpenDocumentByName":
+                case "ActivateDoc3":
+                    editingPart=(string)call.Args[0]==Path.GetFileName(partPath);
+                    return new WithOutput {Value=editingPart ? (ModelDoc2)part : model, Argument=0};
+                case "GetOpenDocumentByName": return model;
                 case "get_ActiveDoc":
-                case "get_IActiveDoc2": return model;
+                case "get_IActiveDoc2": return editingPart ? (ModelDoc2)part : model;
                 case "GetMaterialDatabases": return new object[]{Database};
                 case "IsSame": return ReferenceEquals(call.Args[0],call.Args[1]) ? 1 : 0;
             }

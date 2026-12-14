@@ -42,6 +42,8 @@
       "material.auditCad": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
       "material.readCadGroup": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
       "material.showCadBody": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "material.reviewCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "material.applyCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
       "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
       "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",

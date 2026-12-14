@@ -6,6 +6,8 @@ namespace BeamNG.Cad.UI
 {
     internal sealed partial class ComponentWorkflow
     {
+        void IComponentWorkflowCommands.AssignComponentSelection() => Run(() => SetComponentMaterials(true));
+        void IComponentWorkflowCommands.AssignComponentMaterial() => Run(() => SetComponentMaterials(false));
         void IComponentWorkflowCommands.RefreshComponentMaterials() => Run(RefreshComponentMaterials);
         void IComponentWorkflowCommands.BrakeComponentSettings() => Run(EditBrakeComponent);
         void IComponentWorkflowCommands.SetCaliperContactFaces() => Run(() => MeasureCaliper(false));
@@ -88,11 +90,14 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class FrameWorkflow
     {
+        void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
         void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
     }
 
     internal sealed partial class MaterialsPage
     {
+        void IMaterialsPageCommands.AssignAuditRows() => ApplyRequested?.Invoke(SelectedRows());
+        void IMaterialsPageCommands.AssignCadSelection() => ApplyCurrentSelectionRequested?.Invoke();
         void IMaterialsPageCommands.RefreshProjectMaterials() => RefreshRequested?.Invoke();
         void IMaterialsPageCommands.ShowMaterialBody() => SelectRequested?.Invoke(SelectedRows().Single());
         void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();

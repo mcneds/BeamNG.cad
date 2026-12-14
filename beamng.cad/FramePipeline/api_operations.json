@@ -220,6 +220,28 @@
       "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
     },
     {
+      "id": "material.reviewCadAssignment",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": ["Owning SolidWorks STA", "Active source assembly"],
+      "inputs": ["Version 1 and cancellation token. Assembly, configuration, update stamp and scope. Use the project path, identity and SHA-256 for an audit with original rows, selection, solidSelection or component. Give a group ID for component or frame."],
+      "acceptedProvenance": ["Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."],
+      "outputs": ["Reviewed occurrence IDs, unique targets, part inheritance scope and available database entries with hashes. No material changes."],
+      "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
+    },
+    {
+      "id": "material.applyCadAssignment",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": ["Owning SolidWorks STA", "Active source assembly"],
+      "inputs": ["Version 1 and cancellation token. Original review and one material option from that review on the same STA. Recheck project and frame revisions, CAD ownership and material source before applying."],
+      "acceptedProvenance": ["Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."],
+      "outputs": ["Confirmed writes, unchanged and unconfirmed targets, cancellation, affected occurrences, possible writes and diagnostics. Use Save All in SolidWorks to persist changes."],
+      "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
+    },
+    {
       "id": "material.setSheetThickness",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",

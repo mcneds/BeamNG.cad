@@ -185,6 +185,41 @@ For native acceptance, coordinate a separate slot with the release owner.
    Retain the CAD version, receipts and any discrepancy. Assignment and native
    readback after writing require a separate test.
 
+### Compare reviewed CAD material assignments
+
+The same managed fixture drives both Materials actions, both component
+actions and the frame picker. It also repeats current selection on a sheet
+and with a failed readback. Compare each private `*-button.json` and
+`*-client.json` pair, the resulting project and backup digests, the modeled
+body overrides and inherited part material. The fixture restores the project
+between callers. It exercises cancellation before and during assignment,
+a changed selection, expanded sheet scope, database edits, a changed frame,
+and a concurrent project edit after a possible CAD write.
+
+Keep `material-assignment-native` pending until the release owner provides a
+SolidWorks slot. Follow the saved inspection procedure above, then use two
+independent copies restored to the same paths for the editor and public client.
+
+1. Record saved project and frame hashes, application and add-in versions,
+   assembly configuration and stamp, occurrence IDs, part configurations,
+   dirty flags, selections, body overrides, part materials, appearances and
+   registered database and entry digests. Include repeated occurrences and a
+   sheet sharing its part configuration with an unselected inheritor.
+2. For each of the five scopes in the operation reference, compare the review
+   with the picker. Cancel and verify no changes. Repeat after changing the
+   active configuration, saved project, selected body, inherited set, frame
+   or database entry separately. Require refusal before a material write.
+3. Restore each input. Choose the same entry in both callers. Read explicit
+   body overrides and inherited part assignments directly from SolidWorks,
+   including all affected occurrences. Check unrelated parts, preserved
+   appearance, restored selection, rebuild count and active document.
+   Compare confirmed, already assigned and unconfirmed targets and verify the
+   resulting saved project groups, revision and backup. Recheck frame preview.
+4. Cancel after one confirmed write, then exercise an unavailable target.
+   Reconcile partial results with actual part state and invalidated geometry.
+   Save only the disposable documents, reopen and audit again. Preserve the
+   measured comparison and any unresolved differences in private evidence.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.
