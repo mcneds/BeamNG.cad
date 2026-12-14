@@ -35,5 +35,12 @@
     "The owner refused invalid version, missing or stale project hash, wrong namespace and revision snapshots. Locking the final destination after staging forced rollback of the earlier working link and backup.",
     "Compiled contract validation checked 28 routes and 63 operations. Help and dispatch passed for 56 registered factories."
   ],
-  "limits": "Offline saved-file operation. No native picker, live SolidWorks activation, crash recovery, or CAD selection qualification was exercised."
+  "limits": "Offline saved-file operation. No native picker, live SolidWorks activation, crash recovery, or CAD selection qualification was exercised.",
+  "concurrentWriters": {
+    "revision": "715f0676fe9c67839524d6af18b4daa4e7d127e1",
+    "run": "api-linked-20261214-153859-66062531",
+    "addInSha256": "c7b2f642884d48985df4ef672f412b7ae68ef7ccd17c73428c7f456338f15971",
+    "matchingReceiptSha256": "3fe25f6ee885398a8c04aeb41a0da2ad0903c9baa1885b41ba91e5ac3ccf89f1",
+    "result": "222 assertions passed. A late replacement restored the actual displaced selection. A second writer during rollback kept its selection and the retained original. Locked cleanup identified only the retained file and continued processing the other files. Both buttons and the independent client returned matching receipts with no pending cleanup on success."
+  }
 }
