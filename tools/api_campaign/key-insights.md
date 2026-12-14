@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- A child package can finish before its selection fails. Retry Choose build on that receipt. Check the previously installed hash under the mods lock and verify the backup independently of the selected revision. [Decision](evidence/package-actions.json)
+
 - Choose build can save B while A remains installed. A blocked preferences update must restore the original project and backup so reopening agrees with the manager. [Decision](evidence/package-select-build.json)
 - A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
 - Both Locate buttons commit the same reviewed pair. A changed receipt or previous choice requires a new review. A blocked second replacement must restore both the working link and the previous backup. [Attachment check](README.md#verify-a-saved-companion-choice)

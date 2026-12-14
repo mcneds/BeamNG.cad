@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T19:22:59Z",
-  "next": "Compare saved sheet thickness and coilover overrides, then profile and delivery edits. Retain the 153 unresolved controls and the live Workspace and Components checks with the release owner.",
+  "observed": "2026-12-14T20:40:30Z",
+  "next": "Integrate the selector profile and delivery controls, then verify authored driveline saves and separate canvas retry. This branch has 151 planned controls. Keep native workspace, companion and Drive checks separate.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -344,6 +344,13 @@
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
       "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
+    },
+    {
+      "id": "package-actions",
+      "label": "Apply and install the reviewed package",
+      "acceptance": "Compare both callers on a pinned parent and profile. Preserve source files on stale or cancelled requests. Recover child selection after a blocked backup. Verify installed ZIPs, backups and receipts on replace, replay and reinstall.",
+      "evidence": "evidence/package-actions.json",
+      "evidenceSha256": "0a9927db58cd90da1c05b32d4b7bcead59034296f620dc6e6e4260a872bc5a7a"
     },
     {
       "id": "offline-experiments",

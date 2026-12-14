@@ -1,0 +1,85 @@
+{
+  "gate": "package-actions",
+  "decision": "passed",
+  "version": 1,
+  "operations": {
+    "package.applyProfile": [
+      "apply-to-selected-build"
+    ],
+    "package.install": [
+      "install-selected-build"
+    ]
+  },
+  "runtime": "Two Windows PowerShell STA processes using the same registration-disabled Debug add-in and its packaged Python worker. One drives the offscreen Mod Manager. The other invokes the public assembly.",
+  "fixture": "Synthetic package A installed, project B selected, same B parent for each new child. Separate output, project and mods folders per caller. Inert game markers only.",
+  "applicationRevision": "c7d557c7e47e7e35b542bd8a1d334daa876e670c",
+  "base": "a5545f778643ab9589cf228d105553e5512e4efd",
+  "run": "api-linked-20261214-203625-4b46941a",
+  "addInSha256": "c67018c01cef38905aeb407e653b9b6a26e90a82cbd5383216b37751387d49b0",
+  "workerSha256": "4530e6fef8d27646dfd9270ec2200e1d36b7b9c5788e324c26fcaaf4b42dd96d",
+  "raw": {
+    "api": "93a617acba0b1a9107459eca376e329696819d7f5090e0b9b0423486700af769",
+    "ui": "c81dd984254d2be2da45728f47545b0822a75bfbe3d5b6a7dee31d8ccfba5344"
+  },
+  "revision": {
+    "operation": "package.applyProfile",
+    "version": 1,
+    "callers": {
+      "api": {
+        "receipt": "6dbc76312637a8240d19cee185995a8609b3bef22697c9423c10a1ae8c941431",
+        "archive": "19b602b41bf30deec18782dd06e806746fb6f06f90469366a74fc4d2f541d1cf",
+        "project": "f458f5ed28eedc21e93318af37dbd6ca13918fe8c4c0ab1972145ea9c65b04f7",
+        "installation": "5ba0f56bbda9cb8755fce5f4b3db5710b2e4920596d12a85da4591e5938ac616",
+        "recovered": "e34aff2c085d54ef1028ded15a4968e965e7fb2fcbd4e9d7fd87275d89688c44"
+      },
+      "ui": {
+        "receipt": "1111cfe7d516b7f5168897fc83d0050d7dc1a52c0229d51abf2696d0462449c7",
+        "archive": "60ea16dbb0b432a41b80108ec7395c587e411dfc50763d0a1a6b09ea64b001b8",
+        "project": "433836cae14a94f6e9f78caba4e6c572916002167d8d5f856d7a33e3ca7ebfba",
+        "installation": "c56e82c0f6167ff86753c4052996758e7c8222a253d99a79bb5784e7f32142c0",
+        "recovered": "d007a05a77fb594767769ae4140c31164a180f46143c51051468ce1e2c078d2c"
+      }
+    },
+    "refusals": [
+      "invalid_review",
+      "missing_project",
+      "wrong_identity",
+      "stale_project",
+      "stale_profile",
+      "stale_preview",
+      "stale_receipt",
+      "missing_python",
+      "invalid_output",
+      "cancelled"
+    ],
+    "profile": "fadfa9f7882267b5ac38c242d89e2445f3e0c68602df7148b68d39398cbc8733",
+    "archiveWithoutTimestamps": "1657511da4c3a37603aadba7ced1fc8a47c4645ecf3daa67aa09fe042302ba20"
+  },
+  "installation": {
+    "operation": "package.install",
+    "version": 1,
+    "previous": "8208fff673ea9de49aeb3d5624853dd367055e78f88ae921e97d349815520909",
+    "installed": "0ec3a71b4c414e4c840df84e793635ecff295b4b06d75604567ec8cb07fe7e26",
+    "project": "e87a222198824b5897a93b72879be950",
+    "namespace": "inspection_e87a2221",
+    "receipts": {
+      "api": [
+        "684129103628a50f3a7d7bd4796376f3572b4d1ea10f51a9e1e3fd3ad1128c66",
+        "d714f05b29e07a7122c83e30c63ce316eeeb60dfabfd0c2dc2425d0f90161bc3",
+        "df28f863a7b030804fd692a20e5c680b61e27200c67dd063d23f17110f19d0ae"
+      ],
+      "ui": [
+        "672b56dc20f06a500949fd1aa20db534d1e6c8431a20b238494a05eeecaad69b",
+        "07b6aadd134772c1b49a3ad0b4a2d616b72917bd642d7e8dd13093d697e99edc",
+        "8fcddaab65536ce92aa43769fa7de2106188e23698a02fefa30c71f5a3b08263"
+      ]
+    }
+  },
+  "checks": [
+    "Before the fix, both buttons wrote files after a same-path edit to the displayed receipt in api-linked-20261214-194129-9d3f53e9. Both now refuse that revision without changing any of the four files or the selection.",
+    "The manager saved the edited profile and the client started with those same profile bytes. Both created a child of B, selected it and replaced A. Each raw ZIP matched its own receipt and installed file. The profiles and child package bytes matched across callers after excluding only the local and central DOS timestamp fields from the ZIPs. The selected project and child manifests matched after accounting for the new paths and actual archive hashes.",
+    "With the project backup locked, each client retained its child without updating the project, backup, preferences or installed ZIP. Releasing the lock and selecting that child recovered both clients without another customization.",
+    "With separate copies of B, the replacement, unchanged retry and explicit reinstall produced three checked receipts per caller, backing up A and B respectively. A stale target failed before publication. Both callers preserved the project, saved profile and original build. The independent client rejected the unsupported install version and ten invalid or cancelled revision requests."
+  ],
+  "limits": "Disk and saved inputs only. Reload and verify the vehicle actually in Drive separately. This does not open a live CAD document or qualify selector rendering, vehicle behavior or the installer."
+}
