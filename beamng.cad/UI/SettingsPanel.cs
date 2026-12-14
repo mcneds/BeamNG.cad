@@ -60,8 +60,6 @@ namespace BeamNG.Cad.UI
                         else if((pair.Key=="FrameSource"||pair.Key=="HarnessProfile")&&!Directory.Exists(value))error="Choose an existing directory.";
                         if(error!=null){pair.Value.Focus();throw new ArgumentException(pair.Value.AccessibleName+": "+error);}
                     }
-                    if((game.Text.Trim()!=baseline["GameDirectory"]||mods.Text.Trim()!=baseline["ModsDirectory"]) && game.Text.Trim().Length>0 && mods.Text.Trim().Length>0 && Path.GetFullPath(mods.Text.Trim()).StartsWith(Path.GetFullPath(game.Text.Trim()).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
-                        throw new ArgumentException("The mods folder must be outside the game installation.");
                     // Reload before applying only changed fields, preserving edits from other panels.
                     var latest=settings.Reload();
                     foreach(var pair in fields.Where(p=>p.Value.Text.Trim()!=baseline[p.Key]))typeof(ExporterSettings).GetProperty(pair.Key).SetValue(latest,pair.Value.Text.Trim());

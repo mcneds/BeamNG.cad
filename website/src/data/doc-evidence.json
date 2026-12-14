@@ -291,11 +291,11 @@
         "beamng.cad/UI/ComponentWorkflow.cs": "d0345a1f1c19893e31fd74e71c133ef3f85c89eeff98a5329c8c0869f9213c8f",
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
-        "beamng.cad/UI/ExporterSettings.cs": "05d6740307e30c980e6984a0bdf1febcf719b1eeb74ab2af6bc65ace400d2692",
+        "beamng.cad/UI/ExporterSettings.cs": "20e6747c1606b00fe5597bb5952512c80e44be1234a9fd57b4e5ffb0422fb6cb",
         "beamng.cad/UI/ProjectWorkspace.cs": "8e1bef2c50d7cfad8b0575b436f9b41d1cd51473d8e43947bcde684c6aca8701",
         "beamng.cad/UI/RegisteredButton.cs": "b8dbf305a3d7d8c733c78b89a30fcdf674389c32a510013004815894b0486af9",
         "beamng.cad/UI/ResponsiveLayout.cs": "847c853f961516693c1f847d4a4c41b79030a146459eee1e5ddc4c54f3a89d58",
-        "beamng.cad/UI/SettingsPanel.cs": "e2eca522fd123beeefaaf8cceb1b2b9d396319ed8d3766f95774241c9fcb0cff",
+        "beamng.cad/UI/SettingsPanel.cs": "0693446b678a73efd0db889dcafee78594259f2be67e34527bf78a5f8a8deede",
         "beamng.cad/UI/ToolDiscovery.cs": "84e2c4af63af98ed9f610b92ed0b255447aef5ff9923443334ba1ac5e64bd276",
         "beamng.cad/UI/WorkflowNextStep.cs": "50dd60447a043bc8506bd0e43145ff1cbb4a1635229da3227c620a53898b4442",
         "beamng.cad/UI/button_help.json": "b5699a14d599295a69a3dc7e5f5d713e53911745d95d7e47e12d0942d3dd5fb0"

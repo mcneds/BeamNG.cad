@@ -617,7 +617,73 @@ public static class ProjectWorkspaceTest {
    (bool)Field(edited,"UserEdited")&&changed==2&&File.ReadAllBytes(path).SequenceEqual(concurrent),
    "stale mount editor refusal keeps the pending original and the newer saved revision");
  }
+ static void CheckSettingsPathMerge(bool editGame){
+  var name=editGame?"edit-game":"edit-mods";
+  var game=Directory.CreateDirectory(Path.Combine(output,name,"game")).FullName;
+  var otherGame=Directory.CreateDirectory(game+"-other").FullName;
+  var inside=Directory.CreateDirectory(Path.Combine(game,"mods")).FullName;
+  var outside=Directory.CreateDirectory(Path.Combine(game+"-profile","mods")).FullName;
+  foreach(var path in new[]{game,otherGame})File.WriteAllText(Path.Combine(path,"BeamNG.drive.exe"),"inert fixture");
+  var settings=Settings(name);var file=Path.Combine(output,name+".xml");
+  var type=settings.GetType();
+  type.GetProperty("GameDirectory").SetValue(settings,otherGame,null);
+  type.GetProperty("ModsDirectory").SetValue(settings,outside,null);
+  Call(settings,"Save");
+  using(var form=new Form {Width=650,Height=700}){
+   var panel=(Control)New("UI.SettingsPanel",settings);form.Controls.Add(panel);Show(form);
+   var draft=Named(panel,editGame?"GameDirectory":"ModsDirectory");
+   draft.Text=editGame?game:inside;
+   var other=Call(settings,"Reload");
+   type.GetProperty(editGame?"ModsDirectory":"GameDirectory").SetValue(other,editGame?inside:game,null);
+   Call(other,"Save");
+   var saved=File.ReadAllBytes(file);var backup=File.ReadAllBytes(file+".bak");
+   ((Button)Named(panel,"SaveSettings")).PerformClick();
+   Check(Named(panel,"SettingsStatus").Text.Contains("outside the game installation")&&draft.Text==(editGame?game:inside)&&
+    saved.SequenceEqual(File.ReadAllBytes(file))&&backup.SequenceEqual(File.ReadAllBytes(file+".bak"))&&!File.Exists(file+".tmp"),
+    name+" refuses a merged mods path inside the installation without changing saved settings or losing the draft");
+   ((Button)Named(panel,"DiscardSettings")).PerformClick();
+   Check(draft.Text==(editGame?otherGame:outside)&&saved.SequenceEqual(File.ReadAllBytes(file)),
+    name+" discards the draft without reverting the other window's saved edit");
+   type.GetProperty(draft.Name).SetValue(settings,editGame?game:inside,null);
+   var refused=false;
+   try{Call(settings,"Save");}catch(TargetInvocationException error){
+    refused=error.InnerException is ArgumentException&&error.InnerException.Message.Contains("outside the game installation");
+   }
+   Check(refused&&saved.SequenceEqual(File.ReadAllBytes(file))&&backup.SequenceEqual(File.ReadAllBytes(file+".bak"))&&
+    (string)Prop(settings,"GameDirectory")==(editGame?game:otherGame)&&(string)Prop(settings,"ModsDirectory")==(editGame?outside:inside),
+    name+" guards a stale settings instance at the final merge");
+   var corrected=Call(settings,"Reload");
+   type.GetProperty("GameDirectory").SetValue(corrected,game,null);
+   type.GetProperty("ModsDirectory").SetValue(corrected,outside,null);
+   Call(corrected,"Save");
+   var reopened=Call(corrected,"Reload");
+   Check((string)Prop(reopened,"GameDirectory")==game&&(string)Prop(reopened,"ModsDirectory")==outside,
+    name+" saves corrected sibling folders with a common prefix");
+  }
+ }
+ static void CheckDetectedModsPath(){
+  var local=Directory.CreateDirectory(Path.Combine(output,"detected")).FullName;
+  var file=Path.Combine(Directory.CreateDirectory(Path.Combine(local,"beamng.cad")).FullName,"settings.xml");
+  var game=Directory.CreateDirectory(Path.Combine(local,"BeamNG","BeamNG.drive")).FullName;
+  File.WriteAllText(Path.Combine(game,"BeamNG.drive.exe"),"inert fixture");
+  var mods=Directory.CreateDirectory(Path.Combine(game,"current","mods")).FullName;
+  File.WriteAllText(file,"<BeamNGCadSettings version=\"2\"><ModsDirectory /></BeamNGCadSettings>");
+  var saved=File.ReadAllBytes(file);
+  var settings=Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ExporterSettings"),Flags,null,new object[]{null,local},null);
+  using(var form=new Form {Width=650,Height=700}){
+   var panel=(Control)New("UI.SettingsPanel",settings);form.Controls.Add(panel);Show(form);
+   Check(Named(panel,"ModsDirectory").Text==mods,"empty persisted mods path detects the isolated default");
+   Named(panel,"GameDirectory").Text=game;
+   ((Button)Named(panel,"SaveSettings")).PerformClick();
+   Check(Named(panel,"SettingsStatus").Text.Contains("outside the game installation")&&
+    saved.SequenceEqual(File.ReadAllBytes(file))&&!File.Exists(file+".bak")&&!File.Exists(file+".tmp")&&
+    (string)Prop(Call(settings,"Reload"),"GameDirectory")=="","game-only edit cannot contain detected mods after reload");
+  }
+ }
  public static void Offline(){
+  CheckDetectedModsPath();
+  CheckSettingsPathMerge(false);
+  CheckSettingsPathMerge(true);
   CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
   CheckMaterialsPage();
