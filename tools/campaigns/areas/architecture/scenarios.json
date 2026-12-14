@@ -33,9 +33,9 @@
     "id": "vehicle-configuration",
     "owner": "beamng.cad/Preparation/VehicleConfiguration.cs",
     "fixture": "tools/LimitStrapFixture.cs",
-    "rule": "Seat and brake edits require the saved project pin. Caliper faces and both strap ends must belong to the selected physical components. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
+    "rule": "Seat and brake edits require the saved project pin. Save checks edited settings and their bindings against the prior revision. Changed contacts and strap definitions require the live owner's validation for this save. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
-    "counterexample": "Replace a mount reference after reopening the assembly, or pick a face on another body.",
+    "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
