@@ -133,7 +133,7 @@ export async function buildRegistry(revision, files, read) {
 export async function refreshRegistry(env, observed, upstream = fetch) {
   async function read(url) {
     const response = await upstream(url, {headers:{"User-Agent":"BeamNG-cad-campaign-dashboard"},
-      redirect:"error", signal:AbortSignal.timeout(10000)});
+      redirect:"manual", signal:AbortSignal.timeout(10000)});
     if (!response.ok) throw new Error("Campaign registry source returned " + response.status);
     return response;
   }

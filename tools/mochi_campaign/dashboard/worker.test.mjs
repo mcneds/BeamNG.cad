@@ -32,7 +32,8 @@ async function ownerCookie() {
 }
 
 function registrySource(revision, files, treeChanges = {}) {
-  return async url => {
+  return async (url, options) => {
+    assert.equal(options.redirect, "manual");
     if (url.endsWith("/git/ref/heads/main")) {
       return Response.json({ref:"refs/heads/main", object:{type:"commit", sha:revision}});
     }
@@ -85,6 +86,15 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   assert.equal((await get("/campaigns/areas/unknown/")).status, 404);
   assert.match(await (await get("/campaigns/")).text(), /href="\/campaigns\/areas\/handbook\/"/);
   const badRevision = "b".repeat(40);
+  const source = registrySource(badRevision, files);
+  await assert.rejects(refreshRegistry(bound, newer, (url, options) => {
+    if (url.endsWith("/" + checkpoint)) {
+      assert.equal(options.redirect, "manual");
+      return Response.redirect("https://example.invalid/checkpoint", 302);
+    }
+    return source(url, options);
+  }), /source returned 302/);
+  assert.deepEqual(await (await get(directory)).json(), previous);
   for (const sections of [null, {}, "heading", [null], [{heading:"Heading"}], [{heading:"  ", text:"Body"}]]) {
     const broken = new Map(files).set(page, {title:"Handbook", summary:"Read the handbook", sections});
     await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, broken)), /Invalid campaign registry/);
