@@ -2,3 +2,13 @@
 <section id="api-label" class="activity"><h2>Current status</h2><div id="api-progress"></div></section>
 <section><h2>Next check</h2><p id="api-next">Awaiting a checkpoint.</p></section>
 <section><h2>Evidence · milestones</h2><ol id="api-evidence"></ol></section>
+<section id="api-plan" hidden><h2>API inventory and completion</h2>
+  <p id="plan-status"></p><p id="api-criterion"></p>
+  <details><summary>Campaign goal</summary><p id="goal-text"></p></details>
+  <details><summary>Workflow controls</summary>
+    <label for="coverage-filter">Coverage</label>
+    <select id="coverage-filter"><option value="all">All controls</option><option value="planned">Planned</option><option value="public">Public operations</option><option value="interface">Interface only</option></select>
+    <div id="api-families"></div>
+  </details>
+  <details><summary>Outstanding capabilities</summary><ul id="api-capabilities"></ul></details>
+</section>

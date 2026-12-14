@@ -253,6 +253,7 @@
       "FramePipeline.ModCalibrationRecord"
     ],
     "workers": [
+      "alpha_worker.py",
       "calibration_worker.py",
       "generation/AlphaWrap.py",
       "generation/BeamNGVehicleInfoGenerator.py",
@@ -314,7 +315,7 @@
     "fixture": "tests/test_vehicle_scoring_contracts.py",
     "rule": "New repeat credit requires VerifiedVehicleRecording bound to the planned package, dispatched attempt, original scorer result, exact telemetry and requested Drive launch. VerifiedVehicleCheck validates complete independent scored evidence before qualification publication.",
     "loophole": "Previously credited v1/v2 records remain readable under their stored pins. Reusing an uncredited record or promoting old scores requires current admission evidence; direct database or source changes remain outside the cooperative Python boundary.",
-    "counterexample": "Use failed or truthy completion, a passing score without its named checks, a substituted trace or runtime, or an undispatched instance. No rejected repeat receives credit; unsupported qualification preserves the prior build receipt.",
+    "counterexample": "Change both the result and the receipt to claim a passing score on a failed trace, substitute the spawn or completion record, omit named checks, or change the runtime. The job owner must reproduce the score before granting new credit. Unsupported qualification preserves the prior build receipt.",
     "operations": {
       "test.plan": "harness_jobs.py test.plan",
       "test.run": "harness_jobs.py test.run",
