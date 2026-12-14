@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T17:38:06Z",
-  "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
+  "observed": "2026-12-14T18:24:33Z",
+  "next": "Verify customization and installation against the selected revision. Retain separate live Workspace and Components opening checks with the release owner.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -330,6 +330,13 @@
       "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
       "evidence": "evidence/companion-attachment.json",
       "evidenceSha256": "1bab88ab86978d7d8e7a0a3e8e232cc3b005ac9ed37f22e55f4764484381c759"
+    },
+    {
+      "id": "package-select-build",
+      "label": "Select a reviewed build without installing it",
+      "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
+      "evidence": "evidence/package-select-build.json",
+      "evidenceSha256": "edef8c5d05477f994a6b16fe8ba0ea9f45077d8d918f8e754d563cd2dd2acd2e"
     },
     {
       "id": "offline-experiments",

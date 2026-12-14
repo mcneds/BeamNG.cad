@@ -480,15 +480,15 @@
     {
       "id": "package-select-build",
       "title": "Remember a reviewed package revision",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Mod Manager Choose build and independent project editors",
       "direction": "Explicit delivery inspection to saved project selection",
       "decision": "Which inspected build should this project remember?",
       "input": "Versioned project path, identity and revision pin, reviewed receipt and archive hashes",
       "output": "Previous and new selection, project revision and inspected package identity",
-      "source": "beamng.cad/UI/ModManager.cs",
-      "milestone": null,
+      "source": "beamng.cad/FramePipeline/PackageBuildSelection.cs",
+      "milestone": "package-select-build",
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
     },
     {

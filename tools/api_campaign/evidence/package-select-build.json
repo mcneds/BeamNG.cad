@@ -1,0 +1,40 @@
+{
+  "gate": "package-select-build",
+  "decision": "passed",
+  "version": 1,
+  "operation": "package.selectBuild",
+  "button": "choose-build",
+  "applicationRevision": "fd816a6790af139532f5488f7ff7b19ee36df387",
+  "base": "d9f540845d9be28a3aeb2076d4e3882df15d262d",
+  "runtime": "Windows PowerShell STA with the unregistered .NET Framework Debug add-in, an offscreen Mod Manager button with a supplied picker response and a separate call to the public managed operation.",
+  "fixture": "Synthetic project and installed revision A, explicit receipt and selector for B. Reset the project and backup to identical bytes between callers. Preserve an unrelated settings edit from a second window and pre-existing staging files.",
+  "run": "api-linked-20261214-174914-068fd2a8",
+  "buildRun": "api-linked-20261214-174859-6ef07c99",
+  "addInSha256": "d56657bfd0ce80e00aa217762751c556da65bf695eefba35c1098fee39f241c0",
+  "matchingReceiptSha256": "9059c94daa750ca40868de58e5e70e37ff6d6c9c6d4d35ff1ea2165d89e9c2c4",
+  "previousProjectSha256": "b7cbd7919f11990fcbf934c4c51e0a35879c6d3f2345ee96b58541a9849d2f7b",
+  "savedProjectSha256": "6e61a5ed16e29af2979cbdb4a8892b8af4db3c1940fb34fa4b60b4fceb7b5f5c",
+  "selectedReceiptSha256": "79a1a52cb6be587353a307c764183cd0a0828ab3f37ef75407aff1c9d4c8f145",
+  "selectedArchiveSha256": "8a543244f359ec3a8b5860d9ae471bdcaf7101f7b1812b3897eaaf7f90b26068",
+  "installedArchiveSha256": "67a7c41689fe383e7e9bbab1beea03093e1efb1abec5195c9585c79a36cf6557",
+  "checks": [
+    "Both callers returned identical selection receipts and project bytes. Reopening resolved B. Independent inspection found the previous A project in the backup, the B vehicle title and matching project ID and namespace, and A still installed. Only the manager updated recent preferences.",
+    "Each caller refused a different owner, wrong namespace, unowned legacy receipt, missing selector, changed project or ZIP, locked project and locked backup. The client also refused a stale receipt, latest selection, unsupported version and a missing project. The manager refused locked preferences, a locked preferences backup and a changed selection from another window. File lists and hashes survived all 23 refusals. The manager still displayed and remembered A.",
+    "The previously observed partial selections on project or preferences failure were reproduced before the change in the control inventory. Repeating those interventions now leaves the original saved and displayed selection intact."
+  ],
+  "limits": "Offline selection only. No live picker, SolidWorks, BeamNG or process-crash recovery qualification.",
+  "integrated": {
+    "applicationRevision": "f0df47c7835d2abde4f0e9f7ba2758429a07a451",
+    "base": "eadeabe9e2698b2f0d297c16a0d4ee4ac4ff1a53",
+    "run": "api-linked-20261214-175823-0ffb427c",
+    "buildRun": "api-linked-20261214-175731-7f9fd1b0",
+    "addInSha256": "64db9b9709587812bafdbdde5f035d317bedc8a1630681fa1eff2d236f8737df",
+    "matchingReceiptSha256": "f86a4a6e8694e1f97ac77246e8d9e1b0f7c01ff0751fa5801187f830be4e75d3",
+    "previousProjectSha256": "f17699ae6333f2cf18c95c379c94016dd6c5d7beab459a3ed481f608bc5d736a",
+    "savedProjectSha256": "87ae6e2f3eb0563f4e85ac0d14688b1454f2ead91889cf0f94c48ea3cdc41a36",
+    "selectedReceiptSha256": "da33448c2666752a327668f0d923dd7c6b1c0e1ad7882925297a735a01ce6d82",
+    "selectedArchiveSha256": "05e070cb2e229a3da95040b10b530100b71a7ebd6df51b74b52df5a6106c6f65",
+    "installedArchiveSha256": "5f022fb85d01646d5a8775428103200d6ac407fbd6737d4b3a3474ea319afe4e",
+    "checks": "Repeated both saves and all 23 refusals with the same replacement and rollback code used by companion.attach. Rechecked both Locate callers and the attachment client."
+  }
+}
