@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:32:20Z",
+  "observed": "2026-12-14T22:43:47Z",
   "next": "Compare Check graph through the saved assembly workflow and a client. Trace the 129 remaining planned controls. Keep live CAD, companion and Drive checks open.",
   "nativeJob": {
     "status": "verified",
@@ -378,7 +378,7 @@
       "label": "Prepare and edit driveline drafts",
       "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation.",
       "evidence": "evidence/driveline-drafts.json",
-      "evidenceSha256": "0f8feab3fa87b1987e41424303f32609c950313984fe5390e2aee67c739d5f0f"
+      "evidenceSha256": "4ee900d0a6548874c97c1c1f33689b78087a5a65904c0a98bf46890edcc99a21"
     },
     {
       "id": "offline-experiments",
