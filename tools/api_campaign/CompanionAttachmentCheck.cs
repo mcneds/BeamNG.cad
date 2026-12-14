@@ -6,26 +6,36 @@ public static partial class CompanionStateTest
         return CompanionAttachment.Review(path, Hash(path), receipt).Commit();
     }
 
+    static object LinkBatch()
+    {
+        var owner=typeof(CompanionAttachment);
+        var type=owner.Assembly.GetType("BeamNG.Cad.Preparation.SavedFileBatch",true);
+        var changed=Delegate.CreateDelegate(typeof(Func<InvalidDataException>),
+            owner.GetMethod("Changed",BindingFlags.NonPublic|BindingFlags.Static));
+        return Activator.CreateInstance(type,BindingFlags.NonPublic|BindingFlags.Instance,null,
+            new object[]{changed,"link_recovery_required"},null);
+    }
+
     static void LateWriteFailure(string folder, CompanionAttachment review)
     {
         // Acquire a real Windows lock after staging. Force File.Replace to refuse the last destination.
-        var type=typeof(CompanionAttachment);
+        var batch=LinkBatch();var type=batch.GetType();
         var instance=BindingFlags.NonPublic|BindingFlags.Instance;
-        var plan=type.GetMethod("Plan",BindingFlags.NonPublic|BindingFlags.Static);
-        var changes=(IList)Activator.CreateInstance(plan.GetParameters()[0].ParameterType);
+        var plan=type.GetMethod("Plan",instance);
+        var changes=(IList)Member(batch,"writes");
         var previous=File.Exists(review.SourceLink+".bak")?File.ReadAllBytes(review.SourceLink+".bak"):null;
         File.WriteAllText(review.SourceLink+".bak","retained backup");
         var snapshot=Snapshot(folder);
-        var bytes=File.ReadAllBytes(review.SourceLink);
+        var bytes=File.ReadAllBytes(review.SourceLink).Concat(new byte[]{32}).ToArray();
         var failed=false;
         try
         {
-            plan.Invoke(null,new object[]{changes,review.WorkingLink,null,bytes,"different"});
-            plan.Invoke(null,new object[]{changes,review.SourceLink,review.PreviousSourceSha256,bytes,"different"});
+            plan.Invoke(batch,new object[]{review.WorkingLink,null,bytes,true});
+            plan.Invoke(batch,new object[]{review.SourceLink,review.PreviousSourceSha256,bytes,true});
             foreach (var change in changes) change.GetType().GetMethod("Stage",instance).Invoke(change,null);
             using (var held=File.OpenRead(review.SourceLink))
             {
-                try { type.GetMethod("Publish",instance).Invoke(review,new object[]{changes,"different"}); }
+                try { type.GetMethod("Publish",instance).Invoke(batch,new object[]{new Action(()=>{})}); }
                 catch (TargetInvocationException e) { failed=e.InnerException is IOException; }
             }
         }
@@ -42,15 +52,15 @@ public static partial class CompanionStateTest
     {
         var instance=BindingFlags.NonPublic|BindingFlags.Instance;
         var statics=BindingFlags.NonPublic|BindingFlags.Static;
-        var owner=typeof(CompanionAttachment);
+        var batch=LinkBatch();var owner=batch.GetType();
         var change=owner.GetNestedType("Change",BindingFlags.NonPublic);
-        var listType=owner.GetMethod("Cleanup",statics).GetParameters()[0].ParameterType;
+        var changes=(IList)Member(batch,"writes");
         var saved=System.Text.Encoding.UTF8.GetBytes("our selection");
         var path=Path.Combine(folder,"late-write.json");
         var second=Path.Combine(folder,"other-write.json");
         Func<string,object> stage=dest=>{
             File.WriteAllText(dest,"reviewed");
-            var item=Activator.CreateInstance(change,instance,null,new object[]{dest,Hash(dest),saved},null);
+            var item=Activator.CreateInstance(change,instance,null,new object[]{dest,Hash(dest),saved,Member(batch,"changed")},null);
             change.GetMethod("Stage",instance).Invoke(item,null);
             return item;
         };
@@ -68,10 +78,9 @@ public static partial class CompanionStateTest
         var published=stage(path);
         run(published,"Publish");
         File.WriteAllText(path,"newer writer");
-        var changes=(IList)Activator.CreateInstance(listType);
         changes.Add(published);
         refused=false;
-        try { owner.GetMethod("Publish",instance).Invoke(review,new object[]{changes,"stale"}); }
+        try { owner.GetMethod("Publish",instance).Invoke(batch,new object[]{new Action(()=>{throw new IOException("stale");})}); }
         catch (TargetInvocationException error) { refused=error.InnerException.Message.Contains("link_recovery_required"); }
         run(published,"Cleanup");
         var original=(string)Member(published,"original");

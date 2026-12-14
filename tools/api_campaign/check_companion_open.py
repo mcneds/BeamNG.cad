@@ -5,8 +5,21 @@ import json
 from pathlib import Path
 
 
+def unique_fields(pairs):
+    fields = {}
+    for name, value in pairs:
+        if name in fields:
+            raise ValueError(f"Duplicate companion evidence field {name!r}. Regenerate the observation.")
+        fields[name] = value
+    return fields
+
+
+def resolved_configuration(value):
+    return isinstance(value, str) and value.strip() not in ("", "??Config??")
+
+
 def read(path):
-    return json.loads(path.read_bytes())
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
 
 
 def pin(path):
@@ -22,6 +35,8 @@ def completed_revision(path):
 
 
 def check(source_button, previous_button, api):
+    if len({source_button.name, previous_button.name, api.name}) != 3:
+        raise ValueError("Use three distinct run folder names so every receipt keeps its own digest.")
     fixture = read(api / "fixture.json")
     receipt = Path(fixture["receipt"])
     current = completed_revision(receipt)
@@ -54,12 +69,21 @@ def check(source_button, previous_button, api):
                              ("api", api, ["source", "previous"])):
         data = read(run / "opened-companion.json")
         dll = Path((run / "branch-bin.txt").read_text(encoding="utf-8-sig").strip()) / "beamng.cad.dll"
-        if (len(inputs) != 10 or data["preserved"] != len(inputs)
-                or {Path(path): value for path, value in data.get("inputs", {}).items()} != inputs):
+        reported = data.get("inputs")
+        if (len(inputs) != 10 or type(data.get("preserved")) is not int or data["preserved"] != len(inputs)
+                or not isinstance(reported, dict) or len(reported) != len(inputs)
+                or {Path(path): value for path, value in reported.items()} != inputs):
             raise ValueError(f"{mode}: saved inputs differ from the relocated fixture")
+        for field in ("results", "native", "configurations"):
+            if not isinstance(data.get(field), dict) or set(data[field]) != set(roles):
+                raise ValueError(f"{mode}: expected {field} roles {roles}, rerun this caller")
+        expected_guards = ["stale_receipt", "unrelated_link"] if mode == "api" else []
+        guards = data.get("guards")
+        if (not isinstance(guards, list) or len(guards) != len(expected_guards)
+                or any(required not in guards for required in expected_guards)):
+            raise ValueError(f"{mode}: invalid rejection evidence, expected {expected_guards}")
         if (read(run / "fixture.json") != fixture or data["archiveSha256"] != fixture["archiveSha256"]
-                or data["mode"] != mode or set(data["results"]) != set(roles)
-                or set(data.get("configurations", {})) != set(roles) or not data["runtime"]
+                or data["mode"] != mode or not isinstance(data.get("runtime"), str) or not data["runtime"].strip()
                 or data["addInSha256"] != pin(dll) or (build and build != data["addInSha256"])
                 or (runtime and runtime != data["runtime"])):
             raise ValueError(f"{mode}: unexpected caller, runtime or fixture")
@@ -68,14 +92,18 @@ def check(source_button, previous_button, api):
         for role in roles:
             row = data["results"][role]
             project = Path(fixture["source" if role == "source" else "earlier"])
-            working = row["WorkingProject"]
-            if (row["Operation"] != "companion.openLinked" or row["Version"] != 1 or row["Association"] != role
+            working = row.get("WorkingProject") if isinstance(row, dict) else None
+            if any(not isinstance(record, dict) or type(record.get("Version")) is not int or record["Version"] != 1
+                   for record in (row, working)):
+                raise ValueError(f"{mode}/{role}: expected version 1 for both opening receipts")
+            if (row["Operation"] != "companion.openLinked" or row["Association"] != role
                     or Path(row["RequestProject"]) != project or row["RequestProjectSha256"] != pin(project)
                     or Path(row["ReceiptPath"]) != receipt or row["ReceiptSha256"] != pin(receipt)
                     or row["SourceProject"] != current["SourceProject"] or row["SourceDocument"] != current["SourceDocument"]
                     or row["ActiveAssembly"] != data["native"][role] or row["ActiveAssembly"] != saved["SourceDocument"]
-                    or not row["ActiveConfiguration"].strip() or row["ActiveConfiguration"] != data["configurations"][role]
-                    or working["Operation"] != "project.openSaved" or working["Version"] != 1 or working["Selection"] != "explicit"
+                    or not resolved_configuration(row.get("ActiveConfiguration"))
+                    or row["ActiveConfiguration"] != data["configurations"][role]
+                    or working["Operation"] != "project.openSaved" or working["Selection"] != "explicit"
                     or working["VehicleNamespace"] != saved["Identity"]["namespace"]
                     or working["SourceDocument"] != saved["SourceDocument"] or working["ProfileSource"] != "saved"
                     or Path(working["ProfilePath"]) != profile or working["ProfileName"] != settings.get("Name")
@@ -86,8 +114,6 @@ def check(source_button, previous_button, api):
             observations[mode][role] = dict(input=pin(project), association=role, working=pin(target),
                                             identity=working["ProjectId"], profile=working["ProfileSha256"],
                                             assembly=inputs[assembly], configuration=row["ActiveConfiguration"])
-        if mode == "api" and set(data["guards"]) != {"stale_receipt", "unrelated_link"}:
-            raise ValueError("Missing rejection with preserved activation, selection and saved files")
     for role, mode in (("source", "source-button"), ("previous", "previous-button")):
         if observations[mode][role] != observations["api"][role]:
             raise ValueError(f"{role}: workspace and API diverged")
