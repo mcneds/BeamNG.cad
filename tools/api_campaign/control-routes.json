@@ -67,10 +67,22 @@
       "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
     },
     {
-      "controls": ["capture-selection", "clear-selection", "save-spring-geometry-settings", "keep-current-values", "use-measured-values"],
-      "sites": ["UI/ComponentWorkflow.Joints:ChangeProcedure", "UI/CoiloverProcedurePanel:ReviewMeasurement"],
-      "effect": "Capture, clear or edit spring geometry and accept or retain measurement values in a pending procedure.",
-      "check": "Compare picks, measured values and units before and after save. Cancel without overwriting earlier picks."
+      "controls": ["capture-selection", "clear-selection"],
+      "sites": ["UI/ComponentWorkflow.Joints:geometry.CaptureRequested", "UI/ComponentWorkflow.Joints:geometry.ClearRequested", "UI/ComponentWorkflow.Joints:ChangeProcedure", "UI/ComponentWorkflow.Joints:PersistProject()"],
+      "effect": "Save or clear a reference immediately and mark the appearance package pending. Capture of an original spring offers dimension review after the save.",
+      "check": "Reload the pick after declining the measurement and verify dimensions stayed unchanged. Fail persistence and check restoration of the procedure and prior package state."
+    },
+    {
+      "controls": ["keep-current-values", "use-measured-values"],
+      "sites": ["UI/ComponentWorkflow.Joints:ReviewOriginalMeasurement", "UI/CoiloverProcedurePanel:ReviewMeasurement", "UI/CoiloverProcedurePanel:fields.ApplyMeasurement"],
+      "effect": "Keep the current fields or put measured values into the editor. The captured pick has already been saved.",
+      "check": "Compare both answers. Keep the saved pick in either case. Verify accepted dimensions stay local until Save spring geometry settings and missing turns retain their value."
+    },
+    {
+      "controls": ["save-spring-geometry-settings"],
+      "sites": ["UI/ComponentWorkflow.Joints:geometry.SettingsRequested", "UI/ComponentWorkflow.Joints:geometry.ReadSettings", "UI/ComponentWorkflow.Joints:ChangeProcedure"],
+      "effect": "Save edited dimensions and winding in the procedure and mark appearance work pending.",
+      "check": "Compare displayed and persisted diameter units, turns and winding. Preserve previous settings on validation or persistence failure."
     },
     {
       "controls": ["capture-solidworks-viewport"],
@@ -133,10 +145,22 @@
       "check": "Exercise file and folder picks, cancellation and discard. Compare the saved XML and check that no folder was created."
     },
     {
-      "controls": ["edit", "remove", "refresh", "add"],
-      "sites": ["UI/ComponentWorkflow.FastenerEditor:SaveFastener", "UI/ComponentWorkflow.Attachments:EditAttachmentFields"],
-      "effect": "Edit or remove mounts and fasteners, add connections or refresh resolved anchors.",
-      "check": "Compare each caller by stable ID. Reject dangling references, reversed duplicates and stale anchors before saving."
+      "controls": ["edit", "add"],
+      "sites": ["UI/ComponentWorkflow.Attachments:EditMountPoint", "UI/ComponentWorkflow:OpenFastenerEditor", "UI/ComponentWorkflow.FastenerEditor:SaveFastener"],
+      "effect": "Edit a mount or open the fastener editor for a new or existing connection.",
+      "check": "Compare the selected ID across all three entry paths. Reject stale anchors and reversed duplicates before saving."
+    },
+    {
+      "controls": ["remove"],
+      "sites": ["UI/ComponentWorkflow.Attachments:RemoveMountPoints", "UI/ComponentWorkflow:RemoveConnection"],
+      "effect": "Deleting mounts removes incident connections. Deleting a connection prunes only unused automatic anchors at its ends.",
+      "check": "Reject removal of strap anchors. Preserve manual and shared anchors on connection deletion and restore both collections on save failure."
+    },
+    {
+      "controls": ["refresh"],
+      "sites": ["UI/ComponentWorkflow:ResolveAnchors();Save();RefreshLists()"],
+      "effect": "Resolve saved mount anchors against the current document and save before refreshing the lists.",
+      "check": "Compare stable IDs, resolved coordinates and units. Reject a configuration switch without overwriting previous anchors."
     },
     {
       "controls": ["fill-missing-4wd-sample-ratios", "new-empty-graph", "import-reviewed-graph", "load-4wd-sample"],
@@ -229,10 +253,22 @@
       "check": "Compare connection and mount IDs and convert millimetres to metres once. Reject duplicates and stale edits without writes."
     },
     {
-      "controls": ["save-parameters", "load-template-hardpoints", "check-definition"],
-      "sites": ["UI/ComponentWorkflow.Driveline:LoadReviewedDefinition", "UI/ComponentWorkflow.Joints:ScanJoints", "UI/JointParametersPanel:Save parameters"],
-      "effect": "Save joint parameters, import reviewed hardpoints or refresh authored references before checking a definition.",
-      "check": "Compare saved values and worker inputs separately. Reject a changed document stamp or configuration before saving."
+      "controls": ["save-parameters"],
+      "sites": ["UI/JointParametersPanel:Save parameters", "UI/ComponentWorkflow:project.JointWorkspace.Parameters=editor.Values"],
+      "effect": "Accept validated joint parameters and save the workspace.",
+      "check": "Compare values and units after reload. Cancel or reject invalid fields without saving."
+    },
+    {
+      "controls": ["load-template-hardpoints"],
+      "sites": ["UI/ComponentWorkflow.Driveline:LoadReviewedDefinition", "UI/ComponentWorkflow:LoadReviewedDefinition(dialog.FileName)"],
+      "effect": "Import the reviewed mounting definition for frame calibration.",
+      "check": "Compare owner IDs and ordered coordinates. Refuse an incompatible definition without replacing the existing one."
+    },
+    {
+      "controls": ["check-definition"],
+      "sites": ["UI/ComponentWorkflow.RackSetup:CheckJointDefinition", "UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.RackSetup:AttachmentBuildIntake.RefreshPoints"],
+      "effect": "Authored mode scans joints, refreshes points, validates the CAD stamp and configuration and saves. Both modes run the joint-definition worker.",
+      "check": "Reject a changed stamp during refresh. Compare authored and imported worker inputs, and distinguish an earlier refresh save from a worker failure."
     },
     {
       "controls": ["set-material-for-current-cad-selection", "set-material-for-saved-component", "assign-to-cad-selection", "assign-material"],
@@ -259,10 +295,16 @@
       "check": "Compare body IDs, owning configurations and inherited materials. Reject stale results after a configuration switch."
     },
     {
-      "controls": ["stop", "stop-task"],
-      "sites": ["UI/ProjectWorkspace:StopTask", "UI/FrameWorkflow:StopTask"],
-      "effect": "Dispatch local cancellation to the active component, frame, search or materials task.",
-      "check": "Inspect child exit and preserved outputs. Require proof of job ownership before using job.cancel."
+      "controls": ["stop"],
+      "sites": ["UI/ProjectWorkspace:StopTask", "UI/FrameWorkflow:StopTask", "UI/ComponentWorkflow.Drafts:StopTask"],
+      "effect": "Dispatch workspace cancellation to active component, frame, search or material work. The material picker must close first.",
+      "check": "Check child exit and preservation of completed outputs per task. Require proof of job ownership before using job.cancel."
+    },
+    {
+      "controls": ["stop-task"],
+      "sites": ["UI/ComponentWorkflow:StopComponentTask", "UI/ComponentWorkflow.Drafts:StopTask"],
+      "effect": "Request cancellation from standalone Components unless its material picker is active.",
+      "check": "Verify the local token is cancelled only outside the picker. Check the close-picker message and retained project files."
     },
     {
       "controls": ["use-cad-selection", "fastener-settings", "pick-fastener-reference"],
@@ -289,10 +331,16 @@
       "check": "Verify opposite restore modes and copy ownership. Preserve original parts on refusal."
     },
     {
-      "controls": ["accept-visual-only-with-excluded-mass", "recalibrate-properties-from-selection"],
-      "sites": ["UI/ComponentWorkflow:AcknowledgeVisualMass", "UI/ComponentWorkflow:RecalibrateProperties"],
-      "effect": "Acknowledge excluded visual mass or recompute physical values from selection.",
-      "check": "Compare excluded mass separately from recalibrated properties and units. Refuse missing or changed CAD ownership."
+      "controls": ["accept-visual-only-with-excluded-mass"],
+      "sites": ["UI/ComponentWorkflow:AcknowledgeVisualMass", "UI/MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()", "UI/ProjectWorkspace.Materials:SaveMaterialProperties", "UI/ProjectWorkspace.Materials:ReviewMaterialVisualMass"],
+      "effect": "Standalone Components acknowledges excluded visual mass. Materials can save pending physical properties before requesting review and saving the acknowledgement.",
+      "check": "Compare excluded mass and group on both paths. Failed Apply must prevent review. After a successful Apply, reject changed CAD or project during review and retain the earlier property save without committing an acknowledgement."
+    },
+    {
+      "controls": ["recalibrate-properties-from-selection"],
+      "sites": ["UI/ComponentWorkflow:RecalibrateProperties"],
+      "effect": "Recompute physical values from the selected geometry.",
+      "check": "Compare mass, centre and inertia units. Reject changed selection ownership before persisting."
     },
     {
       "controls": ["bind-reviewed-joint", "bind-joint-centre-and-axis"],

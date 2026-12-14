@@ -46,6 +46,33 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
         self.assertTrue(any("UI/ComponentWorkflow.Joints:BindJointCenter" in sites for sites in joint_sites))
 
+    def test_shared_captions_retain_distinct_persistence_and_cancellation_paths(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        required = {
+            "accept-visual-only-with-excluded-mass": (
+                "ComponentWorkflow:AcknowledgeVisualMass", "MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:ReviewMaterialVisualMass"),
+            "remove": ("ComponentWorkflow.Attachments:RemoveMountPoints", "ComponentWorkflow:RemoveConnection"),
+            "refresh": ("ComponentWorkflow:ResolveAnchors();Save();RefreshLists()",),
+            "check-definition": ("ComponentWorkflow.RackSetup:CheckJointDefinition", "ComponentWorkflow.Joints:ScanJoints"),
+            "stop": ("ProjectWorkspace:StopTask", "FrameWorkflow:StopTask", "ComponentWorkflow.Drafts:StopTask"),
+            "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
+            "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "keep-current-values": ("CoiloverProcedurePanel:ReviewMeasurement",),
+            "use-measured-values": ("CoiloverProcedurePanel:fields.ApplyMeasurement",),
+            "save-spring-geometry-settings": ("ComponentWorkflow.Joints:geometry.ReadSettings",),
+        }
+        for anchor, expected in required.items():
+            with self.subTest(anchor=anchor):
+                sites = {site for route in routes if anchor in route["controls"] for site in route["sites"]}
+                self.assertFalse({"UI/" + owner for owner in expected} - sites)
+        joints = (UI / "ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig")
+        save = joints.index("message=change(owner);")
+        self.assertLess(joints.index("PersistProject();", save), joints.index("afterSave?.Invoke(owner)", save))
+        materials = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("if (physicalOwner != null && ApplyPhysicalChanges()) ReviewVisualMassRequested?.Invoke", materials)
+
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
         for anchor in ("inspect-device", "select-shown-missing-materials", "browse",

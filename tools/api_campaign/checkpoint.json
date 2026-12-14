@@ -322,7 +322,7 @@
       "label": "Trace the 167 pending controls and verify editor-only actions",
       "acceptance": "Every pending ID has an owner, effect and check. Verify six interface actions without engineering writes and follow both retired links to their replacements.",
       "evidence": "evidence/control-inventory.json",
-      "evidenceSha256": "bf94387906c0c4d684a55ac7c5da27048ca771f657ce0267f40de1b5a0701495"
+      "evidenceSha256": "33b0393338d4c51646dd4bdcf92a33701768b211974020335023c07e72ed82eb"
     },
     {
       "id": "offline-experiments",
