@@ -225,6 +225,9 @@ The illustrated geared-AWD preset splits at the carrier; its RWD counterpart
 omits the front branch. An authored driveline can declare a different topology.
 [`driveline.validate` and `driveline.compile`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/driveline.py)
 follow explicit device ports, connections, shaft sections and wheel terminals.
+Before tracing the path, the resolver compares generated endpoints with their
+source geometry or approved joint revision. A datum can have a valid position
+even after its source has changed.
 Device names, body names and a front/rear label do not determine the torque route.
 The generated contract records each parent, port, reduction and wheel rotation
 sign. [Driveline setup](/guides/shafts/)

@@ -27,16 +27,16 @@ def prepare(root):
                            CgalPythonExecutable=sys.executable).items():
         ET.SubElement(profile, key).text = str(value)
     ET.ElementTree(profile).write(root / "settings.xml", encoding="utf-8")
-    for case in ("explicit", "generated", "disconnected", "invalid", "missing", "wrongconfiguration", "clutch"):
+    for case in ("explicit", "generated", "disconnected", "invalid", "missing", "wrongconfiguration", "foreign", "reassigned", "unassigned", "stalecad", "stalejoint", "clutch"):
         graph = fixed_axis_graph("rwd", with_clutch=case != "clutch")
         for device in graph["devices"]:
             device["parameters"] = [{"Key": k, "Value": v} for k, v in device["parameters"].items()]
         owners = {e["component"]: e["component"] for e in graph["endpoints"]}
         owners.update({s["component"]: "drive_shaft" for s in graph["shafts"]})
         anchors = []
-        if case in ("generated", "disconnected", "invalid"):
+        if case in ("generated", "disconnected", "invalid", "reassigned", "unassigned", "stalecad", "stalejoint"):
             for name, x in (("centre", .25), ("axis", .75)):
-                anchors.append(dict(Id=name, ComponentId="motor", GeneratedSource="joint_inference",
+                anchors.append(dict(Id=name, ComponentId="motor", GeneratedSource="joint_inference", GeometryHash="1"*64,
                                     Offset=[0, 0, 0], LocalPosition=[x, 0, 0], Position=[0, 0, 0], Status="resolved"))
             graph["endpoints"][0].update(anchor="centre", axis_anchor="axis")
             if case == "disconnected":
@@ -46,9 +46,32 @@ def prepare(root):
         groups = [dict(Id=k, Name=k, MvpRole=v, Configuration="Default") for k, v in sorted(owners.items())]
         if case == "wrongconfiguration":
             groups[0]["Configuration"] = "Other"
+        motor = next(item for item in groups if item["Id"] == "motor")
+        workspace = dict(Mode="authored")
+        if anchors:
+            workspace.update(Joints=[dict(Id="drive", Status="approved", Parent="motor", Child=next(g["Id"] for g in groups if g["Id"] != "motor"),
+                                          SourceHash="1"*64)],
+                             Bindings=[dict(Request=a["Id"], ComponentId="motor", AnchorId=a["Id"], Point="anchor",
+                                            Status="resolved", JointId="drive", GeneratedSource="joint_inference")
+                                       for a in anchors])
+        if case == "foreign":
+            motor.update(CadSourceDocument=str(root / "other.SLDASM"), Selections=[dict(Kind="component",Reference="AQ==")])
+        if case in ("reassigned", "unassigned"):
+            anchors[0].update(GeneratedSource=None, GeometryHash=None, BodyReferences=[], References=["Aw=="],
+                              CoordinateSpace="assembly" if case == "unassigned" else "component",
+                              ComponentReference=None if case == "unassigned" else "AQ==")
+            motor["Selections"] = [] if case == "unassigned" else [dict(Kind="component", Reference="Ag==")]
+        if case == "stalecad":
+            anchors[0].update(GeneratedSource="auto_connect", GeometryHash="2"*64)
+            export = root / "changed-export"
+            export.mkdir()
+            (export / "geometry.json").write_text(json.dumps(dict(SourceDocument=str(source), Meshes=[])))
+            motor.update(CadSourceDocument=str(source), GeometryDirectory=str(export))
+        if case == "stalejoint":
+            workspace["Joints"][0]["SourceHash"] = "2"*64
         project = dict(Version=4, SourceDocument=str(source), Components=groups, Anchors=anchors,
                        Identity=dict(id="11223344556677889900aabbccddeeff", namespace="graph_11223344"),
-                       JointWorkspace=dict(Mode="authored"), Driveline=None if case == "missing" else graph)
+                       JointWorkspace=workspace, Driveline=None if case == "missing" else graph)
         (root / (case + ".json")).write_text(json.dumps(project, indent=2), encoding="utf-8")
 
 

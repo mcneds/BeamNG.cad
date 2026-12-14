@@ -51,6 +51,10 @@ apply the graph and run the check again.
 
 Keep the saved assembly and configuration active. The check refreshes
 referenced points and follows each output through its shaft sections.
+Reassign physical CAD from a different assembly before checking. Recapture
+a datum if the group no longer owns its occurrence. For a generated point,
+review the changed Auto-connect export or approve the source joint and
+repeat inference before trying again.
 On success, the project and route report record the same check. Inspect
 the logged routes and correct any unexpected destination before building.
 A connectivity pass leaves shaft measurements and motion tests open.

@@ -60,17 +60,37 @@ namespace BeamNG.Cad.Preparation
                 .Where(id => !string.IsNullOrEmpty(id)));
             var owners = new HashSet<string>(graph.Endpoints.Select(e => e.Component)
                 .Concat(graph.Shafts.Select(s => s.Component)).Concat(graph.Devices.Select(d => d.Component)));
+            owners.UnionWith(project.Anchors.Where(a => references.Contains(a.Id)).Select(a => a.ComponentId));
             foreach (var group in project.Components.Where(c => owners.Contains(c.Id)))
+            {
+                var source = ComponentAssignments.Source(group, false);
+                if (!string.IsNullOrWhiteSpace(source) && !ComponentAssignments.SameDocument(source, document))
+                    throw new InvalidOperationException("wrong_assignment: " + group.Name +
+                        " belongs to another assembly. Reassign its physical CAD in the active assembly.");
                 if (!string.IsNullOrEmpty(group.Configuration) && group.Configuration != configuration)
                     throw new InvalidOperationException("wrong_configuration: " + group.Name +
                         " belongs to " + group.Configuration + ". Activate that configuration or update the assignment.");
+            }
             var resolver = new MountAnchors(app, context.Model);
             foreach (var point in project.Anchors.Where(a => references.Contains(a.Id)))
             {
                 context.VerifyContext();
-                try { resolver.Update(point); }
+                try
+                {
+                    var owner = project.Components.Single(c => c.Id == point.ComponentId);
+                    var native = string.IsNullOrEmpty(point.GeneratedSource);
+                    if (native)
+                    {
+                        if (point.BodyReferences == null) point.BodyReferences = new List<string>();
+                        resolver.ValidateOwner(owner, point);
+                    }
+                    else if (point.GeneratedSource != "auto_connect" && point.GeneratedSource != "joint_inference")
+                        throw new InvalidOperationException("Unsupported generated binding. Capture the point again.");
+                    resolver.Update(point);
+                    if (native) resolver.ValidateOwner(owner, point);
+                }
                 catch (Exception e) when (e is COMException || e is InvalidOperationException ||
-                    e is FormatException || e is ArgumentException)
+                    e is FormatException || e is ArgumentException || e is IOException)
                 {
                     throw new InvalidOperationException("unresolved_reference: recapture " + point.Id +
                         " in " + configuration + ". " + e.Message, e);

@@ -80,6 +80,41 @@ def project_with_halfshaft_circles():
 
 
 class DrivelineTests(unittest.TestCase):
+    def test_generated_sites_require_the_current_cad_export_or_joint_revision(self):
+        import json
+        import tempfile
+        from auto_connect import geometry_hash
+        project = project_with_halfshaft_circles()
+        point = project['Anchors'][0]
+        owner = next(c for c in project['Components'] if c['Id'] == 'final')
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'geometry.json'
+            source.write_text(json.dumps({'Meshes': []}))
+            owner['GeometryDirectory'] = directory
+            point.update(GeneratedSource='auto_connect', GeometryHash=geometry_hash(owner))
+            d.resolve(project)
+            source.write_text(json.dumps({'Meshes': [], 'SourceDocument': 'changed'}))
+            with self.assertRaisesRegex(ValueError, 'geometry changed'):
+                d.resolve(project)
+        point.update(GeneratedSource='joint_inference', GeometryHash='current')
+        joint = dict(Id='joint', Status='approved', Parent='final', Child='wheel', SourceHash='current')
+        binding = dict(GeneratedSource='joint_inference', Status='resolved', AnchorId=point['Id'],
+                       ComponentId='final', Point='anchor', JointId='joint')
+        project['JointWorkspace'] = dict(Joints=[joint], Bindings=[binding])
+        d.resolve(project)
+        for item, field, changed in ((joint, 'Parent', 'other'), (joint, 'Status', 'review'),
+                                     (joint, 'SourceHash', 'changed'), (binding, 'ComponentId', 'other'),
+                                     (binding, 'Status', 'stale'), (binding, 'JointId', 'missing')):
+            with self.subTest(field=field):
+                saved = item[field]
+                item[field] = changed
+                with self.assertRaisesRegex(ValueError, 'approved source joint'):
+                    d.resolve(project)
+                item[field] = saved
+        project['JointWorkspace']['Bindings'].append(binding.copy())
+        with self.assertRaisesRegex(ValueError, 'approved source joint'):
+            d.resolve(project)
+
     def test_native_engine_requires_clutch_before_the_cvt_or_shaft(self):
         with self.assertRaisesRegex(ValueError,r'motor:.*launch clutch.*variable \(CVT\)'):
             d.compile(fixed_axis_graph('rwd',with_clutch=False),['a','b','c'],'v',{})

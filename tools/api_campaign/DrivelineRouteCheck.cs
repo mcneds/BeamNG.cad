@@ -126,12 +126,13 @@ public static class DrivelineRouteCheck
         using(var host=new Form{ShowInTaskbar=false}){
             var app=HandbookAssemblyFixture.CreateWithFrame(document,host.Handle);
             CheckStops(root,project,settings,app);
-            foreach(var action in new[]{"explicit","generated","locked","disconnected","invalid","missing","wrongconfiguration","stale",
+            foreach(var action in new[]{"explicit","generated","locked","disconnected","invalid","missing","wrongconfiguration","foreign","reassigned","unassigned","stalecad","stalejoint","stale",
                 "wrong_configuration","wrong_document","wrong_identity","unsupported_version","stale_document","cancelled"}){
                 var failure=action=="explicit"||action=="generated"?null:action=="locked"?"check_io":
                     action=="disconnected"?"graph_check_failed":action=="invalid"?"unresolved_reference":
                     action=="missing"?"missing_graph":action=="wrongconfiguration"?"wrong_configuration":
-                    action=="stale"?"stale_project":action;
+                    action=="foreign"?"wrong_assignment":action=="reassigned"||action=="unassigned"?"unresolved_reference":
+                    action=="stalecad"||action=="stalejoint"?"graph_check_failed":action=="stale"?"stale_project":action;
                 var fixture=Path.Combine(root,(action=="locked"?"generated":action)+".json");
                 var paired=File.Exists(fixture)||action=="stale";
                 var initial=File.ReadAllBytes(paired&&action!="stale"?fixture:Path.Combine(root,"explicit.json"));
@@ -143,6 +144,10 @@ public static class DrivelineRouteCheck
                 try{using(action=="locked"?File.OpenRead(project):null)api=Client(app,project,document,pin,settings,action);}
                 catch(Exception error){
                     if(failure==null||!(action=="cancelled"?error is OperationCanceledException:error.Message.StartsWith(failure)))throw;
+                    if (action=="reassigned") Require(error.Message.Contains("nested mounting point"),error.Message);
+                    if (action=="unassigned") Require(error.Message.Contains("Assign physical CAD"),error.Message);
+                    if (action=="stalecad") Require(error.Message.Contains("geometry changed. Review Auto-connect"),error.Message);
+                    if (action=="stalejoint") Require(error.Message.Contains("approved source joint"),error.Message);
                     Require(before==Snapshot(root),action+" client left unexpected files");
                     Console.WriteLine("PASS client refused "+action+" "+error.Message);
                 }

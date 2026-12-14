@@ -129,6 +129,44 @@ def _body_ids(anchor):
             for body in (anchor.get('BodyReferences') or []) if body]
 
 
+def _check_generated_anchors(spec, project, anchors, components):
+    referenced = {e.get(key) for e in spec.get('endpoints', []) for key in ('anchor', 'axis_anchor')}
+    for shaft in spec.get('shafts', []):
+        measurement = shaft.get('measurement')
+        if isinstance(measurement, dict):
+            referenced.update(measurement.get(k) for k in ('shaft_axis', 'input_cap', 'output_cap'))
+    workspace = project.get('JointWorkspace', {})
+    cache = {}
+    for key in sorted(filter(None, referenced)):
+        point = anchors.get(key, {})
+        source = point.get('GeneratedSource')
+        if not source:
+            continue
+        owner = point.get('ComponentId')
+        expected = point.get('GeometryHash')
+        if source == 'auto_connect':
+            from auto_connect import geometry_hash_matches
+            try:
+                if expected and geometry_hash_matches(components[owner], expected, cache):
+                    continue
+            except (OSError, KeyError, ValueError, TypeError) as error:
+                raise ValueError(f'{key}: cannot verify the CAD export. Review Auto-connect. {error}') from error
+            raise ValueError(f'{key}: geometry changed. Review Auto-connect before checking the graph.')
+        if source == 'joint_inference':
+            bindings = [b for b in workspace.get('Bindings', []) if b.get('AnchorId') == key]
+            if len(bindings) == 1:
+                binding = bindings[0]
+                matches = [j for j in workspace.get('Joints', []) if j.get('Id') == binding.get('JointId')]
+                if (binding.get('GeneratedSource') == source and binding.get('Status') == 'resolved'
+                        and binding.get('Point') == 'anchor' and binding.get('ComponentId') == owner
+                        and binding.get('JointId') and len(matches) == 1 and matches[0].get('Status') == 'approved'
+                        and owner in (matches[0].get('Parent'), matches[0].get('Child'))
+                        and expected and expected == matches[0].get('SourceHash')):
+                    continue
+            raise ValueError(f'{key}: review the inferred point and its approved source joint.')
+        raise ValueError(f'{key}: unsupported generated binding. Capture the point again.')
+
+
 def resolve(project):
     """Resolve private persistent reference bindings; output contains no CAD paths."""
     spec = copy.deepcopy(project.get('Driveline'))
@@ -137,6 +175,7 @@ def resolve(project):
     anchors = {a['Id']: a for a in project.get('Anchors', [])}
     joints = {j['Id']: j for j in project.get('JointWorkspace', {}).get('Joints', [])}
     components = {c['Id']: c for c in project['Components']}
+    _check_generated_anchors(spec, project, anchors, components)
     members = {m['Id']: m for m in project.get('JointWorkspace', {}).get('Members', [])}
     for shaft in spec.get('shafts',[]):
         measurement=shaft.get('measurement')
