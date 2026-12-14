@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T13:11:16Z",
-  "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
+  "observed": "2026-12-14T14:42:22Z",
+  "next": "Review Workspace template continuation and settings draft actions, then verify saved companion attachment and explicit package selection. Release owner retains live Workspace source and current selection checks and the separate Components source-button, previous-button and api comparison. Managed hosts cannot qualify native activation.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -316,6 +316,13 @@
       "acceptance": "Exercise source, current and previous links, saved identity and legacy history through the compiled managed fixtures. Preserve saved bytes and selected identity on refusal. Reject synthetic activation mismatches independently of live CAD.",
       "evidence": "evidence/companion-open-managed.json",
       "evidenceSha256": "db399f12bd1a72528b5de684af10a4fec00f9f77890c69a0c8a36a6d82be1714"
+    },
+    {
+      "id": "workspace-links-managed",
+      "label": "Workspace source and current companion on simulated CAD hosts",
+      "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes.",
+      "evidence": "evidence/workspace-links-managed.json",
+      "evidenceSha256": "046b6a2f5c0aa23d417f4b1d9c9f7d38b151551982f80181b32ad56a6da30bde"
     },
     {
       "id": "offline-experiments",

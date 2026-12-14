@@ -492,6 +492,20 @@
       "acceptance": "Open the current linked companion from its source and from an earlier working revision. The workspace and an independent native caller must activate the same assembly and identify the same saved project. A stale or unrelated link must preserve the active document, selection and saved files."
     },
     {
+      "id": "workspace-link-opening",
+      "title": "Review and open a workspace project pair",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Project workspace and managed automation",
+      "direction": "Saved project review to the owning CAD thread",
+      "decision": "Does the assembly I am about to activate still match the displayed source or current companion?",
+      "input": "Version 1 destination, requesting project revision, family and source selection",
+      "output": "Reviewed target identity, saved profile and project revisions, activated assembly and configuration",
+      "source": "beamng.cad/Preparation/CompanionOpening.cs",
+      "milestone": "workspace-links-managed",
+      "acceptance": "Compare managed button and client receipts for both destinations. Refuse replaced selections, unrelated links and changed saved inputs before activation or remembered settings changes. Retain separate live SolidWorks checks."
+    },
+    {
       "id": "offline-experiments",
       "title": "Import telemetry and prepare offline experiments",
       "state": "available",

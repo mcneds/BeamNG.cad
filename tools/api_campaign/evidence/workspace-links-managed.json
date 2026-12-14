@@ -1,0 +1,26 @@
+{
+  "gate": "workspace-links-managed",
+  "decision": "passed",
+  "applicationRevision": "ab6811b46de26b22d6a8f38e9036f4c57a78cade",
+  "base": "599287d41930871cf6775b3a5b8bde86ae8a0382",
+  "priorLandings": [
+    {"pr": 114, "sha": "b0d538d71ee36f5d2f17714d43538339458cdfba"},
+    {"pr": 120, "sha": "599287d41930871cf6775b3a5b8bde86ae8a0382"}
+  ],
+  "operations": ["companion.reviewWorkspace", "companion.openWorkspace"],
+  "controls": ["open-source-project", "open-current-companion"],
+  "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
+  "fixture": "Test-CompanionState.ps1 with two simulated CAD hosts, separate UI preferences and a source with two working families",
+  "run": "api-linked-20261214-144047-0cb60a21",
+  "addInSha256": "6112ebb0d4c7fb95776f196d2a3797d7de20ddd91b8180d114f6fb4bf8117833",
+  "receiptMapSha256": "9819170df572d50ce14c4f239744ffdda07ae41831c5f9c5e04e6182aa6e33a6",
+  "receiptMap": "For each workspace-* success, SHA-256 each complete parsed receipt as sorted compact JSON. Hash the same encoding of the map from directory name to matching lowercase digest.",
+  "checks": [
+    "The managed run passed 192 assertions. Six complete receipt pairs matched, including configuration Default, requesting association, target identity, namespace, project and profile hashes. Receipt comparisons preserve types, fields and array order.",
+    "The Project page and header followed the source's choice of family B from family A. Source recovery still worked with missing working CAD. Missing source CAD did not prevent a valid working open. An unlinked selection reopened its own source.",
+    "Changed choice, target bytes and profile bytes and an unrelated copied link refused before activation. The selected project, settings and fixture bytes matched the state after the injected edit. Review refused an unknown version, missing pin, stale revision and wrong namespace.",
+    "Compiled audit verified 28 routes and 64 operations. All 57 command factories passed dispatch and help checks. The handbook build checked 69 pages and browser tests passed 194 with two WebGPU skips."
+  ],
+  "coverage": {"controls": 276, "public": 51, "mappedOperations": 35, "interface": 60, "planned": 165},
+  "native": "Open. The release owner must compare the actual assembly, configuration, selected CAD references and settings on both callers using the Workspace source and current companion procedure."
+}
