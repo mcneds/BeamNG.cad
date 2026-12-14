@@ -116,6 +116,92 @@ class StaticFrameTests(unittest.TestCase):
         self.assertEqual([p.name for p in game.iterdir()], ["BeamNG.drive.exe"])
         self.assertFalse((mods / ".truemesh-install.lock").exists())
 
+    def test_late_publication_never_overwrites_a_new_arrival(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        report = receipt.parent / "installation.json"
+        move = pipeline._move_new
+
+        def arrived(source, target):
+            if source.suffix == ".tmp":
+                self.assertFalse(target.exists())
+                target.write_bytes(b"late arrival")
+            return move(source, target)
+
+        with patch.object(pipeline, "_move_new", arrived):
+            with self.assertRaises(FileExistsError):
+                pipeline.install(receipt, game, mods)
+            self.assertEqual(installed.read_bytes(), b"late arrival")
+            installed.write_bytes(b"previous")
+            with self.assertRaisesRegex(pipeline.InstallRecoveryError, "recovery required"):
+                pipeline.install(receipt, game, mods)
+        self.assertEqual(installed.read_bytes(), b"late arrival")
+        self.assertFalse(report.exists())
+        self.assertEqual([p.read_bytes() for p in mods.glob(".truemesh-*/previous")], [b"previous"])
+        self.assertFalse((mods / ".truemesh-install.lock").exists())
+
+    def test_install_checks_the_actual_displaced_file(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        installed.write_bytes(b"reviewed")
+        replace = Path.replace
+
+        def changed(path, target):
+            if path == installed:
+                installed.write_bytes(b"changed while installing")
+            return replace(path, target)
+
+        with patch.object(Path, "replace", changed), self.assertRaisesRegex(OSError, "Installed mod changed"):
+            pipeline.install(receipt, game, mods)
+        self.assertEqual(installed.read_bytes(), b"changed while installing")
+        self.assertEqual(list(mods.iterdir()), [installed])
+        self.assertFalse((receipt.parent / "installation.json").exists())
+
+    def test_rollback_verifies_the_actual_withdrawn_zip(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        report = receipt.parent / "installation.json"
+        replace = Path.replace
+
+        def change_on_rollback(path, target):
+            if target == report:
+                raise PermissionError("fixture: locked receipt")
+            if path == installed and target.name == "withdrawn":
+                installed.write_bytes(b"later revision")
+            return replace(path, target)
+
+        for prior in (None, b"earlier revision"):
+            with self.subTest(existing=bool(prior)):
+                if prior:
+                    installed.write_bytes(prior)
+                with patch.object(Path, "replace", change_on_rollback), self.assertRaisesRegex(
+                        pipeline.InstallRecoveryError, "recovery required"):
+                    pipeline.install(receipt, game, mods)
+                self.assertEqual(installed.read_bytes(), b"later revision")
+                self.assertFalse(report.exists())
+                self.assertFalse((mods / ".truemesh-install.lock").exists())
+                if prior:
+                    self.assertEqual([p.read_bytes() for p in mods.glob(".truemesh-*/previous")], [prior])
+
+    def test_rollback_does_not_overwrite_an_arrival_during_restoration(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        installed.write_bytes(b"initial")
+        move = pipeline._move_new
+
+        def changed(source, target):
+            if source.name == "previous":
+                target.write_bytes(b"new revision")
+            return move(source, target)
+
+        with patch.object(pipeline, "_move_new", changed), patch.object(
+                pipeline, "write_json", side_effect=PermissionError("locked receipt")), self.assertRaisesRegex(
+                    pipeline.InstallRecoveryError, "recovery required"):
+            pipeline.install(receipt, game, mods)
+        self.assertEqual(installed.read_bytes(), b"new revision")
+        self.assertEqual([p.read_bytes() for p in mods.glob(".truemesh-*/previous")], [b"initial"])
+        self.assertFalse((receipt.parent / "installation.json").exists())
+
     def test_receipt_failure_restores_installation_and_releases_lock(self):
         receipt, game, mods = self.install_fixture()
         installed = mods / "ak1di_mochi.zip"
@@ -215,7 +301,7 @@ class StaticFrameTests(unittest.TestCase):
         destination = Path(first['installed_file']);before = destination.read_bytes()
         original_replace = Path.replace
         def locked(path, target):
-            if Path(target) == destination: raise PermissionError('fixture: game holds ZIP open')
+            if destination in (path, target): raise PermissionError('fixture: game holds ZIP open')
             return original_replace(path,target)
         with patch.object(Path,'replace',locked):
             with self.assertRaises(PermissionError):pipeline.install(receipt,game,mods,reinstall=True)

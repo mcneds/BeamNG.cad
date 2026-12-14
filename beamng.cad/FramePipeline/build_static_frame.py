@@ -5,6 +5,8 @@ import argparse
 import contextlib
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 import shutil
 import sys
@@ -233,6 +235,65 @@ def install_lock(path):
         path.unlink()
 
 
+def _move_new(source, target):
+    """Publish on the same volume without replacing a late arrival."""
+    if os.name == "nt":
+        source.rename(target)  # Windows rename refuses an existing target.
+    else:
+        os.link(source, target)
+        source.unlink()
+
+
+@contextlib.contextmanager
+def _publish_zip(staged, destination, previous, expected, backup):
+    # Retain the actual displaced bytes. A check of the destination before a
+    # replace cannot tell us which file was present at the instant of the swap.
+    folder = Path(tempfile.mkdtemp(prefix=".truemesh-", dir=destination.parent))
+    displaced = folder / "previous"
+    withdrawn = folder / "withdrawn"
+    published = False
+    try:
+        if previous is not None:
+            destination.replace(displaced)
+            if digest(displaced) != previous:
+                raise IOError("Installed mod changed. Refresh status and review the current ZIP.")
+        _move_new(staged, destination)
+        published = True
+        yield
+    except BaseException:
+        try:
+            if published:
+                destination.replace(withdrawn)
+                if digest(withdrawn) != expected:
+                    _move_new(withdrawn, destination)
+                    raise IOError("Another writer replaced the installed ZIP.")
+            if displaced.exists():
+                _move_new(displaced, destination)
+            if published:
+                withdrawn.unlink()
+        except OSError as error:
+            raise InstallRecoveryError(
+                f"Install recovery required. Inspect {destination}, retained files in {folder} "
+                f"and backup {backup} before retrying.") from error
+        raise
+    else:
+        if previous is not None:
+            try:
+                if digest(displaced) != previous or digest(backup) != previous:
+                    raise IOError("The displaced ZIP or backup changed.")
+                displaced.unlink()
+            except OSError as error:
+                raise InstallRecoveryError(
+                    f"Install completed. Inspect {displaced} and {backup} before removing retained files.") from error
+    finally:
+        with contextlib.suppress(OSError):
+            folder.rmdir()  # Never remove retained recovery files.
+
+
+class InstallRecoveryError(OSError):
+    """A failed install needs manual recovery. Preserve the prior backup."""
+
+
 def install(receipt, game, mods, reinstall=False):
     receipt, game, mods = Path(receipt).resolve(), Path(game).resolve(), Path(mods).resolve()
     if not (game / "BeamNG.drive.exe").is_file():
@@ -260,65 +321,52 @@ def install(receipt, game, mods, reinstall=False):
         expected = record["zip_sha256"]
         matches = previous == expected
         action = "unchanged"
-        backup = None
-        published = False
+        backup = staged = None
         created_folder = False
         backups = mods.parent / "TrueMeshExporter-backups"
         try:
             if reinstall or not matches:
-                staged = mods / (".truemesh-" + uuid.uuid4().hex + ".tmp")
-                staged.touch(exist_ok=False)
-                try:
-                    shutil.copy2(archive, staged)
-                    if digest(staged) != expected:
-                        raise IOError("Staged mod failed its hash check")
-                    if previous is not None:
-                        if not backups.exists():
-                            backups.mkdir()
-                            created_folder = True
-                        target = backups / (Path(zip_name).stem + '-' + uuid.uuid4().hex + '.zip.bak')
-                        target.touch(exist_ok=False)
-                        backup = target
-                        shutil.copy2(destination, backup)
-                        if digest(backup) != previous:
-                            raise IOError("Installed mod changed during backup")
-                    if (digest(destination) if destination.exists() else None) != previous:
-                        raise IOError("Installed mod changed. Refresh status and review the current ZIP.")
-                    staged.replace(destination)
-                    published = True
-                finally:
-                    if not published:
-                        staged.unlink(missing_ok=True)
+                target = mods / (".truemesh-" + uuid.uuid4().hex + ".tmp")
+                target.touch(exist_ok=False)
+                staged = target
+                shutil.copy2(archive, staged)
+                if digest(staged) != expected:
+                    raise IOError("Staged mod failed its hash check")
+                if previous is not None:
+                    if not backups.exists():
+                        backups.mkdir()
+                        created_folder = True
+                    target = backups / (Path(zip_name).stem + '-' + uuid.uuid4().hex + '.zip.bak')
+                    target.touch(exist_ok=False)
+                    backup = target
+                    shutil.copy2(destination, backup)
+                    if digest(backup) != previous:
+                        raise IOError("Installed mod changed during backup")
                 action = "reinstalled" if matches else "replaced" if previous is not None else "installed"
             result = {"format": "truemesh-static-frame-install", "version": 1,
                       "installed_file": str(destination), "sha256": expected,
                       "backup_file": str(backup) if backup else None, "game_directory": str(game),
                       "action": action, "reinstall_requested": reinstall}
-            if digest(destination) != expected:
-                raise IOError("Installed ZIP changed before receipt publication. Review the mods folder.")
-            write_json(receipt.parent / "installation.json", result)
+            change = (_publish_zip(staged, destination, previous, expected, backup)
+                      if staged else contextlib.nullcontext())
+            with change:
+                staged = None  # The staging path is no longer ours after publication.
+                if digest(destination) != expected:
+                    raise IOError("Installed ZIP changed before receipt publication. Review the mods folder.")
+                write_json(receipt.parent / "installation.json", result)
             return result
+        except InstallRecoveryError:
+            raise
         except BaseException:
-            if published:
-                # Keep recovery evidence if another writer changed either file.
-                try:
-                    if digest(destination) != expected:
-                        raise IOError("The installed ZIP changed.")
-                    if backup is None:
-                        destination.unlink()
-                    else:
-                        if digest(backup) != previous:
-                            raise IOError("The prior ZIP backup changed.")
-                        backup.replace(destination)
-                except OSError as error:
-                    raise IOError(f"Install recovery required. Inspect {destination} and backup {backup} "
-                                  "before retrying.") from error
-            elif backup is not None:
+            if backup is not None:
                 backup.unlink(missing_ok=True)
             if created_folder:
                 with contextlib.suppress(OSError):
-                    backups.rmdir()  # Only remove an empty folder created by this attempt.
+                    backups.rmdir()
             raise
+        finally:
+            if staged is not None:
+                staged.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
