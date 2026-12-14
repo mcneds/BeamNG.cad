@@ -220,8 +220,12 @@ does not exercise this write path.
 Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
 in Windows PowerShell STA against a registration-disabled build. Keep the
 `workspace-*` subdirectories. Each accepted case contains independent `api.json`
-and `button.json` receipts. Check the actual target and saved settings as well
-as receipt equality. The fixture exercises the Project page and header against
+and `button.json` receipts. Keep the sibling `workspace-inputs` directory too.
+Each project, saved profile and family or selected receipt is stored there
+under its SHA-256 from the review. Rehash that copy when comparing the
+receipts after the suite finishes. Later recovery cases deliberately replace
+or remove files at the original paths. Check the actual target and saved
+settings as well as receipt equality. The fixture exercises the Project page and header against
 simulated hosts. It checks for changed settings, backups, selections and fixture
 bytes after refusal. A simulated unavailable configuration must restore the
 original document, leave an existing target open and close a newly opened clean

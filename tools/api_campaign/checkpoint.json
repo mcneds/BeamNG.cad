@@ -322,7 +322,7 @@
       "label": "Workspace source and current companion on simulated CAD hosts",
       "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes. Restore the original document when the configuration is unavailable.",
       "evidence": "evidence/workspace-links-managed.json",
-      "evidenceSha256": "1147ed798b6aa79d93b5119f10144df4a0bbbe2f5e19be0b04695dd1616e99fe"
+      "evidenceSha256": "a0a02c66fe2662f9308ef4874ab86dd130dc56a9d45968d1b67ebb5c3f14b1c8"
     },
     {
       "id": "companion-attachment",

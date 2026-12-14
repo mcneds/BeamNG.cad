@@ -49,6 +49,13 @@
     "receiptMapSha256": "63b75c266c842906b2c54bd1d27b9b1d986f13be6d58478028d089ceabaae17d",
     "result": "207 managed assertions passed. Components and Workspace callers reported missing_configuration, restored the original document and retained project selection. Workspace left a preloaded target open and closed a newly opened clean target. All six successful workspace receipt pairs still matched."
   },
+  "retainedInputs": {
+    "run": "api-linked-20261214-162550-153fbd7c",
+    "compiledRevision": "ef1d3b022e272f9355d84ca2bf658e535c28df7d",
+    "receiptMapSha256": "6a576411c73fe0c1e3d9f2f512a3d65690a7db9bd32daced2d839bed13f39ccc",
+    "result": "The updated fixture passed 250 managed assertions. After all recovery cases finished, an independent reader matched all six receipt pairs, resolved every pinned project, profile and family receipt from workspace-inputs, checked project IDs and compared the active target. Previously the alternate receipt was removed by a later test.",
+    "digest": "Hash each api.json after sorting keys recursively and using compact ASCII JSON. Hash the same encoding of the object mapping each workspace scenario directory name to its lowercase SHA-256."
+  },
   "checks": [
     "The managed run passed 192 assertions. Six complete receipt pairs matched, including configuration Default, requesting association, target identity, namespace, project and profile hashes. Receipt comparisons preserve types, fields and array order.",
     "The Project page and header followed the source's choice of family B from family A. Source recovery still worked with missing working CAD. Missing source CAD did not prevent a valid working open. An unlinked selection reopened its own source.",

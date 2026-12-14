@@ -107,6 +107,24 @@ public static class CompanionStateTest {
   }
   return left.Equals(right);
  }
+ static void RetainWorkspaceInputs(string folder,WorkspaceLinkReview review,Dictionary<string,string> before){
+  var archive=Directory.CreateDirectory(Path.Combine(folder,"workspace-inputs")).FullName;
+  Action<string,string> retain=(file,digest)=>{
+   string original;
+   if(file==null||!before.TryGetValue(file,out original)||original!=digest)
+    throw new Exception("Workspace receipt does not identify an original fixture input: "+file);
+   var copy=Path.Combine(archive,original);
+   if(!File.Exists(copy))File.Copy(file,copy);
+   if(Hash(copy)!=original)throw new Exception("Changed workspace evidence: "+file);
+  };
+  foreach(var project in new[]{review.Request,review.Source,review.Target}){
+   if(project==null)continue;
+   retain(project.ProjectPath,project.ProjectSha256);
+   if(project.ProfileSource=="saved")retain(project.ProfilePath,project.ProfileSha256);
+  }
+  if(review.FamilyReceipt!=null)retain(review.FamilyReceipt,review.FamilySha256);
+  if(review.SelectedReceipt!=null)retain(review.SelectedReceipt,review.SelectedSha256);
+ }
  static void WorkspacePair(Type fixture,Assembly code,string folder,string path,string buttonName,string target,
   string scenario,string refusal=null,Action change=null,Action restore=null){
   var output=Directory.CreateDirectory(Path.Combine(folder,"workspace-"+scenario)).FullName;
@@ -213,6 +231,7 @@ public static class CompanionStateTest {
      File.WriteAllText(Path.Combine(output,"button.json"),log);File.WriteAllText(Path.Combine(output,"api.json"),client);
      Check(SameValue(serializer.DeserializeObject(log),serializer.DeserializeObject(client)),
       "workspace "+scenario+" complete receipts agree");
+     RetainWorkspaceInputs(folder,opened.Review,before);
     }
    }finally{if(restore!=null)restore();}
   }
