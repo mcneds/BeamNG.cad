@@ -135,16 +135,28 @@ namespace BeamNG.Cad.UI
         }
         public void Save()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
             // Modeless windows hold independent settings snapshots. Preserve fields
             // changed by another window when this instance did not edit them.
-            if(File.Exists(m_Path))
+            var latest = File.Exists(m_Path) ? XDocument.Load(m_Path).Root : null;
+            var properties = Values();
+            var pathsEdited = GameDirectory != loaded[nameof(GameDirectory)] || ModsDirectory != loaded[nameof(ModsDirectory)];
+            var merged = properties.ToDictionary(p => p.Name, p =>
             {
-                var latest=XDocument.Load(m_Path).Root;
-                foreach(var property in Values())
-                    if(loaded.TryGetValue(property.Name,out var previous) && previous==(string)property.GetValue(this) && latest.Element(property.Name)!=null)
-                        property.SetValue(this,(string)latest.Element(property.Name));
+                var value = (string)p.GetValue(this);
+                return loaded[p.Name] == value ? (string)latest?.Element(p.Name) ?? value : value;
+            });
+            // Refuse an unsafe pair before changing the open editor, settings or project choices.
+            var game = merged[nameof(GameDirectory)];
+            var mods = merged[nameof(ModsDirectory)];
+            if (pathsEdited && !string.IsNullOrWhiteSpace(game) && !string.IsNullOrWhiteSpace(mods))
+            {
+                game = Path.GetFullPath(game.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                mods = Path.GetFullPath(mods.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (mods.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("The mods folder must be outside the game installation.");
             }
+            foreach (var property in properties) property.SetValue(this, merged[property.Name]);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
             // Keep per-document choices separately so an already-running older
             // add-in cannot erase them when saving its legacy settings format.
             if(changedProjects.Count>0)
