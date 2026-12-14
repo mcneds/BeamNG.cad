@@ -15,7 +15,9 @@ namespace BeamNG.Cad.Preparation
         private string checkedState;
 
         private string Binding(VehicleProject project) => VehicleConfiguration.State(new {
-            Strap=this,
+            // Resolving CAD references can change the reflection order of public fields
+            // on .NET Framework. Pin the same strap values in a fixed order on both reads.
+            Strap=new { Id, AnchorA, AnchorB, OwnerA, OwnerB, TautLengthM, StiffnessNPerM, ExtensionDampingNsPerM },
             Mounts=project.Anchors.Where(a=>a.Id==AnchorA || a.Id==AnchorB).OrderBy(a=>a.Id)
                 .Select(a=>new { a.Id, a.ComponentId, a.CoordinateSpace, a.GeneratedSource, a.References,
                     a.BodyReferences, a.ComponentReference, a.Offset, a.LocalPosition, a.Position }),
