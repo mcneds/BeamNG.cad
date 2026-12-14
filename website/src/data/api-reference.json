@@ -1642,8 +1642,11 @@
       "id": "choose-build",
       "group": "Build and delivery",
       "label": "Choose build...",
-      "description": "Select a completed package receipt to inspect or customize.",
-      "coverage": "planned"
+      "description": "Verify the selected receipt and ZIP, then remember that build for the open project. Refresh if the project changed.",
+      "coverage": "public",
+      "operations": [
+        "package.selectBuild"
+      ]
     },
     {
       "id": "follow-latest-package",
@@ -3299,6 +3302,32 @@
           ],
           "handledBy": "headless",
           "reply": "Return the saved profile or identify the input to review again"
+        }
+      },
+      {
+        "id": "package.selectBuild",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass the version 1 explicit PackageDeliveryInspection.Open result for a saved project and the reviewed build. Supply version 1 to Commit."
+        ],
+        "acceptedProvenance": [
+          "The project revision, receipt and ZIP must still match the inspection. The build must identify the same project and namespace. Reopen changed files before selecting again."
+        ],
+        "outputs": [
+          "Previous receipt path, reviewed selection and saved project hash. Only the manager remembers recent paths in preferences. The package and installation stay unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"
         }
       },
       {

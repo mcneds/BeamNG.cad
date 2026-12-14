@@ -135,6 +135,8 @@ The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` 
 
 ### Reproduce package delivery inspection
 
+For the saved choice, prepare a fresh fixture as described below. In a new Windows PowerShell STA process, run `tools/api_campaign/Test-BuildSelection.ps1 -BuildDirectory BIN -Fixture FIXTURE`. The client calls `PackageBuildSelection.Commit` on an explicit review. The manager clicks **Choose build** with the file picker response supplied by the fixture. Compare the retained projects and receipts in `selection/proof`. Both callers begin with project and installed revision A. After selection the project points to B and the installation remains A. Refusals must leave the complete fixture file inventory and hashes unchanged. Only the manager updates the two recent paths in its isolated preferences.
+
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.
 
 Run `tools/api_campaign/Test-DeliveryInspection.ps1 -BuildDirectory BIN -Fixture FIXTURE -Mode api` and then `-Mode ui` in separate Windows PowerShell STA processes. Both clients inspect explicit and latest selections; stale receipt and wrong-project requests must preserve the fixture files. Run `python -B -S tools/api_campaign/check_delivery_inspection.py check FIXTURE` to compare the observations against the actual ZIP members and fingerprints. The comparison records the tested assembly digest. No SolidWorks or BeamNG session is required.

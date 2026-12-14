@@ -128,6 +128,8 @@ foreach($case in $cases.Keys){
             (Find-Action $form 'Save for future builds').PerformClick()
             [Windows.Forms.Application]::DoEvents()
             $result=$manager.GetProperty('LastProfileSave',$flags).GetValue($form)
+            if(!$result){$manager.GetMethod('OnActivated',$flags).Invoke($form,[object[]]@([EventArgs]::Empty))}
+            [DeliveryInspectionUi]::RequireHealthy()
             if(!$result){$errorText=$form.Controls.Find('ModStatus',$true)[0].Text}
         }else{
             try{

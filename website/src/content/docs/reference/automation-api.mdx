@@ -100,6 +100,31 @@ A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewin
 the selected files again. Inspection retains the build's generation, recording
 and qualification status.
 
+### Remember an inspected build
+
+To change the project's selection, review the explicit result above, including
+its project ID, vehicle namespace, receipt hash and ZIP hash. Then use
+the same operation as **Choose build**.
+
+```csharp
+var saved = PackageBuildSelection.Commit(selected, version: 1);
+var previous = saved.PreviousReceiptPath;
+var savedProjectHash = saved.ProjectSha256;
+```
+
+The selector in `info.json` must include a nonblank `Name`. A brand alone
+cannot identify a vehicle in the selector. The manager uses the current mods
+folder when comparing the installed ZIP, even if another window changed it.
+
+The receipt retains the inspection in `Review`. Reopen with `Latest` to check
+the saved selection. The installed ZIP can still be a different revision.
+Only the manager updates recent paths in application preferences.
+
+A changed project, receipt or archive requires a fresh inspection. A legacy
+build without a project identity can be inspected on its own. Choose a build
+with matching ownership to save it against a project. If `CleanupPending`
+lists retained files, verify the saved selection before removing those files.
+
 ## Prepare a selector JPEG
 
 Use `package.createPreview` to make a new image in the project's

@@ -66,10 +66,7 @@ namespace BeamNG.Cad.UI
             AddField(fields,"Selected build",receipt);AddField(fields,"Vehicle name",name);AddField(fields,"Brand (optional)",brand);
             AddField(fields,"Author",author);AddField(fields,"Description",description);AddField(fields,"Configuration",configuration);
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
-            Button(actions,"Choose build...",()=> {
-                using var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput};
-                if(picker.ShowDialog(this)==DialogResult.OK)ChooseBuild(picker.FileName);
-            });
+            actions.Controls.Add(RegisteredButton.ChooseBuild(this));
             actions.Controls.Add(RegisteredButton.FollowLatestPackage(this));
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
@@ -99,7 +96,9 @@ namespace BeamNG.Cad.UI
             foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
             Shown+=(s,e)=>Guard(RefreshStatus);
-            Activated+=(s,e)=>{if(!busy)Guard(RefreshStatus);};
+            // A delayed activation after a picker must not replace the refusal or update
+            // the reviewed project behind it. Refresh status remains an explicit retry.
+            Activated+=(s,e)=>{if(!busy&&!choosingBuild&&status.Text!=commandRefusal)Guard(RefreshStatus);};
             FormClosing+=(s,e)=> {if(busy||!ResolveChanges())e.Cancel=true;};
             FormClosed+=(s,e)=>picture.Image?.Dispose();
         }
@@ -220,7 +219,7 @@ namespace BeamNG.Cad.UI
         }
         private async Task Apply()
         {
-            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
+            if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             SaveProfile();
             receipt.Text=await ModPackage.CustomizeForProjectAsync(settings.PythonExecutable,receipt.Text,profilePath,new Progress<string>(WriteLog),CancellationToken.None,string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput,project?.FilePath);
             unappliedEdits=false;metadataDirty=false;
@@ -228,7 +227,7 @@ namespace BeamNG.Cad.UI
         }
         private async Task Install()
         {
-            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
+            if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             if(unappliedEdits)throw new InvalidOperationException("Apply the edited name/image to the selected build before installing it.");
             await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,receipt.Text,settings.GameDirectory,settings.ModsDirectory,new Progress<string>(WriteLog),reinstall.Checked);
             RememberBuild();RefreshStatus();
@@ -245,19 +244,49 @@ namespace BeamNG.Cad.UI
             if(project!=null)settings.LastProjectPath=project.FilePath;
             settings.Save();ProjectChanged?.Invoke();
         }
+        private bool choosingBuild;
+        internal Func<string> BuildPicker { get; set; }
+        internal PackageBuildSelectionReceipt LastSelection { get; private set; }
+        private void PickBuild()
+        {
+            if(busy||choosingBuild)return;
+            LastSelection=null;
+            choosingBuild=true;
+            try
+            {
+                string path;
+                if(BuildPicker!=null)path=BuildPicker();
+                else
+                {
+                    using var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput};
+                    path=picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
+                }
+                if(path!=null)ChooseBuild(path);
+            }
+            finally {choosingBuild=false;}
+        }
         private void ChooseBuild(string path)
         {
-            var selected=InspectBuild(path);
+            var mods=settings.SelectionModsDirectory(settings.Reload());
+            var selected=PackageDeliveryInspection.Open(path,mods,project?.FilePath,expectedProjectId:project?.Identity.Id);
             if(project!=null && selected.Project.Identity.Namespace!=project.Identity.Namespace)
                 throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
-            DisplayDelivery(selected,false);
-            RememberBuild();
+            if(project!=null && selected.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
+                throw new InvalidDataException("stale_project: refresh the manager before choosing a build.");
+            Action accept=null;
+            LastSelection=PackageBuildSelection.CommitWithPreferences(selected,1,
+                files=>accept=settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath,mods));
+            accept();
+            DisplayDelivery(selected,false,LastSelection.SavedProject);
+            if(LastSelection.CleanupPending.Length>0)
+                WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
+            ProjectChanged?.Invoke();
         }
         private PackageDeliveryInspection InspectBuild(string path)=>
             PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
         private void RefreshStatus()=>InspectDelivery(!explicitBuild);
         // Report validity independently of the input panel's temporary busy state.
-        private bool InspectDelivery(bool followLatest)
+        private bool InspectDelivery(bool followLatest,bool recoverMissing=true)
         {
             displayedBuild=null;
             applyButton.Enabled=installButton.Enabled=false;
@@ -270,22 +299,38 @@ namespace BeamNG.Cad.UI
             }
             catch(FileNotFoundException error) when(error.Message.StartsWith("missing_build:",StringComparison.Ordinal))
             {
+                if(recoverMissing && project!=null)
+                {
+                    project=project.ReloadSameProject();
+                    if(followLatest){receipt.Text=project.LastBuildReceipt??"";explicitBuild=false;}
+                }
                 status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
                 return false;
             }
             DisplayDelivery(result,followLatest);
             return true;
         }
-        private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest)
+        private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest,VehicleProject saved=null)
         {
             displayedBuild=result;
-            if(result.Project!=null)project=result.Project;
+            if(result.Project!=null)project=saved??result.Project;
             receipt.Text=result.ReceiptPath;explicitBuild=!followLatest;
             status.Text=result.Description;
             applyButton.Enabled=installButton.Enabled=true;
         }
         private void WriteLog(string message)=>log.AppendText(message+Environment.NewLine);
-        private void Guard(Action action){try{action();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}}
+        private string commandRefusal;
+        private void Guard(Action action)
+        {
+            try { action(); }
+            catch(Exception error)
+            {
+                if(action==(Action)PickBuild||action==(Action)SaveForFutureBuilds||
+                    action==(Action)ChooseImage||action==(Action)UseHullImage)commandRefusal=error.Message;
+                status.Text=error.Message;
+                WriteLog(error.Message);
+            }
+        }
         private Button Button(Control parent,string text,Action action)
         {var button=new Button {Text=text,AutoSize=true};button.Click+=(s,e)=>Guard(action);parent.Controls.Add(button);return button;}
         private static void AddField(TableLayoutPanel fields,string label,Control input)

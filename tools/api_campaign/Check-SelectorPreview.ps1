@@ -80,6 +80,8 @@ foreach($case in $cases.Keys){
             [Windows.Forms.Application]::DoEvents()
             [DeliveryInspectionUi]::RequireHealthy()
             $result=$manager.GetProperty('LastPreview',$flags).GetValue($form)
+            if(!$result){$manager.GetMethod('OnActivated',$flags).Invoke($form,[object[]]@([EventArgs]::Empty))}
+            [DeliveryInspectionUi]::RequireHealthy()
             if(!$result){$reason=if($status.Text -ceq $initial){'cancelled'}else{$status.Text.Split(':')[0]}}
             Assert-Profile (($null -ne $result) -eq ($null -ne $form.Controls.Find('ModPreview',$true)[0].Image)) 'display mismatch'
         }else{
