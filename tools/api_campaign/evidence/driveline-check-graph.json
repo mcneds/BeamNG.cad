@@ -65,5 +65,41 @@
       "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 28 Python driveline tests passed including omitted and null optional body lists."
     ],
     "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+  },
+  "ownerRecheck": {
+    "applicationRevision": "edf5ef374ac39a6d20c6e4ce602897e146f50d27",
+    "base": "351f0ae1c198c6cf888de51099a02b6d779a241a",
+    "run": "api-linked-20261214-231550-e5ddd9c1",
+    "addInSha256": "ea48f1e191ddbd425b94cd5f0c7dd179cda59862c19aafd26458420c59bf9fe6",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "ba0ea17b2a9c6b35cb9f3fd4ae7fc20b3137987d5830020648434c99868183cd",
+        "SavedProjectSha256": "ba0ea17b2a9c6b35cb9f3fd4ae7fc20b3137987d5830020648434c99868183cd",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "0e2e6bc1505ed16bddcb8e79185dfd6f7a6da5cc0e68d1e3e941ff043166c265",
+        "SavedProjectSha256": "fd0aa1db96260d5424ed278d5b9668e049c8985f3c51216a8b42fca1aad6cbe3",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+      "Both refused a locked project, disconnected route, unresolved reference, missing graph, changed component configuration and stale project without publishing files. The client refused wrong configuration, document, ID, version, update stamp and cancellation. Cancelling pending edits or offering a clutch repair stopped before checking.",
+      "Exchanging wheel targets while retaining all device IDs passed the earlier report reader in api-linked-20261214-222239-eb0fd879. The corrected reader rejected exchanged targets, output ports and shaft lists.",
+      "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 29 Python driveline tests passed including omitted and null optional body lists.",
+      "Both callers rejected physical assignments from a foreign assembly, a reassigned component-level datum, an assembly datum without physical CAD, an Auto-connect hash mismatch against a readable export and an inferred site from another joint revision. All file snapshots remained identical. The successful inference fixture now records resolved bindings, an approved source joint and matching digests.",
+      "The worker also verified a current export and binding, then refused changed geometry, joint ownership, approval, source hash, binding owner, missing joint, ambiguous binding and stale binding status. Reviewed vehicle and model references against the resolver and regression tests. Preserved historical results."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open. In the native slot also move a component-level datum to a different occurrence, unassign the group for an assembly datum and replace a nested owner. Require refusal without publishing files. Reassign and recapture to verify a successful paired refresh.",
+    "buildRun": "api-linked-20261214-231425-2c6accb7"
   }
 }
