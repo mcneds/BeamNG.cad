@@ -171,6 +171,23 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("PersistProject(", ".Save(", "project.Driveline =", "File.Write", "ModPackage.Hash("):
             self.assertNotIn(bypass, handler)
 
+    def test_graph_check_uses_the_saved_graph_and_owning_document(self):
+        row = next(button for button in self.buttons if button["id"] == "check-graph")
+        self.assertEqual(row["operations"], ["driveline.checkGraph"])
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("RegisteredButton.CheckDrivelineGraph(this).AsStripButton()", panel)
+        self.assertIn("if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();", panel)
+        workflow = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("drivelinePanel.CheckRequested += CheckDrivelineGraph;", workflow)
+        handler = workflow.split("private void CheckDrivelineGraph()", 1)[1].split("private void ObserveShaftSelection", 1)[0]
+        self.assertEqual(handler.count("DrivelineCheck.RunAsync("), 1)
+        self.assertIn("project.OpenedRevision, selection.Document, selection.Configuration, model.GetUpdateStamp()", handler)
+        self.assertIn("project = receipt.SavedProject", handler)
+        for bypass in ('WorkerRun("driveline-check"', "RefreshDrivelineReferences("):
+            self.assertNotIn(bypass, workflow)
+        for bypass in ("PersistProject(", ".Save(", "File.Write", "ModPackage.Hash("):
+            self.assertNotIn(bypass, handler)
+
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
         for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",

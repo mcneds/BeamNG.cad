@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- A route report can list every correct ID and still exchange the wheels. Follow each source port through its ordered shaft sections to the reported input before publishing the check. [Decision](evidence/driveline-check-graph.json)
 - Compare new graph records by kind and follow their IDs through the ports and connections. Existing IDs must survive unchanged. Check an import against saved owners before offering to discard the current draft. [Decision](evidence/driveline-drafts.json)
 - Keep the opened project hash while editing a graph. Once the graph commits, a failed canvas save can retry without changing physical state. [Decision](evidence/driveline-apply-graph.json)
 - A child package can finish before its selection fails. Retry Choose build on that receipt. Check the previously installed hash under the mods lock and verify the backup independently of the selected revision. [Decision](evidence/package-actions.json)

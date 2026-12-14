@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:43:47Z",
-  "next": "Compare Check graph through the saved assembly workflow and a client. Trace the 129 remaining planned controls. Keep live CAD, companion and Drive checks open.",
+  "observed": "2026-12-14T23:34:53Z",
+  "next": "Compare material audit, selection and exact assignment scopes through the editors and the client. Account for 128 planned controls here. Retain native graph, companion and Drive acceptance.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -379,6 +379,13 @@
       "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation.",
       "evidence": "evidence/driveline-drafts.json",
       "evidenceSha256": "4ee900d0a6548874c97c1c1f33689b78087a5a65904c0a98bf46890edcc99a21"
+    },
+    {
+      "id": "driveline-check-graph",
+      "label": "Check the saved driveline torque paths",
+      "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report.",
+      "evidence": "evidence/driveline-check-graph.json",
+      "evidenceSha256": "6647720222a998759259a90a0d7d6f5da842ea068ecea408466cb7b9bf72da3b"
     },
     {
       "id": "offline-experiments",

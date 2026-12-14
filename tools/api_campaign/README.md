@@ -142,6 +142,23 @@ python -B tools/api_campaign/check_driveline_draft.py compare CASE
 
 The editor opens real dialogs on the fixture thread. Leave that thread's dialogs to the fixture. The client uses only the public assembly. Compare the complete draft receipts, selected records, graph digests, metre values and hashes of every input file. Only newly allocated IDs may differ. Require a one-to-one mapping and the same references on every port, shaft and connection. Retain the separate Apply, live CAD resolution and runtime checks.
 
+### Compare Check graph
+
+Use a registration-disabled build in BIN. Run on a separate inactive Windows desktop with Windows Forms dialog support. The development Python environment must be able to import the component worker dependencies. Use a fresh CASE under the development run.
+
+```powershell
+python -B tools/api_campaign/check_driveline_routes.py prepare CASE
+if ($LASTEXITCODE) { throw 'Fixture failed' }
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DrivelineRoutes.ps1 -BuildDirectory BIN -Destination CASE
+if ($LASTEXITCODE) { throw 'Graph check failed' }
+python -B tools/api_campaign/check_driveline_routes.py compare CASE
+if ($LASTEXITCODE) { throw 'Route comparison failed' }
+```
+
+The managed assembly fixture supplies the document and generated points. The production button and public client use the real worker. Compare the four report files, route direction, ordered sections, owner, project and graph hashes, positions in metres and backups. Check that exchanging output indices, shaft lists or targets fails. The locked-project case must leave no published report. Cancellation and a proposed clutch repair must stop before execution.
+
+For native acceptance, the SolidWorks session owner opens a disposable assembly copy with a saved graph and persistent centre and axis references. Record its path, configuration, update stamp and project hash privately. Move a referenced occurrence by a known distance and rebuild. From identical starting bytes run the button and then the client on the owning STA. Compare resolved coordinates in metres, refreshed anchor IDs, route contents and report digests, project bytes and backups. Change configuration during the worker, then repeat with a suppressed reference. Require an actionable refusal, unchanged project and no new report in each case. Check hover, F1 and Ctrl+F1 on the graph command. Record the build and fixture revisions. Retain separate generation and Drive checks.
+
 ### Compare driveline Apply
 
 Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.

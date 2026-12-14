@@ -1917,8 +1917,11 @@
       "id": "check-graph",
       "group": "Driveline and suspension",
       "label": "Check graph",
-      "description": "Resolve pending graph edits and check the driveline for invalid connections.",
-      "coverage": "planned"
+      "description": "Resolve pending edits and refresh referenced CAD points. Check torque paths for invalid connections before saving the refreshed points and route report.",
+      "coverage": "public",
+      "operations": [
+        "driveline.checkGraph"
+      ]
     },
     {
       "id": "delete-weld",
@@ -2376,6 +2379,36 @@
           ],
           "handledBy": "headless",
           "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."
+        }
+      },
+      {
+        "id": "driveline.checkGraph",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Configured component worker"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, document path, configuration, update stamp, cancellation token and optional settings path."
+        ],
+        "acceptedProvenance": [
+          "A saved graph with physical owners from this assembly. Refresh its referenced CAD anchors before checking the torque path."
+        ],
+        "outputs": [
+          "Project and graph identities, refreshed anchor IDs, device, shaft and route counts, checked report path and SHA-256. Live measurements and vehicle motion require their own checks."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "SolidWorks automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the checked report and saved project hash or identify a stale input, unresolved reference or connection to repair."
         }
       },
       {

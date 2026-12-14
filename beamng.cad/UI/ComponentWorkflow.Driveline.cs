@@ -40,24 +40,7 @@ namespace BeamNG.Cad.UI
             // Add pages in display order so WinForms can select them before docking creates the handle.
             tabs.TabPages.Add(page);
             drivelinePanel.ApplyRequested += ApplyDrivelineGraph;
-            drivelinePanel.CheckRequested+=()=>Run(async()=>
-            {
-                var path=NewFolder("driveline-check")+".json";
-                try
-                {
-                    RefreshDrivelineReferences();
-                    await WorkerRun("driveline-check",path);
-                }
-                catch(Exception error)
-                {
-                    drivelinePanel.SelectGraphIssue(error.Message);
-                    status.ForeColor=System.Drawing.Color.DarkRed;
-                    status.Text=error.Message;
-                    log.AppendText(error+Environment.NewLine);
-                    return;
-                }
-                log.AppendText(File.ReadAllText(path)+Environment.NewLine);status.Text="Driveline references and torque connectivity passed. Physical generation and native motion acceptance remain required.";
-            });
+            drivelinePanel.CheckRequested += CheckDrivelineGraph;
             drivelinePanel.CaptureRequested+=(id,axis)=>Run(()=>CaptureDrivelineDatum(id,axis,true));
             drivelinePanel.PortMidpointRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,false));
             drivelinePanel.ShaftCentreRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,true));
@@ -89,20 +72,32 @@ namespace BeamNG.Cad.UI
             });
         }
 
-        private void RefreshDrivelineReferences()
+        internal DrivelineCheckReceipt LastDrivelineCheck { get; private set; }
+
+        private void CheckDrivelineGraph()
         {
-            var graph=project.Driveline;
-            if(graph==null)return;
-            var references=new HashSet<string>(graph.Endpoints.SelectMany(e=>new[]{e.Anchor,e.AxisAnchor})
-                .Concat(graph.Shafts.Where(s=>s.Measurement!=null).SelectMany(s=>s.Measurement.References))
-                .Where(id=>!string.IsNullOrEmpty(id)));
-            var updater=new MountAnchors(app,model);
-            foreach(var anchor in project.Anchors.Where(a=>references.Contains(a.Id)))
-            {
-                try { updater.Update(anchor); }
-                catch { anchor.Status="needs_repair"; }
-            }
-            Save();
+            LastDrivelineCheck = null;
+            Run(async () => {
+                try
+                {
+                    var receipt = await DrivelineCheck.RunAsync(app, project.FilePath, project.Identity.Id,
+                        project.OpenedRevision, selection.Document, selection.Configuration, model.GetUpdateStamp(),
+                        cancel.Token, settings.SettingsPath, new Progress<string>(Report));
+                    LastDrivelineCheck = receipt;
+                    project = receipt.SavedProject;
+                    RefreshLists();
+                    log.AppendText(File.ReadAllText(receipt.ReportPath) + Environment.NewLine);
+                    status.Text = "Driveline references and torque connectivity passed. Physical generation and native motion acceptance remain required.";
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception error)
+                {
+                    drivelinePanel.SelectGraphIssue(error.Message);
+                    status.ForeColor = System.Drawing.Color.DarkRed;
+                    status.Text = error.Message;
+                    log.AppendText(error + Environment.NewLine);
+                }
+            });
         }
 
         private void ObserveShaftSelection()
