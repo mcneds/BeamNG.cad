@@ -390,6 +390,30 @@ In **Components → CAD assignment**, choose **New component**, enter the name a
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
 
+## Save a driveline graph
+
+Use `driveline.applyGraph` for **Apply driveline changes**. Record the project
+ID and SHA-256 when you open the draft. Pass the complete graph object as
+JSON, extracting `driveline` first if it is inside a reviewed definition.
+
+```csharp
+var result = DrivelineEdit.Apply(projectPath, projectId, openedProjectSha256,
+    graphJson, version: 1);
+```
+
+Supply graph version 1, 2 or 3 and arrays named `devices`, `endpoints`,
+`shafts` and `connections`. Empty arrays clear the graph. Device parameters
+can be a JSON object or the saved project's `Key` and `Value` rows.
+Positions, travel and half travel are in metres. Preserve device, port and
+endpoint IDs and the input and output order of measured shaft caps.
+
+The receipt gives the normalized graph SHA-256, saved project SHA-256,
+workspace mode, retained and removed anchor IDs and any files awaiting
+cleanup. Projects without a reviewed template switch to authored mode.
+Reopen a changed project and review its owners before resubmitting.
+The operation saves a draft. Check the graph against the current CAD
+references before building. Canvas positions stay local to the editor.
+
 ## Save project mass inputs
 
 Inspect the saved project and keep its ID, SHA-256 and component IDs. These
