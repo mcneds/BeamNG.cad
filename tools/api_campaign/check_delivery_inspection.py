@@ -46,6 +46,13 @@ def prepare(folder):
     mods = folder / "mods"
     mods.mkdir()
     shutil.copyfile(folder / "A" / read(folder / "A" / RECEIPT)["zip_file"], mods / (identity["namespace"] + ".zip"))
+    incomplete = folder / "missing-selector"
+    record = read(folder / "B" / RECEIPT)
+    archive = incomplete / record["zip_file"]
+    archive.parent.mkdir(parents=True)
+    with zipfile.ZipFile(archive, "w") as package:
+        package.writestr("vehicles/" + identity["namespace"] + "/default.jpg", b"placeholder")
+    save(incomplete / RECEIPT, dict(record, zip_sha256=digest(archive)))
 
 
 def check_actions(folder, ui):
@@ -100,6 +107,23 @@ def check(folder):
     if ui["build"] != api["build"] or ui["guards"] != ["wrong_identity"] or set(api["guards"]) != {"wrong_identity", "stale_receipt"}:
         raise ValueError("Build or rejection observations differ")
     saved = read(folder / "A.project.json")
+    missing = folder / "missing-selector" / RECEIPT
+    incomplete = read(missing)
+    archive = missing.parent / incomplete["zip_file"]
+    with zipfile.ZipFile(archive) as package:
+        if (incomplete["zip_sha256"] != digest(archive) or incomplete["identity"] != saved["Identity"]
+                or "vehicles/" + saved["Identity"]["namespace"] + "/info.json" in package.namelist()):
+            raise ValueError("Refusal fixture needs a matching ZIP and project without selector metadata")
+    chosen = folder / "B" / RECEIPT
+    if (api["selectionRefusal"] != "missing_selector" or ui["selectionRefusal"] != api["selectionRefusal"]
+            or api["selectionPreserved"] != 12 or ui["selectionPreserved"] != 12
+            or Path(ui["chosen"]) != chosen or ui["chosenText"] != api["chosen"]["Description"]
+            or api["chosen"]["Operation"] != "package.inspectDelivery" or api["chosen"]["Version"] != 1
+            or api["chosen"]["ProjectSha256"] != digest(folder / "A.selection.json")
+            or api["chosen"]["ArchiveSha256"] != api["B"]["ArchiveSha256"]
+            or api["chosen"]["Selection"] != "explicit" or api["chosen"]["ReceiptSha256"] != digest(chosen)
+            or Path(read(folder / "chosen-project.json")["LastBuildReceipt"]) != chosen):
+        raise ValueError("Explicit selection or selector refusal differs from the independent inspection")
     installed = folder / "mods" / (saved["Identity"]["namespace"] + ".zip")
     proof = {}
     for label, selection in (("A", "explicit"), ("B", "latest")):
@@ -131,6 +155,7 @@ def check(folder):
     if legacy["BuildProjectId"] is not None or legacy["VehicleNamespace"] != "mochi" or legacy["InstallState"] != "missing":
         raise ValueError("Legacy identity or missing installation mismatch")
     return dict(version=1, operation="package.inspectDelivery", cases=proof, legacy="unattributed",
+                chosen=digest(chosen), selectionRefusal=api["selectionRefusal"], selectionPreserved=ui["selectionPreserved"],
                 build=api["build"], guards={"api": api["guards"], "ui": ui["guards"]},
                 preservation={"api": api["preserved"], "ui": ui["preserved"]}, run=folder.parent.name,
                 actions=check_actions(folder, ui),
