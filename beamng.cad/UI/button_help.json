@@ -1,5 +1,5 @@
 [
-  {"id":"open-source-project","group":"Workspace","label":"Open source project","description":"Open the source assembly and project linked to the selected companion.","coverage":"planned"},
+  {"id":"open-source-project","group":"Workspace","label":"Open source project","description":"Open the reviewed source assembly and saved project, even if the companion assembly is missing.","coverage":"public","operations":["companion.reviewWorkspace","companion.openWorkspace"]},
   {"id":"save-seat-camera","group":"Workspace","label":"Save seat camera","description":"Save the selected seat group and eye height for the next vehicle build. Off clears the saved view.","coverage":"public","operations":["project.setSeatCamera"]},
   {"id":"save-brake-settings","group":"Components","label":"Save brake settings","description":"Save the rotor or caliper type and its mounting station. Changing either clears the previous contact measurement.","coverage":"public","operations":["component.setBrakeType"]},
   {"id":"save-limit-strap","group":"Components","label":"Save limit strap","description":"Resolve both CAD mounts and save the strap length, tensile stiffness and extension damping.","coverage":"public","operations":["suspension.setLimitStrap"]},
@@ -272,7 +272,7 @@
   {"id":"steel-7-850-kg-m","label":"Steel (7,850 kg/m\u00b3)","description":"Use this density for the selected coilover bodies when calculating mass.","group":"Materials and joints","coverage":"planned"},
   {"id":"6061-aluminum-2-700-kg-m","label":"6061 aluminum (2,700 kg/m\u00b3)","description":"Use this density for the selected coilover bodies when calculating mass.","group":"Materials and joints","coverage":"planned"},
   {"id":"locate-existing-companion","group":"Workspace","label":"Locate existing companion...","description":"Choose a working-assembly.json receipt, review the source and companion pair, and save the selected link.","coverage":"planned"},
-  {"id":"open-current-companion","group":"Workspace","label":"Open current companion","description":"Activate the companion assembly and project currently selected by the source project.","coverage":"planned"},
+  {"id":"open-current-companion","group":"Workspace","label":"Open current companion","description":"Open the companion selected by the source project. If the link changes, reopen Project and review the destination.","coverage":"public","operations":["companion.reviewWorkspace","companion.openWorkspace"]},
   {"id":"show-project-file-in-folder","group":"Workspace","label":"Show project file in folder","description":"Select this vehicle project file in Explorer.","coverage":"interface"},
   {"id":"detect-tools","group":"Workspace","label":"Detect tools","description":"Check installed tools and suggest paths for empty settings. Apply settings saves the suggestions.","coverage":"interface"},
   {"id":"open-offline-handbook","group":"Workspace","label":"Open offline handbook","description":"Open the handbook installed beside the add-in.","coverage":"interface"}
