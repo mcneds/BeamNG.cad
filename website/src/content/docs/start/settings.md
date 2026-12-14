@@ -23,6 +23,8 @@ When tool paths are missing, opening Settings starts a background check. Use **D
 
 Use the BeamNG launcher's **Manage User Folder / Open in Explorer** action to find the active profile. Do not select a mods directory inside the game installation.
 
+When you change either BeamNG path, **Apply settings** checks the two folders together. If another window saved the other path, the check uses that newer value. It also accounts for a detected default mods folder. If the folders overlap, the editor keeps your draft and leaves the saved settings unchanged. Choose the active profile's `mods` folder outside the installation and apply again.
+
 ## Example local paths
 
 Replace these example paths with your local folders:
