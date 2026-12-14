@@ -2,6 +2,42 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Repeat score replay — December 14, 2026
+
+Reconciliation with #119 now checks the active repeat before replay as well as at insertion. The combined lifecycle fixture exposed an inactive repeat attempting package inspection. All 21 job lifecycle cases passed in the isolated trial after moving the first check ahead of replay.
+
+[Independent review](https://github.com/mcneds/BeamNG.cad/pull/126#issuecomment-7702243826) reproduced a contradiction between the selected package and both archived manifests. A different expected mass in the archives changed the score on replay. The job ID, scenario and session could also change independently. The credit check now requires both recorded manifests to agree with the package and checks the archived job against the instance and plan. A second independent client run against source and bundle refused all 24 cases. The earlier 14-case run below remains the initial milestone.
+
+The [independent client](../../../../tests/fixtures/architecture/vehicle_score_refusal.py) on the earlier job branch received one credit each for a substituted completion job, a different spawned vehicle and a failed settle trace relabelled as passing in both summaries. The [credit owner](../../../../beamng.cad/FramePipeline/harness_jobs.py) now compares both summaries with an isolated replay using the original production scorer. A fourth case changes only the completed vehicle ID.
+
+Based on `7f3838b` (#118). The registration-disabled build, DLL audit and 182-sidecar inventory passed. The independent source and bundle reports matched across 14 refusals with zero native launches and preserved evidence. A failed completed run received credit as failed and unqualified. A separate passing synthetic run retained scenario-only verification and supported a pinned read without replay. The 111 focused offline tests passed. See [scope and exceptions](audit.md#scope-and-exceptions) for the replay assumptions. Preserve the historical evidence manifest and native queue below.
+
+## Project save admission — December 14, 2026
+
+[PR #124](https://github.com/mcneds/BeamNG.cad/pull/124) landed at `4fb1a2f5b1f93edd5624cfc8272e666f63e925a8`. Shared main matched the [approved revision](https://github.com/mcneds/BeamNG.cad/pull/124#issuecomment-7703695669). The verification after #123 included 45 focused tests, the current managed companion checks, the compiled save fixtures and 190 browser passes with two skips.
+
+[Re-review](https://github.com/mcneds/BeamNG.cad/pull/124#issuecomment-7702103876) confirmed the staged merge and selection checks but found that a mount could still lose its occurrence or store undecodable references. The binding check now requires nonempty decoded occurrence and point references. A datum may still have a null body reference. The compiled fixture also retains a malformed historical occurrence during an unrelated edit.
+
+Review of [#124](https://github.com/mcneds/BeamNG.cad/pull/124) found three further gaps on `7f08c68`. A concurrent mass change survived a refused seat edit in the pending draft and could overwrite a newer value on retry. The merge now runs first on isolated component records. A changed owner selection also invalidates the strap check. Blank or excess mount references and malformed offsets now fail before saving a changed binding. The compiled refusal and retry cases and the source-linked owner-selection test passed after integrating #118 at `7f3838b`.
+
+On `d5ef932` the compiled save path accepted seven independent changes to a loaded draft. A strap could have negative length, lose its mount or acquire the same owner twice. A seat could have negative height or lose its component. A brake could have an unknown type or a negative measured area. A separate snapshot check exposed silent loss of the pending seat height during merge.
+
+Save now compares edited settings to the locked disk revision before migration backups. Snapshots keep the original merge baseline. [Configuration](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) and [strap](../../../../beamng.cad/Preparation/LimitStrap.cs) owners bind measured contacts and edited straps to one save attempt. The [audit](audit.md#scope-and-exceptions) records the historical data exceptions. The live acceptance queue below remains open, including the two-occurrence strap and contact checks in SolidWorks.
+
+The registration-disabled Windows build passed with 55 warnings. The DLL audit retained 79 records, 11 factories and 182 sidecars. [Project revision](Test-ProjectRevision.ps1), [saved contact](Test-SavedBrakeContact.ps1), saved opening, workspace and companion checks passed without native applications. The existing browser and managed checks remain separate from native acceptance.
+
+## Durable job admission — December 14, 2026
+
+Follow-up on `f413588` found that a valid first recording still received credit on a queued job, on a completed job or while repeat two was active. The credit owner now requires a running vehicle job and a planned repeat number. The insertion itself checks the current active repeat and dispatched instance. Interrupted runs still recover through the normal executor. The separate question of corroborating the original score against raw completion and spawn files remains open.
+
+[PR #115](https://github.com/mcneds/BeamNG.cad/pull/115) landed at `d5ef932e3dacb7b02a215f835a488cb089061e53` with its [reviewed compiled checks](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700639198). On `35ff25c`, assigning the jobs module to another name let a caller pass the source scan and submit a raw plan through `_persist`. Replacing a ZIP between planning and submission also admitted both a new vehicle job and a prebuilt sweep. An unknown operation reached the vehicle executor. A sweep test actually executed a caller-supplied sweep against a build parent.
+
+The [store](../../../../beamng.cad/FramePipeline/harness_jobs.py) now requires an owner-issued input at insertion and rechecks new plans against current packages or capture bytes. Exact retries keep their original identity. Executors reload the running job for the required operation. The historical vehicle plan format omits the operation and identifies its scenario by protocol. Ordinary SQLite clients can still bypass this cooperative boundary by editing the database directly.
+
+The [offline cases](../../../../tests/test_api_extensions.py) exercise direct refusal, package replacement, preserved retries, proper sweep submission and incorrect dispatch. The 80-test cohort passed, including historical reads, experiment authoring and isolated packaging. The registration-disabled net472 build passed with 55 warnings, zero errors and 182 sidecars. Source and actual bundle produced identical independent scoring reports with ten refusals, no native launches and preserved build bytes. A separate Windows MCP smoke test timed out on both unchanged job code and the candidate during the first telemetry call. Preloading NumPy before stdio allowed the workflow to finish. The ordinary Windows transport remains unverified.
+
+[PR #119](https://github.com/mcneds/BeamNG.cad/pull/119) landed at `2f13e4d8a555eb28198e25a4997b4506bcd233b4`. The fetched tree matched the [approved revision](https://github.com/mcneds/BeamNG.cad/pull/119#issuecomment-7702462040) after #120. The final focused suite passed 83 tests, with matching independent source and bundle reports. Raw scoring evidence replay is tracked in [#126](https://github.com/mcneds/BeamNG.cad/pull/126).
+
 ## Public command registration, December 14, 2026
 
 Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.
@@ -26,7 +62,7 @@ The old audit accepted an extra factory, a same-name overload, an internal issue
 
 Offline Windows verification used a registration-disabled net472 build with 55 warnings and zero errors. The DLL audit, 182 sidecar inventory, project revision, saved brake, saved opening, companion-state, workspace, handbook and API/UI delivery checks passed. The handbook build checked 69 pages. Browser tests passed 188 with two skips. The changed-source documentation gate passed. Existing unrelated review differences remain visible in the full check. No native application ran.
 
-Next, close the job-store admission gap. A synthetic FramePipeline caller assigned the imported jobs module to a second name, passed the source check and persisted a raw build plan in an isolated database. Refuse that request at the actual write boundary with zero inserted rows. Preserve verified vehicle, build and sweep submissions, exact historical retries and refusal of conflicting inputs. Recheck changed package bytes before accepting a new job.
+The durable job check above follows up the indirect persistence bypass.
 
 ## Final campaign integration — December 8, 2026
 

@@ -125,6 +125,8 @@ Build the add-in with COM registration disabled. Run `python -B -S tools/api_cam
 
 Run `tools/api_campaign/Test-DeliveryInspection.ps1 -BuildDirectory BIN -Fixture FIXTURE -Mode api` and then `-Mode ui` in separate Windows PowerShell STA processes. Both clients inspect explicit and latest selections; stale receipt and wrong-project requests must preserve the fixture files. Run `python -B -S tools/api_campaign/check_delivery_inspection.py check FIXTURE` to compare the observations against the actual ZIP members and fingerprints. The comparison records the tested assembly digest. No SolidWorks or BeamNG session is required.
 
+The **Choose build** fixture calls the manager's selection handler immediately after the file picker boundary. It supplies a receipt whose ZIP hash and vehicle identity match but whose selector metadata is missing. Both callers must return `missing_selector` without changing the twelve fixture files. The manager must also preserve its displayed revision and saved settings. It then remembers B, compares its display against the explicit API inspection, and restores A before exercising **Follow latest package**. The independent inspection only reads the package. Automation of the saved selection remains a separate capability.
+
 The UI fixture also clicks **Apply to selected build** and **Install selected build** through their normal busy state, using the shipped Python worker and a separate project, profile and mods directory. It verifies the new metadata revision, installed bytes and retained installation backup. A missing-build action must preserve the selected receipt and every action-fixture file. Pass `-PythonExecutable PATH` to select the worker interpreter; otherwise the fixture discovers `python.exe` on `PATH`.
 
 The committed delivery evidence records the original accepted run. Keep those bytes and dates intact; a new comparison verifies the current build separately.
@@ -158,6 +160,15 @@ saved-file preservation. Its managed Components window also checks that a
 refused open retains the selected identity without notifying the docked owner
 to reload a replaced path. The same fixture retains its existing promotion,
 replacement, missing-destination and companion-control checks.
+
+The managed caller check uses separate simulated CAD hosts on the test window's
+owning thread. The worker selects **Vehicle setup → Companion** before clicking
+**Open companion**. For the source and previous revision, compare the working
+project remembered by the button and its complete receipt with the public
+client's result. The fixture retains both JSON files under `managed-source` and
+`managed-previous`. A copied link on an unrelated project must leave the active
+document, remembered project and fixture files unchanged. The simulated host
+cannot verify SolidWorks document activation or persistent selections.
 
 For actual CAD activation parity, coordinate the SolidWorks slot with the release
 owner. Stage a small completed companion with a saved working profile and a

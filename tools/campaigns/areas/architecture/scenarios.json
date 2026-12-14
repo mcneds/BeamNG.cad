@@ -31,9 +31,9 @@
     "id": "vehicle-configuration",
     "owner": "beamng.cad/Preparation/VehicleConfiguration.cs",
     "fixture": "tools/LimitStrapFixture.cs",
-    "rule": "Seat and brake edits require the saved project pin. Caliper faces and both strap ends must belong to the selected physical components. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
+    "rule": "Seat and brake edits require the saved project pin. Save checks edited settings and their bindings against the prior revision. Changed contacts and strap definitions require the live owner's validation for this save. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
-    "counterexample": "Replace a mount reference after reopening the assembly, or pick a face on another body.",
+    "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
@@ -314,7 +314,7 @@
     "fixture": "tests/test_vehicle_scoring_contracts.py",
     "rule": "New repeat credit requires VerifiedVehicleRecording bound to the planned package, dispatched attempt, original scorer result, exact telemetry and requested Drive launch. VerifiedVehicleCheck validates complete independent scored evidence before qualification publication.",
     "loophole": "Previously credited v1/v2 records remain readable under their stored pins. Reusing an uncredited record or promoting old scores requires current admission evidence; direct database or source changes remain outside the cooperative Python boundary.",
-    "counterexample": "Use failed or truthy completion, a passing score without its named checks, a substituted trace or runtime, or an undispatched instance. No rejected repeat receives credit; unsupported qualification preserves the prior build receipt.",
+    "counterexample": "Change both the result and the receipt to claim a passing score on a failed trace, substitute the spawn or completion record, omit named checks, or change the runtime. The job owner must reproduce the score before granting new credit. Unsupported qualification preserves the prior build receipt.",
     "operations": {
       "test.plan": "harness_jobs.py test.plan",
       "test.run": "harness_jobs.py test.run",
@@ -334,7 +334,7 @@
     "owner": "beamng.cad/FramePipeline/sweep_jobs.py",
     "fixture": "tests/test_api_extensions.py",
     "rule": "Pin the ordered overrides and bind each child job and its evidence to the parent.",
-    "loophole": "PreparedSweep now freezes the ordered request before insertion. Selected packages and the scorer environment are external inputs that must remain pinned at child execution.",
+    "loophole": "PreparedSweep freezes the ordered request. The store rechecks each selected package on new submission. Execution rechecks package identity and scorer environment before testing. The store and its child links remain trusted local data.",
     "counterexample": "Try to submit an empty sweep plan or credit a child for a different ratio.",
     "operations": {
       "sweep.run": "harness_jobs.py sweep.run",
