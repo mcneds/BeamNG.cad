@@ -126,7 +126,7 @@ def shaft_measurement(value, label):
 
 def _body_ids(anchor):
     return ['body_'+hashlib.sha256(((anchor.get('ComponentReference') or '')+'|'+body).encode()).hexdigest()[:24]
-            for body in anchor.get('BodyReferences',[]) if body]
+            for body in (anchor.get('BodyReferences') or []) if body]
 
 
 def resolve(project):

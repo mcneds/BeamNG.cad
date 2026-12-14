@@ -142,6 +142,8 @@ class DrivelineTests(unittest.TestCase):
         project = dict(Driveline=spec, Anchors=anchors, Components=components)
 
         resolved = d.resolve(project)
+        anchors[0]['BodyReferences'] = None
+        self.assertEqual(d.resolve(project), resolved)
         section = fixed_axis_declarations(resolved)['cvt_shaft_group']
         self.assertEqual((section['inner'], section['outer']), tuple(anchor['Position'] for anchor in anchors))
         self.assertTrue(all('axis' not in e for e in resolved['endpoints'] if e['id'] in (a, b)))
