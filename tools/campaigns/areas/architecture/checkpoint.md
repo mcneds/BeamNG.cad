@@ -4,6 +4,8 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Direct Python worker registration — December 14, 2026
 
+At `3aeceae`, the combined offline run after #126 passed 303 tests across 26 modules. This includes the [earlier integration modules](offline-evidence.json), the worker tests and the score and package checks. The same registration-disabled DLL passed 31 project revision, 11 brake contact and 141 managed companion checks. These checks leave the [native queue](#remaining-native-acceptance-queue) open.
+
 [Review of #127](https://github.com/mcneds/BeamNG.cad/pull/127#issuecomment-7703133029) caught an import-only condition and a stored predicate being mistaken for workers, two more direct CLI launch forms and a source-only worker accepted as a runtime target. The audit now checks direct script syntax and the runtime inventory. The test-only synthetic vehicle worker remains registered for source use.
 
 On `2f13e4d` the inventory missed [alpha_worker.py](../../../../beamng.cad/FramePipeline/alpha_worker.py), which runs at module scope in Blender. [Preparation](../../../../beamng.cad/FramePipeline/prepare_frame.py) and [preview search](../../../../beamng.cad/FramePipeline/preview_search_worker.py) both invoke it. The previous check also admitted a nonexistent Python target when the operation catalog and scenario agreed on its name.
