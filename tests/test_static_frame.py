@@ -116,6 +116,78 @@ class StaticFrameTests(unittest.TestCase):
         self.assertEqual([p.name for p in game.iterdir()], ["BeamNG.drive.exe"])
         self.assertFalse((mods / ".truemesh-install.lock").exists())
 
+    def test_receipt_failure_restores_installation_and_releases_lock(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        report = receipt.parent / "installation.json"
+        report.write_bytes(b"previous receipt")
+        report.with_suffix(".tmp").write_bytes(b"unrelated staging file")
+        replace = Path.replace
+
+        def state():
+            return {p.relative_to(self.root): pipeline.digest(p) if p.is_file() else None
+                    for p in self.root.rglob("*")}
+
+        def locked(path, target):
+            if target == report:
+                self.assertTrue((mods / ".truemesh-install.lock").exists())
+                self.assertEqual(pipeline.digest(installed), json.loads(receipt.read_bytes())["zip_sha256"])
+                raise PermissionError("receipt held open")
+            return replace(path, target)
+
+        for mode in ("first", "replacement", "unchanged", "reinstall"):
+            with self.subTest(mode=mode):
+                if mode == "replacement":
+                    installed.write_bytes(b"old ZIP")
+                elif mode == "unchanged":
+                    pipeline.install(receipt, game, mods)
+                before = state()
+                with patch.object(Path, "replace", locked), self.assertRaisesRegex(PermissionError, "held open"):
+                    pipeline.install(receipt, game, mods, reinstall=mode == "reinstall")
+                self.assertEqual(before, state())
+                self.assertEqual(report.with_suffix(".tmp").read_bytes(), b"unrelated staging file")
+
+    def test_receipt_failure_preserves_intervening_edit_and_recovery_copy(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        installed.write_bytes(b"before")
+        report = receipt.parent / "installation.json"
+        replace = Path.replace
+
+        def competing_edit(path, target):
+            if target == report:
+                installed.write_bytes(b"later edit")
+                raise PermissionError("receipt held open")
+            return replace(path, target)
+
+        with patch.object(Path, "replace", competing_edit), self.assertRaisesRegex(OSError, "recovery required"):
+            pipeline.install(receipt, game, mods)
+        self.assertEqual(installed.read_bytes(), b"later edit")
+        backups = list((mods.parent / "TrueMeshExporter-backups").glob("*.zip.bak"))
+        self.assertEqual([p.read_bytes() for p in backups], [b"before"])
+        self.assertFalse(report.exists())
+        self.assertFalse((mods / ".truemesh-install.lock").exists())
+
+    def test_install_does_not_remove_existing_staging_files(self):
+        receipt, game, mods = self.install_fixture()
+        installed = mods / "ak1di_mochi.zip"
+        installed.write_bytes(b"before")
+        backups = mods.parent / "TrueMeshExporter-backups"
+        backups.mkdir()
+        for other in (mods / ".truemesh-fixed.tmp", backups / "ak1di_mochi-fixed.zip.bak",
+                      receipt.parent / ".installation.json.fixed.tmp"):
+            with self.subTest(name=other.name):
+                other.write_bytes(b"unrelated")
+                with patch.object(pipeline.uuid, "uuid4") as identifier:
+                    identifier.return_value.hex = "fixed"
+                    with self.assertRaises(FileExistsError):
+                        pipeline.install(receipt, game, mods)
+                self.assertEqual(other.read_bytes(), b"unrelated")
+                self.assertEqual(installed.read_bytes(), b"before")
+                other.unlink()
+                self.assertEqual(list(backups.iterdir()), [])
+                self.assertEqual(list(mods.iterdir()), [installed])
+
     def test_install_rejects_modified_zip_and_game_folder(self):
         receipt, game, mods = self.install_fixture()
         wrong_mods = game / "mods"; wrong_mods.mkdir()

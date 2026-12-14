@@ -122,7 +122,7 @@
         "beamng.cad/FramePipeline/auto_connect.py": "3dc476b40dca2e3e44399e34da4f173022e189506aed81734184de0899188044",
         "beamng.cad/FramePipeline/ballast_optimization.py": "3d58a17c15b24b391e416fc8319acb6d2fc987f49d9e8e1d980a7ad24e42107c",
         "beamng.cad/FramePipeline/brake_reaction.py": "610e3cdb1177cd05d4db5277b009d4ab06de639a6ca97987045491bc1586a667",
-        "beamng.cad/FramePipeline/build_static_frame.py": "b191be6c79de0b7ed94fc0903dcce575070be871183b85a89edda51dba889422",
+        "beamng.cad/FramePipeline/build_static_frame.py": "8563b49656f2787b295264642fea9f550bfa771e192cd72f8d48971928c065ce",
         "beamng.cad/FramePipeline/calibration_worker.py": "9f728fe5dc68445beb4de785ad88a784f10c55b3d5565bf99b5a7925525d1246",
         "beamng.cad/FramePipeline/clutch_compliance.py": "6f8a0338ccd793f38d0de1ec7964539ad2db03d12c09110b0da7c44b6b569e8f",
         "beamng.cad/FramePipeline/coilover_springs.py": "abdbdb3742a539b871296aef1776c8a65487f186d63c05ce727c45eae34619e6",

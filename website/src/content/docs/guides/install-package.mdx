@@ -45,6 +45,10 @@ Use **Capture SolidWorks viewport**, choose an existing image, or **Use hull ima
 
 The installer verifies package integrity and provenance before replacing the project's ZIP. Prior ZIPs are backed up outside the mods folder. Identical installs normally do nothing unless explicit reinstall/overwrite is selected. Conflicting unpacked or repository copies require resolution.
 
+The package worker writes `installation.json` beside the selected build receipt. If it cannot publish that record, it restores the previous ZIP or removes the new ZIP on a first install. Close any program holding the files open and refresh the status before retrying.
+
+If the worker reports **Install recovery required**, another write or a file lock prevented safe restoration. Compare the installed ZIP and any retained backup with the build hashes before choosing which revision to keep. The worker cannot guarantee recovery after a process or machine shutdown.
+
 Changing a display name keeps the project namespace; importing/forking physics creates a distinct identity. The manager shows the actual package path.
 
 ## Expected result
