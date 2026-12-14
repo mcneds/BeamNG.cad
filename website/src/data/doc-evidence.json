@@ -533,7 +533,7 @@
         "beamng.cad/Preparation/MountPointCapture.cs": "a957fd0260e4a2d1928efd6b4614f2e22b0004dfcdcc2997fe7ba59e2879fb2b",
         "beamng.cad/UI/CoiloverProcedurePanel.cs": "1745b15b22b4b479a903a93b6275a2092abb3a696048d962bde0e7458a93408d",
         "beamng.cad/UI/ComponentWorkflow.AttachmentChecklist.cs": "4a83d9289f7a07d8799d4ee5797d242b6ca7fb10262fa4b0c300498612fdded2",
-        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "83b97f1f80a7c0c06ca30d34f8f5e0c680f25561c0e1b4871ea4d3c80532c9c2",
+        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "bdd3c590d16aa6456d09b9bb20e3c38cb1a6ff5adb833688b6e6fc81e2db11c0",
         "beamng.cad/UI/ComponentWorkflow.Driveline.cs": "463823255835550a292db8263c852440eecb3488f62dbadd38639e78d2a7b1cf",
         "beamng.cad/UI/ComponentWorkflow.SteeringWheelSetup.cs": "a909827af2c1edca4ec6f4438be57ab6fb02fd1796a1909421ddd28227d268bb",
         "beamng.cad/UI/ComponentWorkflow.Welds.cs": "b7c16599a9f7e634c048a9fd70fe27e8061ecd88fc97a74e60575f9d34f8415a",

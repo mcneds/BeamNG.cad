@@ -861,6 +861,18 @@ public static class ProjectWorkspaceTest {
        " with bounds "+list.Bounds+" in "+list.Parent.ClientSize+" and labels ending at "+
        string.Join(", ",list.Parent.Controls.OfType<Label>().Select(l=>l.Bottom)));
      Check(list.Items.Count>=45,"saved attachment rows remain reachable");
+     if(list==connections){
+      var feedback=(TextBox)Named(workflow,"SavedFastenerPreviewStatus");
+      var message=feedback.Text;
+      try{
+       feedback.Text=string.Join(System.Environment.NewLine,Enumerable.Repeat("Preview unavailable. The saved point belongs to another configuration.",6));
+       list.Parent.PerformLayout();
+       Check(feedback.ReadOnly&&feedback.Multiline&&feedback.ScrollBars==ScrollBars.Vertical&&
+        feedback.Visible&&feedback.Height>=2*feedback.Font.Height&&feedback.Bottom<=list.Top&&
+        list.Height>110&&list.Bottom<=list.Parent.ClientSize.Height,
+        "long preview diagnostics stay scrollable above the fastener list at "+size);
+      }finally{feedback.Text=message;}
+     }
      if(list==connections)Check(autoConnect.CanSelect&&autoConnect.TabStop&&FitsCaption(autoConnect),
       "Auto-connect fits and accepts keyboard focus at "+size);
      if(list==owner)list.ClearSelected();
