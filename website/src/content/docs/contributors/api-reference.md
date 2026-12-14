@@ -7,7 +7,14 @@ The [automation reference](../../reference/automation-api/) renders the shipped 
 
 The [button index](../../reference/add-in-buttons/) renders the same control descriptions embedded in the add-in. Each entry in `beamng.cad/UI/button_help.json` has a stable handbook anchor, caption, workspace group and description. Describe which selection or artifact the action consumes and what it changes. Give a dynamic caption a stable control name. Preserve the anchor when renaming a button.
 
-Components Capture uses a generated registered-action factory. Its catalog `handler` selects the UI adapter and its public operation supplies the native entry point; the button constructor remains private. The adapter manages the existing dialog and delegates capture and commit checks to the native owner. Its hover text and handbook destination use the immutable catalog identity even when its visible caption changes. Other controls retain their existing construction and help lookup.
+## Register a public command
+
+Give every public control an entry in `tools/campaigns/areas/architecture/commands.json`. Use its handbook ID, ordered operation IDs, host and exact entry point. Include every branch of a conditional action and both operations of a plan followed by a run. Keep the operation owner responsible for checking documents, revisions and inputs.
+
+1. Choose the owning view and a factory name. Implement the generated interface method in `beamng.cad/UI/RegisteredButton.cs` using the existing task or error guard. Record its dispatch target. Components Capture receives the catalogued native method directly from the generator.
+2. Place `RegisteredButton.FactoryName(this)` in the layout. Give repeated placements a count. Use `variantOf` for another adapter with the same identity. Dialog confirmation factories take no argument and return OK to the validating workflow. Do not attach a second click handler.
+3. Use a stable control name for automation. A text change keeps the same command. If the action changes, switch its callback and handbook entry together using an explicit state, as in TemplateImportPanel. Ordinary navigation needs no public operation. For a SolidWorks command, record its enum, number and anchor in `bar` and preserve the existing command number.
+4. Build with registration disabled and run `tools/Test-ButtonHandbook.ps1` in Windows PowerShell with STA and the build directory. Check the production view, error path and owner fixture too. Confirm active document switches, stale inputs and real host behavior in a separate native session before reporting native acceptance.
 
 When an engineering action has a public counterpart, list its catalog IDs on the button entry and exercise both routes against the same fixture. Navigation and dialog actions can link to their handbook entry directly. Track uncovered engineering commands by their decision and owning layer. Add native selection and document-switch checks for CAD commands and revision or instance mismatch checks for runtime commands.
 

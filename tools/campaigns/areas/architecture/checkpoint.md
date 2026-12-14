@@ -2,6 +2,32 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Public command registration, December 14, 2026
+
+Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.
+
+The registration-disabled net472 build and compiled architecture audit passed. The 26 button tests and seven contract tests passed. The managed handbook fixture checked the concrete delegates and isolated dispatch, including failed construction, caption changes, F1 and context menus. The project workspace, template and companion checks passed. The narrow frame check failed on both baseline and candidate at workstation scaling and passed in a DPI-unaware test thread. Local panel measurements differed from the saved snapshot. After review the only change across all 18 locally exported panels was the Materials highlight anchor, corrected from `show-in-solidworks` to `show-material-body-in-solidworks`. All other bytes matched. The corrected local export has SHA-256 `99532d5db3c20764cb55c6d2e9fcc5b4756ae5a4585fc260217d1848df2b2477`. Keep the hosted Windows fixture and snapshot checks required.
+
+The [first review](https://github.com/mcneds/BeamNG.cad/pull/118#issuecomment-7700459291) also caught an extra Click subscriber running before the typed command. The compiled fixture now adds a second handler through the inherited event and checks that only the registered dispatch runs. Confirmations retain dialog OK. The [initial hosted benchmark](https://github.com/mcneds/BeamNG.cad/actions/runs/49296463840/job/151677326375) rejected historical package bytes. Retain that failure for the release owner's separate numerical review and require the unchanged gate on every revision.
+
+The handbook build checked 69 pages. Browser tests passed 190 checks with two skips. The changed-source and automation reference checks passed. Unrelated stale evidence remains outside this review. Preserve native acceptance as a separate decision. The release owner schedules the [host matrix](audit.md#public-command-inventory). Compare the selected owner and receipt, including refusal on stale inputs, before granting any native credit.
+
+The [independent review](https://github.com/mcneds/BeamNG.cad/pull/118#issuecomment-7700638017) approved the corrections at `5d385d6`. Hosted Windows passed the compiled workspace and both panel comparisons. The unchanged benchmark gate passed on this revision. This does not resolve the earlier numerical discrepancy. Refresh review and CI after integration with [compiled admission](https://github.com/mcneds/BeamNG.cad/pull/115) at `d5ef932`.
+
+## Compiled admission and dispatch review — December 14, 2026
+
+[Follow-up review](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700236964) confirmed the four fixes and exposed a task-wrapped session field and an accessible nested write helper. The inspector now follows generic and array types and requires nested helpers to remain private. `PinnedLink` retains its existing disposal and saved-link checks.
+
+[Independent review of #115](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700132046) exposed a self-issuing getter, a nested issuer, a writable reference return and an explicit interface method on `624ab8b`. All four compiled cases passed the earlier checker and now fail admission. An additional fixture covers a shared session field. The positive control retains an ordinary inspection getter.
+
+Base `35ff25c5d4201183dcfe86794456b03e7c70b3ae` includes #97, #99, #80 and #100. [The latest #58 integration evidence](https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7505215027) supersedes the recovery hold. Keep the five offline repairs and their original evidence. The [native queue](#remaining-native-acceptance-queue) remains with the release owner. The API and typed-command campaigns own button coverage and UI migration respectively.
+
+The old audit accepted an extra factory, a same-name overload, an internal issuer, an extra public write and two pairs of swapped catalog targets. The new inspector also refused the original add-in's internal `CompanionOpening.OpenAssembly`. It accepted a path without the thread and link checks performed by `Open`. Only `Open` called it in production. The helper is now private and consumes the pinned link. [Independent builds](../../../../tests/test_engineering_contracts.py) isolate these routes, writable fields, setters and extra constructors. The [inventory](audit.md) covers 11 factory methods on nine types, including both existing alternate selectors. The public catalog, saved formats and runtime sidecars are unchanged.
+
+Offline Windows verification used a registration-disabled net472 build with 55 warnings and zero errors. The DLL audit, 182 sidecar inventory, project revision, saved brake, saved opening, companion-state, workspace, handbook and API/UI delivery checks passed. The handbook build checked 69 pages. Browser tests passed 188 with two skips. The changed-source documentation gate passed. Existing unrelated review differences remain visible in the full check. No native application ran.
+
+Next, close the job-store admission gap. A synthetic FramePipeline caller assigned the imported jobs module to a second name, passed the source check and persisted a raw build plan in an isolated database. Refuse that request at the actual write boundary with zero inserted rows. Preserve verified vehicle, build and sweep submissions, exact historical retries and refusal of conflicting inputs. Recheck changed package bytes before accepting a new job.
+
 ## Final campaign integration — December 8, 2026
 
 The recovered contracts landed at `8def2f943ff3a6f06e04f842fab14726702c2dce` through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80) against public main `86c7580a62900ce20f48ec97d8a20ca6f3a4af13`. That base contains the completed #87/#86/#88 foundation and the [freshly reviewed #102 diagnostics](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633). The production reconciliation preserves the reviewed `f952d63` contract owners and diagnostics lifetime hooks. No competing validation path or numerical algorithm change was introduced.
