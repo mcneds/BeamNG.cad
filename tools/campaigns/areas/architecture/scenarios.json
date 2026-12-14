@@ -426,8 +426,8 @@
     "id": "ui-handbook",
     "owner": "beamng.cad/UI/ButtonHandbook.cs",
     "fixture": "tests/test_button_reference.py",
-    "rule": "A migrated native action uses the same catalog identity for dispatch, hover help and its handbook anchor.",
-    "loophole": "Only Components Capture uses the generated native action factory in this milestone. Other WinForms controls retain their existing construction and caption lookup; no whole-UI constructor ban is asserted.",
+    "rule": "A public engineering control uses its registered identity for dispatch, hover help, F1 and handbook links.",
+    "loophole": "Ordinary and planned controls can use named or caption help. New patterns for constructing public controls need a placement check and a managed fixture. Native selection and commit checks remain with the operation owner.",
     "counterexample": "Rename a control or remove its description; verify the migrated action retains its anchor or fails the build.",
     "operations": {},
     "records": []

@@ -12,7 +12,12 @@ $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path (Join-Path $BuildDirec
 $type = $assembly.GetType('BeamNG.Cad.UI.ProjectWorkspace',$true)
 $navigate = $type.GetMethod('Navigate',[Reflection.BindingFlags]'Instance,NonPublic')
 
+$forControl = $assembly.GetType('BeamNG.Cad.UI.ButtonHandbook',$true).GetMethod(
+    'ForControl',[Reflection.BindingFlags]'Static,NonPublic')
 function Get-ButtonId([Windows.Forms.Button]$button) {
+    # Use the same identity as F1, including named nonpublic controls whose captions collide.
+    $entry = $forControl.Invoke($null,@($button.PSObject.BaseObject))
+    if ($entry) { return $entry.id }
     return ($button.Text.ToLowerInvariant() -replace '[^a-z0-9]+','-').Trim('-')
 }
 
