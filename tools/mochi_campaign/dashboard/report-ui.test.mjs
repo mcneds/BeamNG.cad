@@ -46,13 +46,14 @@ async function browser(fragment, hash = '') {
   const document = {
     createElement: tag => new Element(tag),
     getElementById: id => fields.get(id) || [...fields.values()].flatMap(descendants).find(node => node.id === id),
+    querySelector: () => null,
     addEventListener() {},
   };
   let reply = {status:200, body:null};
   const globals = {
     document,
     window:{addEventListener() {}},
-    location:{hash, replace:path => redirects.push(path)},
+    location:{hash, pathname:"/campaigns/", replace:path => redirects.push(path)},
     fetch:async (path, options) => {
       requests.push({path, options});
       return {status:reply.status, ok:reply.status >= 200 && reply.status < 300, json:async () => structuredClone(reply.body)};
@@ -120,9 +121,23 @@ test('automation page reads its own store, preserves a good render on failure an
     page.reply({digest:'first',observed:'2026-01-03T00:00:00Z',snapshot});
     await page.refresh();
     assert.equal(page.fields.get('api-progress').children[0], progress);
+    const roadmap = {version:1, inventorySha256:'a'.repeat(64), complete:false, prompt:'Run <fixture>',
+      families:{Workspace:[{id:'save', label:'Save <data>', description:'Pin the source', coverage:'planned'}]},
+      capabilities:[{id:'review', title:'Review evidence', state:'candidate', ownerLayer:'headless', acceptance:'Compare the fixture'}]};
+    page.reply({digest:'roadmap',observed:'2026-01-03T00:01:00Z',snapshot:{...snapshot, roadmap}});
+    await page.refresh();
+    const roadmapProgress = page.fields.get('api-progress').children[0];
+    assert.equal(page.fields.get('api-plan').hidden, false);
+    assert.equal(page.fields.get('goal-text').textContent, 'Run <fixture>');
+    assert.match(page.fields.get('api-families').textContent, /Save <data>/);
+    assert.match(page.fields.get('api-capabilities').textContent, /Compare the fixture/);
+    page.reply({digest:'invalid',observed:'2026-01-03T00:02:00Z',snapshot:{...snapshot, roadmap:{...roadmap, families:{Workspace:[null]}}}});
+    await page.refresh();
+    assert.equal(page.fields.get('api-progress').children[0], roadmapProgress);
+    assert.match(page.fields.get('api-families').textContent, /Save <data>/);
     page.reply(null, 503);
     await page.refresh();
-    assert.equal(page.fields.get('api-progress').children[0], progress);
+    assert.equal(page.fields.get('api-progress').children[0], roadmapProgress);
     assert.equal(page.fields.get('checkpoint-date').textContent, 'Architecture checkpoint unavailable.');
     page.reply(null, 401);
     await page.refresh();
@@ -148,7 +163,8 @@ test('driving page keeps its own polling and shows the activity or latest-trial 
     assert.match(page.fields.get('latest').textContent, /Recorded control/);
     page.reply(null);
     await page.refresh();
-    assert.equal(page.fields.get('next').textContent, 'No next check recorded.');
+    assert.equal(page.fields.get('next').textContent, 'Read the retained trial');
+    assert.match(page.fields.get('fresh').textContent, /connection interrupted/);
     assert.ok(page.requests.every(r => r.path === '/api/status'));
   } finally { page.restore(); }
 });

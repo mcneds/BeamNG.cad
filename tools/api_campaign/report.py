@@ -2,29 +2,37 @@
 import hashlib
 import json
 import os
+import re
+from datetime import datetime
 from pathlib import Path
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 if __package__:
     from .verdict import verdict
+    from .roadmap import CRITERION, FINAL, final_review, load_inventory, report_text
 else:
     from verdict import verdict
+    from roadmap import CRITERION, FINAL, final_review, load_inventory, report_text
 
 ROOT = Path(__file__).resolve().parent
 URL = "https://mochi.mcneds.dev/api/architecture"
 
 
-def report(root):
+def report(root, inventory_root=None, observed=None):
     checkpoint = json.loads((root / "checkpoint.json").read_bytes())
     if checkpoint["version"] != 1:
         raise ValueError("Unsupported API checkpoint version")
     rows = []
     seen = set()
+    final_gate = None
     for gate in checkpoint["milestones"]:
         identity = gate["id"]
         if identity in seen:
             raise ValueError("Duplicate milestone: " + identity)
         seen.add(identity)
+        if identity == FINAL and inventory_root is not None:
+            final_gate = gate
+            continue
         status = "pending"
         if "evidence" in gate:
             path = (root / gate["evidence"]).resolve()
@@ -36,15 +44,34 @@ def report(root):
                 status = "failed"
                 if evidence.get("gate") == identity and hashlib.sha256(raw).hexdigest() == gate.get("evidenceSha256"):
                     status = verdict(root, gate, evidence)
-            except (OSError, ValueError, AttributeError):
+            except (OSError, ValueError, AttributeError, KeyError, TypeError):
                 status = "failed"
-        rows.append(dict(label=gate["label"], status=status))
+        row = dict(label=report_text(gate["label"], 100), status=status)
+        if inventory_root is not None:
+            row["id"] = identity
+            if gate.get("acceptance"):
+                row["acceptance"] = report_text(gate["acceptance"], 2000)
+        rows.append(row)
     next_step = checkpoint["next"]
     if any(row["status"] == "failed" for row in rows):
         next_step = "Review failed milestone evidence."
+    next_step = report_text(next_step, 4000)
+    if len(next_step) > 400:
+        next_step = next_step[:399].rstrip() + "…"
     snapshot = dict(milestones=rows, next=next_step)
+    if inventory_root is not None:
+        roadmap = load_inventory(inventory_root, root)
+        roadmap["complete"] = final_gate is not None and final_review(
+            root, final_gate, roadmap, {row["id"]: row["status"] for row in rows})
+        rows.append(dict(id=FINAL, label="Complete API plan review", acceptance=CRITERION,
+                         status="reviewed" if roadmap["complete"] else "pending"))
+        snapshot["roadmap"] = roadmap
     digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
-    return dict(observed=checkpoint["observed"], digest=digest, snapshot=snapshot)
+    observed = observed or checkpoint["observed"]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z", observed):
+        raise ValueError("Expected a UTC observation time")
+    datetime.fromisoformat(observed.replace("Z", "+00:00"))
+    return dict(observed=observed, digest=digest, snapshot=snapshot)
 
 
 class FixedEndpoint(HTTPRedirectHandler):
@@ -66,8 +93,10 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--milestones-only", action="store_true")
+    parser.add_argument("--observed", help="UTC observation time for a reviewed report update")
     args = parser.parse_args()
-    payload = report(ROOT)
+    payload = report(ROOT, None if args.milestones_only else ROOT.parents[1], args.observed)
     if args.publish:
         publish(payload)
     print(json.dumps(payload))

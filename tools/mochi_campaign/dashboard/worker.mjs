@@ -1,3 +1,7 @@
+import {refreshRegistry, validRegistry} from "./registry.mjs";
+import {object, validCampaignWork, validDriving, validMilestones} from "./public/report-contract.js";
+import {areaSummary, directoryCards, escapeHtml, paragraph, workReport} from "./area_reports.mjs";
+
 const origin = "https://mochi.mcneds.dev";
 const text = new TextEncoder();
 const stateCookie = "__Host-mochi_state";
@@ -92,14 +96,17 @@ export class CampaignStore {
   async fetch(request) {
     if (request.method === "GET") return Response.json(await this.storage.get("latest") || null);
     const value = await request.json();
-    const status = await this.storage.transaction(async txn => {
+    const result = await this.storage.transaction(async txn => {
       const current = await txn.get("latest");
-      if (current && Date.parse(current.observed) > Date.parse(value.observed)) return 204;
-      if (!value.snapshot && value.digest !== current?.digest) return 409;
+      if (!value.snapshot && value.digest !== current?.digest) return {status:409};
+      if (current && Date.parse(current.observed) > Date.parse(value.observed)) return {status:204, digest:current.digest};
+      if (current && current.digest !== value.digest && Date.parse(current.observed) === Date.parse(value.observed)) {
+        return {status:409};
+      }
       await txn.put("latest", {snapshot:value.snapshot ?? current.snapshot, digest:value.digest, observed:value.observed});
-      return 204;
+      return {status:204, digest:value.digest};
     });
-    return new Response(null, {status});
+    return new Response(null, {status:result.status, headers:result.digest ? {"X-Snapshot-Digest":result.digest} : {}});
   }
 }
 
@@ -111,27 +118,56 @@ function campaignPage(title, body, script) {
   return response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · BeamNG.cad</title><link rel="stylesheet" href="/style.css"><script type="module" src="${script}"></script></head><body><header><a href="/campaigns/">BeamNG.cad campaigns</a><form action="/auth/logout" method="post"><button>Sign out</button></form></header><main><h1>${title}</h1>${body}</main></body></html>`, 200, {'Content-Type':'text/html; charset=utf-8'});
 }
 
+async function readRegistry(env) {
+  try {
+    const response = await env.CAMPAIGN.getByName("campaign-registry").fetch("https://store/latest");
+    if (!response.ok) return null;
+    const stored = await response.json();
+    return validRegistry(stored?.snapshot) && stored.digest === stored.snapshot.revision &&
+      Number.isFinite(Date.parse(stored.observed)) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readCampaignWork(env) {
+  try {
+    const response = await env.CAMPAIGN.getByName("campaign-work").fetch("https://store/latest");
+    if (!response.ok) return null;
+    const stored = await response.json();
+    return validCampaignWork(stored?.snapshot) && typeof stored.digest === "string" &&
+      /^[a-f0-9]{64}$/.test(stored.digest) && Number.isFinite(Date.parse(stored.observed)) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handle(request, env, upstream = fetch) {
   const url = new URL(request.url);
   const path = url.pathname;
   const architecture = path === "/api/architecture";
-  if (path === "/api/publish" || (architecture && request.method === "POST")) {
+  const campaignWork = path === "/api/publish/campaign-work";
+  if (path === "/api/publish" || campaignWork || (architecture && request.method === "POST")) {
     if (request.method !== "POST") return response(null, 405);
     if (!env.MOCHI_PUBLISH_TOKEN || !(await equal(request.headers.get("Authorization"), "Bearer " + env.MOCHI_PUBLISH_TOKEN))) return response(null, 403);
     const body = await request.text();
-    if (body.length > 96000) return response(null, 413);
+    const bytes = text.encode(body).length;
+    if (bytes > (architecture ? 512000 : 96000)) return response(null, 413);
     let value;
     try { value = JSON.parse(body); } catch { return response(null, 400); }
-    if (!value || !/^[a-f0-9]{64}$/.test(value.digest) || !Number.isFinite(Date.parse(value.observed)) ||
+    if (bytes > 96000 && !value?.snapshot?.roadmap) return response(null, 413);
+    if (!object(value) || typeof value.digest !== "string" || !/^[a-f0-9]{64}$/.test(value.digest) ||
+        typeof value.observed !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value.observed) ||
+        !Number.isFinite(Date.parse(value.observed)) ||
         Date.parse(value.observed) > Date.now() + 60000 ||
         (architecture ? !validMilestones(value.snapshot) :
-          ("snapshot" in value && (!value.snapshot || !Array.isArray(value.snapshot.trials) || !("activity" in value.snapshot))))) return response(null, 400);
-    const store = env.CAMPAIGN.getByName(architecture ? "architecture" : "mochi");
+          ("snapshot" in value && !(campaignWork ? validCampaignWork : validDriving)(value.snapshot)))) return response(null, 400);
+    const store = env.CAMPAIGN.getByName(campaignWork ? "campaign-work" : architecture ? "architecture" : "mochi");
     const saved = await store.fetch("https://store/update", {method:"POST",body});
-    if (architecture && saved.status === 204) {
-      const active = await (await store.fetch("https://store/latest")).json();
-      if (active?.digest !== value.digest) return response(null, 409);
-      return response(null, 204, {"X-Architecture-Digest":active.digest});
+    if ((architecture || campaignWork) && saved.status === 204) {
+      if (saved.headers.get("X-Snapshot-Digest") !== value.digest) return response(null, 409);
+      return response(null, 204, {[campaignWork ? "X-Campaign-Work-Digest" : "X-Architecture-Digest"]:value.digest});
     }
     return response(null, saved.status);
   }
@@ -143,32 +179,59 @@ export async function handle(request, env, upstream = fetch) {
   if (path === "/auth/login" || path === "/auth/callback") return login(request, env, url, upstream);
   if (path !== "/style.css") {
     const campaign = campaigns.find(c => path === "/campaigns/" + c.slug + "/");
+    const area = /^\/campaigns\/areas\/([a-z0-9]+(?:-[a-z0-9]+)*)\/$/.exec(path)?.[1];
     const directory = path === "/" || path === "/campaigns/";
-    if (!(await isOwner(request, env))) return directory || campaign ? landing(configured(env)) : response(null, 401);
+    if (!(await isOwner(request, env))) return directory || campaign || area ? landing(configured(env)) : response(null, 401);
     if (path === "/api/status" || architecture) {
       const stored = await env.CAMPAIGN.getByName(architecture ? "architecture" : "mochi").fetch("https://store/latest");
       return response(stored.body, 200, {"Content-Type":"application/json"});
     }
-    if (directory) {
-      const links = campaigns.map(c => `<section><h2><a href="/campaigns/${c.slug}/">${c.name}</a></h2><p>${c.summary}</p></section>`).join("");
-      return campaignPage("Campaigns", links, "/directory.js");
+    if (path === "/api/campaign-work/revision") {
+      const stored = await readCampaignWork(env);
+      if (!stored) return response(null, 503);
+      return response(JSON.stringify({digest:stored.digest}), 200, {"Content-Type":"application/json"});
     }
-    if (campaign) {
+    if (directory || campaign || area || path === "/api/campaigns") {
+      const registry = await readRegistry(env);
+      const areas = registry?.snapshot.areas ?? [];
+      const registryMarker = '<span hidden data-registry-revision="' + (registry?.snapshot.revision ?? "") + '"></span>';
+      const status = !registry ? paragraph("Campaign registry unavailable.") :
+        Date.now() - Date.parse(registry.observed) > 15 * 60 * 1000 ?
+          paragraph("Campaign registry overdue. Showing the last synchronized revision.") : "";
+      if (path === "/api/campaigns") {
+        if (!registry) return response(null, 503);
+        return response(JSON.stringify(registry.snapshot), 200, {"Content-Type":"application/json"});
+      }
+      if (directory) return campaignPage("Campaigns", registryMarker + status + directoryCards(campaigns, areas), "/directory.js");
+      const row = areas.find(item => item.id === (area ?? campaign.slug));
+      if (area) {
+        if (campaigns.some(item => item.slug === area)) return response(null, 302, {Location:"/campaigns/" + area + "/"});
+        if (!registry) return response("Campaign registry unavailable.", 503);
+        if (!row) return response(null, 404);
+        let extra = "";
+        if (area === "architecture" || area === "workflow") {
+          const stored = await readCampaignWork(env);
+          extra = '<span hidden data-work-digest="' + (stored?.digest ?? "") + '"></span>' +
+            workReport(area, stored, registry.snapshot.revision);
+        }
+        return campaignPage(escapeHtml(row.page?.title ?? row.id), registryMarker + status + extra + areaSummary(row), "/directory.js");
+      }
       const fragment = await env.ASSETS.fetch(new URL(campaign.fragment, url));
       if (!fragment.ok) return response(null, fragment.status);
-      return campaignPage(campaign.name, await fragment.text(), campaign.script);
+      const extra = row ? "<details><summary>Campaign checkpoint and criteria</summary>" + areaSummary(row) + "</details>" : "";
+      return campaignPage(escapeHtml(row?.page?.title ?? campaign.name), await fragment.text() + extra, campaign.script);
     }
-    if (!["/directory.js", "/report-ui.js", ...campaigns.map(c => c.script)].includes(path)) return response(null, 404);
+    if (!["/directory.js", "/report-ui.js", "/report-contract.js", ...campaigns.map(c => c.script)].includes(path)) {
+      return response(null, 404);
+    }
   }
   const asset = await env.ASSETS.fetch(new URL(path, url));
   return response(asset.body, asset.status, {"Content-Type":asset.headers.get("Content-Type") || "text/plain"});
 }
 
-export default { fetch(request, env) { return handle(request, env); } };
-
-function validMilestones(report) {
-  return report && typeof report.next === "string" && report.next.length <= 400 &&
-    Array.isArray(report.milestones) && report.milestones.length > 0 && report.milestones.length <= 50 &&
-    report.milestones.every(m => m && typeof m.label === "string" && m.label.length > 0 &&
-      m.label.length <= 100 && ["verified","reviewed","failed","pending"].includes(m.status));
-}
+export default {
+  fetch(request, env) { return handle(request, env); },
+  async scheduled(event, env) {
+    await refreshRegistry(env, new Date(event.scheduledTime).toISOString());
+  },
+};

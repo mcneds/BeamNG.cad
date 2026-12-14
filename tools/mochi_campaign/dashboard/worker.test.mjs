@@ -1,12 +1,109 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {handle, CampaignStore} from "./worker.mjs";
+import {refreshRegistry} from "./registry.mjs";
 
 const origin = "https://mochi.mcneds.dev";
 const req = (path, init) => new Request(origin + path, init);
 const owner = "100000000000000001";
 const env = {MOCHI_DISCORD_CLIENT_ID:"100000000000000002", MOCHI_DISCORD_CLIENT_SECRET:"test-client",
   MOCHI_DISCORD_OWNER_ID:owner, SESSION_KEY:"test-session", MOCHI_PUBLISH_TOKEN:"test-publish"};
+
+function isolatedStores() {
+  const stores = new Map();
+  return {getByName(name) {
+    if (!stores.has(name)) {
+      const records = new Map();
+      const storage = {get:key=>records.get(key), put:(key,value)=>records.set(key,value), transaction:action=>action(storage)};
+      const store = new CampaignStore({storage});
+      stores.set(name, {fetch:(url,init)=>store.fetch(new Request(url,init))});
+    }
+    return stores.get(name);
+  }};
+}
+
+async function ownerCookie() {
+  const start = await handle(req("/auth/login"), env);
+  const state = new URL(start.headers.get("location")).searchParams.get("state");
+  const cookie = start.headers.get("set-cookie").split(";")[0];
+  const session = await handle(req("/auth/callback?code=test&state=" + state, {headers:{cookie}}), env,
+    async url => Response.json(url.endsWith("/token") ? {access_token:"test-access"} : {id:owner}));
+  return session.headers.getSetCookie().find(entry => entry.startsWith("__Host-mochi_owner")).split(";")[0];
+}
+
+function registrySource(revision, files, treeChanges = {}) {
+  return async url => {
+    if (url.endsWith("/git/ref/heads/main")) {
+      return Response.json({ref:"refs/heads/main", object:{type:"commit", sha:revision}});
+    }
+    if (url.endsWith("/git/trees/" + revision + "?recursive=1")) {
+      return Response.json({truncated:false, tree:[...files.keys()].map(path => ({path, type:"blob", mode:"100644"})), ...treeChanges});
+    }
+    assert.equal(new URL(url).hostname, "raw.githubusercontent.com");
+    const prefix = "/mcneds/BeamNG.cad/" + revision + "/";
+    assert.ok(new URL(url).pathname.startsWith(prefix));
+    const content = files.get(new URL(url).pathname.slice(prefix.length));
+    return new Response(typeof content === "string" ? content : JSON.stringify(content), {status:content === undefined ? 404 : 200});
+  };
+}
+
+test("pinned registration keeps the complete snapshot after every rejected refresh", async () => {
+  const bound = {...env, CAMPAIGN:isolatedStores(), ASSETS:{fetch:async url=>new Response(url.pathname)}};
+  const cookie = await ownerCookie();
+  const get = path => handle(req(path, {headers:{cookie}}), bound);
+  const directory = "/api/campaigns";
+  assert.equal((await handle(req(directory), bound)).status, 401);
+  assert.equal((await get(directory)).status, 503);
+  assert.equal((await get("/campaigns/mochi/")).status, 200);
+  const prefix = "tools/campaigns/areas/";
+  const manifest = prefix + "handbook/campaign.json";
+  const checkpoint = prefix + "handbook/checkpoint.md";
+  const page = prefix + "handbook/page.json";
+  const files = new Map([
+    ["tools/campaigns/campaign.py", ""],
+    [manifest, {id:"handbook", version:1, goal:"Maintain the handbook", acceptance:"Verify public evidence.", archived:false, checkpoint}],
+    [checkpoint, "# Handbook\n\nNext outcome: Review the guide."],
+    [page, {title:"Handbook <script>", summary:"Read the handbook", sections:[{heading:"Notes", text:"<img src=example>"}]}],
+    [prefix + "mochi/campaign.json", {id:"mochi", version:1, goal:"Verify recorded evidence", acceptance:"Preserve scores", archived:false, checkpoint}],
+  ]);
+  const revision = "a".repeat(40);
+  const initial = "2026-12-01T12:00:00Z";
+  const newer = "2026-12-01T12:05:00Z";
+  await refreshRegistry(bound, initial, registrySource(revision, files));
+  const previous = await (await get(directory)).json();
+  assert.equal(previous.revision, revision);
+  const html = await (await get("/campaigns/areas/handbook/")).text();
+  assert.match(html, /Handbook &lt;script&gt;/);
+  assert.match(html, /&lt;img src=example&gt;/);
+  assert.match(html, /Next outcome: Review the guide/);
+  assert.match(html, /Showing the last synchronized revision/);
+  assert.equal((await get("/campaigns/areas/mochi/")).headers.get("Location"), "/campaigns/mochi/");
+  assert.equal((await get("/campaigns/areas/unknown/")).status, 404);
+  assert.match(await (await get("/campaigns/")).text(), /href="\/campaigns\/areas\/handbook\/"/);
+  const badRevision = "b".repeat(40);
+  for (const sections of [null, {}, "heading", [null], [{heading:"Heading"}], [{heading:"  ", text:"Body"}]]) {
+    const broken = new Map(files).set(page, {title:"Handbook", summary:"Read the handbook", sections});
+    await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, broken)), /Invalid campaign registry/);
+  }
+  const empty = new Map(files);
+  empty.delete(checkpoint);
+  await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, empty)), /missing checkpoint/);
+  await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, files, {truncated:true})), /Incomplete/);
+  const facts = new Map(files).set(prefix + "handbook/dashboard.json",
+    {implementation:null, verified:[{summary:"Verified on a workstation", evidence:"C:/Private/score.json"}]});
+  await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, facts)), /campaign evidence/);
+  assert.deepEqual(await (await get(directory)).json(), previous);
+  assert.equal((await (await bound.CAMPAIGN.getByName("campaign-registry").fetch("https://store/latest")).json()).observed, initial);
+  assert.equal(await (await bound.CAMPAIGN.getByName("mochi").fetch("https://store/latest")).json(), null);
+  assert.equal(await (await bound.CAMPAIGN.getByName("architecture").fetch("https://store/latest")).json(), null);
+  await refreshRegistry(bound, newer, registrySource(badRevision, files));
+  await refreshRegistry(bound, "2026-12-01T12:10:00Z", async url => {
+    assert.match(url, /\/git\/ref\/heads\/main$/);
+    return Response.json({ref:"refs/heads/main", object:{type:"commit", sha:badRevision}});
+  });
+  await assert.rejects(refreshRegistry(bound, initial, registrySource(revision, files)), /update refused/);
+  assert.equal((await (await get(directory)).json()).revision, badRevision);
+});
 
 test("architecture checkpoints are private and independent of driving heartbeats", async () => {
   const stores = new Map();
@@ -36,6 +133,54 @@ test("architecture checkpoints are private and independent of driving heartbeats
   for (const [name, expected] of [["architecture",record.snapshot],["mochi",driving]]) {
     const stored = await (await stores.get(name).fetch("https://store/latest")).json();
     assert.deepEqual(stored.snapshot,expected);
+  }
+});
+
+test("campaign work accepts only a complete, privacy-safe report and confirms the accepted digest", async () => {
+  const bound = {...env, CAMPAIGN:isolatedStores()};
+  const path = "/api/publish/campaign-work";
+  const post = data => handle(req(path, {method:"POST", headers:{Authorization:"Bearer test-publish"},
+    body:JSON.stringify(data)}), bound);
+  const cookie = await ownerCookie();
+  const check = () => handle(req("/api/campaign-work/revision", {headers:{cookie}}), bound);
+  const observed = "2026-12-01T12:00:00Z", digest = "a".repeat(64);
+  const snapshot = {
+    architecture:{revision:"b".repeat(40), date:"2026-12-01", routes:1, results:[],
+      counts:{records:0, operations:1, workers:0, factories:0}, catalog:{public:1, interface:0, planned:0},
+      families:[{id:"fixture", rule:"Validate input", counterexample:"Missing input", owner:"ARCHITECTURE.md",
+        fixture:"tests/test_example.py", records:[], operations:["project.example"], workers:[], factories:[]}]},
+    workflow:{active:1, merged:0, abandoned:0, recent:[],
+      queue:[{branch:"Local slice", title:"", next:"", state:"blocked", pr:null, landed:"", minutes:null}]},
+  };
+  assert.equal((await check()).status, 503);
+  assert.equal((await handle(req("/api/campaign-work/revision"), bound)).status, 401);
+  assert.equal((await handle(req(path, {method:"POST", headers:{cookie}}), bound)).status, 403);
+  assert.equal((await post({observed, digest})).status, 409);
+  const first = await post({observed, digest, snapshot});
+  assert.equal(first.status, 204);
+  assert.equal(first.headers.get("X-Campaign-Work-Digest"), digest);
+  for (const edit of [
+    report => delete report.workflow,
+    report => report.architecture.families[0].workers = null,
+    report => report.architecture.counts.operations = 99,
+    report => report.workflow.queue[0].next = "Open C:\\Private\\file",
+    report => report.workflow.queue[0].branch = "secret/path",
+    report => report.workflow.active = 5,
+  ]) {
+    const bad = structuredClone(snapshot);
+    edit(bad);
+    assert.equal((await post({observed:"2026-12-01T12:01:00Z", digest:"c".repeat(64), snapshot:bad})).status, 400);
+  }
+  assert.equal((await post({observed:"2026-12-01T11:59:00Z", digest:"d".repeat(64), snapshot})).status, 409);
+  assert.equal((await post({observed, digest:"c".repeat(64), snapshot})).status, 409);
+  assert.deepEqual(await (await check()).json(), {digest});
+  const store = bound.CAMPAIGN.getByName("campaign-work");
+  assert.deepEqual(await (await store.fetch("https://store/latest")).json(), {observed, digest, snapshot});
+  const heartbeat = await post({observed:"2026-12-01T12:02:00Z", digest});
+  assert.equal(heartbeat.status, 204);
+  assert.equal(heartbeat.headers.get("X-Campaign-Work-Digest"), digest);
+  for (const name of ["architecture", "mochi", "campaign-registry"]) {
+    assert.equal(await (await bound.CAMPAIGN.getByName(name).fetch("https://store/latest")).json(), null);
   }
 });
 
@@ -96,7 +241,7 @@ test("publisher can write, heartbeat and recover without losing the last complet
   assert.equal((await post(first)).status,409);
   assert.equal((await post({...first,snapshot})).status,204);
   assert.equal((await post({...first,observed:"2025-01-01T00:01:00Z"})).status,204);
-  assert.equal((await post({...first,snapshot:{activity:{},trials:[]}})).status,204);
+  assert.equal((await post({...first,snapshot:{activity:{},trials:[]}})).status,400);
   assert.deepEqual(memory.get("latest").snapshot,snapshot);
   assert.equal(memory.get("latest").observed,"2025-01-01T00:01:00Z");
   assert.equal((await handle(req("/api/status",{headers:{Authorization:"Bearer test-publish"}}),bound)).status,401);
