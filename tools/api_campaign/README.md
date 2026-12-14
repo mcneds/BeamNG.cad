@@ -143,6 +143,11 @@ The two clients below also exercise Apply, selection and Install. Keep the same
 fixture between calls. Use a fresh directory for a new run. The game directory
 contains an inert marker. No game process starts.
 
+Both callers start with identical profiles and save the same edits. Repeat
+the preparation in a new directory with `--preview-jpeg PATH` pointing to
+the image from the selector check. The reducer verifies both JPEG entries
+in the child and checks that the original profile survived in the backup.
+
 Compare the selected parent, saved profile, child receipt, project, installed
 file and backups. The reducer checks each archive against its own raw hash
 and compares all ZIP bytes across clients except the DOS timestamp fields.

@@ -25,7 +25,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def prepare(folder):
+def prepare(folder, preview=None):
     sys.path.insert(0, str(ROOT / "tests"))
     from test_static_frame import fixture, fixture_package, pipeline
     folder.mkdir()
@@ -44,6 +44,12 @@ def prepare(folder):
         profile = folder / (label + ".profile.json")
         save(profile, dict(Name="Revision " + label, Brand="Fixture", Author="", Description="", Configuration="CAD"))
         pipeline.customize(folder / "legacy" / RECEIPT, profile, folder / label, project_path)
+    if preview is not None:
+        # B is already built. The next Apply must add the pending image to both selectors.
+        path = folder / "B.profile.json"
+        local = folder / "pending.jpg"
+        shutil.copyfile(preview, local)
+        save(path, dict(read(path), PreviewImage=str(local)))
     mods = folder / "mods"
     mods.mkdir()
     shutil.copyfile(folder / "A" / read(folder / "A" / RECEIPT)["zip_file"], mods / (identity["namespace"] + ".zip"))
@@ -153,12 +159,21 @@ def check_revisions(folder, api, ui):
         applied, selected, installed = flow["revision"], flow["selection"], flow["installation"]
         project = root / "project.json"
         profile = root / "project.json.profile.json"
+        preview = folder / "pending.jpg"
+        preview_hash = digest(preview) if preview.is_file() else None
         receipt = Path(read(project)["LastBuildReceipt"]).resolve()
         if receipt.name != RECEIPT or receipt.parent.parent != (root / "builds").resolve():
             raise ValueError("Expected a child in the caller's own output directory")
         child = read(receipt)
         archive = receipt.parent / original["zip_file"]
         archive_hash = digest(archive)
+        with zipfile.ZipFile(archive) as package:
+            prefix = "vehicles/" + owner["namespace"] + "/"
+            for name in ("base.jpg", "default.jpg"):
+                member = prefix + name
+                if ((member in package.namelist()) != preview.is_file()
+                        or preview.is_file() and package.read(member) != preview.read_bytes()):
+                    raise ValueError("Unexpected selector image for " + caller)
         target = root / "mods" / (owner["namespace"] + ".zip")
         report = receipt.parent / "installation.json"
         worker = read(report)
@@ -174,7 +189,7 @@ def check_revisions(folder, api, ui):
             raise ValueError("Unexpected revision lineage or installation for " + caller)
         if (applied["Operation"] != "package.applyProfile" or applied["Version"] != 1
                 or applied["ProfileSha256"] != digest(profile) or Path(applied["ProfilePath"]) != profile
-                or applied["PreviewSha256"] is not None or selected["Review"] != applied["Child"]
+                or applied["PreviewSha256"] != preview_hash or selected["Review"] != applied["Child"]
                 or selected["Operation"] != "package.selectBuild" or selected["Version"] != 1
                 or Path(selected["PreviousReceiptPath"]) != parent or selected["ProjectSha256"] != digest(project)
                 or selected["CleanupPending"] or installed["Operation"] != "package.install"
@@ -209,10 +224,11 @@ def check_revisions(folder, api, ui):
                     or row["VehicleNamespace"] != owner["namespace"] or row["ProjectSha256"] != project_pin
                     or Path(row["ProfilePath"]) != saved or row["PreviousProfileSha256"] != previous_profile
                     or digest(Path(str(saved) + ".bak")) != previous_profile or digest(saved) != digest(profile)
-                    or row["ProfileSha256"] != digest(saved) or row["PreviewSha256"] is not None or row["CleanupPending"]
+                    or row["ProfileSha256"] != digest(saved) or row["PreviewSha256"] != preview_hash or row["CleanupPending"]
                     or any(row[key] != value for key, value in read(saved).items())):
                 raise ValueError("Unexpected profile save for " + caller)
         results[caller]["profile"] = digest(profile)
+        results[caller]["preview"] = preview_hash
         recovered = Path(retry["selected"]).resolve()
         if (list((recovery / "builds").rglob(RECEIPT)) != [recovered]
                 or Path(read(recovery / "project.json")["LastBuildReceipt"]) != recovered
@@ -359,9 +375,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("prepare", "check"))
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--preview-jpeg", type=Path, help="Stage a selector image after packaging B")
     args = parser.parse_args()
     folder = args.folder.resolve()
     if args.mode == "prepare":
-        prepare(folder)
+        prepare(folder, args.preview_jpeg)
     else:
         save(folder / "comparison.json", check(folder))

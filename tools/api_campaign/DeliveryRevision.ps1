@@ -3,8 +3,10 @@
 function Save-RevisionProfile($review) {
     $opened=[BeamNG.Cad.Preparation.SavedProjectOpening]::Open($review.ProjectPath,$review.ProjectId,$review.ProjectSha256)
     $metadata=Get-Content -LiteralPath $opened.ProfilePath -Raw|ConvertFrom-Json
+    $preview=[NullString]::Value
+    if($metadata.PreviewImage){$preview=HashFile $metadata.PreviewImage}
     return [BeamNG.Cad.FramePipeline.PackageProfile]::Save($opened,'Applied while inputs disabled',
-        $metadata.Brand,$metadata.Author,$metadata.Description,$metadata.Configuration,'',[NullString]::Value,1)
+        $metadata.Brand,$metadata.Author,$metadata.Description,$metadata.Configuration,[string]$metadata.PreviewImage,$preview,1)
 }
 
 function Test-DeliveryRevision([string]$folder) {
@@ -20,6 +22,8 @@ function Test-DeliveryRevision([string]$folder) {
     $review=$inspect::Latest($project,$mods)
     $profileSave=Save-RevisionProfile $review
     $pin=$profileSave.ProfileSha256
+    $preview=[NullString]::Value
+    if($profileSave.PreviewSha256){$preview=$profileSave.PreviewSha256}
     $token=[Threading.CancellationToken]::None
     $refusals=@()
     function RevisionFiles {
@@ -33,7 +37,7 @@ function Test-DeliveryRevision([string]$folder) {
         $destination=$output
         $version=1
         $expected=$pin
-        $image=[NullString]::Value
+        $image=$preview
         $cancel=$token
         $source=$null
         $changed=$null
@@ -69,7 +73,7 @@ function Test-DeliveryRevision([string]$folder) {
             if($source){$source.Dispose()}
         }
     }
-    $child=$revision::ApplyAsync($review,$PythonExecutable,$output,$pin,[NullString]::Value).GetAwaiter().GetResult()
+    $child=$revision::ApplyAsync($review,$PythonExecutable,$output,$pin,$preview).GetAwaiter().GetResult()
     if((HashFile $project) -ne $review.ProjectSha256 -or (HashFile $review.InstalledPath) -ne $review.InstalledSha256){
         throw 'Creating a revision also selected or installed it.'
     }
@@ -126,8 +130,10 @@ function Test-RevisionRecovery([string]$folder) {
                 }
             }else{
                 $profileSave=Save-RevisionProfile $review
+                $preview=[NullString]::Value
+                if($profileSave.PreviewSha256){$preview=$profileSave.PreviewSha256}
                 $child=[BeamNG.Cad.FramePipeline.PackageRevision]::ApplyAsync($review,$PythonExecutable,$output,
-                    $profileSave.ProfileSha256,[NullString]::Value).GetAwaiter().GetResult().Child
+                    $profileSave.ProfileSha256,$preview).GetAwaiter().GetResult().Child
                 $failure=''
                 try {$null=[BeamNG.Cad.FramePipeline.PackageBuildSelection]::Commit($child)}
                 catch {$failure=$_.Exception.Message}
