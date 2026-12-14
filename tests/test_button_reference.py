@@ -49,7 +49,8 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_shared_captions_retain_distinct_persistence_and_cancellation_paths(self):
         routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
         required = {
-            "set-sheet-thickness": ("MaterialsPage.PhysicalProperties:properties.FocusThickness()",
+            "set-sheet-thickness": ("MaterialsPage.PhysicalProperties:SelectPhysicalGroup",
+                "MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", "MaterialsPage.PhysicalProperties:properties.FocusThickness()",
                 "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:SaveSheetThickness"),
             "accept-visual-only-with-excluded-mass": (
                 "ComponentWorkflow:AcknowledgeVisualMass", "MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()",
@@ -84,6 +85,25 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertLess(joints.index("PersistProject();", save), joints.index("afterSave?.Invoke(owner)", save))
         materials = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
         self.assertIn("if (physicalOwner != null && ApplyPhysicalChanges()) ReviewVisualMassRequested?.Invoke", materials)
+
+    def test_material_actions_resolve_pending_properties_before_checking_the_audit(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        for key in ("apply-thickness", "set-sheet-thickness", "coilover-mass-material",
+                    "use-solidworks-material-for-selected-bodies", "reset-selected-coilover-groups-to-solidworks-materials",
+                    "steel-7-850-kg-m", "6061-aluminum-2-700-kg-m"):
+            sites = next(route["sites"] for route in routes if key in route["controls"])
+            self.assertIn("UI/MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", sites)
+            self.assertIn("UI/ProjectWorkspace.Materials:SaveMaterialProperties", sites)
+            if "thickness" not in key:
+                self.assertIn("UI/ProjectWorkspace.Materials:MarkMaterialsStale", sites)
+        workspace = (UI / "ProjectWorkspace.Materials.cs").read_text(encoding="utf-8-sig")
+        apply = workspace.split("private bool SaveMaterialProperties(", 1)[1].split("private void SaveCoiloverMassMaterials(", 1)[0]
+        self.assertLess(apply.index("context.Project.Save()"), apply.index("MarkMaterialsStale("))
+        invalidate = workspace.split("private void MarkMaterialsStale(", 1)[1].split("}", 1)[0]
+        self.assertIn("materialsStamp = null", invalidate)
+        override = workspace.split("private void SaveCoiloverMassMaterials(", 1)[1].split("private bool SaveSheetThickness(", 1)[0]
+        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("materialsStamp!="))
+        self.assertLess(override.index("materialsStamp!="), override.index("context.Project.Save()"))
 
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
