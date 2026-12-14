@@ -561,6 +561,7 @@
     "package-delivery": {
       "label": "Build, verify and install",
       "sources": [
+        "beamng.cad/Diagnostics",
         "beamng.cad/Preparation",
         "beamng.cad/UI",
         "beamng.cad/MainSwAddIn.cs"
@@ -573,11 +574,11 @@
       ],
       "reviewed": "2026-12-14",
       "hashes": {
-        "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "beamng.cad/UI/ModManager.cs": "f765f8260ecab57bdbfa8382083ba04458ee84e33bf8bc7d06fc0e4adfe8be9d",
         "beamng.cad/Preparation/CapturedVariantApi.cs": "184599ed316b2d12c61d429f3f7c1dec44f6ba351bbe3e384faf2eb44dabe5e8",
-        "beamng.cad/UI/VehicleTestJobsForm.cs": "a4eded6263f21a68528eba6d11cad2e942701e7edb762e584b99ab9fc86984bd",
-        "beamng.cad/UI/VehicleReadiness.cs": "d50117f94168215e87acfffef476cf72334a3d638b6f9aac6993a071c435bc4a"
+        "beamng.cad/UI/ExportDialog.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "beamng.cad/UI/ModManager.cs": "ceb6971a6072da6e9500bb06ce70586a7e7c6e0b27d32d470bfe6b6a3bdff1f0",
+        "beamng.cad/UI/VehicleReadiness.cs": "d50117f94168215e87acfffef476cf72334a3d638b6f9aac6993a071c435bc4a",
+        "beamng.cad/UI/VehicleTestJobsForm.cs": "a4eded6263f21a68528eba6d11cad2e942701e7edb762e584b99ab9fc86984bd"
       }
     },
     "expo-figures": {
