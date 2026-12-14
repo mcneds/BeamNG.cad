@@ -140,6 +140,34 @@ namespace BeamNG.Cad.UI
             ModsDirectory = EffectiveModsDirectory(ModsDirectory);
             if (FrameOutput.Length == 0) FrameOutput = Path.Combine(local, "beamng.cad", "builds");
         }
+        // A build choice only updates the two recent paths. Preserve unrelated
+        // edits, including pending project choices in another modeless window.
+        internal void PlanBuildSelection(SavedFileBatch files, string receipt, string project)
+        {
+            using var pin = File.Exists(m_Path) ? File.OpenRead(m_Path) : null;
+            var latest = Reload();
+            if (LoadError != null || latest.LoadError != null)
+                throw new InvalidDataException("invalid_settings: reopen and repair preferences before selecting a package.");
+            if (latest.LastBuildReceipt != loaded[nameof(LastBuildReceipt)] ||
+                (project != null && latest.LastProjectPath != loaded[nameof(LastProjectPath)]))
+                throw new InvalidDataException("stale_settings: reopen the manager to review the other window's selection.");
+            var root = pin == null
+                ? new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
+                    Values().Select(p => new XElement(p.Name, (string)p.GetValue(latest) ?? "")))
+                : XDocument.Load(m_Path).Root;
+            root.SetElementValue(nameof(LastBuildReceipt), receipt);
+            if (project != null) root.SetElementValue(nameof(LastProjectPath), project);
+            using var bytes = new MemoryStream();
+            new XDocument(root).Save(bytes);
+            files.Plan(m_Path, pin == null ? null : SavedFileBatch.Pin(m_Path), bytes.ToArray());
+        }
+
+        internal void AcceptBuildSelection(string receipt, string project)
+        {
+            LastBuildReceipt = loaded[nameof(LastBuildReceipt)] = receipt;
+            if (project != null) LastProjectPath = loaded[nameof(LastProjectPath)] = project;
+        }
+
         public void Save()
         {
             // Modeless windows hold independent settings snapshots. Preserve fields

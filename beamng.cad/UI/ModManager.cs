@@ -65,10 +65,7 @@ namespace BeamNG.Cad.UI
             AddField(fields,"Selected build",receipt);AddField(fields,"Vehicle name",name);AddField(fields,"Brand (optional)",brand);
             AddField(fields,"Author",author);AddField(fields,"Description",description);AddField(fields,"Configuration",configuration);
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
-            Button(actions,"Choose build...",()=> {
-                using var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput};
-                if(picker.ShowDialog(this)==DialogResult.OK)ChooseBuild(picker.FileName);
-            });
+            actions.Controls.Add(RegisteredButton.ChooseBuild(this));
             actions.Controls.Add(RegisteredButton.FollowLatestPackage(this));
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
@@ -99,7 +96,7 @@ namespace BeamNG.Cad.UI
             foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
             Shown+=(s,e)=>Guard(RefreshStatus);
-            Activated+=(s,e)=>{if(!busy)Guard(RefreshStatus);};
+            Activated+=(s,e)=>{if(!busy&&!choosingBuild)Guard(RefreshStatus);};
             FormClosing+=(s,e)=> {if(busy||!ResolveChanges())e.Cancel=true;};
             FormClosed+=(s,e)=>picture.Image?.Dispose();
         }
@@ -149,13 +146,40 @@ namespace BeamNG.Cad.UI
             if(project!=null)settings.LastProjectPath=project.FilePath;
             settings.Save();ProjectChanged?.Invoke();
         }
+        private bool choosingBuild;
+        internal Func<string> BuildPicker { get; set; }
+        internal PackageBuildSelectionReceipt LastSelection { get; private set; }
+        private void PickBuild()
+        {
+            if(busy||choosingBuild)return;
+            choosingBuild=true;
+            try
+            {
+                string path;
+                if(BuildPicker!=null)path=BuildPicker();
+                else
+                {
+                    using var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput};
+                    path=picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
+                }
+                if(path!=null)ChooseBuild(path);
+            }
+            finally {choosingBuild=false;}
+        }
         private void ChooseBuild(string path)
         {
             var selected=InspectBuild(path);
             if(project!=null && selected.Project.Identity.Namespace!=project.Identity.Namespace)
                 throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
-            DisplayDelivery(selected,false);
-            RememberBuild();
+            if(project!=null && selected.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
+                throw new InvalidDataException("stale_project: refresh the manager before choosing a build.");
+            LastSelection=PackageBuildSelection.CommitWithPreferences(selected,1,
+                files=>settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath));
+            settings.AcceptBuildSelection(selected.ReceiptPath,selected.ProjectPath);
+            DisplayDelivery(selected,false,LastSelection.SavedProject);
+            if(LastSelection.CleanupPending.Length>0)
+                WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
+            ProjectChanged?.Invoke();
         }
         private PackageDeliveryInspection InspectBuild(string path)=>
             PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
@@ -179,9 +203,9 @@ namespace BeamNG.Cad.UI
             DisplayDelivery(result,followLatest);
             return true;
         }
-        private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest)
+        private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest,VehicleProject saved=null)
         {
-            if(result.Project!=null)project=result.Project;
+            if(result.Project!=null)project=saved??result.Project;
             receipt.Text=result.ReceiptPath;explicitBuild=!followLatest;
             status.Text=result.Description;
             applyButton.Enabled=installButton.Enabled=true;
