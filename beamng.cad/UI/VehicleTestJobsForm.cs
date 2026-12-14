@@ -11,7 +11,7 @@ using BeamNG.Cad.FramePipeline;
 namespace BeamNG.Cad.UI
 {
     // Independent modeless window. No operation reads SolidWorks' active document.
-    internal sealed class VehicleTestJobsForm : HandbookForm
+    internal sealed partial class VehicleTestJobsForm : HandbookForm
     {
         private readonly ExporterSettings settings;
         private readonly string store;
@@ -32,26 +32,22 @@ namespace BeamNG.Cad.UI
             controls.Controls.Add(scenario);
             controls.Controls.Add(new Label { Text = "Repeats", AutoSize = true });
             controls.Controls.Add(repeats);
-            Button("Submit package", Submit);
+            controls.Controls.Add(RegisteredButton.SubmitPackage(this));
             controls.Controls.Add(new Label { Text = "Job ID", AutoSize = true });
             controls.Controls.Add(job);
-            Button("Status", () => Query("job.status"));
-            Button("Results", () => Query("test.result"));
-            Button("Cancel job", () => Query("job.cancel"));
+            controls.Controls.Add(RegisteredButton.Status(this));
+            controls.Controls.Add(RegisteredButton.Results(this));
+            controls.Controls.Add(RegisteredButton.CancelJob(this));
             Controls.Add(result); Controls.Add(controls);
             result.Text = "Job store: " + store;
         }
 
-        private void Button(string text, Func<Task> action)
+        private async void RunJob(Func<Task> action)
         {
-            var button = new Button { Text = text, AutoSize = true };
-            button.Click += async (sender, args) => {
-                controls.Enabled = false;
-                try { await action(); }
-                catch (Exception ex) { if (!IsDisposed) result.Text = ex.Message; }
-                finally { if (!IsDisposed) controls.Enabled = true; }
-            };
-            controls.Controls.Add(button);
+            controls.Enabled = false;
+            try { await action(); }
+            catch (Exception ex) { if (!IsDisposed) result.Text = ex.Message; }
+            finally { if (!IsDisposed) controls.Enabled = true; }
         }
 
         private async Task<string> Call(params string[] args)

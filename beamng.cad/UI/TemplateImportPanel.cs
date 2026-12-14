@@ -6,13 +6,13 @@ namespace BeamNG.Cad.UI
 {
     // Keep the expected next action visible beside import, rather than turning
     // a successful import into an exception on the next click.
-    internal sealed class TemplateImportPanel : UserControl
+    internal sealed partial class TemplateImportPanel : UserControl
     {
         private readonly Label message=new Label {Name="TemplateImportState",AutoSize=true,MaximumSize=new Size(460,0),Margin=new Padding(3,4,3,8)};
-        private readonly Button action=new Button {Name="ImportPhysicsTemplate",AutoSize=true};
-        private readonly Button reset=new Button {Name="ResetPhysicsTemplate",Text="Reset to imported template",AutoSize=true};
-        private readonly Button fresh=new Button {Name="StartFreshCadProject",Text="Start fresh from CAD",AutoSize=true};
-        private readonly Button open=new Button {Name="OpenSavedProject",Text="Open saved project",AutoSize=true};
+        private readonly RegisteredButton action;
+        private readonly RegisteredButton reset;
+        private readonly RegisteredButton fresh;
+        private readonly RegisteredButton open;
         private bool imported;
         public event Action ImportRequested;
         public event Action ContinueRequested;
@@ -22,22 +22,23 @@ namespace BeamNG.Cad.UI
 
         public TemplateImportPanel()
         {
+            action=RegisteredButton.ImportPhysicsTemplate(this);
+            reset=RegisteredButton.ResetToImportedTemplate(this);
+            fresh=RegisteredButton.StartFreshFromCad(this);
+            open=RegisteredButton.OpenSavedProjectFromTemplate(this);
             Name="TemplateImportPanel";AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;
             // A top-docked child contributes height but no preferred width to
             // an AutoSize UserControl inside another FlowLayoutPanel. Keep it
             // undocked so this panel measures both dimensions of its contents.
             var body=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,FlowDirection=FlowDirection.TopDown,WrapContents=false};
-            fresh.Click+=(s,e)=>FreshRequested?.Invoke();open.Click+=(s,e)=>OpenRequested?.Invoke();
             body.Controls.Add(fresh);body.Controls.Add(open);body.Controls.Add(message);body.Controls.Add(action);body.Controls.Add(reset);Controls.Add(body);
-            action.Click+=(s,e)=>{if(imported)ContinueRequested?.Invoke();else ImportRequested?.Invoke();};
-            reset.Click+=(s,e)=>ResetRequested?.Invoke();
             SetState(0,"");
         }
         internal void ShowProjectCommands(bool show){fresh.Visible=show;open.Visible=show;}
         public void SetState(int componentCount,string receipt)
         {
             imported=componentCount>0&&!string.IsNullOrWhiteSpace(receipt);
-            action.Text=imported?"Continue with imported template":"Import physics template";
+            action.ShowContinuation(imported);
             action.Enabled=imported||componentCount==0;
             reset.Visible=imported;reset.Enabled=imported;
             message.Text=imported?
