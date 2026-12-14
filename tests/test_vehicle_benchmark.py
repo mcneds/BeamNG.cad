@@ -29,7 +29,7 @@ class AnalyticMomentTests(unittest.TestCase):
             prepare(output, wheel_setup=True)
             original, revised = output / "original", output / "capture"
             expected = benchmark.read(original / "definition.json")
-            expected["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.25)
+            expected["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.5)
             self.assertEqual(expected, benchmark.read(revised / "definition.json"))
             self.assertEqual(benchmark.read(output / "study.json"), benchmark.read(original / "recipe.json"))
             for name in ("frame", "geometry"):

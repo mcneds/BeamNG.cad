@@ -14,7 +14,7 @@ which existing assets were reused and their distribution terms.
 Use `--wheel-setup` to keep the original Roadster CAD, frame calibration and
 support masses. The new capture changes only two reviewed template parameters.
 `tire_pressure_psi` is 24 on all four pressure wheels. The alignment solver
-uses `front_alignment_toe_in_deg` of 0.25 per side to set symmetric tie-rod
+uses `front_alignment_toe_in_deg` of 0.50 per side to set symmetric tie-rod
 lengths at the design height. It never commands steering. The exported
 `exports/definition.json` is the reviewed definition for this specific
 synthetic project. These are simulation inputs for this fixture only.

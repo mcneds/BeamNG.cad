@@ -69,7 +69,7 @@ def prepare(output, *, wheel_setup=False):
         definition = copy.deepcopy(original)
         # Preserve CAD, mass floors and the production alignment solver. The
         # positive target is toe-in on both sides, with no steering command.
-        definition["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.25)
+        definition["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.5)
     else:
         revised = benchmark.export_fixture(output / "study.json", folder, benchmark.ROOT)
         definition = benchmark.read(folder / "definition.json")
