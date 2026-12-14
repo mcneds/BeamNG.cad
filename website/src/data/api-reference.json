@@ -836,22 +836,31 @@
       "id": "set-sheet-thickness",
       "group": "Materials and joints",
       "label": "Set sheet thickness…",
-      "description": "Edit sheet thickness used for the selected physical component.",
-      "coverage": "planned"
+      "description": "Focus the thickness editor for one group or set a shared thickness in millimetres for several groups.",
+      "coverage": "public",
+      "operations": [
+        "material.setSheetThickness"
+      ]
     },
     {
       "id": "coilover-mass-material",
       "group": "Materials and joints",
       "label": "Coilover mass material…",
-      "description": "Choose the mass material for the selected coilover group.",
-      "coverage": "planned"
+      "description": "Choose a project mass override for selected coilover bodies. Native CAD materials stay unchanged.",
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "apply-thickness",
       "group": "Materials and joints",
       "label": "Apply thickness",
-      "description": "Save the edited thickness on the selected sheet component.",
-      "coverage": "planned"
+      "description": "Save the entered thickness in metres for all sheets in the reviewed groups.",
+      "coverage": "public",
+      "operations": [
+        "material.setSheetThickness"
+      ]
     },
     {
       "id": "check-contact",
@@ -1973,14 +1982,20 @@
       "label": "Use SolidWorks material for selected bodies",
       "description": "Use the native material assignment for the selected coilover bodies.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "reset-selected-coilover-groups-to-solidworks-materials",
       "label": "Reset selected coilover groups to SolidWorks materials",
-      "description": "Clear material overrides on the selected coilover groups.",
+      "description": "Clear every override in the selected groups, including old entries for reassigned bodies. Resolve duplicate physical ownership first.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "sketch-points-view",
@@ -2050,14 +2065,20 @@
       "label": "Steel (7,850 kg/m³)",
       "description": "Use this density for the selected coilover bodies when calculating mass.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "6061-aluminum-2-700-kg-m",
       "label": "6061 aluminum (2,700 kg/m³)",
       "description": "Use this density for the selected coilover bodies when calculating mass.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "locate-existing-companion",
@@ -2255,6 +2276,58 @@
           ],
           "handledBy": "headless",
           "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "material.setSheetThickness",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, distinct group IDs and thickness in metres (0.00001 to 1)."
+        ],
+        "acceptedProvenance": [
+          "Groups using CAD mass with sheet mass enabled. The bulk dialog converts millimetres to metres."
+        ],
+        "outputs": [
+          "Previous and saved thickness in metres per group and the saved project hash."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Materials page",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved mass inputs or identify a stale or invalid selection"
+        }
+      },
+      {
+        "id": "material.setCoiloverMaterial",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, group IDs mapped to selected body IDs, scope bodies or groups and an override key or null."
+        ],
+        "acceptedProvenance": [
+          "Use steel or aluminum_6061 for selected bodies on coilover groups using CAD mass. Each affected current body needs a single physical owner. Pass null to reset selected bodies or all bodies of selected groups."
+        ],
+        "outputs": [
+          "Previous and saved override keys per body and the saved project hash. Whole-group reset flags cleared overrides for former members with RetiredOverride. Other groups and native materials remain unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Materials page",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved mass inputs or identify a stale or invalid selection"
         }
       },
       {
