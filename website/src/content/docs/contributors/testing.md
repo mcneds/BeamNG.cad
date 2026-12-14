@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Application tests and native physics qualification serve different purposes. A unit-test pass is not acceptance of a new generated vehicle.
+Start with the [first portable checks](/contributors/development/#first-portable-check) on a public checkout. The checks below cover broader software regression, execution in native applications and qualified engineering claims. Record which evidence supports each claim.
 
 For complete vehicle generation without SolidWorks, BeamNG or private vehicle
 inputs, start with the [portable synthetic benchmark](/reference/vehicle-benchmarks/).
@@ -16,7 +16,7 @@ For vehicle-specific checks, the [Mochi reference](/reference/mochi/) explains t
 
 ## Standard local regression
 
-From the project root:
+Use Windows with the [add-in build prerequisites](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#windows-add-in). From the project root:
 
 ```powershell
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
@@ -53,6 +53,8 @@ This requires SolidWorks and creates owned fixture documents under build output.
 
 Native fixture scripts can create documents, change owned fixture state and launch processes. Read each script's parameters and ownership contract before use.
 
+Follow the [SolidWorks session procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/solidworks-sessions.md) before launching or attaching to a shared host or changing registration.
+
 For limit straps and seat/brake configuration, build an isolated add-in bundle with COM registration and push-on-build disabled, then run `tools/Test-LimitStrap.ps1 -Bundle <absolute-bundle-directory>` from an STA PowerShell process. The script starts and closes its own SolidWorks process and creates a disposable two-occurrence assembly. Coordinate with other native work before starting it. It checks persisted mount ownership, strap edits and refusal rollback, invokes the bundled strap compiler, and compares seat/brake controls with their configuration APIs. Retain the native log, generated `strap.jbeam` and `vehicle-configuration-result.json` with the exact source revision and bundle hashes. This fixture does not run BeamNG; strap engagement in the game remains a separate open check.
 
 `tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1` exercises coherent and malformed saved face records against the compiled add-in without SolidWorks. CI and `Test-All.ps1` run this check. It verifies saved-data consistency; native remeasurement resolves the faces against the live CAD occurrence.
@@ -62,6 +64,8 @@ For each additional SolidWorks major version or service pack, complete the [host
 ## BeamNG acceptance
 
 Use the generated manifest and dedicated profile described in [Verification](/guides/verification/). Preserve the exact build and recorder identities. Rendered review, functional driving acceptance and physical qualification remain separately reported.
+
+For a physical accuracy claim, use measurements from a comparable hardware configuration with recorded conditions, instrumentation and uncertainty. The [math handbook](/math/) describes the independent reference models. The [Mochi evidence summary](/reference/mochi/) identifies which inputs are CAD-derived, simulation results or measured on hardware.
 
 A request already cancelled when acceptance starts creates no evidence directory or native session. Cancellation between recordings preserves completed results.
 

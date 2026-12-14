@@ -58,24 +58,9 @@ Use the [capabilities guide](https://beamng-cad.mcneds.dev/start/capabilities/) 
 
 Follow the [first-vehicle guide](website/src/content/docs/start/first-vehicle.mdx) for setup and the [button reference](website/src/content/docs/reference/workspace-panels.mdx) for controls and API links. Check each operation's availability against the build you use.
 
-## Develop and verify
-
-Build the Windows add-in from the repository root with COM registration disabled. It targets .NET Framework 4.7.2. For native checks, use the fixtures and applications listed in the [testing guide](website/src/content/docs/contributors/testing.md).
-
-Guarded development fixtures reserve the shared SolidWorks session before attaching, launching or changing registration. Follow the [session procedure](tools/solidworks-sessions.md) for build pins, nested calls and explicit handoffs. Ordinary builds keep `XCadRegDll=false`.
-
-```powershell
-dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
-```
-
-The handbook uses Astro Starlight. From `website/`, run `npm ci` and `npm run dev` for local editing. Run `npm run build` and `npm run preview` to check the production site and search. Keep the reviewed extracts and vendored calibration sources in the checkout. To inspect what a source export includes, run `python tools/prepare-github.py` from the repository root. [Website setup](website/README.md) · [Documentation maintenance](website/src/content/docs/contributors/documentation.md)
-
-The [architecture map](ARCHITECTURE.md) identifies source owners and packaged dependencies. The [campaign workflow](tools/campaigns/README.md) explains how verified changes reach main through independent review.
-
 ## Contributing
 
-Contributions through conventional and AI-assisted development are welcome. See the [Contributor Guide](CONTRIBUTING.md) for development setup, engineering verification, pull requests and optional campaign workflows, and the [architecture map](ARCHITECTURE.md) for implementation boundaries.
+The [Contributor Guide](CONTRIBUTING.md) covers a first public-fixture contribution, add-in compilation, engineering verification, pull requests and optional AI-assisted work. Use the [architecture map](ARCHITECTURE.md) to find implementation owners and the [project map](PROJECT_MAP.md) for file registration and packaging roles. The [handbook contributor section](https://beamng-cad.mcneds.dev/contributors/development/) provides the same starting points.
 
 ## Contact and support
 

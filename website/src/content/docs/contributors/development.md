@@ -17,19 +17,11 @@ This grant covers software, including documentation-site code, but excludes docu
 
 Read the [license scope in the repository](https://github.com/mcneds/BeamNG.cad#license), the [GNU GPL text](https://github.com/mcneds/BeamNG.cad/blob/main/LICENSE), the [host-linking exception](https://github.com/mcneds/BeamNG.cad/blob/main/LICENSE-EXCEPTION.txt), and the [third-party notices](https://github.com/mcneds/BeamNG.cad/blob/main/THIRD-PARTY-NOTICES.md) before redistributing software or assets.
 
-## Application layout
+## Find the source owner
 
-| Area | Responsibility |
-| --- | --- |
-| `beamng.cad/MainSwAddIn.cs` | Native commands and add-in entry point |
-| `beamng.cad/UI/` | WinForms workflow, selection, materials, joints and mod management |
-| `beamng.cad/Preparation/` | Persistent CAD state, native mates, appearance and companion assembly handling |
-| `beamng.cad/FramePipeline/` | Worker orchestration, geometry, templates, packaging and numerical models |
-| `dependencies/cad-calibration/` | Integrated Test Harness and Vehicle Wizard sources |
-| `tests/`, `tools/` | Regression tests, native fixtures, diagnostics and maintenance helpers |
-| `website/` | Maintained handbook, selected public assets and website tooling |
+Use the [architecture map](https://github.com/mcneds/BeamNG.cad/blob/main/ARCHITECTURE.md) to trace a workflow across the add-in, workers and numerical models. The [project map](https://github.com/mcneds/BeamNG.cad/blob/main/PROJECT_MAP.md) lists path roles for packaging and verification. Open the [automation reference](/reference/automation-api/) for the operation's supported inputs, runtime and results.
 
-The add-in targets .NET Framework 4.7.2, C# 8 and xCAD 0.8.0. Follow [installation](/start/install/) for build and registration. Refresh registration only when appropriate, and restart the native host after replacing managed assemblies.
+Follow the [contributor build steps](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#windows-add-in) for a Windows build with registration disabled. Use [installation](/start/install/) when intentionally registering the add-in for a native check.
 
 ## First portable check
 
@@ -47,7 +39,7 @@ python -m unittest discover -s tests -p test_joint_authoring.py
 
 The map checks confirm path registration and the generated reference without rewriting it. The joint tests exercise constraint classification, ownership, saved review state and attachment-release boundaries. They replay the published spherical, revolute and prismatic [joint snapshots](https://github.com/mcneds/BeamNG.cad/tree/main/tests/fixtures/native-joints) and report `OK` when the selected tests pass. No SolidWorks, BeamNG, Blender, CGAL or private vehicle model is needed for these checks.
 
-Use the [architecture map](https://github.com/mcneds/BeamNG.cad/blob/main/ARCHITECTURE.md) to find joint review. [`JointReview.cs`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/JointReview.cs) captures native mates and invokes `joint-scan`; its offline classification lives in [`joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py). Compare it with [`test_joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_joint_authoring.py), make a focused change and rerun the matching tests. Use [native checks](/contributors/testing/) for fresh CAD capture and vehicle behaviour.
+Find the joint review row in the architecture map. [`JointReview.cs`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/JointReview.cs) captures native mates and invokes `joint-scan`. [`joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_authoring.py) classifies the saved constraints. In [`test_joint_authoring.py`](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_joint_authoring.py), trace how the public revolute fixture constrains motion. For a classification change, add a focused reproduction, observe its baseline result and rerun the suite after the fix. Use the [review checklist](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#pull-requests-and-review) to report the commands and fixture limits. A fresh CAD capture or vehicle behaviour claim needs its own [native check](/contributors/testing/).
 
 For handbook work, follow [website setup and checks](/contributors/documentation/#local-setup). Run `npm run docs:check` before editing and report pre-existing stale hashes separately from failures introduced by your change. Follow the [documentation review procedure](/contributors/documentation/#changing-implementation-details); do not refresh hashes merely to make the check pass.
 
