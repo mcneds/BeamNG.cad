@@ -4,13 +4,26 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Durable job admission — December 14, 2026
 
-On `35ff25c`, assigning the jobs module to another name let a caller pass the source scan and submit a raw plan through `_persist`. Replacing a ZIP between planning and submission also admitted both a new vehicle job and a prebuilt sweep. An unknown operation reached the vehicle executor. A sweep test actually executed a caller-supplied sweep against a build parent.
+[PR #115](https://github.com/mcneds/BeamNG.cad/pull/115) landed at `d5ef932e3dacb7b02a215f835a488cb089061e53` with its [reviewed compiled checks](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700639198). On `35ff25c`, assigning the jobs module to another name let a caller pass the source scan and submit a raw plan through `_persist`. Replacing a ZIP between planning and submission also admitted both a new vehicle job and a prebuilt sweep. An unknown operation reached the vehicle executor. A sweep test actually executed a caller-supplied sweep against a build parent.
 
 The [store](../../../../beamng.cad/FramePipeline/harness_jobs.py) now requires an owner-issued input at insertion and rechecks new plans against current packages or capture bytes. Exact retries keep their original identity. Executors reload the running job for the required operation. The historical vehicle plan format omits the operation and identifies its scenario by protocol. Ordinary SQLite clients can still bypass this cooperative boundary by editing the database directly.
 
 The [offline cases](../../../../tests/test_api_extensions.py) exercise direct refusal, package replacement, preserved retries, proper sweep submission and incorrect dispatch. The 80-test cohort passed, including historical reads, experiment authoring and isolated packaging. The registration-disabled net472 build passed with 55 warnings, zero errors and 182 sidecars. Source and actual bundle produced identical independent scoring reports with ten refusals, no native launches and preserved build bytes. A separate Windows MCP smoke test timed out on both unchanged job code and the candidate during the first telemetry call. Preloading NumPy before stdio allowed the workflow to finish. The ordinary Windows transport remains unverified.
 
 Next, verify the hosted integration against current main and retain the native acceptance queue below. Run the job and scoring fixtures again if the runtime owners change.
+## Compiled admission and dispatch review — December 14, 2026
+
+[Follow-up review](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700236964) confirmed the four fixes and exposed a task-wrapped session field and an accessible nested write helper. The inspector now follows generic and array types and requires nested helpers to remain private. `PinnedLink` retains its existing disposal and saved-link checks.
+
+[Independent review of #115](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700132046) exposed a self-issuing getter, a nested issuer, a writable reference return and an explicit interface method on `624ab8b`. All four compiled cases passed the earlier checker and now fail admission. An additional fixture covers a shared session field. The positive control retains an ordinary inspection getter.
+
+Base `35ff25c5d4201183dcfe86794456b03e7c70b3ae` includes #97, #99, #80 and #100. [The latest #58 integration evidence](https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7505215027) supersedes the recovery hold. Keep the five offline repairs and their original evidence. The [native queue](#remaining-native-acceptance-queue) remains with the release owner. The API and typed-command campaigns own button coverage and UI migration respectively.
+
+The old audit accepted an extra factory, a same-name overload, an internal issuer, an extra public write and two pairs of swapped catalog targets. The new inspector also refused the original add-in's internal `CompanionOpening.OpenAssembly`. It accepted a path without the thread and link checks performed by `Open`. Only `Open` called it in production. The helper is now private and consumes the pinned link. [Independent builds](../../../../tests/test_engineering_contracts.py) isolate these routes, writable fields, setters and extra constructors. The [inventory](audit.md) covers 11 factory methods on nine types, including both existing alternate selectors. The public catalog, saved formats and runtime sidecars are unchanged.
+
+Offline Windows verification used a registration-disabled net472 build with 55 warnings and zero errors. The DLL audit, 182 sidecar inventory, project revision, saved brake, saved opening, companion-state, workspace, handbook and API/UI delivery checks passed. The handbook build checked 69 pages. Browser tests passed 188 with two skips. The changed-source documentation gate passed. Existing unrelated review differences remain visible in the full check. No native application ran.
+
+The durable job check above follows up the indirect persistence bypass.
 
 ## Final campaign integration — December 8, 2026
 
