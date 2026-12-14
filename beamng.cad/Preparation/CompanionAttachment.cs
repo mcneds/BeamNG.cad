@@ -110,18 +110,6 @@ namespace BeamNG.Cad.Preparation
             if (Pin(path) != expected) throw Changed();
         }
 
-        private static void Plan(List<Change> writes, string file, string previous, byte[] bytes, string digest)
-        {
-            if (Pin(file) != previous) throw Changed();
-            if (previous == digest) return;
-            if (previous != null)
-            {
-                var backup = file + ".bak";
-                writes.Add(new Change(backup, Pin(backup), File.ReadAllBytes(file)));
-            }
-            writes.Add(new Change(file, previous, bytes));
-        }
-
         private CompanionAttachmentReceipt Save()
         {
             var locks = new List<FileStream>();
@@ -138,142 +126,18 @@ namespace BeamNG.Cad.Preparation
                 var bytes = CompanionAssemblyLink.LinkBytes(ReceiptPath, Source.ProjectPath);
                 using var buffer = new MemoryStream(bytes, false);
                 var digest = ModPackage.Hash(buffer);
-                var writes = new List<Change>();
-                Plan(writes, WorkingLink, PreviousWorkingSha256, bytes, digest);
-                Plan(writes, SourceLink, PreviousSourceSha256, bytes, digest);
-                CompanionAttachmentReceipt saved;
-                try
-                {
-                    foreach (var write in writes) write.Stage();
-                    if (Pin(WorkingLink) != PreviousWorkingSha256 || Pin(SourceLink) != PreviousSourceSha256) throw Changed();
-                    saved = Publish(writes, digest);
-                }
-                catch (Exception failure)
-                {
-                    var retained = Cleanup(writes);
-                    if (retained.Length != 0)
-                        throw new AggregateException("link_recovery_required: inspect retained files " + string.Join(", ", retained), failure);
-                    throw;
-                }
-                // A cleanup problem cannot turn a verified commit into a refusal.
-                saved.CleanupPending = Cleanup(writes);
+                var files = new SavedFileBatch(Changed, "link_recovery_required");
+                files.Plan(WorkingLink, PreviousWorkingSha256, bytes);
+                files.Plan(SourceLink, PreviousSourceSha256, bytes);
+                CompanionAttachmentReceipt saved = null;
+                var retained = files.Commit(() => {
+                    saved = new CompanionAttachmentReceipt(this);
+                    if (saved.SourceLinkSha256 != digest || saved.WorkingLinkSha256 != digest) throw Changed();
+                });
+                saved.CleanupPending = retained;
                 return saved;
             }
             finally { foreach (var stream in locks) stream.Dispose(); }
-        }
-
-        private static string[] Cleanup(List<Change> writes)
-        {
-            var retained = new List<string>();
-            foreach (var write in writes)
-                try { write.Cleanup(); }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
-                {
-                    retained.Add(write.CleanupPath);
-                }
-            return retained.ToArray();
-        }
-
-        private CompanionAttachmentReceipt Publish(List<Change> writes, string digest)
-        {
-            try
-            {
-                foreach (var write in writes) write.Publish();
-                var result = new CompanionAttachmentReceipt(this);
-                if (result.SourceLinkSha256 != digest || result.WorkingLinkSha256 != digest) throw Changed();
-                return result;
-            }
-            catch (Exception failure)
-            {
-                var errors = new List<Exception> { failure };
-                foreach (var write in writes.AsEnumerable().Reverse())
-                    try { write.Restore(); } catch (Exception error) { errors.Add(error); }
-                if (errors.Count > 1)
-                    throw new AggregateException("link_recovery_required: inspect the companion links and retained originals before retrying.", errors);
-                throw;
-            }
-        }
-
-        // Stage beside each destination. Keep each replaced file until both links verify.
-        private sealed class Change
-        {
-            private readonly string path, expected, stage, original, digest;
-            private readonly byte[] bytes;
-            private bool published, staged, recovering;
-
-            internal Change(string path, string expected, byte[] bytes)
-            {
-                this.path = path;
-                this.expected = expected;
-                this.bytes = bytes;
-                using var buffer = new MemoryStream(bytes, false);
-                digest = ModPackage.Hash(buffer);
-                stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                original = stage + ".old";
-            }
-
-            internal void Stage()
-            {
-                if (Directory.Exists(path)) throw new IOException("A directory occupies " + path);
-                if (expected != null)
-                {
-                    using var check = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                    if (ModPackage.Hash(check) != expected) throw Changed();
-                }
-                using var file = File.Open(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                staged = true;
-                file.Write(bytes, 0, bytes.Length);
-            }
-
-            internal void Publish()
-            {
-                if (Pin(path) != expected) throw Changed();
-                Replace();
-            }
-
-            private void Replace()
-            {
-                if (expected == null) File.Move(stage, path);
-                else File.Replace(stage, path, original);
-                published = true;
-                staged = false;
-                // The displaced file is authoritative if a non-cooperating editor
-                // wrote between the last comparison and the operating system swap.
-                if (expected != null && Pin(original) != expected) throw Changed();
-            }
-
-            internal void Restore()
-            {
-                if (!published) return;
-                recovering = true;
-                if (Pin(path) != digest)
-                    throw new IOException("Another editor changed " + path + ". Inspect it before restoring " + original);
-                // Quarantine first. Neither restoration nor recovery may overwrite
-                // an intervening write, even after the ownership check above.
-                var displaced = stage + ".undo";
-                File.Move(path, displaced);
-                try
-                {
-                    if (Pin(displaced) != digest)
-                    {
-                        File.Move(displaced, path);
-                        throw new IOException("Another editor replaced " + path + " during rollback.");
-                    }
-                    if (expected != null) File.Move(original, path);
-                    File.Delete(displaced);
-                }
-                catch (Exception error)
-                {
-                    throw new IOException("Inspect " + path + " and retained files " + displaced + " and " + original, error);
-                }
-                published = false;
-            }
-
-            internal string CleanupPath => staged ? stage : original;
-            internal void Cleanup()
-            {
-                if (staged || (published && !recovering && expected != null)) File.Delete(CleanupPath);
-            }
         }
     }
 }

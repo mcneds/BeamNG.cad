@@ -140,6 +140,47 @@ namespace BeamNG.Cad.UI
             ModsDirectory = EffectiveModsDirectory(ModsDirectory);
             if (FrameOutput.Length == 0) FrameOutput = Path.Combine(local, "beamng.cad", "builds");
         }
+        // A build choice only updates the two recent paths. Preserve unrelated
+        // edits, including pending project choices in another modeless window.
+        internal string SelectionModsDirectory(ExporterSettings latest) =>
+            ModsDirectory == loaded[nameof(ModsDirectory)] ? latest.ModsDirectory : ModsDirectory;
+
+        internal Action PlanBuildSelection(SavedFileBatch files, string receipt, string project, string reviewedMods)
+        {
+            using var pin = File.Exists(m_Path) ? File.OpenRead(m_Path) : null;
+            var latest = Reload();
+            if (LoadError != null || latest.LoadError != null)
+                throw new InvalidDataException("invalid_settings: reopen and repair preferences before selecting a package.");
+            if (SelectionModsDirectory(latest) != reviewedMods ||
+                latest.LastBuildReceipt != loaded[nameof(LastBuildReceipt)] ||
+                (project != null && latest.LastProjectPath != loaded[nameof(LastProjectPath)]))
+                throw new InvalidDataException("stale_settings: reopen the manager to review the other window's selection.");
+            var root = pin == null
+                ? new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
+                    Values().Select(p => new XElement(p.Name, (string)p.GetValue(latest) ?? "")))
+                : XDocument.Load(m_Path).Root;
+            root.SetElementValue(nameof(LastBuildReceipt), receipt);
+            if (project != null) root.SetElementValue(nameof(LastProjectPath), project);
+            using var bytes = new MemoryStream();
+            new XDocument(root).Save(bytes);
+            files.Plan(m_Path, pin == null ? null : SavedFileBatch.Pin(m_Path), bytes.ToArray());
+            // Adopt the exact snapshot that was committed, only after the entire batch
+            // succeeds. Keep unrelated edits in this window pending for its own Save.
+            latest.LastBuildReceipt = receipt;
+            if (project != null) latest.LastProjectPath = project;
+            return () => {
+                foreach (var property in Values())
+                {
+                    var key = property.Name;
+                    var value = (string)property.GetValue(latest);
+                    if (key == nameof(LastBuildReceipt) || (project != null && key == nameof(LastProjectPath)) ||
+                        (string)property.GetValue(this) == loaded[key])
+                        property.SetValue(this, value);
+                    loaded[key] = value;
+                }
+            };
+        }
+
         public void Save()
         {
             // Modeless windows hold independent settings snapshots. Preserve fields

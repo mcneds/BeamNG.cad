@@ -12,6 +12,17 @@ test('look up an add-in button and follow its public counterpart', async ({ page
   await expect(page.locator('#test-plan').getByRole('link', { name:'Submit package' })).toBeVisible();
 });
 
+test('older button links explain the current action outside the live inventory', async ({ page }) => {
+  for (const [old, target] of [['capture-draft-points', 'capture'], ['convert-current-layout', 'import-reviewed-graph']]) {
+    await page.goto('/reference/add-in-buttons/#' + old);
+    const note = page.locator('#' + old);
+    await expect(note).toBeInViewport();
+    await expect(page.locator('[data-button-entry]#' + old)).toHaveCount(0);
+    await note.getByRole('link').click();
+    await expect(page.locator('[data-button-entry]#' + target)).toBeInViewport();
+  }
+});
+
 for (const [anchor, id, label] of [
   ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
   ['open-companion', 'companion.openLinked', 'Open companion'],
@@ -24,6 +35,7 @@ for (const [anchor, id, label] of [
   ['add-limit-strap', 'suspension.setLimitStrap', 'Add limit strap'],
   ['edit-limit-strap', 'suspension.setLimitStrap', 'Edit limit strap'],
   ['remove-limit-strap', 'suspension.setLimitStrap', 'Remove limit strap'],
+  ['choose-build', 'package.selectBuild', 'Choose build...'],
   ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
   ['refresh-status', 'package.inspectDelivery', 'Refresh status'],
   ['open-saved-project', 'project.openSaved', 'Open saved project…'],
