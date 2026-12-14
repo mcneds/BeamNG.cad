@@ -765,7 +765,7 @@ public static class NativeJointsTest {
     ((PartDoc)part).SetMaterialPropertyName2("",db,"Plain Carbon Steel");
     var colourFile=Path.Combine(folder,"colour"+i+".p2m");
     var colourValues=new[]{(i+1)/7.0,.1,.9-i*.1}.Select(x=>Math.Round(x*255)/255).ToArray();
-    var colourTemplate=File.ReadAllText(Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles),@"SOLIDWORKS Corp\SOLIDWORKS\data\graphics\materials\color.p2m"));
+    var colourTemplate=File.ReadAllText(Path.Combine(app.GetExecutablePath(),@"data\graphics\materials\color.p2m"));
     File.WriteAllText(colourFile,System.Text.RegularExpressions.Regex.Replace(colourTemplate,"(?m)^\"col1\".*$","\"col1\" "+string.Join(" ",colourValues.Select(x=>x.ToString("R",System.Globalization.CultureInfo.InvariantCulture)))));
     var finish=part.Extension.CreateRenderMaterial(colourFile);
     finish.PrimaryColor=(int)Math.Round((i+1)/7.0*255)|((int)Math.Round(.1*255)<<8)|((int)Math.Round((.9-i*.1)*255)<<16);
@@ -788,7 +788,7 @@ public static class NativeJointsTest {
      typeof(SyntheticNativeCad).GetMethod("MakeShape",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{app,part,shape,true});
      partPath=Path.Combine(folder,"reconstructed.SLDPRT");Save(part,partPath);
      var faces=((object[])((Body2)((object[])((PartDoc)part).GetBodies2(0,false))[0]).GetFaces()).Cast<Face2>().ToArray();
-     Call(captured,"Apply",part,faces,folder,new List<string>());Save(part,partPath);
+     Call(captured,"Apply",part,faces,folder,new List<string>(),app);Save(part,partPath);
      app.CloseDoc(part.GetTitle());part=(ModelDoc2)app.OpenDoc6(partPath,1,1,"",ref error,ref sourceWarning);Check(part!=null,"reopen reconstructed appearance");
      var restored=(part.Extension.GetRenderMaterials2(1,null) as object[]??new object[0]).Cast<RenderMaterial>().Where(a=>File.Exists(a.FileName)&&(a.GetEntities() as object[]??new object[0]).Any(e=>e is Face2)).ToArray();
      Check(restored.Length>0&&restored.All(a=>a.PrimaryColor==15079972),"missing appearance asset preserves captured colour through reopen; actual="+string.Join(",",restored.Select(a=>a.PrimaryColor)));

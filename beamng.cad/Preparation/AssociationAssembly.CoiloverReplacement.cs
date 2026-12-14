@@ -641,7 +641,7 @@ namespace BeamNG.Cad.Preparation
                 if (finish.Legacy==null) return;
                 var faces=((object[])body.GetFaces()).Cast<Face2>().ToArray();
                 foreach (var face in faces) face.MaterialPropertyValues=finish.Legacy;
-                finish.Native?.Apply(part,faces,directory,new List<string>());
+                finish.Native?.Apply(part,faces,directory,new List<string>(),edit.app);
             }
 
             private void RemovePreviousBody(CoiloverNativeSpringRecord record)

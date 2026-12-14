@@ -27,9 +27,13 @@ materials, effective face colours and native render appearances carry over,
 including appearances applied to components in the source assembly. The copier
 reconstructs the exposed finish and mapping properties and copies available
 appearance/texture files into an `appearances` folder beside the new parts. Keep
-that folder with the CAD. If an original custom `.p2m` is missing, its saved values
-are reconstructed on a standard colour appearance; missing assets are listed in
-the copy's `working-assembly.json` (under `parts/` in an update revision). Decals
+that folder with the CAD. If an original custom `.p2m` is missing, the copier
+reconstructs its saved values using `data/graphics/materials/color.p2m` from the
+connected SolidWorks installation. This also applies when refreshing appearances
+or replacing a spring. If both files are missing, restore one of them before
+retrying detailed transfer. For a new companion you can also use the basic
+colour option below. The copy lists missing assets in `working-assembly.json`
+(under `parts/` in an update revision). Decals
 and shader details not exposed by the API are not
 recreated. Check texture placement on transformed parts. This native CAD transfer
 is separate from BeamNG's approximate PBR conversion; it does not bake textures

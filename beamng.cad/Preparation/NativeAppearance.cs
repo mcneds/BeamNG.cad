@@ -8,7 +8,6 @@ using System.Threading;
 using BeamNG.Cad.Diagnostics;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
-using Environment=System.Environment;
 
 namespace BeamNG.Cad.Preparation
 {
@@ -58,12 +57,12 @@ namespace BeamNG.Cad.Preparation
             finally {if(File.Exists(temporary))File.Delete(temporary);}
         }
         // Register the finish. The caller refreshes once after applying all finishes to the part.
-        public void Apply(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes) =>
-            ApplyWithProgress(part,faces,folder,notes,null,null);
+        public void Apply(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes,ISldWorks host=null) =>
+            ApplyWithProgress(part,faces,folder,notes,null,null,host:host);
 
         internal void ApplyWithProgress(ModelDoc2 part,IEnumerable<Face2> faces,string folder,List<string> notes,
             Action<int> attachingFace,Action registering,DiagnosticOperation diagnostics=null,
-            int? componentIndex=null,int? appearanceIndex=null,CancellationToken token=default)
+            int? componentIndex=null,int? appearanceIndex=null,CancellationToken token=default,ISldWorks host=null)
         {
             T Native<T>(DiagnosticStage stage,Func<T> action,int? entityIndex=null,int? propertyIndex=null)
             {
@@ -80,7 +79,13 @@ namespace BeamNG.Cad.Preparation
             {
                 // A saved CAD appearance often outlives the custom .p2m file on
                 // its author's machine. Reconstruct its exposed values and maps.
-                sourceFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),@"SOLIDWORKS Corp\SOLIDWORKS\data\graphics\materials\color.p2m");
+                // Use the library of the connected session. Parallel installations
+                // can be on different drives or in a numbered SOLIDWORKS folder.
+                var root=Native(DiagnosticStage.ReadAppearanceLibrary,()=>host?.GetExecutablePath());
+                if(string.Equals(Path.GetFileName(root),"SLDWORKS.exe",StringComparison.OrdinalIgnoreCase))
+                    root=Path.GetDirectoryName(root);
+                if(!string.IsNullOrWhiteSpace(root)&&Path.IsPathRooted(root))
+                    sourceFile=Path.Combine(root,"data","graphics","materials","color.p2m");
                 if(!File.Exists(sourceFile))throw new FileNotFoundException("Cannot recreate the saved CAD finish; locate its appearance file.",file);
             }
             var extension=Native(DiagnosticStage.ReadAppearanceExtension,()=>part.Extension);

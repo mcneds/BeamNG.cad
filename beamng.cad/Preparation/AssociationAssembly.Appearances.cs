@@ -177,7 +177,7 @@ namespace BeamNG.Cad.Preparation
             foreach(var batch in changes.Where(c=>(restore?c.Before:c.After).Native!=null).GroupBy(c=>(restore?c.Before:c.After).Native))
                 // Live assets belong beside the part, not inside a backup the
                 // user may remove later to reclaim disk space.
-                batch.Key.Apply(part,batch.Select(c=>c.Face),Path.GetDirectoryName(part.GetPathName()),notes);
+                batch.Key.Apply(part,batch.Select(c=>c.Face),Path.GetDirectoryName(part.GetPathName()),notes,app);
             part.Extension.UpdateRenderMaterialsInSceneGraph(true);part.SetSaveFlag();
         }
         public async Task<string> RefreshAppearances(VehicleProject project,string receiptPath,string componentId,Action<int,string> progress,CancellationToken token)

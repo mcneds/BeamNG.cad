@@ -425,7 +425,7 @@ namespace BeamNG.Cad.Preparation
                                 Stage(DiagnosticStage.ApplyNativeAppearance);
                                 finish.Key.ApplyWithProgress(part,finish.Value,folder,receipt.Notes,
                                     face=>ReportFace(applyStage,face,faceCount,face==1||face==faceCount),
-                                    ()=>Report("registering "+stage),diagnostics,diagnosticComponentIndex,appearanceIndex-1,token);
+                                    ()=>Report("registering "+stage),diagnostics,diagnosticComponentIndex,appearanceIndex-1,token,app);
                             }
                             if(nativeFaces.Count>0)
                             {

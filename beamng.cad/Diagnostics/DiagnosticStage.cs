@@ -91,6 +91,7 @@ namespace BeamNG.Cad.Diagnostics
         ReadAppearanceConfigurationManager = 217,
         ReadAppearanceActiveConfiguration = 218,
         ReadAppearanceDisplayStates = 219,
-        RegisterRenderMaterial = 220
+        RegisterRenderMaterial = 220,
+        ReadAppearanceLibrary = 221
     }
 }
