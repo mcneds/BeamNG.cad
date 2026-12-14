@@ -38,6 +38,19 @@
     "The square input retained its aspect ratio with horizontal padding. The hull originally packaged without a project identity matched its exported JBeam source. Both callers produced identical 1024 by 576 pixel JPEGs per source. An unrelated parent, loop, changed archive or source, malformed OFF mesh or unreadable image produced no file."
   ],
   "limits": "No live picker, active SolidWorks viewport, running vehicle, process-crash recovery or release qualification.",
+  "lineageReview": {
+    "applicationRevision": "70adaf6f7d7654eea78d096a86fa52d6091a8e3b",
+    "base": "6f075151c66ed6a09b6c3a6a1f6ed91587f52dfb",
+    "buildRun": "api-linked-20261214-205646-03687ed5",
+    "run": "api-linked-20261214-205657-1d95884e",
+    "addInSha256": "6fdfda324eab2d1401f67eb3de6e641ce0df14e2b87f2a43e18bef48d2114201",
+    "projectSha256": "fdaeca6f4db59a2ac0e4736995940ecefecf8f2aa9738ed4647624a58b5c6f99",
+    "profileSha256": "d72aa515211b588fd5a2f788bb5e88bdcd84494deaf46adb5fcde4227fb0b3e3",
+    "frameJpegSha256": "ec99ebe53cc89f5f1e4aa3ab738ee04019ec5c92a53b65bd064cfefdbe619cf8",
+    "beamJpegSha256": "704253e4829b607dc6b947295e44bd314b7991eedcaf4b7c2a97bdf02ab2f27c",
+    "checks": "The client passed 20 profile and 22 preview cases. The manager passed 16 profile and 20 preview cases plus eight existing regressions. Synthetic component, vehicle and metadata receipts linked to the frame using the production provenance fields. Both callers matched every receipt hash and JPEG, including the beam-only OFF fixture. Both refused an unrelated same-project frame, a valid replacement triangle despite its current hash, a truncated file and an out-of-range beam index without changes to any fixture file.",
+    "scope": "The chain uses fixture receipts over offline packages. A historic hull without a recorded calibration digest can only be checked against the caller's current source hash."
+  },
   "integrated": {
     "applicationRevision": "f6263d0206264eb1c7aa2f35c84eb1b7afb52b63",
     "base": "cab32ca6d6a5a1a20a25fac821e7e31da5d9d4a5",

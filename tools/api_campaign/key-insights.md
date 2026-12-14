@@ -1,6 +1,6 @@
 # API Campaign insights
 
-- A selector image belongs to the draft until Save. Validate the selected receipt and the original JBeam at an unowned parent before rendering its hull. [Decision](evidence/package-profile.json)
+- A selector image remains a draft until Save. Component and vehicle revisions pin frame or baseline receipts, while legacy exports pin the original JBeam. Check the recorded calibration hull hash before rendering polygons or fixed-graph beam pairs. [Decision](evidence/package-profile.json)
 
 - A body can move to another coilover while an old override stays behind. A group reset checks every current owner and reports the retired entry without changing the new owner. [Decision](evidence/material-mass.json)
 
