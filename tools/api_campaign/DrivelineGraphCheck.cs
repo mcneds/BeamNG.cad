@@ -205,8 +205,10 @@ public static class DrivelineGraphCheck
         var path=document+".beamng-project.json";
         Fixture(document,path,"request");
         var before=State(directory);
-        foreach(var reason in new[]{"unsupported_version","wrong_identity","incomplete","settings","unsupported_graph"}){
+        foreach(var reason in new[]{"unsupported_version","wrong_identity","incomplete","settings","unsupported_graph","unnamedPort","unindexedPort"}){
             var draft=Draft("request");
+            if(reason=="unnamedPort")draft=draft.Replace("\"id\":\"out\",","");
+            if(reason=="unindexedPort")draft=draft.Replace("\"index\":1,","");
             if(reason=="incomplete")draft="{\"version\":3}";
             if(reason=="settings")draft=draft.Replace("{\"gearRatio\":2.75}","[{\"gearRatio\":2.75}]");
             if(reason=="unsupported_graph")draft=draft.Replace("\"version\":3","\"version\":4");
