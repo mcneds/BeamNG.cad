@@ -1,4 +1,5 @@
 import { el, field, when, num, countedProgress } from './report-ui.js';
+import { validDriving } from './report-contract.js';
 let last, offline = false;
 
 function facts(trial) {
@@ -243,6 +244,10 @@ async function refresh() {
     if (res.status === 401) { location.replace("/"); return; }
     if (!res.ok) throw new Error();
     const data = await res.json();
+    if (data === null ? last !== undefined && last !== null :
+      typeof data?.digest !== 'string' || !Number.isFinite(Date.parse(data.observed)) || !validDriving(data.snapshot)) {
+      throw new Error();
+    }
     if (!last || data?.digest !== last.digest) paint(data?.snapshot);
     last = data;
     offline = false;
