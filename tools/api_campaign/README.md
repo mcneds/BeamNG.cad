@@ -119,6 +119,10 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare project mass edits
+
+Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.
+
 ### Reproduce package delivery inspection
 
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.

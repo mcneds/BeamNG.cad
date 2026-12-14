@@ -37,6 +37,12 @@ stretching their metal bodies. Only the coil uses the existing suspension
 flexbody binding. This follows [BeamNG's recommended mesh separation](https://documentation.beamng.com/modding/vehicle/vehicle-art/modeling/#shock-absorbers--coilovers).
 Captured appearance slots are retained for all three pieces.
 
+For a project-only mass override, select the coilover bodies in **Materials**
+and open **Coilover mass material…**. A selected-body reset preserves overrides
+on the other bodies. A group reset clears every override in each selected
+group. [Review the mass inputs](/guides/components/#set-mass-and-physical-materials)
+and refresh tagged CAD before rebuilding.
+
 Splitting visuals adds no nodes, mass or forces. The parent physical group still
 supplies coilover mass, and the existing bounded beams supply spring preload,
 damping and travel limits. Appearance packaging checks that the physical snapshot

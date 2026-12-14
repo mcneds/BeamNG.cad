@@ -30,6 +30,8 @@
     "project.refreshTaggedCad": ["solidworks","BeamNG.Cad.Preparation.TaggedCadApi.RefreshAsync"],
     "project.resetImportedTemplate": ["headless","BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync"],
     "project.selectVehicleCalibration": ["headless","BeamNG.Cad.Preparation.VehicleCalibrationApi.SelectAsync"],
+    "material.setSheetThickness": ["headless","BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness"],
+    "material.setCoiloverMaterial": ["headless","BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial"],
     "project.setSeatCamera": ["headless","BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera"],
     "suspension.setLimitStrap": ["solidworks","BeamNG.Cad.Preparation.VehicleConfiguration.SetLimitStrap"],
     "test.plan": ["standalone","harness_jobs.py test.plan"],
@@ -38,6 +40,13 @@
     "variant.build": ["standalone","vehicle_capture.py build"]
   },
   "routes": {
+    "SetSheetThickness": {"id":"set-sheet-thickness","operations":["material.setSheetThickness"],"view":"MaterialsPage","name":"SetMaterialSheetThickness","target":"OpenSheetThickness()"},
+    "ApplyThickness": {"id":"apply-thickness","operations":["material.setSheetThickness"],"view":"Dialog","file":"MaterialsPage.PhysicalProperties"},
+    "CoiloverMassMaterial": {"id":"coilover-mass-material","operations":["material.setCoiloverMaterial"],"view":"MaterialsPage","name":"CoiloverMassMaterial","target":"ShowMassMenu()","listener":["ProjectWorkspace.Materials","materials.CoiloverMassRequested","SaveCoiloverMassMaterials"]},
+    "ResetCoiloverBodies": {"id":"use-solidworks-material-for-selected-bodies","operations":["material.setCoiloverMaterial"],"view":"CoiloverMaterialMenu","file":"MaterialsPage","target":"Choose(null,false)"},
+    "ResetCoiloverGroups": {"id":"reset-selected-coilover-groups-to-solidworks-materials","operations":["material.setCoiloverMaterial"],"view":"CoiloverMaterialMenu","file":"MaterialsPage","target":"Choose(null,true)"},
+    "SteelCoiloverBodies": {"id":"steel-7-850-kg-m","operations":["material.setCoiloverMaterial"],"view":"CoiloverMaterialMenu","file":"MaterialsPage","target":"Choose(\"steel\",false)"},
+    "AluminumCoiloverBodies": {"id":"6061-aluminum-2-700-kg-m","operations":["material.setCoiloverMaterial"],"view":"CoiloverMaterialMenu","file":"MaterialsPage","target":"Choose(\"aluminum_6061\",false)"},
     "BrakeComponentSettings": {"id":"brake-component-settings","operations":["component.setBrakeType"],"view":"ComponentWorkflow","target":"EditBrakeComponent"},
     "SetCaliperContactFaces": {"id":"set-caliper-contact-faces","operations":["component.measureCaliperFaces"],"view":"ComponentWorkflow","target":"MeasureCaliper(false)"},
     "RemeasureCaliperFaces": {"id":"remeasure-caliper-faces","operations":["component.measureCaliperFaces"],"view":"ComponentWorkflow","target":"MeasureCaliper(true)"},

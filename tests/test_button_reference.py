@@ -274,6 +274,11 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_reject_bypasses_and_inconsistent_dispatch(self):
         buttons, ops, inventory, sources = GENERATOR["inputs"]()
         for file, before, after in [
+            ("MaterialsPage", "RegisteredButton.SteelCoiloverBodies(this)", "RegisteredButton.ResetCoiloverGroups(this)"),
+            ("RegisteredButton", 'Choose("steel",false)', 'Choose("aluminum_6061",false)'),
+            ("MaterialsPage", "", 'menu.Items.Add("Use SolidWorks material for selected bodies", null, Wrong);'),
+            ("MaterialsPage.PhysicalProperties", "RegisteredButton.ApplyThickness()", 'new Button {Text="Apply thickness"}'),
+            ("ProjectWorkspace.Materials", "materials.CoiloverMassRequested += SaveCoiloverMassMaterials;", ""),
             ("ComponentWorkflow", "RegisteredButton.CaptureMountPoints(this)", "/*RegisteredButton.CaptureMountPoints(this)*/"),
             ("ComponentWorkflow", "RegisteredButton.VerifyPackage(this)", "RegisteredButton.VerifyScenarios(this)"),
             ("ComponentWorkflow", "", 'Button(panel, "Renamed preview", () => Run(Preview));'),

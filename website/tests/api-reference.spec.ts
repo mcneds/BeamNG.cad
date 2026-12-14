@@ -13,6 +13,13 @@ test('look up an add-in button and follow its public counterpart', async ({ page
 });
 
 for (const [anchor, id, label] of [
+  ['set-sheet-thickness', 'material.setSheetThickness', 'Set sheet thickness…'],
+  ['apply-thickness', 'material.setSheetThickness', 'Apply thickness'],
+  ['coilover-mass-material', 'material.setCoiloverMaterial', 'Coilover mass material…'],
+  ['use-solidworks-material-for-selected-bodies', 'material.setCoiloverMaterial', 'Use SolidWorks material for selected bodies'],
+  ['reset-selected-coilover-groups-to-solidworks-materials', 'material.setCoiloverMaterial', 'Reset selected coilover groups to SolidWorks materials'],
+  ['steel-7-850-kg-m', 'material.setCoiloverMaterial', 'Steel (7,850 kg/m³)'],
+  ['6061-aluminum-2-700-kg-m', 'material.setCoiloverMaterial', '6061 aluminum (2,700 kg/m³)'],
   ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
   ['open-companion', 'companion.openLinked', 'Open companion'],
   ['locate-existing-companion', 'companion.attach', 'Locate existing companion...'],

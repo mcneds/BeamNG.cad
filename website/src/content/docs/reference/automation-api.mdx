@@ -238,6 +238,28 @@ In **Components → CAD assignment**, choose **New component**, enter the name a
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
 
+## Save project mass inputs
+
+Inspect the saved project and keep its ID, SHA-256 and component IDs. These
+operations edit the project's mass inputs without writing to CAD. For example,
+the audit's 2.75 mm bulk thickness becomes 0.00275 m in the client.
+
+```csharp
+var sheets = ProjectMassEdit.SetSheetThickness(
+    path, projectId, projectSha256, new[] { leftId, rightId }, 0.00275, version: 1);
+var targets = new Dictionary<string, string[]> { [coiloverId] = new[] { bodyId } };
+var saved = ProjectMassEdit.SetCoiloverMaterial(
+    path, projectId, sheets.SavedProjectSha256, targets, "bodies", "steel", version: 1);
+```
+
+Use `steel` or `aluminum_6061` for selected bodies. To remove overrides, pass
+`null` for the material with scope `bodies` or `groups`. The latter resets every
+body in each named group. Supply an assigned body ID for each selected group.
+Inspect `Changes` for the previous and saved values. A null material uses the
+native assignment. Each call requires the saved revision it will edit.
+Refresh the audit if the project changed, including after applying an earlier
+draft. The one-group thickness shortcut opens the physical editor separately.
+
 ## Edit the physical bodies assigned to a component
 
 In **Components → CAD assignment**, select the group you want to edit. **Set to selected** replaces its bodies. **Add to component** keeps existing bodies and adds the selection. **Assign whole components** expands a picked face or body to every available body of its owning occurrence. **Remove selected** subtracts matching bodies and **Clear bodies** empties the assignment.

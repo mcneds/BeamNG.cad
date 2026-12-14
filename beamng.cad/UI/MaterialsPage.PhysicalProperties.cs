@@ -31,7 +31,7 @@ namespace BeamNG.Cad.UI
         private bool changingPhysicalGroup, selectingMaterialTab, physicalContextCurrent = true, auditNeedsRefresh;
 
         public Func<ComponentPhysicalPropertiesEditor, string, bool> ApplyPropertiesRequested { get; set; }
-        public Func<IReadOnlyList<string>,double,bool> SheetThicknessRequested { get; set; }
+        public Func<IReadOnlyList<MaterialAuditRow>,double,bool> SheetThicknessRequested { get; set; }
         public event Action<string> ReviewVisualMassRequested;
 
         private void AddMaterialTabs(Control audit)
@@ -217,10 +217,10 @@ namespace BeamNG.Cad.UI
                 var names=new TextBox {Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Width=390,Height=70,
                     Text=string.Join(Environment.NewLine,groups.Select(id=>FindPhysicalGroup(id).Name))};
                 var input=new NumericUpDown {Minimum=.01m,Maximum=1000,DecimalPlaces=2,Value=2,AccessibleName="Thickness in millimetres"};
-                var apply=new Button {AutoSize=true,Text="Apply thickness",DialogResult=DialogResult.OK};
+                var apply=RegisteredButton.ApplyThickness();
                 stack.Controls.Add(label);stack.Controls.Add(names);stack.Controls.Add(new Label {Text="Thickness (mm)",AutoSize=true});
                 stack.Controls.Add(input);stack.Controls.Add(apply);dialog.Controls.Add(stack);dialog.AcceptButton=apply;
-                if(dialog.ShowDialog(this)==DialogResult.OK&&SheetThicknessRequested?.Invoke(groups,(double)input.Value/1000)==true)
+                if(dialog.ShowDialog(this)==DialogResult.OK&&SheetThicknessRequested?.Invoke(selected,(double)input.Value/1000)==true)
                     RefreshRequested?.Invoke();
                 return;
             }
