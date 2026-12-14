@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T21:13:30Z",
-  "next": "Compare graph draft creation and editing through both callers. Account for 145 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
+  "observed": "2026-12-14T21:51:01Z",
+  "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -351,6 +351,20 @@
       "acceptance": "Match six edits by body and group across the manager and client. Reopen thickness in metres. Clear retired overrides without changing a new owner. Reject ambiguous ownership, stale audits and blocked saves without collateral writes.",
       "evidence": "evidence/material-mass.json",
       "evidenceSha256": "48811fcfff5e3c42f126dc8b08e641e68d35eead270f6118a75943ae68ae0c5d"
+    },
+    {
+      "id": "package-profile",
+      "label": "Save a project profile and prepare selector images",
+      "acceptance": "Compare the saved profile, generated JPEGs, source pins and receipts through Mod Manager and a separate client. Refuse stale owners, changed archives, invalid images and locked saves without unintended writes.",
+      "evidence": "evidence/package-profile.json",
+      "evidenceSha256": "47b8ea815344c4b62e891dcaafe2168d94fcedecaf507a0e9145f6fad5eeb2a5"
+    },
+    {
+      "id": "package-actions",
+      "label": "Apply and install the reviewed package",
+      "acceptance": "Compare both callers on a pinned parent and profile. Preserve source files on stale or cancelled requests. Recover child selection after a blocked backup. Verify installed ZIPs, backups and receipts on replace, replay and reinstall.",
+      "evidence": "evidence/package-actions.json",
+      "evidenceSha256": "1115d3c7900670fbfbd570b24914b3a8b0d82c46153d324bab6434270744d8d9"
     },
     {
       "id": "driveline-apply-graph",

@@ -1682,15 +1682,21 @@
       "id": "choose-image",
       "group": "Build and delivery",
       "label": "Choose image...",
-      "description": "Select an image to use as the vehicle thumbnail.",
-      "coverage": "planned"
+      "description": "Fit an image into a new selector JPEG without stretching it. Save the profile to keep the reference.",
+      "coverage": "public",
+      "operations": [
+        "package.createPreview"
+      ]
     },
     {
       "id": "use-hull-image",
       "group": "Build and delivery",
       "label": "Use hull image",
-      "description": "Use the saved hull rendering as the package image.",
-      "coverage": "planned"
+      "description": "Render the selected build's hull as a selector JPEG. Check the parent build if the hull is missing, or choose an image.",
+      "coverage": "public",
+      "operations": [
+        "package.createPreview"
+      ]
     },
     {
       "id": "capture-solidworks-viewport",
@@ -1703,29 +1709,40 @@
       "id": "remove-image",
       "group": "Build and delivery",
       "label": "Remove image",
-      "description": "Remove the selected thumbnail override.",
-      "coverage": "planned"
+      "description": "Clear the draft thumbnail. Save the profile to remember the change. The image file and existing ZIP stay in place.",
+      "coverage": "interface"
     },
     {
       "id": "save-for-future-builds",
       "group": "Build and delivery",
       "label": "Save for future builds",
-      "description": "Save customization choices as defaults for subsequent builds.",
-      "coverage": "planned"
+      "description": "Save the vehicle profile and preview reference. Reopen the manager if another window edited the profile. Apply separately to update the selected package.",
+      "coverage": "public",
+      "operations": [
+        "package.saveProfile"
+      ]
     },
     {
       "id": "apply-to-selected-build",
       "group": "Build and delivery",
       "label": "Apply to selected build",
-      "description": "Apply the reviewed customization to the selected package.",
-      "coverage": "planned"
+      "description": "Save the profile, create a new package from the reviewed build and select it. The parent and installed ZIP stay in place. Review the child before installing.",
+      "coverage": "public",
+      "operations": [
+        "package.saveProfile",
+        "package.applyProfile",
+        "package.selectBuild"
+      ]
     },
     {
       "id": "install-selected-build",
       "group": "Build and delivery",
       "label": "Install selected build",
-      "description": "Install the selected completed package in the configured mods directory.",
-      "coverage": "planned"
+      "description": "Install the reviewed ZIP in the configured mods folder. Replacement keeps a backup. A matching ZIP stays in place unless you request reinstall. Refresh after another edit.",
+      "coverage": "public",
+      "operations": [
+        "package.install"
+      ]
     },
     {
       "id": "refresh-status",
@@ -3329,7 +3346,7 @@
         ],
         "liveContext": [],
         "inputs": [
-          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. Optional receipt hash and project ID pin the requested inputs."
+          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. The inspection reports the resolved Windows paths for the receipt and existing mods folder. Optional receipt hash and project ID pin the requested inputs."
         ],
         "acceptedProvenance": [
           "Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."
@@ -3344,6 +3361,58 @@
           ],
           "handledBy": "headless",
           "reply": "Return the observed build and installation identity"
+        }
+      },
+      {
+        "id": "package.createPreview",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."
+        ],
+        "acceptedProvenance": [
+          "A chosen image or work/mochi_hull.off from the selected build's frame. Verify parent receipt pins, project ownership, archives, exported JBeam source for legacy parents and any recorded calibration hull hash. Fixed-graph refits can contain beam pairs."
+        ],
+        "outputs": [
+          "Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Mod Manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return a new selector image or identify the source to review again"
+        }
+      },
+      {
+        "id": "package.saveProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."
+        ],
+        "acceptedProvenance": [
+          "The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."
+        ],
+        "outputs": [
+          "Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Mod Manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved profile or identify the input to review again"
         }
       },
       {
@@ -3370,6 +3439,62 @@
           ],
           "handledBy": "headless",
           "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"
+        }
+      },
+      {
+        "id": "package.applyProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and saved project profile"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass a version 1 delivery inspection, Python executable, output root, SHA-256 of the saved profile and the preview SHA-256 or null. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Inspect the parent against its owning project. The project, parent receipt, ZIP, profile and preview must still match. Resolve missing or changed inputs before trying again."
+        ],
+        "outputs": [
+          "Parent and explicit child inspections, profile path and hashes. Each application creates a separate child. Call package.selectBuild to remember that child as the manager does. Installation is separate."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the checked child and its parent or identify the rejected input"
+        }
+      },
+      {
+        "id": "package.install",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and game installation"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass the version 1 package.inspectDelivery result for the intended mods directory, the Python executable and game directory. Set reinstall to back up and replace even a matching ZIP. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Use absolute paths. The project, build and archive must match the review. For a project, require the project ID and namespace on the build. The worker checks the previously installed hash or absence under the mods lock. Inspect a changed destination again."
+        ],
+        "outputs": [
+          "The installation.json path and SHA-256, action, installed ZIP path and SHA-256, optional backup path and previous hash, game directory and reviewed build. This checks disk contents only. Inspect the files before retrying an unverified result."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the verified installation or identify the changed file, duplicate vehicle or recovery action"
         }
       },
       {

@@ -127,15 +127,48 @@ For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the
 
 ### Compare driveline Apply
 
-Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.
+Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.
 
 For the native check, use a disposable copy with a measured shaft. Record the document, configuration, update stamp, project hash, shaft ID and ordered cylinder and cap IDs. Edit a ratio in the panel and apply. Replay the same graph against a restored copy through the client. Compare both receipts and reload the projects before running Check graph. Reassign a body or change the active configuration before a new measurement and confirm the stale picks cannot commit. A saved graph does not establish native resolution, compilation or Drive behavior.
+
+### Compare profiles for future builds
+
+Prepare an unused delivery fixture as below. Use two new Windows PowerShell STA processes with the same registration-disabled assembly and fixture. Run `tools/api_campaign/Test-PackageProfile.ps1 -BuildDirectory BIN -Fixture FIXTURE -Caller Client` first and repeat with `-Caller Manager`. Compare the two `observations.json` files in the fixture's `profile-Client` and `profile-Manager` folders. Only the caller folder in the profile path may differ.
+
+Check the project, backup and saved profile bytes, the JPEG hash, the six saved fields and the installed ZIP. Removing a thumbnail changes the draft only. A refused save must retain the complete file inventory and hashes, including any competing edit. The manager uses a real Save button. No file picker, SolidWorks view or game process is required.
+
+The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` in each output folder. Expect two distinct managed paths per source, identical JPEG bytes and matching project, source and receipt hashes. Check the padding on the square input and the original JBeam digest at the legacy parent. Reject a foreign parent, changed archive, receipt cycle, stale project or profile, missing image and malformed mesh without creating a thumbnail. Picker cancellation must leave the draft empty. This fixture supplies the picker response and gives no credit for native viewport capture.
 
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.
 
 ### Reproduce package delivery inspection
+
+The two clients below also exercise Apply, selection and Install. Keep the same
+fixture between calls. Use a fresh directory for a new run. The game directory
+contains an inert marker. No game process starts.
+
+Both callers start with identical profiles and save the same edits. Repeat
+the preparation in a new directory with `--preview-jpeg PATH` pointing to
+the image from the selector check. The reducer verifies both JPEG entries
+in the child and checks that the original profile survived in the backup.
+
+Compare the selected parent, saved profile, child receipt, project, installed
+file and backups. The reducer checks each archive against its own raw hash
+and compares all ZIP bytes across clients except the DOS timestamp fields.
+Inspect the refusal traces for changed inputs and the recovery case with a
+locked project backup. Each caller must reuse the completed child after the
+lock clears. Install that child in the same manager, then edit a field and
+verify the next install is refused. Compare replacement, unchanged retry
+and forced reinstall with each saved installation record. These checks
+cover files on disk only.
+
+After reducing both clients on Windows, run
+`tools/api_campaign/Test-DeliveryJunctions.ps1 -BuildDirectory BIN -Fixture FOLDER -PythonExecutable PYTHON`
+once on the disposable fixture. It creates four NTFS junctions under the
+fixture. Check the resolved parent, child, game and mods paths and the
+actual backup and installation hashes in `junction-check/verified.json`.
 
 For the saved choice, prepare a fresh fixture as described below. In a new Windows PowerShell STA process, run `tools/api_campaign/Test-BuildSelection.ps1 -BuildDirectory BIN -Fixture FIXTURE`. The client calls `PackageBuildSelection.Commit` on an explicit review. The manager clicks **Choose build** with the file picker response supplied by the fixture. Compare the retained projects and receipts in `selection/proof`. Both callers begin with project and installed revision A. After selection the project points to B and the installation remains A. Refusals must leave the complete fixture file inventory and hashes unchanged. Only the manager updates the two recent paths in its isolated preferences.
 

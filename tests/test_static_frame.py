@@ -102,6 +102,38 @@ class StaticFrameTests(unittest.TestCase):
         mods.mkdir(parents=True)
         return self.root / "result/static_frame_build.json", game, mods
 
+    def test_install_checks_the_review_inside_the_lock_before_staging(self):
+        receipt, game, mods = self.install_fixture()
+        target = mods / "ak1di_mochi.zip"
+        report = receipt.parent / "installation.json"
+        report.write_bytes(b"previous receipt")
+        target.write_bytes(b"reviewed")
+        reviewed = pipeline.digest(target)
+        original_lock = pipeline.install_lock
+
+        @contextlib.contextmanager
+        def intervening_writer(path):
+            target.write_bytes(b"newer")
+            with original_lock(path):
+                yield
+
+        for expected in (reviewed, "missing", ""):
+            with self.subTest(expected=expected), patch.object(pipeline, "install_lock", intervening_writer):
+                with self.assertRaisesRegex(ValueError, "stale_installation"):
+                    pipeline.install(receipt, game, mods, reinstall=True, expected_installed=expected)
+                self.assertEqual(target.read_bytes(), b"newer")
+                self.assertEqual(report.read_bytes(), b"previous receipt")
+                self.assertEqual(list(mods.iterdir()), [target])
+                self.assertFalse((mods.parent / "TrueMeshExporter-backups").exists())
+        target.unlink()
+        with self.assertRaisesRegex(ValueError, "stale_installation"):
+            pipeline.install(receipt, game, mods, expected_installed=reviewed)
+        self.assertEqual(list(mods.iterdir()), [])
+        self.assertEqual(report.read_bytes(), b"previous receipt")
+        first = pipeline.install(receipt, game, mods, expected_installed="missing")
+        self.assertEqual(first["action"], "installed")
+        self.assertEqual(pipeline.digest(target), first["sha256"])
+
     def test_install_is_idempotent_and_replacement_backs_up(self):
         receipt, game, mods = self.install_fixture()
         unrelated = mods / "other.zip"; unrelated.write_bytes(b"unrelated mod")

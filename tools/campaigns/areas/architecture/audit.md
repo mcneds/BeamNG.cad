@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 69 public operations and 22 executable Python workers. The Windows build checks 79 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 73 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The joints-driveline scenario checks `driveline.applyGraph` at the save boundary. Its toolbar command reaches the public operation through the production Components workflow. The client and button comparisons in `Test-DrivelineGraph.ps1` cover revisions, ownership, retained anchors and independent layout retry.
 
@@ -14,7 +14,13 @@ The combined inventory assigns `project.openSaved` and its `SavedProjectOpening.
 
 In package-build, `package.selectBuild` commits an explicit `package.inspectDelivery` review. Choose build and `PackageBuildSelection.Commit` recheck the project, receipt and ZIP before remembering the selection. Only the manager updates recent preferences. Both callers leave the installed ZIP in place.
 
+The package-build scenario owns `package.createPreview` and `package.saveProfile`. The additional `ModIdentityExport` reader checks the original JBeam digest at the transition to an older package with no vehicle owner. `ModParentPins` reads the frame and baseline receipt hashes. `ModCalibrationInputs` reads the recorded OFF digest. Profile saves use the reviewed project and previous profile revision.
+
 The saved-project editor uses `material.setSheetThickness` and `material.setCoiloverMaterial` for project mass inputs. Only the application checks live model and configuration context. Both callers pass the saved revision and check body ownership. The operations leave physical CAD materials untouched.
+
+`package.applyProfile` uses the saved profile on the parent build's project. It holds the reviewed files open while customizing and returns an explicit inspection of the new child. Both callers use `package.selectBuild` separately. A blocked selection can be retried using the same child.
+
+`package.install` uses the reviewed mods path and installed SHA-256 or absence. The worker checks the destination under its folder lock. The manager and automation client both verify the existing version 1 installation record, installed file and any backup. Disk installation gives no evidence about the vehicle loaded in Drive.
 
 Each [scenario](scenarios.json) names its production owner, required fact, current boundary, refusal case and a maintained fixture. A fixture path is a verification route. It does not assert that every operation in the family has passed that fixture or that native CAD and vehicle behavior are qualified.
 
