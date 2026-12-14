@@ -71,6 +71,11 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class DrivelinePanel
+    {
+        void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
+    }
+
     internal sealed partial class MaterialsPage
     {
         void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();
@@ -129,6 +134,26 @@ namespace BeamNG.Cad.UI
                 Text = Help.label;
             }
             protected override void OnClick(EventArgs e) => run();
+        }
+
+        internal sealed class StripCommand : ToolStripButton
+        {
+            internal ButtonHandbook.Entry Help { get; }
+            private readonly Action run;
+            internal StripCommand(RegisteredButton command)
+            {
+                if (command.execute == null || command.alternate != null) throw new InvalidOperationException();
+                run = command.execute;
+                Help = command.Help;
+                Name = command.Name;
+                Text = Help.label;
+            }
+            protected override void OnClick(EventArgs e) => run();
+        }
+
+        internal StripCommand AsStripButton()
+        {
+            using (this) return new StripCommand(this);
         }
 
         internal MenuCommand AsMenuItem()

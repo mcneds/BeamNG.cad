@@ -35,6 +35,7 @@
     "project.refreshTaggedCad": ["solidworks","BeamNG.Cad.Preparation.TaggedCadApi.RefreshAsync"],
     "project.resetImportedTemplate": ["headless","BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync"],
     "project.selectVehicleCalibration": ["headless","BeamNG.Cad.Preparation.VehicleCalibrationApi.SelectAsync"],
+    "driveline.applyGraph": ["headless","BeamNG.Cad.Preparation.DrivelineEdit.Apply"],
     "material.setSheetThickness": ["headless","BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness"],
     "material.setCoiloverMaterial": ["headless","BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial"],
     "project.setSeatCamera": ["headless","BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera"],
@@ -45,6 +46,7 @@
     "variant.build": ["standalone","vehicle_capture.py build"]
   },
   "routes": {
+    "ApplyDrivelineChanges": {"id":"apply-driveline-changes","operations":["driveline.applyGraph"],"view":"DrivelinePanel","name":"DrivelineApply","target":"RunEditor(Apply)","listener":["ComponentWorkflow.Driveline","drivelinePanel.ApplyRequested","ApplyDrivelineGraph"]},
     "SetSheetThickness": {"id":"set-sheet-thickness","operations":["material.setSheetThickness"],"view":"MaterialsPage","name":"SetMaterialSheetThickness","target":"OpenSheetThickness()"},
     "ApplyThickness": {"id":"apply-thickness","operations":["material.setSheetThickness"],"view":"Dialog","file":"MaterialsPage.PhysicalProperties"},
     "CoiloverMassMaterial": {"id":"coilover-mass-material","operations":["material.setCoiloverMaterial"],"view":"MaterialsPage","name":"CoiloverMassMaterial","target":"ShowMassMenu()","listener":["ProjectWorkspace.Materials","materials.CoiloverMassRequested","SaveCoiloverMassMaterials"]},

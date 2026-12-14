@@ -1,0 +1,166 @@
+{
+  "gate": "driveline-apply-graph",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "69d7cf9cb75f6b06935e22b8ecd811b1a6e10e14",
+  "base": "6f075151c66ed6a09b6c3a6a1f6ed91587f52dfb",
+  "run": "api-linked-20261214-211104-ef0701a7",
+  "addInSha256": "9a8cc8231e01c216a5d7bc3fb34b67af3b9490e0a34e4e8bfb3b6dad7c27a5b9",
+  "hashOrder": [
+    "inputProject",
+    "savedProject",
+    "normalizedGraph"
+  ],
+  "sha256": {
+    "normal": [
+      "93602bbd125fb9407a349324add0a912a25c214d9afc6239cfbf63ad1cc9ea39",
+      "274607f399c9760a5524d1d94c368ecf3c477e53f9505fd60bfa9df45a1d9864",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "template": [
+      "ec8155cf9436e6e77baa78e37078b4989c89d285da804c78dd72bfa7af119278",
+      "5445b0e0987962754004b53a2702633cd89b8526cb02292ee499ba3a6ca7ac84",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "layout": [
+      "8bbe7adbfd4048a27d6bb4d5551964484333ef841808c624d8319a7b58085134",
+      "70a0f6d28699e6fa19792538becb11410b4ec204452dba45fc6db0f1b387d7ad",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "v1": [
+      "a178fa9b9b92eb1afb298b533ca72310764652b9103d29ac8e2666f3f1190c40",
+      "5dd06c0366589ef07276487cbe8ba82f30c68fa093048dc2bb43f48ea50df8a8",
+      "f5da66530d08fa087d08dacabb3d61208616e2b5e9386b051a1ba55ee15a8cee"
+    ],
+    "v2": [
+      "2785fdd519dba051e8be9c41163145f24ce97b64cf553146d48a4d8b3153b10a",
+      "4662b0c32f6cd43a681c3f62f4d27ed960e5ebc1585ce251de8e56c87e4bfc83",
+      "164332ac3b63909591c8ef3ec34236bcb3f481660f9f67b3bfa7e406a44f11d0"
+    ],
+    "retain": [
+      "1a394248629c54e9fdb9941804f1fc6d588db7a2c259590f7a1b4151e887f3e2",
+      "c05c7b1821fbba257cdaf827d54fa9508be5e6c3081a7554f3a92501bff98e65",
+      "802c9751922fc4c9532cca6b08497ff8476ca3c1443ad6f0f79f6c24a795a7ff"
+    ]
+  },
+  "operations": {
+    "driveline.applyGraph": [
+      "apply-driveline-changes"
+    ]
+  },
+  "fixture": "Test-DrivelineGraph.ps1 in Windows PowerShell STA against a registration-disabled build. The client uses only the public entry point. Restore identical bytes and click Apply in the production Components workflow with a managed assembly.",
+  "checks": [
+    "78 assertions across 15 paired cases and five additional invalid requests. Six successful pairs saved identical projects and receipts. Independent file reads verified the normalized graph digest, project identity, anchors, migration backups, ratio 2.75 and half travel 0.0125 m. Device and shaft IDs can coincide. Replaying saved settings retained every parameter.",
+    "An authored project removed two unused shaft anchors and kept a joint binding and an unrelated point. A measured shaft retained all three ordered references. A reviewed template kept legacy mode. A blocked layout retried with the project write-locked.",
+    "The nine paired refusals covered an intervening project edit, a locked project, missing group, wrong housing, foreign member and datum, missing endpoint, reversed caps and reassigned body. Every file stayed unchanged and the editor retained the draft. Invalid request and graph versions, wrong project ID, incomplete graph and malformed settings also wrote nothing."
+  ],
+  "limits": "Offline saved-graph editing only. Live assembly selection, shaft measurement, configuration changes, native reference resolution, compilation and Drive require their separate checks.",
+  "integrated": {
+    "applicationRevision": "bf0b4fead4eb95bc7e064ee1b3736760b957f76b",
+    "base": "9e9e21eb00fedf32fc1f48a467efd50fe9a0b73c",
+    "run": "api-linked-20261214-215130-fc3f8902",
+    "addInSha256": "1ac78fe70a1ff82415becf43be84443fc734689b1d1b3a5c399ae015d672d300",
+    "hashOrder": [
+      "inputProject",
+      "savedProject",
+      "normalizedGraph"
+    ],
+    "sha256": {
+      "normal": [
+        "43b8ea8085f8f2d1a547b6cef235e564424c018c324480ae461cd85522abb49d",
+        "4d397e0a1b5377db2286b40cfc9071b26e0af63f07d0b68da0973b4b23bc79f5",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "template": [
+        "f25614e7f6de3b0199bed536077607c588c6b5f87b07faab18b5a2280ea93a49",
+        "5d6fb621f17050c54d7603deead79d7f4e65c5283a35df240a0a676c9a4d0a34",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "layout": [
+        "dade4df91099939e3613d8bee48490f6cd32b7e933115e3b8358555284df18d0",
+        "50976e23bd195f8cb8b183bc771f60f6c00cc21c099946e35396dd8a2fa088ab",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "v1": [
+        "89c2050ffa1f200fffba78fcc0aa033171fc10406557fd1c7b87839417e07204",
+        "49829968d4db0cae4f22627b79545f4ad71abe6181062e63c12f2278db70cce4",
+        "9e242f1370ce8b2bcbc5fab63107900e487364b6b297770873ff8a04fecf407e"
+      ],
+      "v2": [
+        "e2048dee9610d7fa75b15d95439ef6537538c818ab2e1a02b50b8b0b6dd72f5b",
+        "7fc05c79fde1c542ccda0d6a121301bcb4ecbc5dc9c36dee3f29ba88c864d86e",
+        "ec730643048cbfb468ddfbad84297cc6443cdcae7ee86967d285411a43c2d4be"
+      ],
+      "retain": [
+        "9f2519884e7c1d363a1d34ea9cc28a613860691c2403484628d3b0bc8ec37b7e",
+        "381c2fb10c8fee8b6f16fb24a1377eefb849991a1bf42c3a5fa48e88c8280865",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ]
+    },
+    "checks": "92 assertions across 17 paired cases and five invalid requests. The six successful pairs matched project bytes and receipts. The connected graph retained four port references and their directions and indices, the internal torque connection, two scoped output IDs, the same device and shaft ID, gear ratio 2.75 and half travel of 0.0125 m. The eleven paired refusals include a shaft group used as a housing and a torque connection with a missing endpoint. Independent reads verified both graph and project digests."
+  },
+  "memberReview": {
+    "applicationRevision": "c3e7c6ef38012131d8087f1a99f819775465268a",
+    "base": "9e9e21eb00fedf32fc1f48a467efd50fe9a0b73c",
+    "run": "api-linked-20261214-220007-cfb17ba0",
+    "addInSha256": "4679c70f4c775e07794786f941fda77d7b8e30a8feec7ae3a720177816ec3a25",
+    "hashOrder": [
+      "inputProject",
+      "savedProject",
+      "normalizedGraph"
+    ],
+    "sha256": {
+      "normal": [
+        "af36dcdc531ffaa827ef65aec36cd9236fbd400340216d85fd5a9f24ffc01252",
+        "a366cdde3c660b700aa3a7aaab990aa1cac36743ed95c2f101184e8028b1fd61",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "template": [
+        "30b15bb586da62b0ea0f0118aa7992390eb8a208038fe3eb01c6c56809ca137a",
+        "b910a6f0eae4ee7b672bf4fd395962528113ea88e1cb31e847011d36f07a9186",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "layout": [
+        "85206107b8f922635b55801450145601484b9b3139f4fcb4ddb93f30066ba246",
+        "79c9f2cc16f1c1cc99e239427c415b60c8f25e9dad92deff90810db394a56bf9",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "v1": [
+        "1e1c0e7ca66e8a7967935965f675f15f17b6ab0fb5fcf539e6f5093b46417903",
+        "6d9868b22c92563134ca342acfb4c9c82f3db3322d2f7a179258b7b7aab34f87",
+        "9e242f1370ce8b2bcbc5fab63107900e487364b6b297770873ff8a04fecf407e"
+      ],
+      "v2": [
+        "294ddf7a58a73086324d073409dfa1b6c510666890d8f71b79c6a3b1b810a901",
+        "8df6c1feffc1fd92d8371d5a05ea069af2a9529964d6b9d807f57a6d5fa1fa6a",
+        "ec730643048cbfb468ddfbad84297cc6443cdcae7ee86967d285411a43c2d4be"
+      ],
+      "retain": [
+        "09a0706a4051375f58258e0e7cbfa4840396d12336eaee319a09525e150ae438",
+        "0f67d154e1d9ab61250bc5bda4379c1cca5ed4863ce77e17069d7a2be76c4bcc",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ],
+      "retainMember": [
+        "13cc323262703e0ad125c799cbbecea8145b206ed6708181cc0c9482952d5815",
+        "c25b4ab45f1a8ffef628be21a4c59ab9b40cd0080cde723cfd3596ac4a9159cf",
+        "d4eecac77ec1710986258b4db45b73a335471e8d37978ce349361c19be0f5acb"
+      ],
+      "removeMember": [
+        "7287f7f3681652f68539527b5a7934c6b5753ef2002d9284f56ece0e5b97fa05",
+        "06d324dba86ec956398bf66f575820ec07047d10c6825a6178066bd3722044c6",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ]
+    },
+    "before": "The previous build in api-linked-20261214-215130-fc3f8902 saved all three invalid requests in api-linked-20261214-215942-1a6b7c71. The moving member retained a body no longer in the CAD group. Adding or removing the member also let a reversed pair of caps pass.",
+    "checks": "122 assertions across 23 paired cases and five invalid requests. Eight successful pairs matched project bytes and receipts, including both member transitions with the original cylinder and cap order. All fifteen paired refusals preserved every input file and retained the panel draft. New refusals cover a body outside the group, a body outside the member, and reversed caps when adding or removing a member."
+  },
+  "readinessFixture": {
+    "fixtureRevision": "0913570091254a0e7b6b30a3fafedb45e2a7ecd4",
+    "applicationRevision": "c3e7c6ef38012131d8087f1a99f819775465268a",
+    "buildRun": "api-linked-20261214-220007-cfb17ba0",
+    "previousRun": "api-linked-20261214-221144-a172c5e2",
+    "frameRun": "api-linked-20261214-221308-14a0a155",
+    "graphRun": "api-linked-20261214-221233-bac70c66",
+    "checks": "The readiness fixture failed Apply with missing port IDs. Added IDs, wheel input indices and the matching CAD groups, leaving the corner choice unset so the fixture retains its original axis-point guidance. All 95 frame document checks passed, including jump cancellation, offscreen reveal after Apply, reloaded position and axis, and the missing shaft and wheel blockers. The same assembly passed 124 graph assertions, including new no-write refusals for missing port IDs and indices. Independent reads matched all eight pairs of saved files and receipts."
+  }
+}

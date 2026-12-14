@@ -21,7 +21,8 @@ namespace BeamNG.Cad.UI
         private readonly Label state = new Label { Name = "DrivelineStatus", AutoEllipsis = true, Dock = DockStyle.Bottom, Height = 21, Padding = new Padding(4, 2, 0, 0) };
         private readonly ToolStripButton paletteToggle = new ToolStripButton("Palette") { CheckOnClick = true, Checked = true };
         private readonly ToolStripButton inspectorToggle = new ToolStripButton("Inspector") { CheckOnClick = true };
-        private readonly ToolStripButton applyButton = new ToolStripButton("Apply driveline changes") { Name = "DrivelineApply" };
+        private readonly ToolStripButton applyButton;
+        internal string DraftProjectSha256 { get; private set; }
         private readonly ToolStripButton discardButton = new ToolStripButton("Discard");
         private readonly ToolStripMenuItem sampleRatios;
         private readonly ToolTip hints = new ToolTip();
@@ -53,12 +54,12 @@ namespace BeamNG.Cad.UI
             toolbar.Items.Add(menu);
             menu.DropDown.Renderer = toolbar.Renderer;
             var footer = Strip(DockStyle.Bottom);
+            applyButton = RegisteredButton.ApplyDrivelineChanges(this).AsStripButton();
             footer.Items.Add(applyButton);
             footer.Items.Add(discardButton);
             footer.Items.Add("Check graph", null, (s,e) => RunEditor(() => {
                 if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();
             }));
-            applyButton.Click += (s,e) => RunEditor(Apply);
             discardButton.Click += (s,e) => Configure(project, true);
             InitializePalette();
             paletteToggle.CheckedChanged += (s,e) => palette.Visible = paletteToggle.Checked;
@@ -124,6 +125,7 @@ namespace BeamNG.Cad.UI
             project = value;
             if (HasChanges && !force && !switched) return;
             LastDraftReceipt = null;
+            DraftProjectSha256 = value?.OpenedRevision;
             draft = value?.Driveline?.Copy();
             graphDirty = layoutDirty = false;
             string warning = null;
@@ -251,6 +253,7 @@ namespace BeamNG.Cad.UI
                 draft.Normalize();
                 ApplyRequested(draft.Copy());
                 graphDirty = false;
+                DraftProjectSha256 = project.OpenedRevision;
             }
             // The physical graph is committed first. A failed sidecar write can be retried independently.
             layoutDirty = true;

@@ -20,9 +20,9 @@
     },
     {
       "controls": ["apply-driveline-changes"],
-      "sites": ["UI/DrivelinePanel:ApplyRequested", "UI/ComponentWorkflow.Driveline:ApplyRequested"],
-      "effect": "Commit a normalized copy, prune unused measured anchors and record authored mode. Canvas layout is saved separately.",
-      "check": "Fail the project write and compare graph, anchors, mode and version. Fail a layout write after commit and retry only the layout."
+      "sites": ["UI/DrivelinePanel:ApplyRequested", "UI/ComponentWorkflow.Driveline:ApplyDrivelineGraph", "Preparation/DrivelineEdit:DrivelineEditReceipt Apply"],
+      "effect": "Save the reviewed graph with driveline.applyGraph, remove unused shaft measurements and preserve template mode. Save the canvas separately.",
+      "check": "Test-DrivelineGraph compares reloaded graph, anchors, mode, units and backup bytes. Block a project write, then block the layout after commit and retry only the layout."
     },
     {
       "controls": ["apply-settings"],
