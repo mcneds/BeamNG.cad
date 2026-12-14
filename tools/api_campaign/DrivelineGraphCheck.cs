@@ -31,24 +31,26 @@ public static class DrivelineGraphCheck
 
     static string Draft(string action)
     {
-        var empty=new object[0];
-        var owner=action=="missing"?"unrelated":"drive";
+        var owner=action=="missing"?"unrelated":action=="wrongrole"?"shaft":"drive";
         return Json.Serialize(new {
             version=action=="v1"?1:action=="v2"?2:3,
             devices=new object[]{
                 new {id="gear",type="reduction",component=owner,parameters=new {gearRatio=2.75},
-                    ports=new[]{new {id="out",direction="output",index=1,endpoint="a"}}},
+                    ports=new[]{new {id="out",direction="output",index=1,endpoint="a"},
+                        new {id="in",direction="input",index=1,endpoint="c"}}},
+                new {id="motor",type="engine",component=owner,ports=new[]{
+                    new {id="out",direction="output",index=1,endpoint="d"}}},
                 new {id="next",type="reduction",component="box",ports=new[]{new {id="in",direction="input",index=1,endpoint="b"}}}
             },
             endpoints=new object[]{
                 new {id="a",component=action=="housing"?"box":owner,position=new[]{.125,.25,.5},
                     member=action=="member"?"foreign":null,anchor=action=="datum"?"unrelated":null},
-                new {id="b",component="box"}
+                new {id="b",component="box"},new {id="c",component=owner},new {id="d",component=owner}
             },
             shafts=new object[]{new {id="gear",component="shaft",representation="fixed_axis",a="a",b=action=="dangling"?"absent":"b",
                 half_travel_m=.0125,measurement=action=="retain"||action=="swap"||action=="body"?
                     new {shaft_axis="axis",input_cap=action=="swap"?"kept":"cap",output_cap=action=="swap"?"cap":"kept"}:null}},
-            connections=empty
+            connections=new[]{new {id="torque",kind="internal",a="d",b=action=="brokenlink"?"absent":"c"}}
         });
     }
 
@@ -99,7 +101,7 @@ public static class DrivelineGraphCheck
         var stale=action=="stale";
         var locked=action=="locked";
         var failure=stale?"stale_project":locked?"driveline_write_failed":
-            new[]{"housing","missing","datum","member","dangling","swap","body"}.Contains(action)?"invalid_graph":null;
+            new[]{"wrongrole","brokenlink","housing","missing","datum","member","dangling","swap","body"}.Contains(action)?"invalid_graph":null;
         if(stale)File.AppendAllText(path," ");
         var before=State(inputs);
         DrivelineEditReceipt api=null;
@@ -127,6 +129,12 @@ public static class DrivelineGraphCheck
                 (double)Property(shaft,"HalfTravel")==.0125&&(string)Property(shaft,"Id")=="gear"&&
                 (string)Property(device,"Id")=="gear"&&((Dictionary<string,double>)Property(device,"Parameters"))["gearRatio"]==2.75,
                 action+" reload, units, typed IDs, ratio and migration backup");
+            var link=((IList)Property(graph,"Connections"))[0];
+            var port=((IList)Property(device,"Ports"))[1];
+            Check((string)Property(link,"Id")=="torque"&&(string)Property(link,"A")=="d"&&(string)Property(link,"B")=="c"&&
+                (string)Property(port,"Id")=="in"&&(string)Property(port,"Endpoint")=="c"&&
+                (string)Property(port,"Direction")=="input"&&(int)Property(port,"Index")==1,
+                action+" connection, port and endpoint IDs");
             File.Copy(path,Path.Combine(folder,"client.json"));
             File.WriteAllText(Path.Combine(folder,"client-receipt.json"),Json.Serialize(api));
             if(action=="normal"){
@@ -204,7 +212,7 @@ public static class DrivelineGraphCheck
                     before==State(directory),reason+" refused without writes: "+error.Message);
             }
         }
-        foreach(var action in new[]{"retain","swap","body","normal","template","layout","stale","locked","missing","housing","member","datum","dangling","v1","v2"})
+        foreach(var action in new[]{"wrongrole","brokenlink","retain","swap","body","normal","template","layout","stale","locked","missing","housing","member","datum","dangling","v1","v2"})
             Exercise(root,action);
     }
 }
