@@ -146,6 +146,10 @@ internal static class Program
         opposite.Offset[0]=0.1;
         Refuses(()=>LimitStrap.ValidateSave(project,null),"changed offset after validation");
         opposite.Offset[0]=0;
+        var selection=project.Components[1].Selections[0];
+        selection.ComponentReference=component.ComponentReference;
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"reassigned owner after validation");
+        selection.ComponentReference=opposite.ComponentReference;
         opposite.References[0]=Reference(localPoint);
         Refuses(()=>LimitStrap.ValidateSave(project,null),"swapped reference after validation");
         Refuses(()=>LimitStrap.Apply(project,resolver,strap,strap),"foreign mount occurrence");

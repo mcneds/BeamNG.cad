@@ -20,7 +20,8 @@ namespace BeamNG.Cad.Preparation
                 .Select(a=>new { a.Id, a.ComponentId, a.CoordinateSpace, a.GeneratedSource, a.References,
                     a.BodyReferences, a.ComponentReference, a.Offset, a.LocalPosition, a.Position }),
             Owners=project.Components.Where(c=>c.Id==OwnerA || c.Id==OwnerB).OrderBy(c=>c.Id)
-                .Select(c=>new { c.Id, c.Representation, c.BodyIds, c.Configuration, c.CadSourceDocument })
+                .Select(c=>new { c.Id, c.Representation, c.BodyIds, c.Configuration, c.CadSourceDocument,
+                    c.GeometryDirectory, Selections=c.Selections?.Select(s=>new { s.Reference, s.ComponentReference }) })
         });
 
         internal static void ValidateSave(VehicleProject project, VehicleProject previous)
@@ -67,9 +68,12 @@ namespace BeamNG.Cad.Preparation
                 var owner = project.Components.SingleOrDefault(c => c.Id == ownerId);
                 if (owner == null || owner.Representation == "visual_only" || anchor == null ||
                     anchor.ComponentId != ownerId || anchor.CoordinateSpace != "component" ||
-                    !string.IsNullOrEmpty(anchor.GeneratedSource) || anchor.References?.Count < 1 ||
-                    anchor.BodyReferences == null || anchor.BodyReferences.Count != anchor.References?.Count)
+                    !string.IsNullOrEmpty(anchor.GeneratedSource) || anchor.References==null ||
+                    anchor.References.Count<1 || anchor.References.Count>2 || anchor.References.Any(string.IsNullOrWhiteSpace) ||
+                    anchor.BodyReferences == null || anchor.BodyReferences.Count != anchor.References.Count)
                     throw new InvalidOperationException("Choose a CAD mount on its assigned physical component.");
+                if (anchor.Offset?.Length!=3 || anchor.Offset.Any(v=>double.IsNaN(v) || double.IsInfinity(v)))
+                    throw new InvalidOperationException("Mount offsets require three finite coordinates.");
                 return resolve(anchor,owner);
             }
             if (string.IsNullOrWhiteSpace(Id) || OwnerA == OwnerB)

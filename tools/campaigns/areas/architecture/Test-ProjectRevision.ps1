@@ -71,7 +71,7 @@ if ((Get-FileHash $path).Hash -ne $pin -or $draft.Components.Count -ne 0 -or $nu
 }
 Write-Output 'PASS stale component deletion preserves a newly saved seat camera and the pending draft'
 
-$bindingSeed='{"Version":3,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Components":[{"Id":"ownerA","Name":"Left"},{"Id":"ownerB","Name":"Right"}],"Anchors":[{"Id":"pinA","ComponentId":"ownerA","CoordinateSpace":"component","Position":[0,0,0],"References":["AQ=="],"BodyReferences":["body-a"]},{"Id":"pinB","ComponentId":"ownerB","CoordinateSpace":"component","Position":[0.4,0,0],"References":["Ag=="],"BodyReferences":["body-b"]}],"LimitStraps":[],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
+$bindingSeed='{"Version":3,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Components":[{"Id":"ownerA","Name":"Left"},{"Id":"ownerB","Name":"Right"}],"Anchors":[{"Id":"pinA","ComponentId":"ownerA","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0,0,0],"References":["AQ=="],"BodyReferences":["body-a"]},{"Id":"pinB","ComponentId":"ownerB","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0.4,0,0],"References":["Ag=="],"BodyReferences":["body-b"]}],"LimitStraps":[],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
 function BindingFixture($name) {
     $file=Join-Path $root "$name.json"
     [IO.File]::WriteAllText($file,$bindingSeed)
@@ -122,7 +122,8 @@ $fork.SeatCamera.HeightM=0.8
 $snapshot.Invoke($fork,@()).Save()
 if ($projectType::Load($fork.FilePath).SeatCamera.HeightM -ne 0.8) { throw 'Snapshot discarded the seat edit' }
 foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-mount','short-span','duplicate',
-    'visual-owner','bad-seat','orphan-seat','bad-snapshot','duplicate-component') {
+    'visual-owner','bad-seat','orphan-seat','bad-snapshot','duplicate-component',
+    'blank-reference','three-references','short-offset','infinite-offset') {
     $draft=$projectType::Load($path)
     $strap=$draft.LimitStraps[0]
     $expected=switch ($case) {
@@ -130,6 +131,16 @@ foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-moun
         unchecked-length { $strap.TautLengthM=0.6; 'unchecked_strap' }
         same-owner { $strap.OwnerA='ownerB'; 'two different physical owners' }
         orphan-mount { $draft.Anchors.RemoveAt(0); 'CAD mount' }
+        blank-reference { $draft.Anchors[0].References[0]=' '; 'CAD mount' }
+        three-references {
+            foreach ($reference in 'Aw==','BA==') {
+                $draft.Anchors[0].References.Add($reference)
+                $draft.Anchors[0].BodyReferences.Add('body-a')
+            }
+            'CAD mount'
+        }
+        short-offset { $draft.Anchors[0].Offset=@(0,0); 'Mount offsets' }
+        infinite-offset { $draft.Anchors[0].Offset[1]=[double]::PositiveInfinity; 'Mount offsets' }
         short-span { $draft.Anchors[1].Position[0]=0.8; 'positive taut length' }
         duplicate { $draft.LimitStraps.Add($strap); 'Duplicate' }
         duplicate-component { $draft.Components.Add($draft.Components[0]); 'unique ID' }
@@ -155,3 +166,26 @@ $draft=$projectType::Load($path)
 $draft.SeatCamera=$result.SeatCamera
 Refuses 'missing_component' { $draft.Save() }
 if (Test-Path "$path.v2.bak") { throw 'Invalid edit created a migration backup' }
+
+$path=Fixture 'failed-merge'
+$initial=$projectType::Load($path)
+$initial.Components[0].CustomMassKg=99
+$initial.Save()
+[void]$configurationType::SetSeatCamera($path,(Get-FileHash $path).Hash.ToLowerInvariant(),'pad',0.65)
+$draft=$projectType::Load($path)
+$writer=$projectType::Load($path)
+$writer.Components[0].CustomMassKg=12
+$writer.Save()
+$pin=(Get-FileHash $path).Hash
+$draft.SeatCamera.HeightM=-1
+Refuses 'Seat height' { $draft.Save() }
+if ((Get-FileHash $path).Hash -ne $pin -or $draft.Components[0].CustomMassKg -ne 99 -or $draft.SeatCamera.HeightM -ne -1) {
+    throw 'A failed save adopted an unrelated edit'
+}
+$writer.Components[0].CustomMassKg=99
+$writer.Save()
+$draft.SeatCamera.HeightM=0.8
+$draft.Save()
+$result=$projectType::Load($path)
+if ($result.Components[0].CustomMassKg -ne 99 -or $result.SeatCamera.HeightM -ne 0.8) { throw 'Retry published a stale mass' }
+Write-Output 'PASS validation refusal and retry preserve concurrent mass edits'

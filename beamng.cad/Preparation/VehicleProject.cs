@@ -379,8 +379,15 @@ namespace BeamNG.Cad.Preparation
             var previous=ReadBeforeSave();
             if (Components.Any(c=>string.IsNullOrWhiteSpace(c?.Id)) || Components.Select(c=>c.Id).Distinct().Count()!=Components.Count)
                 throw new InvalidOperationException("Each saved component needs a unique ID.");
-            MergePhysicalInputs(previous);
-            VehicleConfiguration.ValidateSave(this,previous ?? forkSource);
+            if (previous!=null && !previous.openedBytes.SequenceEqual(openedBytes))
+            {
+                var merged=(VehicleProject)MemberwiseClone();
+                merged.Components=Components.Select(c=>c.CopyForMerge()).ToList();
+                merged.MergePhysicalInputs(previous);
+                VehicleConfiguration.ValidateSave(merged,previous);
+                MergePhysicalInputs(previous);
+            }
+            else VehicleConfiguration.ValidateSave(this,previous ?? forkSource);
             if(previous?.Version==2 && !File.Exists(FilePath+".v2.bak"))
                 File.Copy(FilePath,FilePath+".v2.bak");
             if(Driveline!=null&&previous!=null)
@@ -476,6 +483,7 @@ namespace BeamNG.Cad.Preparation
 
     [DataContract] internal sealed class ComponentDefinition : IExtensibleDataObject
     {
+        internal ComponentDefinition CopyForMerge() => (ComponentDefinition)MemberwiseClone();
         public ExtensionDataObject ExtensionData { get; set; }
         internal const string WeldReviewRequired = "review-required";
         public string Label=>Name+" ["+(string.IsNullOrEmpty(MvpRole)?Template:MvpRole)+"] | "+RepresentationLabel;

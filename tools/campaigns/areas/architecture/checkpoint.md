@@ -4,6 +4,8 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Project save admission — December 14, 2026
 
+Review of [#124](https://github.com/mcneds/BeamNG.cad/pull/124) found three further gaps on `7f08c68`. A concurrent mass change survived a refused seat edit in the pending draft and could overwrite a newer value on retry. The merge now runs first on isolated component records. A changed owner selection also invalidates the strap check. Blank or excess mount references and malformed offsets now fail before saving a changed binding. The compiled refusal and retry cases and the source-linked owner-selection test passed after integrating #118 at `7f3838b`.
+
 On `d5ef932` the compiled save path accepted seven independent changes to a loaded draft. A strap could have negative length, lose its mount or acquire the same owner twice. A seat could have negative height or lose its component. A brake could have an unknown type or a negative measured area. A separate snapshot check exposed silent loss of the pending seat height during merge.
 
 Save now compares edited settings to the locked disk revision before migration backups. Snapshots keep the original merge baseline. [Configuration](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) and [strap](../../../../beamng.cad/Preparation/LimitStrap.cs) owners bind measured contacts and edited straps to one save attempt. The [audit](audit.md#scope-and-exceptions) records the historical data exceptions. The live acceptance queue below remains open, including the two-occurrence strap and contact checks in SolidWorks.

@@ -212,7 +212,7 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public List<BrakeContactFace> Faces;
 
         private object measuredAttempt;
-        private ComponentDefinition measuredFor;
+        private BrakeComponentSettings measuredFor;
         private string measurement;
 
         internal static BrakeContactPatch Measure(PinnedCadProject context, ComponentDefinition group, bool useSaved)
@@ -220,7 +220,7 @@ namespace BeamNG.Cad.Preparation
             var patch=ReadContact(context.Model,context.Selection,group,useSaved);
             context.VerifyContext(); context.VerifyPin();
             patch.measuredAttempt=context.Project.SaveAttempt;
-            patch.measuredFor=group;
+            patch.measuredFor=group.Brake;
             patch.measurement=patch.State(group);
             return patch;
         }
@@ -231,7 +231,7 @@ namespace BeamNG.Cad.Preparation
         });
 
         internal bool MeasuredFor(VehicleProject project, ComponentDefinition group) =>
-            measuredAttempt==project.SaveAttempt && measuredFor==group && measurement==State(group);
+            measuredAttempt==project.SaveAttempt && measuredFor==group.Brake && measurement==State(group);
 
         private static BrakeContactPatch ReadContact(ModelDoc2 model, FrameSelection selection, ComponentDefinition group, bool useSaved)
         {
