@@ -4,7 +4,9 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 72 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 73 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+
+The joints-driveline scenario checks `driveline.applyGraph` at the save boundary. Its toolbar command reaches the public operation through the production Components workflow. The client and button comparisons in `Test-DrivelineGraph.ps1` cover revisions, ownership, retained anchors and independent layout retry.
 
 The saved-project scenario also registers `companion.reviewWorkspace` and `companion.openWorkspace`. The Project page keeps the review it displayed. The owning thread revalidates the requesting family and the source-selected destination before it activates CAD. Check both current-companion buttons and source recovery in `Test-CompanionState.ps1`.
 

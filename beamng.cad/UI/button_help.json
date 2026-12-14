@@ -127,7 +127,7 @@
   {"id":"save-parameters","group":"Materials and joints","label":"Save parameters","description":"Save the edited joint parameters.","coverage":"planned"},
   {"id":"palette","group":"Driveline and suspension","label":"Palette","description":"Show or hide the available driveline devices.","coverage":"interface"},
   {"id":"inspector","group":"Driveline and suspension","label":"Inspector","description":"Show or hide the selected device and connection properties.","coverage":"interface"},
-  {"id":"apply-driveline-changes","group":"Driveline and suspension","label":"Apply driveline changes","description":"Commit the edited powertrain graph to the vehicle project.","coverage":"planned"},
+  {"id":"apply-driveline-changes","name":"DrivelineApply","group":"Driveline and suspension","label":"Apply driveline changes","description":"Save the edited graph to the reviewed project. Remove unused shaft measurements and save canvas positions separately. Check graph before building.","coverage":"public","operations":["driveline.applyGraph"]},
   {"id":"fill-missing-4wd-sample-ratios","group":"Driveline and suspension","label":"Fill missing 4WD sample ratios","description":"Fill only missing reduction ratios with the four-wheel-drive example values.","coverage":"planned"},
   {"id":"graph","group":"Driveline and suspension","label":"Graph","description":"Open graph creation, conversion and import commands.","coverage":"interface"},
   {"id":"new-empty-graph","group":"Driveline and suspension","label":"New empty graph","description":"Start a driveline draft with no devices or connections.","coverage":"planned"},

@@ -11,6 +11,25 @@ endpoint pair, axis, mass contribution and mesh binding. Existing single-section
 `shafts` definitions continue to work unchanged. The new chain implementation
 has offline regression coverage; it has not yet passed native BeamNG acceptance.
 
+## Save an edited graph
+
+**Apply driveline changes** saves the draft to the project you opened.
+If another editor saved the project, reopen it and review the latest
+assignments before applying your changes. A shaft measurement belongs to
+the cylinder and the ordered pair of caps on its assigned CAD group.
+For a moving member, the measured body must still belong to both the member
+and its CAD group. Reclassify a stale member before applying. Switching
+between group and member ownership preserves the recorded cap order.
+Removing the shaft keeps points still used by a joint or another reference.
+
+The editor saves canvas positions separately. If the graph saved and
+the layout failed, restore write access and choose Apply again. The retry
+saves only the positions. Run **Check graph** before building, since a
+saved draft can still have unassigned sockets.
+
+See [saving a driveline graph](../../reference/automation-api/#save-a-driveline-graph)
+for the automation inputs and receipt.
+
 ## Capture a port centre in the driveline inspector
 
 Save the **Driveshaft** group and apply the graph edits before selecting the
