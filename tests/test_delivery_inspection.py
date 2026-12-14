@@ -13,7 +13,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.api_campaign.check_delivery_inspection import check_actions, check_install_request, digest, prepare, read, save
+from tools.api_campaign.check_delivery_inspection import (
+    check_actions, check_install_request, check_revision_review, digest, prepare, read, save,
+)
 from test_static_frame import pipeline
 
 
@@ -70,6 +72,33 @@ class DeliveryActionEvidenceTests(unittest.TestCase):
             projectSha256=digest(self.project_path), profileSha256=digest(self.profile_path),
             disabledEntries=3, buttonsDisabled=True, missingBuildRejected=True,
             preservedFiles=sum(path.is_file() for path in self.actions.rglob("*"))))
+
+    def test_rejects_contradictory_recovery_reviews_for_each_caller(self):
+        owner = read(self.project_path)["Identity"]
+        previous = digest(self.root / "mods" / self.installed.name)
+        archive = self.receipt.parent / read(self.receipt)["zip_file"]
+        title = "Fixture Applied while inputs disabled"
+        description = "\r\n".join(("BeamNG vehicle: " + title + " | Missing preview",
+                                   "Package: " + archive.name, "ZIP SHA-256: " + digest(archive),
+                                   "Legacy build: no CAD calibration", "A different build is installed",
+                                   str(self.installed)))
+        for mode in ("explicit", "latest"):
+            review = dict(Operation="package.inspectDelivery", Version=1, Selection=mode,
+                          ProjectPath=str(self.project_path), ProjectSha256=digest(self.project_path),
+                          ProjectId=owner["id"], BuildProjectId=owner["id"], VehicleNamespace=owner["namespace"],
+                          ReceiptPath=str(self.receipt), ReceiptSha256=digest(self.receipt),
+                          ArchivePath=str(archive), ArchiveSha256=digest(archive),
+                          InstalledPath=str(self.installed), InstalledSha256=previous,
+                          InstallState="different", SelectorTitle=title, HasPreview=False, Description=description,
+                          Generation=None, Recording=None, Qualification=None)
+            args = (self.project_path, digest(self.project_path), owner, self.receipt, self.installed, previous, mode)
+            check_revision_review(review, *args)
+            alterations = dict.fromkeys(review, "unrelated")
+            alterations.update(Version=True, Selection="latest" if mode == "explicit" else "explicit",
+                               HasPreview=True, InstalledSha256=digest(archive))
+            for field, value in alterations.items():
+                with self.subTest(selection=mode, field=field), self.assertRaises(ValueError):
+                    check_revision_review(dict(review, **{field: value}), *args)
 
     def test_accepts_completed_actions_against_their_saved_artifacts(self):
         result = check_actions(self.root, self.observed)

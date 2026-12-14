@@ -178,6 +178,11 @@
       }
     },
     "junctionProof": "559542baa27ea5569ad5b9ce71f0ad9bb694b102a5fbba213cbcd14e13c0049c",
-    "recoveryCheck": "The earlier manager at d41eda1 refused to install the recovered child in api-linked-20261214-212741-6a349cc1. Both callers now install the recovered child without reapplying. The same manager refused installation of the parent before recovery and refused a subsequent edit. Four junctions exercised the build, child output, game and mods directories, including the physical backup. Nine altered observations were rejected in api-linked-20261214-213037-5137cfe0."
+    "recoveryCheck": "The earlier manager at d41eda1 refused to install the recovered child in api-linked-20261214-212741-6a349cc1. Both callers now install the recovered child without reapplying. The same manager refused installation of the parent before recovery and refused a subsequent edit. Four junctions exercised the build, child output, game and mods directories, including the physical backup. Nine altered observations were rejected in api-linked-20261214-213037-5137cfe0.",
+    "inspectionChecks": {
+      "run": "api-linked-20261214-213800-05ac09e7",
+      "reducerSha256": "be59ce6ad5de4c78388a7a177d922f802e51483cc8b25c9c54e2b355f530c1d8",
+      "result": "Recomputed both comparisons from the unchanged raw observations. The recovery installation reviews matched all 21 fields derived from the fixture files, including the owner, selected child, archive, prior installed ZIP and destination. The manager explicitly chose the recovered child. The client used the latest saved selection. Changing one field at a time for both callers, with and without a preview, produced 84 refusals."
+    }
   }
 }

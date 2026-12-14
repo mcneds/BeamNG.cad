@@ -167,6 +167,40 @@ def check_install_request(row, worker, root, reinstall=False):
         raise ValueError("Installation request or game directory differs from its worker receipt or fixture")
 
 
+def check_revision_review(row, project, pin, owner, source, target, previous, selection):
+    """Derive the complete inspection from this fixture's files, including the pre-install ZIP."""
+    check_receipt_types(row)
+    build = read(source)
+    if build["identity"] != owner or read(project)["Identity"] != owner:
+        raise ValueError("Wrong project or build owner")
+    archive = source.parent / build["zip_file"]
+    archive_hash = digest(archive)
+    prefix = "vehicles/" + owner["namespace"] + "/"
+    with zipfile.ZipFile(archive) as package:
+        info = json.loads(package.read(prefix + "info.json"))
+        preview = prefix + "base.jpg" in package.namelist()
+    title = info["Brand"] + " " + info["Name"]
+    matching = previous == archive_hash
+    state = "Installed ZIP matches this build" if matching else "A different build is installed"
+    image = "Preview included" if preview else "Missing preview"
+    description = "\r\n".join((f"BeamNG vehicle: {title} | {image}", "Package: " + archive.name,
+                                 "ZIP SHA-256: " + archive_hash, "Legacy build: no CAD calibration",
+                                 state, str(target)))
+    expected = dict(Operation="package.inspectDelivery", Version=1, Selection=selection,
+                    ProjectPath=str(project), ProjectId=owner["id"], ProjectSha256=pin,
+                    BuildProjectId=owner["id"], VehicleNamespace=owner["namespace"],
+                    ReceiptPath=str(source), ReceiptSha256=digest(source),
+                    ArchivePath=str(archive), ArchiveSha256=archive_hash,
+                    InstalledPath=str(target), InstalledSha256=previous,
+                    InstallState="matching" if matching else "different",
+                    SelectorTitle=title, HasPreview=preview, Description=description,
+                    Generation=None, Recording=None, Qualification=None)
+    if row != expected:
+        different = sorted(k for k in row.keys() | expected.keys()
+                           if k not in row or k not in expected or row[k] != expected[k])
+        raise ValueError("Incorrect reviewed revision for " + selection + ": " + ", ".join(different))
+
+
 def check_revisions(folder, api, ui):
     check_receipt_types([api, ui])
     parent = folder / "B" / RECEIPT
@@ -227,15 +261,7 @@ def check_revisions(folder, api, ui):
         for row, source, pin, mode in ((applied["Parent"], parent, project_pin, "latest"),
                                       (applied["Child"], receipt, project_pin, "explicit"),
                                       (installed["Review"], receipt, digest(project), "latest")):
-            package = source.parent / original["zip_file"]
-            if (row["Operation"] != "package.inspectDelivery" or row["Version"] != 1
-                    or row["Selection"] != mode or row["ProjectId"] != owner["id"]
-                    or row["BuildProjectId"] != owner["id"] or row["VehicleNamespace"] != owner["namespace"]
-                    or Path(row["ProjectPath"]) != project or row["ProjectSha256"] != pin
-                    or Path(row["ReceiptPath"]) != source or row["ReceiptSha256"] != digest(source)
-                    or Path(row["ArchivePath"]) != package or row["ArchiveSha256"] != digest(package)
-                    or Path(row["InstalledPath"]) != target or row["InstalledSha256"] != previous):
-                raise ValueError("Incorrect reviewed revision for " + caller)
+            check_revision_review(row, project, pin, owner, source, target, previous, mode)
         results[caller] = dict(receipt=digest(receipt), archive=archive_hash, project=digest(project),
                                installation=digest(report))
         states[caller] = (dict(read(project), LastBuildReceipt=None), dict(child, zip_sha256=None),
@@ -262,18 +288,20 @@ def check_revisions(folder, api, ui):
         final_zip = recovery / "mods" / target.name
         final_hash = digest(recovered.parent / child["zip_file"])
         final_backup = Path(final_worker["backup_file"]).resolve()
+        recovered_project = recovery / "project.json"
+        check_revision_review(final["Review"], recovered_project, digest(recovered_project), owner,
+                              recovered, final_zip, previous, "explicit" if caller == "ui" else "latest")
         if (final["Action"] != "replaced" or final_worker["action"] != "replaced"
                 or Path(final["InstalledPath"]) != final_zip or Path(final_worker["installed_file"]) != final_zip
                 or final["InstalledSha256"] != final_hash or final_worker["sha256"] != final_hash
                 or Path(final["ReceiptPath"]) != final_record or final["ReceiptSha256"] != digest(final_record)
                 or Path(final["BackupPath"]) != final_backup or final_backup.parent != recovery / "TrueMeshExporter-backups"
-                or final["BackupSha256"] != previous or digest(final_backup) != previous
-                or final["Review"]["Version"] != 1 or final["Review"]["Operation"] != "package.inspectDelivery"
-                or final["Review"]["ProjectSha256"] != digest(recovery / "project.json")
-                or final["Review"]["ReceiptSha256"] != digest(recovered) or final["Review"]["ArchiveSha256"] != final_hash):
+                or final["BackupSha256"] != previous or digest(final_backup) != previous):
             raise ValueError("Recovered child installation differs from its reviewed revision")
         if (list((recovery / "builds").rglob(RECEIPT)) != [recovered]
-                or Path(read(recovery / "project.json")["LastBuildReceipt"]) != recovered
+                or read(recovered_project) != dict(read(project), LastBuildReceipt=str(recovered))
+                or read(recovered)["zip_file"] != child["zip_file"]
+                or read(recovered)["customization"] != read(profile) or read(recovered)["status"] != "succeeded"
                 or digest(recovered) != retry["receipt"] or read(recovered)["identity"] != owner
                 or Path(read(recovered)["parent_receipt"]) != parent or retry["previous"] != project_pin
                 or digest(recovery / "project.json.bak") != project_pin or retry["installed"] != previous
@@ -337,14 +365,8 @@ def check_installations(folder, api, ui):
                             ReinstallRequested=record["reinstall_requested"], GameDirectory=record["game_directory"],
                             InstalledPath=str(installed), InstalledSha256=current, BackupPath=record["backup_file"],
                             BackupSha256=backup_hash, ReceiptPath=str(report), ReceiptSha256=digest(snapshot))
-            inputs = dict(Operation="package.inspectDelivery", Version=1, ProjectPath=str(project),
-                          ProjectId=identity["id"], ProjectSha256=digest(project), BuildProjectId=identity["id"],
-                          VehicleNamespace=identity["namespace"], Selection="latest",
-                          ReceiptPath=str(selected), ReceiptSha256=digest(selected),
-                          ArchivePath=str(selected.parent / build["zip_file"]), ArchiveSha256=current,
-                          InstalledPath=str(installed), InstalledSha256=old)
-            if (any(row.get(k) != v or k not in row for k, v in expected.items())
-                    or any(review.get(k) != v for k, v in inputs.items())):
+            check_revision_review(review, project, digest(project), identity, selected, installed, old, "latest")
+            if any(row.get(k) != v or k not in row for k, v in expected.items()):
                 raise ValueError("Managed installation evidence differs from the reviewed files for " + action)
         if (len(backups) != 2 or set((root / "TrueMeshExporter-backups").iterdir()) != backups
                 or list((root / "mods").iterdir()) != [installed]):
