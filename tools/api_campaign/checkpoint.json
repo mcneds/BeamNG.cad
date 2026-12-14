@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T19:22:59Z",
-  "next": "Compare saved sheet thickness and coilover overrides, then profile and delivery edits. Retain the 153 unresolved controls and the live Workspace and Components checks with the release owner.",
+  "observed": "2026-12-14T19:55:31Z",
+  "next": "Verify profile and delivery edits. Retain 146 planned controls and separate live CAD and companion checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -344,6 +344,13 @@
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
       "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
+    },
+    {
+      "id": "material-mass",
+      "label": "Save sheet thickness and coilover mass materials",
+      "acceptance": "Match five edits by body and group across the manager and client. Reopen thickness in metres. Reject invalid ownership, stale audits and blocked saves without collateral writes.",
+      "evidence": "evidence/material-mass.json",
+      "evidenceSha256": "3c1d74a19f09d26debfe7e557cb75b537126181e70d3e5497fb7313cf2d202c5"
     },
     {
       "id": "offline-experiments",
