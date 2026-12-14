@@ -100,6 +100,36 @@ A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewin
 the selected files again. Inspection retains the build's generation, recording
 and qualification status.
 
+## Prepare a selector JPEG
+
+Use `package.createPreview` to make a new image in the project's
+`mod-images` directory. **Choose image** fits the picture into a
+1024 × 576 pixel JPEG. It centers the picture and pads the unused space.
+**Use hull image** draws the selected package's saved mesh. Both actions
+leave the profile and package unchanged until you save or apply edits.
+
+```csharp
+var project = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var image = PackagePreview.Create(project, imagePath, imageSha256);
+var build = PackageDeliveryInspection.Open(receiptPath, modsDirectory,
+    projectPath, expectedReceiptSha256: receiptHash, expectedProjectId: projectId);
+var hull = PackagePreview.Create(project, hullPath, hullSha256, build, version: 1);
+```
+
+For either call, use the full path and lowercase SHA-256 of the source file.
+For a rendering, locate `work/mochi_hull.off` beside the selected receipt
+or follow its `parent_receipt` links to the first saved hull. The operation
+checks the chain, including archive hashes and the project owner. When the
+chain reaches an older build without an owner, its JBeam must match the
+original source digest in the selected export.
+
+The receipt identifies the source, ordered receipt hashes, image dimensions
+and output digest. Use its `PreviewImage` and `PreviewSha256` in the profile
+save below. If the source or build changed, inspect it again. If a parent is
+missing or unrelated, restore the matching build or choose an image. A hull
+preview describes appearance only.
+
 ## Save the selector profile for future builds
 
 Use `package.saveProfile` to change the profile next to a saved project. The

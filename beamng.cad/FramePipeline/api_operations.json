@@ -752,6 +752,17 @@
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
     },
     {
+      "id": "package.createPreview",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."],
+      "acceptedProvenance": ["A chosen image or the selected package's work/mochi_hull.off. Parent builds must match the project and source revision. A legacy parent must contain the original exported JBeam source."],
+      "outputs": ["Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return a new selector image or identify the source to review again"}
+    },
+    {
       "id": "package.saveProfile",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",

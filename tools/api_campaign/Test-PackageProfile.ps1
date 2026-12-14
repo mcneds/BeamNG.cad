@@ -34,6 +34,19 @@ function Assert-Profile($condition,$message){
     if(!$condition){throw "$Caller $case - $message"}
 }
 
+function New-TestManager($path,$profile,$dir){
+    $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]"$dir/settings.xml"))
+    $settings.ModsDirectory=Join-Path $root 'mods'
+    $project=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$path))
+    $form=$manager.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
+        [object[]]@($settings.PSObject.BaseObject,[string]$profile,$project.PSObject.BaseObject))
+    $form.StartPosition='Manual'
+    $form.Location=New-Object Drawing.Point(-30000,-30000)
+    $form.Show()
+    [Windows.Forms.Application]::DoEvents()
+    return $form
+}
+
 $identity=(Get-Content "$root/A.selection.json" -Raw|ConvertFrom-Json).Identity
 $jpeg=Join-Path $root 'preview.jpg'
 if($Caller -eq 'Client'){
@@ -82,15 +95,7 @@ foreach($case in $cases.Keys){
         if($Caller -eq 'Client'){
             $review=[BeamNG.Cad.Preparation.SavedProjectOpening]::Open($path,$identity.id,(Get-Digest $path),[NullString]::Value,[NullString]::Value,$identity.namespace)
         }else{
-            $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]"$dir/settings.xml"))
-            $settings.ModsDirectory=Join-Path $root 'mods'
-            $project=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$path))
-            $form=$manager.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
-                [object[]]@($settings.PSObject.BaseObject,[string]$profile,$project.PSObject.BaseObject))
-            $form.StartPosition='Manual'
-            $form.Location=New-Object Drawing.Point(-30000,-30000)
-            $form.Show()
-            [Windows.Forms.Application]::DoEvents()
+            $form=New-TestManager $path $profile $dir
             foreach($key in $fields.Keys){$form.Controls.Find("Mod$key",$true)[0].Text=$fields[$key]}
             if($case -in 'first','appeared'){$manager.GetMethod('SetImage',$flags).Invoke($form,[object[]]@([string]$image))}
         }
@@ -168,3 +173,5 @@ if($Caller -eq 'Manager'){
     }
 }
 Write-Output "$Caller verified $($results.Count) profile cases"
+
+. "$PSScriptRoot/Check-SelectorPreview.ps1"

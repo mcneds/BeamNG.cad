@@ -131,6 +131,8 @@ Prepare an unused delivery fixture as below. Use two new Windows PowerShell STA 
 
 Check the project, backup and saved profile bytes, the JPEG hash, the six saved fields and the installed ZIP. Removing a thumbnail changes the draft only. A refused save must retain the complete file inventory and hashes, including any competing edit. The manager uses a real Save button. No file picker, SolidWorks view or game process is required.
 
+The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` in each output folder. Expect two distinct managed paths per source, identical JPEG bytes and matching project, source and receipt hashes. Check the padding on the square input and the original JBeam digest at the legacy parent. Reject a foreign parent, changed archive, receipt cycle, stale project or profile, missing image and malformed mesh without creating a thumbnail. Picker cancellation must leave the draft empty. This fixture supplies the picker response and gives no credit for native viewport capture.
+
 ### Reproduce package delivery inspection
 
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.

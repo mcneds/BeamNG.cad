@@ -294,6 +294,7 @@
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
       "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save"
     },
     "managed": {
@@ -301,6 +302,7 @@
     },
     "records": [
       "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModIdentityExport",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"
     ],

@@ -116,7 +116,7 @@
     },
     {
       "controls": ["choose-image", "use-hull-image"],
-      "sites": ["UI/ModManager:ImportImage", "UI/ModManager:HullImage"],
+      "sites": ["UI/ModManager:ChooseImage", "UI/ModManager:UseHullImage", "UI/ModManager:CreatePreview", "FramePipeline/PackagePreview:PackagePreviewReceipt Create", "FramePipeline/PackagePreview:lineage.Resolve(build)"],
       "effect": "Create JPEG assets from a chosen file or the project hull.",
       "check": "Compare aspect ratio, hull revision and digest. Reject unrelated hulls and dispose only owned temporary files."
     },
