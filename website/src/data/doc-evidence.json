@@ -402,7 +402,7 @@
         "beamng.cad/Preparation/PinnedCadProject.cs": "b843b1f303485800f40a156265c0172e1aa7479bbb2204c9084ccd399e991892",
         "beamng.cad/UI/ComponentWorkflow.CompanionBodyRemoval.cs": "fff46f5a3af73810ae0abd46a0db9b7783f44b1d4709bfeeaeb06e8173487093",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
-        "beamng.cad/Preparation/CompanionOpening.cs": "35f83d7458cccbd863fff76b3eefdfb2d974ce760417e3a4fcb75673aeec9f1a"
+        "beamng.cad/Preparation/CompanionOpening.cs": "012f3fac8f845df0c54d05014c16dbd5e9340efba8803c7d299a9bc012f84f70"
       }
     },
     "cad-assignments": {
@@ -677,7 +677,7 @@
         "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
         "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
-        "beamng.cad/Preparation/CompanionOpening.cs": "35f83d7458cccbd863fff76b3eefdfb2d974ce760417e3a4fcb75673aeec9f1a"
+        "beamng.cad/Preparation/CompanionOpening.cs": "012f3fac8f845df0c54d05014c16dbd5e9340efba8803c7d299a9bc012f84f70"
       }
     },
     "hull-comparison": {

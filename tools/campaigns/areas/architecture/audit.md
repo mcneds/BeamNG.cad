@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 62 public operations and 21 executable Python workers. It declares 79 saved CLR types and nine owner-issued operation factories for comparison with the compiled add-in. Run the audit to obtain the counts for the current revision; the compiled inventories require a Windows build.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 62 public operations and 21 executable Python workers. The Windows build checks 79 saved CLR types and 11 factory methods across nine session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The combined inventory assigns `project.openSaved` and its `SavedProjectOpening.Open` factory to saved-project, and `package.inspectDelivery` and its `PackageDeliveryInspection.Open` factory to package-build. Their Resume and Latest variants share the same operation owners. `companion.openLinked` and its `CompanionOpening.Open` factory also belong to saved-project and require the owning SolidWorks thread. These additions declare no new saved `DataContract` type. The Drive frame profiler remains development tooling and supplies no public operation or native acceptance receipt.
 
@@ -12,9 +12,9 @@ Each [scenario](scenarios.json) names its production owner, required fact, curre
 
 | Boundary | Admission check | Remaining responsibility |
 | --- | --- | --- |
-| Public operations and executable Python workers | An operation or executable worker must belong to one scenario; operations describe their host, inputs, outputs, provenance and reply. | The owner validates actual arguments and external state. |
+| Public operations and executable Python workers | Each operation and recognized worker belongs to one scenario. Reviewed operation targets must match the catalog, including the managed alternative for `variant.build`. | Matching names cannot verify a handler body. Check actual arguments, external state and the resulting receipt in the owner fixture. |
 | Saved CLR records | Every compiled `DataContract` type appears in a scenario inventory. | Readers preserve compatibility and validate the fields they consume. Registration does not validate live CAD references. |
-| Owner-issued sessions and receipts | Catalogued factories must exist in the compiled assembly. Their returned session is sealed, has private constructors and exposes no writable fields or property setters outside the owner. | The operation checks its external inputs again at use; native operations additionally verify their owning thread, document and configuration. |
+| Owner-issued sessions and inspections | Each registered factory returns its sealed declaring class, with private constructors and no externally writable instance fields or property setters. Session helper methods must be private. The compiled public method inventory includes instance actions and counts overloads. | Getters may still expose mutable objects. Session owners must recheck external facts at use. Ordinary output receipts and editable drafts retain their existing construction. |
 | Durable jobs | Maintained Python workers may not reach through the verified job owner to its private persistence function. | Existing `PreparedBuild`, `PreparedSweep` and `VerifiedVehiclePlan` admission, retry identity, execution and receipt checks remain in their current owners. |
 | Public engineering controls | The generated factory binds a private route to a sealed view or a dialog confirmation. The [catalog](../../../../beamng.cad/UI/button_help.json) supplies its help and ordered operation IDs. | The original operation owner still validates selections, revisions and commits. |
 
@@ -33,6 +33,16 @@ Each [scenario](scenarios.json) names its production owner, required fact, curre
 Use `count` for identical placements and `variantOf` for a distinct placement with the same public identity. A new public action requires a canonical route. Use `alternateFor` for a navigation state of the same control. A caption alone never changes the registered operation. Interface and planned controls may still use ordinary WinForms constructors. The planned attachment-draft Capture and named Materials highlight remain separate from the registered component actions. The API campaign owns promotion of pending operations.
 
 The source checks cover catalog admission, direct factory calls, known button helpers, registered task wiring and declared subscriptions. They do not infer arbitrary program behavior from C# text. Add a refusal fixture when introducing a new construction pattern. In the [reference procedure](../../../../website/src/content/docs/contributors/api-reference.md), follow the compiled control and reciprocal link checks before publishing.
+
+## Scope and exceptions
+
+Session owners keep nested helpers private because those types can access the owner's private state. The inspector rejects extra fields or accessors issuing that session, including generic and array results, by-reference returns and explicit interface implementations. The fixture uses the installed .NET SDK compiler with Windows Framework references to exercise C# 8 syntax. Ordinary value getters remain available. Type erasure, mutable collections and indirect side effects still require behavioral review.
+
+For saved projects, [companion state](../../../../tools/Test-CompanionState.ps1) tests pinned project and receipt identity and preserved bytes on refusal. [Configuration capture](../../../../tests/test_configuration_capture.py) covers older saved settings. [Project revision](Test-ProjectRevision.ps1) exercises concurrent edits. The public linked operation requires its owning STA before it acquires the saved link. The private activation helper consumes that link.
+
+The compiled check compares declared public static methods and ordinary public instance methods on visible types. It permits the two existing `SolidWorksCaptureApi.PublishAsync` overloads for callers with and without progress reporting. The add-in host owns `MainSwAddIn.OnConnect` and `OnDisconnect`. The fixture editor serializes an editable `GenerationReview` through `Load` and `Save`. These four named helpers have no public operation ID. Loading the draft grants no frame qualification. Session property accessors still support inspection, including the workspace's internal project getters.
+
+Method counts cannot detect a replacement with the same name and count, the meaning of a method body, or changes to objects accessible through getters. Python worker discovery recognizes top-level equality guards for `__main__`. The job import check covers direct access patterns and leaves dynamic imports, indirect aliases and database access outside its guarantee. A fixture path establishes discoverability only. The [compiled fixture](../../../../tests/fixtures/architecture/Construction.cs) and [admission tests](../../../../tests/test_engineering_contracts.py) independently exercise positive and negative builds.
 
 ## Running the checks
 
@@ -55,6 +65,8 @@ python tools/campaigns/areas/architecture/audit.py --assembly beamng.cad/bin/ci/
 The Windows CI fixture compiles independently authored saved records, helpers and closed or writable sessions, then runs the same assembly inspector and admission check. Run `powershell.exe -NoProfile -STA -File tools/Test-ButtonHandbook.ps1 -BuildDirectory beamng.cad/bin/ci` against that build. It checks concrete factory delegates, clicks the compiled controls with isolated command receivers, exercises dialog results and intercepts F1 and menu navigation before browser or clipboard access. These checks do not launch SolidWorks or BeamNG. Existing compiled workspace and handbook panel gates remain required.
 
 ## Adding a contract
+
+In [scenarios.json](scenarios.json), map each operation ID to its reviewed `entryPoint` under `operations`. Use `managed` for an additional managed target. Under `factories`, map the namespace-relative factory name to its consuming instance method or `null` for a read-only result. Keep any alternate selector with the same owner. Run the commands above and test an invalid caller through the real boundary. A new public overload needs explicit review of both its caller and its admission checks.
 
 An ordinary helper or editable draft can be constructed normally. Register a new serialized record with the scenario that owns its consumer. Register a public operation or executable worker before introducing a caller that relies on it. If creating a value requires reading CAD state, verifying bytes or acquiring a resource, let that owner issue it and retain the consuming operation's external-state checks.
 
