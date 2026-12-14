@@ -17,6 +17,134 @@ class ButtonReferenceTests(unittest.TestCase):
         self.buttons = json.loads((UI / "button_help.json").read_bytes())
         self.labels = {entry["label"] for entry in self.buttons}
 
+    def test_planned_buttons_have_traceable_owners_and_acceptance_cases(self):
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        self.assertEqual(register["version"], 1)
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        contexts = {}
+        for route in register["routes"]:
+            with self.subTest(controls=route["controls"]):
+                for field in ("effect", "check"):
+                    self.assertTrue(route[field].strip())
+                self.assertTrue(route["sites"])
+                self.assertTrue(route["controls"])
+                for site in route["sites"]:
+                    owner, symbol = site.split(":", 1)
+                    self.assertRegex(owner, r"^(?:(?:UI|Preparation|FramePipeline)/)?[A-Za-z]+(?:\.[A-Za-z]+)*$")
+                    self.assertTrue(symbol.strip())
+                    source = (UI.parent / (owner + ".cs")).read_text(encoding="utf-8-sig")
+                    self.assertIn(symbol, source, site)
+                for anchor in route["controls"]:
+                    self.assertIn(anchor, inventory)
+                    contexts.setdefault(anchor, []).append(route["sites"])
+        planned = {key for key, coverage in inventory.items() if coverage == "planned"}
+        self.assertEqual(planned - contexts.keys(), set())
+        self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
+                         {"bind-reviewed-joint"})
+        joint_sites = contexts["bind-reviewed-joint"]
+        self.assertEqual(len(joint_sites), 2)
+        self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
+        self.assertTrue(any("UI/ComponentWorkflow.Joints:BindJointCenter" in sites for sites in joint_sites))
+
+    def test_shared_captions_retain_distinct_persistence_and_cancellation_paths(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        required = {
+            "set-sheet-thickness": ("MaterialsPage.PhysicalProperties:SelectPhysicalGroup",
+                "MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", "MaterialsPage.PhysicalProperties:properties.FocusThickness()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:SaveSheetThickness"),
+            "accept-visual-only-with-excluded-mass": (
+                "ComponentWorkflow:AcknowledgeVisualMass", "MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:ReviewMaterialVisualMass"),
+            "remove": ("ComponentWorkflow.Attachments:RemoveMountPoints", "ComponentWorkflow:RemoveConnection"),
+            "refresh": ("ComponentWorkflow:ResolveAnchors();Save();RefreshLists()",),
+            "check-definition": ("ComponentWorkflow.RackSetup:CheckJointDefinition", "ComponentWorkflow.Joints:ScanJoints"),
+            "stop": ("ProjectWorkspace:StopTask", "FrameWorkflow:StopTask", "ComponentWorkflow.Drafts:StopTask",
+                     "FrameWorkflow:()=>cancellation?.Cancel()"),
+            "stop-search-check": ("FramePreviewWindow.Search:StopSearch",),
+            "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
+            "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
+                "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:preparation.Save(frame)"),
+            "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:preparation.Save(frame)"),
+            "remove-assignment": ("FrameWorkflow:preparation.Assignments.RemoveAll",
+                                  "FrameWorkflow:JsonFile.Write(PreparationFile.FileName"),
+            "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
+            "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "keep-current-values": ("CoiloverProcedurePanel:ReviewMeasurement",),
+            "use-measured-values": ("CoiloverProcedurePanel:fields.ApplyMeasurement",),
+            "save-spring-geometry-settings": ("ComponentWorkflow.Joints:geometry.ReadSettings",),
+        }
+        for anchor, expected in required.items():
+            with self.subTest(anchor=anchor):
+                sites = {site for route in routes if anchor in route["controls"] for site in route["sites"]}
+                self.assertFalse({"UI/" + owner for owner in expected} - sites)
+        joints = (UI / "ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig")
+        save = joints.index("message=change(owner);")
+        self.assertLess(joints.index("PersistProject();", save), joints.index("afterSave?.Invoke(owner)", save))
+        materials = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("if (physicalOwner != null && ApplyPhysicalChanges()) ReviewVisualMassRequested?.Invoke", materials)
+
+    def test_material_actions_resolve_pending_properties_before_checking_the_audit(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        for key in ("apply-thickness", "set-sheet-thickness", "coilover-mass-material",
+                    "use-solidworks-material-for-selected-bodies", "reset-selected-coilover-groups-to-solidworks-materials",
+                    "steel-7-850-kg-m", "6061-aluminum-2-700-kg-m"):
+            sites = next(route["sites"] for route in routes if key in route["controls"])
+            self.assertIn("UI/MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", sites)
+            self.assertIn("UI/ProjectWorkspace.Materials:SaveMaterialProperties", sites)
+            if "thickness" not in key:
+                self.assertIn("UI/ProjectWorkspace.Materials:MarkMaterialsStale", sites)
+        workspace = (UI / "ProjectWorkspace.Materials.cs").read_text(encoding="utf-8-sig")
+        apply = workspace.split("private bool SaveMaterialProperties(", 1)[1].split("private void SaveCoiloverMassMaterials(", 1)[0]
+        self.assertLess(apply.index("context.Project.Save()"), apply.index("MarkMaterialsStale("))
+        invalidate = workspace.split("private void MarkMaterialsStale(", 1)[1].split("}", 1)[0]
+        self.assertIn("materialsStamp = null", invalidate)
+        override = workspace.split("private void SaveCoiloverMassMaterials(", 1)[1].split("private bool SaveSheetThickness(", 1)[0]
+        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("RequireMaterialAudit(rows)"))
+        self.assertLess(override.index("RequireMaterialAudit(rows)"), override.index("ProjectMassEdit.SetCoiloverMaterial("))
+        audit = workspace.split("private string RequireMaterialAudit(", 1)[1].split("private void ShowMassChange(", 1)[0]
+        for guard in ("materialsStamp != session.Model.GetUpdateStamp()", "row.AssemblyConfiguration != session.Configuration",
+                      "SameDocument(row.Document, session.Project.SourceDocument)", "materialAuditRows.Contains(row)",
+                      "row.ProjectId != materialAuditProject.Identity.Id", "materialAuditProject.OpenedSha256()"):
+            self.assertIn(guard, audit)
+        sheet = workspace.split("private bool SaveSheetThickness(", 1)[1].split("catch(", 1)[0]
+        self.assertLess(sheet.index("RequireMaterialAudit(rows)"), sheet.index("ProjectMassEdit.SetSheetThickness("))
+        self.assertNotIn("context.Project.Save()", sheet + override)
+        editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
+        self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
+
+    def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('"Verify in BeamNG",()=>RunCalibration(true)', workflow)
+        self.assertIn('"Run diagnostics in BeamNG",()=>RunCalibration(true,true)', workflow)
+        self.assertIn('diagnostic?"full":verificationMode.SelectedIndex==0?"quick":"full"', workflow)
+        builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
+
+    def test_interface_choices_and_historical_links(self):
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
+                       "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
+            self.assertEqual(inventory[anchor], "interface", anchor)
+        for anchor in ("save-settings", "apply-driveline-changes", "use-measured-values",
+                       "save-spring-geometry-settings", "components-mounts"):
+            self.assertNotEqual(inventory[anchor], "interface", anchor)
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        page = (ROOT / "website/src/content/docs/reference/add-in-buttons.mdx").read_text(encoding="utf-8")
+        self.assertEqual(set(register["retired"]), {"convert-current-layout", "capture-draft-points"})
+        for anchor in register["retired"]:
+            self.assertNotIn(anchor, inventory)
+            self.assertEqual(page.count(f'<section id="{anchor}">'), 1)
+        routes = json.loads((ROOT / "tools/campaigns/areas/architecture/commands.json").read_bytes())["routes"]
+        self.assertEqual(routes["ConfirmCapture"]["variantOf"], "CaptureMountPoints")
+        self.assertEqual(routes["ConfirmCapture"]["count"], 2)
+        for name in ("CaptureMountPoints", "ConfirmCapture"):
+            self.assertEqual(routes[name]["id"], "capture")
+            self.assertEqual(routes[name]["operations"], ["component.captureMountPoints"])
+
     def test_open_saved_routes_through_public_loader(self):
         for key in ("open-saved-project", "resume-current-assembly", "open-saved-project-from-template"):
             button = next(row for row in self.buttons if row["id"] == key)
@@ -349,6 +477,15 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("vehicle-calibration-info", handler)
 
     def test_literal_captions_in_controls_and_factories(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        owners = {}
+        for route in routes:
+            for anchor in route["controls"]:
+                owners.setdefault(anchor, set()).update(site.split(":", 1)[0] for site in route["sites"])
+        planned = {}
+        for button in self.buttons:
+            if button["coverage"] == "planned":
+                planned.setdefault(button["label"], []).append(button["id"])
         patterns = [
             r'new Button\s*\{[^}]*?\bText\s*=\s*"([^"]+)"(?!\s*\+)',
             r'new ToolStrip(?:Button|MenuItem|DropDownButton)\("([^"]+)"',
@@ -366,6 +503,8 @@ class ButtonReferenceTests(unittest.TestCase):
                 for match in re.finditer(pattern, source):
                     if match[1] not in self.labels:
                         missing.append((path.name, match[1]))
+                    for anchor in planned.get(match[1], []):
+                        self.assertIn("UI/" + path.stem, owners[anchor], (anchor, path.name))
         self.assertEqual(sorted(set(missing)), [])
 
     def test_captured_workspace_buttons_have_handbook_help(self):

@@ -71,6 +71,12 @@ if ($LASTEXITCODE) { throw 'Add-in build failed.' }
 
 ## Record a decision
 
+[Control routes](control-routes.json) traces the 167 entries awaiting review on `fe1ec28`. Search by stable button ID and follow each `sites` entry to `beamng.cad/<owner>.cs` and the text following the colon. The joint workspace and driveline share `bind-reviewed-joint` but bind different objects. Keep both contexts. Each `check` describes the comparison still required or a regression to preserve after promotion.
+
+For the editor checks, run `tools/Test-Driveline.ps1` and `tools/Test-CoiloverAssignments.ps1` in separate Windows PowerShell STA processes. Supply the registration-disabled build with `-OutputDirectory` and a different new fixture folder with `-Destination` for each. Opening and cancelling **Name and settings** must preserve the selected device, graph draft, write count and project bytes. **Keep current values** must preserve manual edits, both saved springs and the project file. The original CAD pick was saved before review. Cancelling the review cannot undo that save.
+
+Use [button help](../../beamng.cad/UI/button_help.json) for current coverage. A trace records where to look and what to test. Only a public mapping identifies a supported operation. Keep historical links outside the live inventory and retain a route after its implementation changes. Update the owner and check when the caller changes. Run `python -B -m unittest discover -s tests -p test_button_reference.py` to catch missing planned IDs, invalid sites and retired controls returning to discovery.
+
 The [automation reference](../../website/src/content/docs/reference/automation-api.mdx) covers request direction, execution hosts, expected inputs, receipts and client entry points. In SolidWorks, focus a workspace button and press F1 for its handbook entry. Ctrl+F1 copies the direct link. Ctrl+click a native command bar action for its entry.
 
 The MCP server exposes read-only results by default. Configure `--executor-python` to submit builds or prepare tests, and `--game` with `--profile` to submit tests and sweeps. Supply `--cgal` when generating a package that requires it. On Windows, pass the development storage environment, including `BEAMNG_CAD_DEV_ROOT`, `BEAMNG_CAD_RUN_ROOT`, `TEMP`, `TMP` and `LOCALAPPDATA`, to the stdio process. Batch MATLAB callers can add the `matlab` directory to the path and call `beamngJob(python,"job.status",jobId,"--store",store)`. Each adapter returns the public job receipt.
