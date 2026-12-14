@@ -56,7 +56,9 @@ namespace BeamngInstallerTests {
         public bool ForcedTermination;
         public string CleanupError;
 
-        public InstallerWizardDriver(string package, string log, int timeoutSeconds) {
+        public InstallerWizardDriver(string package, string log, int timeoutSeconds, string operation) {
+            if (operation != "/i" && operation != "/f" && operation != "/x")
+                throw new ArgumentException("Unknown wizard operation.", "operation");
             if (Environment.OSVersion.Platform != PlatformID.Win32NT || !Environment.Is64BitProcess)
                 throw new InvalidOperationException("Full-wizard checks require 64-bit Windows.");
             if (!Environment.UserInteractive || Process.GetCurrentProcess().SessionId == 0)
@@ -64,7 +66,7 @@ namespace BeamngInstallerTests {
             if (timeoutSeconds < 30 || timeoutSeconds > 600) throw new ArgumentOutOfRangeException("timeoutSeconds");
             maximumMilliseconds = timeoutSeconds * 1000L;
             var start = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe"));
-            start.Arguments = "/i " + Quote(package) + " /qf /norestart /l*v " + Quote(log);
+            start.Arguments = operation + " " + Quote(package) + " /qf /norestart /l*v " + Quote(log);
             start.UseShellExecute = false;
             process = Process.Start(start);
             ProcessId = process.Id;

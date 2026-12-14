@@ -64,11 +64,12 @@ function Assert-WizardAuthoring($packageInfo) {
     Write-Output 'PASS compiled full-wizard registration routes, secure choices and no package-wide consent defaults'
 }
 
-function Invoke-FullWizardCase([string]$step, $packageInfo, [scriptblock]$body, [int]$expectedExit = 0) {
+function Invoke-FullWizardCase([string]$step, $packageInfo, [scriptblock]$body, [int]$expectedExit = 0,
+        [ValidateSet('/i','/f','/x')][string]$operation = '/i') {
     $driver = $null
     $caseFailure = $null
     try {
-        $driver = [BeamngInstallerTests.InstallerWizardDriver]::new($packageInfo.Path, (Join-Path $work "$step.log"), 300)
+        $driver = [BeamngInstallerTests.InstallerWizardDriver]::new($packageInfo.Path, (Join-Path $work "$step.log"), 300, $operation)
         & $body $driver
         $driver.Finish($expectedExit)
     } catch { $caseFailure = $_ }
@@ -78,7 +79,7 @@ function Invoke-FullWizardCase([string]$step, $packageInfo, [scriptblock]$body, 
             if ($driver.ForcedTermination -or $driver.CleanupError) { $script:registrationWizardCleanupUnsafe = $true }
         }
         $receipt = [ordered]@{
-            step = $step; package = $packageInfo.Path; product_code = $packageInfo.ProductCode
+            step = $step; operation = $operation; package = $packageInfo.Path; product_code = $packageInfo.ProductCode
             expected_exit = $expectedExit; error = $(if ($caseFailure) { $caseFailure.Exception.Message } else { $null })
             driver = $driver
         }
@@ -292,4 +293,50 @@ function Test-InstallerWizard($packageInfo, $previousInfo) {
     Assert-RegistrationArchives $archives 'wizard-remove-yes'
     Clear-RegistrationFixture
     Write-Output 'PASS full maintenance Change/Repair/Remove, missing-file repair, missing-DLL Cancel/No/Yes restoration and exact preserved backups'
+
+    # Preselected operations skip MaintenanceWelcomeDlg. Exercise both
+    # entry points against a new fixture, including the direct Repair button.
+    New-DeveloperRegistration 'direct wizard restoration'
+    $restoreRegistration = @(Get-RegistrationSnapshot)
+    Invoke-Msi 'wizard-direct-base' "/i `"$($packageInfo.Path)`" MIGRATE_DEV_REGISTRATION=1"
+    Assert-Installed $packageInfo $false
+    $archives = @(Get-RegistrationArchiveSnapshot)
+    Remove-Item -LiteralPath $worker
+    $before = Get-WizardMachineSnapshot
+    Invoke-FullWizardCase 'wizard-direct-repair' $packageInfo {
+        param($ui)
+        $ui.WaitForPage('direct repair choice', 'Developer registration')
+        $ui.AssertChecked('direct repair default No', $migrateNo, $true)
+        $ui.AssertChecked('direct repair default not Yes', $migrateYes, $false)
+        Assert-WizardUnchanged $before 'wizard-direct-repair-before-commit'
+        $ui.ClickButton('direct repair', 'Repair')
+    } -operation '/f'
+    Assert-Installed $packageInfo $false
+    Assert-RegistrationArchives $archives 'wizard-direct-repair'
+
+    $before = Get-WizardMachineSnapshot
+    Invoke-FullWizardCase 'wizard-direct-remove-cancel' $packageInfo {
+        param($ui)
+        $ui.WaitForPage('direct restore choice', 'Restore developer registration')
+        $ui.AssertChecked('direct restore default No', $restoreNo, $true)
+        $ui.AssertChecked('direct restore default not Yes', $restoreYes, $false)
+        $ui.Select('direct restore before cancel', $restoreYes)
+        Open-WizardReady $ui 'Remove'
+        $ui.Cancel()
+    } -expectedExit 1602 -operation '/x'
+    Assert-WizardUnchanged $before 'wizard-direct-cancel-unchanged'
+    Invoke-FullWizardCase 'wizard-direct-remove' $packageInfo {
+        param($ui)
+        $ui.WaitForPage('direct restore after cancel', 'Restore developer registration')
+        $ui.AssertChecked('direct restore reset to No', $restoreNo, $true)
+        $ui.Select('accept direct restoration', $restoreYes)
+        Open-WizardReady $ui 'Remove'
+        Assert-WizardUnchanged $before 'wizard-direct-remove-before-commit'
+        $ui.ClickButton('commit direct remove', 'Remove')
+    } -operation '/x'
+    Assert-NoInstalledPayload
+    Assert-RegistrationSnapshot $restoreRegistration 'wizard-direct-exact-restore'
+    Assert-RegistrationArchives $archives 'wizard-direct-remove'
+    Clear-RegistrationFixture
+    Write-Output 'PASS direct /f missing-file repair and /x cancellation, consent reset and exact registration restoration'
 }
