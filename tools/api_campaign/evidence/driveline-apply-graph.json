@@ -153,5 +153,14 @@
     },
     "before": "The previous build in api-linked-20261214-215130-fc3f8902 saved all three invalid requests in api-linked-20261214-215942-1a6b7c71. The moving member retained a body no longer in the CAD group. Adding or removing the member also let a reversed pair of caps pass.",
     "checks": "122 assertions across 23 paired cases and five invalid requests. Eight successful pairs matched project bytes and receipts, including both member transitions with the original cylinder and cap order. All fifteen paired refusals preserved every input file and retained the panel draft. New refusals cover a body outside the group, a body outside the member, and reversed caps when adding or removing a member."
+  },
+  "readinessFixture": {
+    "fixtureRevision": "0913570091254a0e7b6b30a3fafedb45e2a7ecd4",
+    "applicationRevision": "c3e7c6ef38012131d8087f1a99f819775465268a",
+    "buildRun": "api-linked-20261214-220007-cfb17ba0",
+    "previousRun": "api-linked-20261214-221144-a172c5e2",
+    "frameRun": "api-linked-20261214-221308-14a0a155",
+    "graphRun": "api-linked-20261214-221233-bac70c66",
+    "checks": "The readiness fixture failed Apply with missing port IDs. Added IDs, wheel input indices and the matching CAD groups, leaving the corner choice unset so the fixture retains its original axis-point guidance. All 95 frame document checks passed, including jump cancellation, offscreen reveal after Apply, reloaded position and axis, and the missing shaft and wheel blockers. The same assembly passed 124 graph assertions, including new no-write refusals for missing port IDs and indices. Independent reads matched all eight pairs of saved files and receipts."
   }
 }
