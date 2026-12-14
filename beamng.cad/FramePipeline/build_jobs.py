@@ -39,8 +39,10 @@ def verify_package(directory, plan):
     return receipt
 
 
-def execute_build(db, folder, request, token):
+def execute_build(db, folder, token):
+    from harness_jobs import execution_request
     from vehicle_capture import build_vehicle
+    request = execution_request(db, folder.name, "build.run")
     plan = request["plan"]
     directory = folder / "package"
     # build_vehicle publishes by rename. Only a fully published package can be recovered.
