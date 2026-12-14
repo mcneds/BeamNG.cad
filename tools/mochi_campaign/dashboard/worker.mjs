@@ -162,7 +162,8 @@ export async function handle(request, env, upstream = fetch) {
   const path = url.pathname;
   const architecture = path === "/api/architecture";
   const campaignWork = path === "/api/publish/campaign-work";
-  if (path === "/api/publish" || campaignWork || (architecture && request.method === "POST")) {
+  const registryPublish = path === "/api/publish/campaign-registry";
+  if (path === "/api/publish" || campaignWork || registryPublish || (architecture && request.method === "POST")) {
     if (request.method !== "POST") return response(null, 405);
     if (!env.MOCHI_PUBLISH_TOKEN || !(await equal(request.headers.get("Authorization"), "Bearer " + env.MOCHI_PUBLISH_TOKEN))) return response(null, 403);
     const body = await request.text();
@@ -171,14 +172,23 @@ export async function handle(request, env, upstream = fetch) {
     let value;
     try { value = JSON.parse(body); } catch { return response(null, 400); }
     if (bytes > 96000 && !value?.snapshot?.roadmap) return response(null, 413);
+    const digestPattern = registryPublish ? /^[a-f0-9]{40}$/ : /^[a-f0-9]{64}$/;
     if (!object(value) || Object.keys(value).some(key => !["digest", "observed", "snapshot"].includes(key)) ||
-        typeof value.digest !== "string" || !/^[a-f0-9]{64}$/.test(value.digest) ||
+        typeof value.digest !== "string" || !digestPattern.test(value.digest) ||
         typeof value.observed !== "string" ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value.observed) ||
         !Number.isFinite(Date.parse(value.observed)) ||
         Date.parse(value.observed) > Date.now() + 60000 ||
-        (architecture ? !validMilestones(value.snapshot) :
+        (registryPublish ? !validRegistry(value.snapshot) || value.snapshot.revision !== value.digest :
+          architecture ? !validMilestones(value.snapshot) :
           ("snapshot" in value && !(campaignWork ? validCampaignWork : validDriving)(value.snapshot)))) return response(null, 400);
+    if (registryPublish) {
+      const registry = env.CAMPAIGN.getByName("campaign-registry");
+      const saved = await registry.fetch("https://store/registry", {method:"POST",body});
+      if (saved.status !== 204) return response(null, saved.status);
+      if (saved.headers.get("X-Snapshot-Digest") !== value.digest) return response(null, 409);
+      return response(null, 204, {"X-Campaign-Registry-Digest":value.digest});
+    }
     const store = env.CAMPAIGN.getByName(campaignWork ? "campaign-work" : architecture ? "architecture" : "mochi");
     const saved = await store.fetch("https://store/update", {method:"POST",body});
     if ((architecture || campaignWork) && saved.status === 204) {

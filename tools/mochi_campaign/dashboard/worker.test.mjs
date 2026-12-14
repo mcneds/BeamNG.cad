@@ -164,6 +164,43 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   assert.deepEqual(await (await storedRegistry()).json(), saved);
 });
 
+test("the workstation publisher updates only the registry after validating a complete pinned report", async () => {
+  const bound = {...env, CAMPAIGN:isolatedStores()};
+  const path = "/api/publish/campaign-registry";
+  const oldRevision = "a".repeat(40);
+  const newRevision = "b".repeat(40);
+  const observed = "2026-12-01T12:00:00Z";
+  const later = "2026-12-01T12:05:00Z";
+  const packet = (revision, timestamp) => ({
+    digest:revision, observed:timestamp, snapshot:{revision, areas:[{
+      id:"handbook", setup:"registered", goal:"Maintain the handbook", acceptance:"Verify public evidence",
+      archived:false, implementation:null, verified:[],
+      checkpoint:{url:"https://github.com/mcneds/BeamNG.cad/blob/" + revision + "/tools/campaigns/areas/handbook/checkpoint.md",
+        summary:["Review the guide."]},
+    }]},
+  });
+  const send = (value, headers = {Authorization:"Bearer " + env.MOCHI_PUBLISH_TOKEN}) =>
+    handle(req(path, {method:"POST", headers, body:JSON.stringify(value)}), bound);
+  const stored = name => bound.CAMPAIGN.getByName(name).fetch("https://store/latest").then(reply => reply.json());
+  const first = packet(oldRevision, observed);
+  assert.equal((await send(first, {cookie:await ownerCookie()})).status, 403);
+  const accepted = await send(first);
+  assert.equal(accepted.status, 204);
+  assert.equal(accepted.headers.get("X-Campaign-Registry-Digest"), oldRevision);
+  assert.deepEqual(await stored("campaign-registry"), first);
+  const incomplete = packet(newRevision, later);
+  assert.equal((await send({digest:newRevision, observed:later})).status, 400);
+  incomplete.snapshot.areas[0].page = {title:"Broken", summary:"Incomplete report", sections:[{heading:"No text"}]};
+  assert.equal((await send(incomplete)).status, 400);
+  assert.equal((await send({...packet(newRevision, later), digest:oldRevision})).status, 400);
+  assert.deepEqual(await stored("campaign-registry"), first);
+  const next = packet(newRevision, later);
+  assert.equal((await send(next)).status, 204);
+  assert.equal((await send(first)).status, 409);
+  assert.deepEqual(await stored("campaign-registry"), next);
+  for (const name of ["mochi", "architecture", "campaign-work"]) assert.equal(await stored(name), null);
+});
+
 test("an API roadmap upgrade preserves accepted evidence and refuses inconsistent or opaque updates", async () => {
   const bound = {...env, CAMPAIGN:isolatedStores()};
   const cookie = await ownerCookie();
