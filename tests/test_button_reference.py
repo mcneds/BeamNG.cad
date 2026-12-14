@@ -249,6 +249,13 @@ class ButtonReferenceTests(unittest.TestCase):
         manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
         self.assertIn("FollowLatestPackage() => Guard(() => InspectDelivery(true))", ADAPTERS)
         self.assertIn("RefreshStatus() => Guard(RefreshStatus)", ADAPTERS)
+        self.assertEqual(entries["choose-build"]["operations"], ["package.selectBuild"])
+        self.assertIn("ChooseBuild() => Guard(PickBuild)", ADAPTERS)
+        self.assertIn("RegisteredButton.ChooseBuild(this)", manager)
+        selection = manager.split("private void ChooseBuild(string path)", 1)[1].split("private PackageDeliveryInspection", 1)[0]
+        self.assertIn("project.OpenedSha256()", selection)
+        self.assertLess(selection.index("PackageBuildSelection.CommitWithPreferences("), selection.index("DisplayDelivery("))
+        self.assertNotIn("RememberBuild()", selection)
         for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)

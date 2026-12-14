@@ -144,9 +144,21 @@ public static class MaterialMassCheck
         var path=Path.Combine(fixture,"mass.beamng-project.json");
         File.WriteAllText(document,"Managed document fixture");
         Fixture(path,document,action=="steel"?"aluminum_6061":"steel");
+        var locked=action=="lock-project"||action=="lock-backup";
+        File.WriteAllText(path+".tmp","unrelated");
+        if(locked){
+            File.WriteAllText(path,File.ReadAllText(path).Replace("\"Version\":3","\"Version\":2"));
+            File.WriteAllText(path+".bak","existing backup");
+            var state=State(fixture);
+            using(File.OpenRead(action=="lock-backup"?path+".bak":path)){
+                try{Client(path,Hash(path),"alloy");throw new Exception("Unexpected save");}
+                catch(IOException e){Check(e.Message.StartsWith("mass_write_failed:")&&state==State(fixture),
+                    action+" client preserved original, backup, migration and staging files");}
+            }
+        }
         var original=File.ReadAllBytes(path);
         var pin=Hash(path);
-        var reject=new[]{"foreign","stale","stamp","cancel","draft","row-owner","sheet-stale","document","configuration"}.Contains(action);
+        var reject=locked||new[]{"foreign","stale","stamp","cancel","draft","row-owner","sheet-stale","document","configuration"}.Contains(action);
         if(!reject){
             var api=Client(path,pin,action);
             File.WriteAllText(Path.Combine(folder,"api.json"),Json.Serialize(api));
@@ -187,12 +199,14 @@ public static class MaterialMassCheck
                 ((NumericUpDown)page.Controls.Find("SurfaceThickness",true).Single()).Value=4;
             }
             var before=State(fixture);
-            if(sheet)Sheet(page,action=="cancel");else Menu(page,action);
+            using(locked?File.OpenRead(action=="lock-backup"?path+".bak":path):null){
+                if(sheet)Sheet(page,action=="cancel");else Menu(page,action);
+            }
             Pump(view);
             var result=(MassEditReceipt)Property(view,"LastMassEdit");
             if(reject){
                 var error=page.Controls.Find("MaterialsFeedback",true).Single().Text;
-                var reason=action=="foreign"?"wrong_body":action=="stale"||action=="sheet-stale"?"stale_project":"stale_audit";
+                var reason=locked?"mass_write_failed":action=="foreign"?"wrong_body":action=="stale"||action=="sheet-stale"?"stale_project":"stale_audit";
                 if(action!="cancel")Check(error.StartsWith(reason+":"),action+" refusal: "+error);
                 if(action=="draft"){
                     var parts=((IList)Get(Load(path),"Components")).Cast<object>().ToDictionary(g=>(string)Get(g,"Id"));
@@ -203,10 +217,11 @@ public static class MaterialMassCheck
                 Check(result==null&&before==State(fixture),action+" refused or cancelled without writes");
                 return;
             }
+            Check(File.ReadAllText(path+".tmp")=="unrelated",action+" retained unrelated temporary file");
             if(result==null)throw new Exception(action+" no receipt: "+string.Join(" / ",page.Controls.Find("MaterialsFeedback",true).Select(c=>c.Text)));
             File.WriteAllText(Path.Combine(folder,"button.json"),Json.Serialize(result));
             File.Copy(path,Path.Combine(folder,"button.project.json"));
-            Check(Hash(path+".bak")==pin&&Hash(path)==result.SavedProjectSha256&&
+            Check(result.CleanupPending.Length==0&&Hash(path+".bak")==pin&&Hash(path)==result.SavedProjectSha256&&
                 Hash(path)==Hash(Path.Combine(folder,"api.project.json"))&&
                 Hash(Path.Combine(folder,"button.json"))==Hash(Path.Combine(folder,"api.json")),action+" identical projects and receipts");
             var components=((IList)Get(Load(path),"Components")).Cast<object>().ToDictionary(g=>(string)Get(g,"Id"));
@@ -224,7 +239,7 @@ public static class MaterialMassCheck
     public static void Run(string root)
     {
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-        foreach(var action in new[]{"sheet","cancel","alloy","steel","bodies","group","foreign","stale","stamp","row-owner","sheet-stale","draft","document","configuration"})Pair(root,action);
+        foreach(var action in new[]{"sheet","cancel","alloy","steel","bodies","group","foreign","stale","stamp","row-owner","sheet-stale","draft","document","configuration","lock-project","lock-backup"})Pair(root,action);
         var path=Path.Combine(root,"input.json");
         Fixture(path,Path.Combine(root,"managed.SLDASM"));
         var pin=Hash(path);

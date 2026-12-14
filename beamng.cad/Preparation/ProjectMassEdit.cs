@@ -25,6 +25,7 @@ namespace BeamNG.Cad.Preparation
         public string VehicleNamespace { get; internal set; }
         public string InputProjectSha256 { get; internal set; }
         public string SavedProjectSha256 { get; internal set; }
+        public string[] CleanupPending { get; internal set; }
         public SavedMassChange[] Changes { get; internal set; }
         internal VehicleProject SavedProject { get; set; }
     }
@@ -110,24 +111,39 @@ namespace BeamNG.Cad.Preparation
             string scope, Func<VehicleProject, SavedMassChange[]> edit)
         {
             if (version != 1) throw new ArgumentException("unsupported_version: supply version 1.");
-            return VehicleProject.WithProjectLock(path, () => {
-                VehicleProject project;
-                SavedMassChange[] changes;
-                using (var file = File.OpenRead(path))
-                {
-                    if (ModPackage.Hash(file) != pin)
-                        throw new InvalidOperationException("stale_project: refresh the material audit before saving.");
-                    project = VehicleProject.Load(path);
-                    if (project.Identity.Id != projectId)
-                        throw new InvalidOperationException("wrong_identity: open the project that owns the material audit.");
-                    changes = edit(project);
-                }
-                project.Save();
-                return new MassEditReceipt { Operation = operation, Scope = scope, ProjectId = projectId,
-                    VehicleNamespace = project.Identity.Namespace, InputProjectSha256 = pin,
-                    SavedProjectSha256 = BitConverter.ToString(project.OpenedSha256()).Replace("-", "").ToLowerInvariant(),
-                    Changes = changes, SavedProject = project };
-            });
+            InvalidDataException Stale() =>
+                new InvalidDataException("stale_project: refresh the material audit before saving.");
+            try
+            {
+                return VehicleProject.WithProjectLock(path, () => {
+                    var files = new SavedFileBatch(Stale, "mass_recovery_required");
+                    var result = new MassEditReceipt { Operation = operation, Scope = scope, ProjectId = projectId,
+                        InputProjectSha256 = pin };
+                    using (var file = File.OpenRead(path))
+                    {
+                        if (ModPackage.Hash(file) != pin) throw Stale();
+                        var project = VehicleProject.Load(path);
+                        if (project.Identity.Id != projectId)
+                            throw new InvalidOperationException("wrong_identity: open the project that owns the material audit.");
+                        result.VehicleNamespace = project.Identity.Namespace;
+                        result.Changes = edit(project);
+                        project.PlanSave(files);
+                    }
+                    result.CleanupPending = files.Commit(() => {
+                        using var saved = File.OpenRead(path);
+                        result.SavedProject = VehicleProject.Load(path);
+                        if (result.SavedProject.Identity.Id != projectId ||
+                            result.SavedProject.Identity.Namespace != result.VehicleNamespace) throw Stale();
+                        result.SavedProjectSha256 = ModPackage.Hash(saved);
+                    });
+                    return result;
+                });
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                throw new IOException("mass_write_failed: check the project and its backups, close other editors and refresh materials. " +
+                    error.Message, error);
+            }
         }
     }
 }
