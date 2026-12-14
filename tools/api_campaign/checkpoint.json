@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T13:05:21Z",
+  "observed": "2026-12-14T13:11:16Z",
   "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
   "nativeJob": {
     "status": "verified",
@@ -315,7 +315,7 @@
       "label": "Linked companion saved inputs and refusals on 35ff25c (managed only)",
       "acceptance": "Exercise source, current and previous links, saved identity and legacy history through the compiled managed fixtures. Preserve saved bytes and selected identity on refusal. Reject synthetic activation mismatches independently of live CAD.",
       "evidence": "evidence/companion-open-managed.json",
-      "evidenceSha256": "916ac1342fa9a5562067ef277c14bc84ca21810a12929ee42d29bc6b634ee433"
+      "evidenceSha256": "db399f12bd1a72528b5de684af10a4fec00f9f77890c69a0c8a36a6d82be1714"
     },
     {
       "id": "offline-experiments",

@@ -8,12 +8,12 @@
   "managedRun": "api-linked-20261214-130435-c3939163",
   "fixture": "Test-CompanionState.ps1 synthetic saved links and Test-SavedProjectOpening.ps1 synthetic-managed A/B",
   "savedProjectReceiptSha256": "c2782c49b36916b5e96c76936aecf4f79755fb0b6a9b558b17924e509cc0f57f",
-  "comparisonRun": "api-linked-20261214-130519-a465cf39",
+  "comparisonRun": "api-linked-20261214-131114-3b8059e1",
   "checks": [
     "The compiled managed fixture passed 130 assertions covering source, current and previous links, alternate families, legacy history, read locks, promotion, replacement and recovery.",
     "Missing, unrelated, stale and wrong-identity inputs preserved saved bytes. The Components refusal retained the selected object and diagnosis without an owner reload.",
     "The saved-project fixture passed 15 checks and its offline client comparison with ten inputs preserved.",
-    "The companion worker compiled without registration. Ten synthetic Python 3.12.16 comparison tests include matching incorrect configurations, wrong nested saved identity and replacement of the assembly after observation."
+    "The companion worker compiled without registration. Thirteen synthetic Python 3.12.16 tests include matching incorrect configurations, wrong nested saved identity, inconsistent revision lineage, redirected links and all ten input pins on each route."
   ],
   "coverageAtRevision": {
     "operations": 62,

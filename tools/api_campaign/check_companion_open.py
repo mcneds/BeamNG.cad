@@ -13,32 +13,53 @@ def pin(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def completed_revision(path):
+    revision = read(path)
+    if (revision.get("Format") != "beamng-association-assembly" or revision.get("Status") != "completed"
+            or type(revision.get("Version")) is not int or not 1 <= revision["Version"] <= 5):
+        raise ValueError(f"Expected a completed supported companion receipt at {path}")
+    return revision
+
+
 def check(source_button, previous_button, api):
     fixture = read(api / "fixture.json")
     receipt = Path(fixture["receipt"])
-    current = read(receipt)
-    previous = read(Path(current["Assembly"]).parent / "previous-working-assembly.json")
+    current = completed_revision(receipt)
+    history = Path(current["Assembly"]).parent / "previous-working-assembly.json"
+    previous = completed_revision(history)
+    source = Path(fixture["source"])
+    earlier = Path(fixture["earlier"])
     target = Path(current["Project"])
     saved = read(target)
     profile = Path(str(target) + ".profile.json")
     settings = read(profile)
-    assembly_hash = pin(Path(saved["SourceDocument"]))
-    if (Path(fixture["earlier"]) != Path(previous["Project"]) or previous["Assembly"] != current["PreviousAssembly"]
-            or Path(current["SourceProject"]) != Path(fixture["source"]) or current["Assembly"] != saved["SourceDocument"]
-            or current["SourceDocument"] != read(Path(fixture["source"]))["SourceDocument"]
-            or previous["Assembly"] != read(Path(fixture["earlier"]))["SourceDocument"]
+    assembly = Path(saved["SourceDocument"])
+    if (earlier != Path(previous["Project"]) or previous["Assembly"] != current["PreviousAssembly"]
+            or Path(current["SourceProject"]) != source or current["Assembly"] != saved["SourceDocument"]
+            or current["SourceDocument"] != read(source)["SourceDocument"]
+            or previous["SourceDocument"] != current["SourceDocument"] or previous["Assembly"] != read(earlier)["SourceDocument"]
             or previous["SourceProject"] != current["SourceProject"] or target != Path(fixture["target"])):
         raise ValueError("Archived current and previous revisions disagree")
+    inputs = {path: pin(path) for path in (source, earlier, target, receipt, history, profile, assembly)}
+    for project in (source, earlier, target):
+        path = Path(str(project) + ".companion.json")
+        link = read(path)
+        if (link.get("Format") != "beamng-companion-link" or Path(link["Receipt"]) != receipt
+                or Path(link.get("SourceProject", source)) != source):
+            raise ValueError(f"Companion link does not identify the selected family at {path}")
+        inputs[path] = pin(path)
     build = runtime = None
     observations = {}
     for mode, run, roles in (("source-button", source_button, ["source"]), ("previous-button", previous_button, ["previous"]),
                              ("api", api, ["source", "previous"])):
         data = read(run / "opened-companion.json")
         dll = Path((run / "branch-bin.txt").read_text(encoding="utf-8-sig").strip()) / "beamng.cad.dll"
+        if (len(inputs) != 10 or data["preserved"] != len(inputs)
+                or {Path(path): value for path, value in data.get("inputs", {}).items()} != inputs):
+            raise ValueError(f"{mode}: saved inputs differ from the relocated fixture")
         if (read(run / "fixture.json") != fixture or data["archiveSha256"] != fixture["archiveSha256"]
-                or data["mode"] != mode or set(data["results"]) != set(roles) or data["preserved"] < 10
+                or data["mode"] != mode or set(data["results"]) != set(roles)
                 or set(data.get("configurations", {})) != set(roles) or not data["runtime"]
-                or data["assemblySha256"] != assembly_hash
                 or data["addInSha256"] != pin(dll) or (build and build != data["addInSha256"])
                 or (runtime and runtime != data["runtime"])):
             raise ValueError(f"{mode}: unexpected caller, runtime or fixture")
@@ -64,7 +85,7 @@ def check(source_button, previous_button, api):
                 raise ValueError(f"{mode}/{role}: activated CAD, saved project or profile differs from the fixture")
             observations[mode][role] = dict(input=pin(project), association=role, working=pin(target),
                                             identity=working["ProjectId"], profile=working["ProfileSha256"],
-                                            assembly=assembly_hash, configuration=row["ActiveConfiguration"])
+                                            assembly=inputs[assembly], configuration=row["ActiveConfiguration"])
         if mode == "api" and set(data["guards"]) != {"stale_receipt", "unrelated_link"}:
             raise ValueError("Missing rejection with preserved activation, selection and saved files")
     for role, mode in (("source", "source-button"), ("previous", "previous-button")):

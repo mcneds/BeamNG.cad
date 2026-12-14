@@ -99,6 +99,6 @@ internal static class CompanionOpeningCheck
         Check(before.All(p=>Hash(p.Key)==p.Value),"Saved fixture changed during open");
         File.WriteAllText(Path.Combine(run,"opened-companion.json"),Json.Serialize(new {mode,runtime=app.RevisionNumber(),
             addInSha256=Hash(typeof(CompanionOpening).Assembly.Location), archiveSha256=fixture["archiveSha256"],
-            assemblySha256=before[latest.SourceDocument],results,native,configurations,guards,preserved=before.Count}));
+            inputs=before,results,native,configurations,guards,preserved=before.Count}));
     }
 }

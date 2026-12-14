@@ -59,6 +59,11 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         self.fixture = read(self.fixture_root / "fixture.json")
         current = read(Path(self.fixture["receipt"]))
         target = Path(self.fixture["target"])
+        working_file = Path(current["Assembly"])
+        fixture_files = [working_file, working_file.parent / "previous-working-assembly.json",
+                         Path(self.fixture["receipt"]), Path(str(target) + ".profile.json")]
+        for key in ("source", "earlier", "target"):
+            fixture_files.extend((Path(self.fixture[key]), Path(self.fixture[key] + ".companion.json")))
         saved = read(target)
         binary = self.root / "bin"
         binary.mkdir()
@@ -89,7 +94,7 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                 mode=mode, runtime="synthetic reducer fixture", results=results,
                 native={role: saved["SourceDocument"] for role in roles},
                 configurations={role: "Default" for role in roles},
-                assemblySha256=pin(Path(saved["SourceDocument"])),
+                inputs={str(path): pin(path) for path in fixture_files},
                 addInSha256=pin(binary / "beamng.cad.dll"), archiveSha256=self.fixture["archiveSha256"],
                 preserved=10, guards=["stale_receipt", "unrelated_link"] if mode == "api" else []))
             self.runs.append(run)
@@ -142,10 +147,46 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "profile differs"):
                     check(*self.runs)
 
+    def test_each_run_must_preserve_the_same_previous_receipt_and_links(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            original = path.read_bytes()
+            for name in json.loads(original)["inputs"]:
+                with self.subTest(run=run.name, file=name):
+                    data = json.loads(original)
+                    data["inputs"][name] = "0" * 64
+                    save(path, data)
+                    with self.assertRaisesRegex(ValueError, "saved inputs differ"):
+                        check(*self.runs)
+            path.write_bytes(original)
+
+    def test_invalid_history_is_rejected_before_comparing_hashes(self):
+        current = read(Path(self.fixture["receipt"]))
+        history = Path(current["Assembly"]).parent / "previous-working-assembly.json"
+        original = history.read_bytes()
+        for field, value, error in (("SourceDocument", current["Assembly"], "revisions disagree"),
+                                    ("Format", "other", "completed supported"),
+                                    ("Status", "failed", "completed supported"),
+                                    ("Version", 99, "completed supported")):
+            with self.subTest(field=field):
+                save(history, {**json.loads(original), field: value})
+                with self.assertRaisesRegex(ValueError, error):
+                    check(*self.runs)
+
+    def test_each_companion_link_must_still_point_to_the_reviewed_family(self):
+        for key in ("source", "earlier", "target"):
+            path = Path(self.fixture[key] + ".companion.json")
+            original = path.read_bytes()
+            with self.subTest(key=key):
+                save(path, dict(read(path), Receipt=str(self.archive_receipt)))
+                with self.assertRaisesRegex(ValueError, "selected family"):
+                    check(*self.runs)
+            path.write_bytes(original)
+
     def test_replaced_assembly_cannot_inherit_prior_observations(self):
         assembly = Path(read(Path(self.fixture["target"]))["SourceDocument"])
         assembly.write_text("Changed after activation")
-        with self.assertRaisesRegex(ValueError, "unexpected caller"):
+        with self.assertRaisesRegex(ValueError, "saved inputs differ"):
             check(*self.runs)
 
     def test_changed_profile_invalidates_the_observation(self):
@@ -153,7 +194,7 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         data = read(profile)
         data["Name"] = "Changed after observation"
         save(profile, data)
-        with self.assertRaisesRegex(ValueError, "profile differs"):
+        with self.assertRaisesRegex(ValueError, "saved inputs differ"):
             check(*self.runs)
 
     def test_callers_must_use_the_same_actual_build(self):

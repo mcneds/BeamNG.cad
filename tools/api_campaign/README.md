@@ -173,7 +173,10 @@ directories and the fixture unchanged. Run
 to compare the activated assembly, working project and profile with their saved
 revisions and the rejection observations. Require all four activations to agree
 with the active CAD path and configuration read directly from SolidWorks, the
-working assembly hash, and the saved project and profile receipts. The mod
+working assembly hash, and the saved project and profile receipts. Each run
+must preserve and report the same ten file hashes as the relocated fixture
+(three projects, their three links, both revision receipts, working assembly
+and working profile). Keep those path-bearing reports private. The mod
 profile's configuration label is separate from the CAD configuration. Both
 stale-receipt and unrelated-link refusals must preserve selection, activation
 and saved files. The [managed result](evidence/companion-open-managed.json)
