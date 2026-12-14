@@ -255,6 +255,7 @@
       "FramePipeline.ModCalibrationRecord"
     ],
     "workers": [
+      "alpha_worker.py",
       "calibration_worker.py",
       "generation/AlphaWrap.py",
       "generation/BeamNGVehicleInfoGenerator.py",
