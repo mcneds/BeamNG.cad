@@ -52,6 +52,9 @@ namespace BeamNG.Cad.UI
         internal ProjectWorkspace(ISldWorks app,ExporterSettings preferences)
         {
             this.preferences=preferences;
+            openCurrent=RegisteredButton.OpenCurrentCompanion(this);
+            openCurrent.Dock=DockStyle.Top;
+            openCurrent.Visible=false;
             this.app=app;Name="BeamNgProjectWorkspace";Dock=DockStyle.Fill;
             for(var row=0;row<footer.RowCount;row++)footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             footer.Controls.Add(task,0,0);footer.Controls.Add(progress,0,1);footer.Controls.Add(taskActions,0,2);
@@ -62,7 +65,6 @@ namespace BeamNG.Cad.UI
             foreach(var name in new[]{"Overview","Project","Components","Materials","Joints","Driveline","Frame","Build","Verify","Delivery","Settings"})
             {var title=name;var button=new Button {Text=title,AutoSize=true,AccessibleName=title};button.Click+=(s,e)=>Navigate(title);navigation.Controls.Add(button);}
             Controls.Add(content);Controls.Add(details);Controls.Add(footer);Controls.Add(nextStep);Controls.Add(navigation);Controls.Add(openCurrent);Controls.Add(header);
-            openCurrent.Click += (s,e) => { try { OpenLinkedPair(false); } catch (Exception error) { task.Text = error.Message; } };
             nextStep.FollowRequested+=FollowNextStep;
             session.Changed+=()=>{UpdateHeader();RefreshReadiness();};
             timer.Tick+=(s,e)=>{try{if(!disposingWorkspace)UpdateTask();}catch(System.Runtime.InteropServices.COMException){task.Text="SolidWorks context unavailable. Activate the project assembly to continue.";}};timer.Start();
