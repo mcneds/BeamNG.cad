@@ -15,6 +15,13 @@
     "receiptMapSha256": "f1ff4c7b18d8dd7d65aab7fa5622004072d97feae3c64edb2ee1ba45ef5055d6",
     "result": "With the merged companion button fixture, all 207 managed assertions passed, six complete receipt pairs matched, and all 57 button factories passed help and dispatch checks."
   },
+  "reviewRegressions": {
+    "revision": "414cf715ad7530669514acbf5902fe61cf355446",
+    "run": "api-linked-20261214-151409-56722d67",
+    "addInSha256": "95d9149d1110a6c4f69e710fefe67cdfc7060f97492ca9af1c68b7ce46ec36ea",
+    "receiptMapSha256": "cb433a70853d0a8af2c236a9243d760b075a9c1f6a85cde07976f97701cb6dc4",
+    "result": "227 managed assertions passed. Both opening routes reject the SolidWorks loading sentinel. A missing source association refuses on the Project page and client. A stale header refusal survives a Delivery timer update. Reloading a changed requesting project through Open saved project and repeating the review produces matching opening receipts."
+  },
   "operations": ["companion.reviewWorkspace", "companion.openWorkspace"],
   "controls": ["open-source-project", "open-current-companion"],
   "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
