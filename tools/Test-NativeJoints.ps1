@@ -782,8 +782,10 @@ public static class NativeJointsTest {
     if(missingAsset){
      var painted=appearances.Cast<RenderMaterial>().Single(a=>a.PrimaryColor==15079972);
      var captured=Create(code,"Preparation.NativeAppearance",painted);
-     Check(Path.GetFullPath(painted.FileName)==Path.GetFullPath(Path.Combine(folder,"colour0.p2m")),"missing-asset fixture owns its external file");
-     File.Delete(painted.FileName); // Only this owned fixture's external paint asset.
+     var ownedPaint=Path.GetFullPath(Path.Combine(folder,"colour0.p2m"));
+     Check(string.Equals(Path.GetFullPath(painted.FileName),ownedPaint,StringComparison.OrdinalIgnoreCase)&&File.Exists(ownedPaint),"missing-asset fixture owns its external file");
+     File.Delete(ownedPaint); // Delete only the fixture path, never a path supplied by the host.
+     Check(!File.Exists(painted.FileName),"external paint asset removed");
      part=(ModelDoc2)app.NewDocument(app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplatePart),0,0,0);
      typeof(SyntheticNativeCad).GetMethod("MakeShape",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{app,part,shape,true});
      partPath=Path.Combine(folder,"reconstructed.SLDPRT");Save(part,partPath);
