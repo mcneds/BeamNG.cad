@@ -920,7 +920,7 @@
         "tests/test_synthetic_mechanisms.py": "f0aa07d47bc8b5435c83050c84faa4786e79cc2b7f75b29700c3667b5bbc62df",
         "tests/test_tire_resolution.py": "52bbaf8e890cdfc0b7626e101db7111ff055dad4082d4bc1358736fd62637e13",
         "tests/test_translating_rack.py": "c9ae99375d287d93e4235a0051436b142b03c3c96f7da74509571001e08e5971",
-        "tests/test_vehicle_benchmark.py": "9ec8919034cccd7878b6906ea302b470fee5ab5bac013569fc0bd689c782bc9f",
+        "tests/test_vehicle_benchmark.py": "115c603d2c6b8db5e085e2c1aaf229a0a3f6ece247396a618fa95e02fe8375a9",
         "tests/test_vehicle_template_graph.py": "04cfab1b8f58d84a6ca4caeed1fdcb5c245c629c2e0133a92162d5b2a30087b3",
         "tests/test_welded_panels.py": "4451ea8a99f4cdf2e7feeecac7b8c888b049102f90653a34edd1441a2fad14b0",
         "tools/generate-docs-dynamics.py": "d6011f27fef0a7ff3cdebc3faf3aea1b05f0cb4e9adb646d086ee5e39bf6f4f2",

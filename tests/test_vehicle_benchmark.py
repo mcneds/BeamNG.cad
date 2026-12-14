@@ -22,6 +22,21 @@ PIPELINE = Path(os.environ.get("BEAMNG_CAD_BENCHMARK_PIPELINE_ROOT",ROOT)).resol
 
 
 class AnalyticMomentTests(unittest.TestCase):
+    def test_wheel_setup_keeps_original_geometry_and_support_policy(self):
+        from prepare_balanced_roadster import prepare
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "setup"
+            prepare(output, wheel_setup=True)
+            original, revised = output / "original", output / "capture"
+            expected = benchmark.read(original / "definition.json")
+            expected["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.25)
+            self.assertEqual(expected, benchmark.read(revised / "definition.json"))
+            self.assertEqual(benchmark.read(output / "study.json"), benchmark.read(original / "recipe.json"))
+            for name in ("frame", "geometry"):
+                def inventory(root):
+                    return {f.relative_to(root): benchmark.digest(f) for f in (root / name).rglob("*") if f.is_file()}
+                self.assertEqual(inventory(original), inventory(revised))
+
     def test_study_publishes_new_inputs_and_keeps_the_frame(self):
         from prepare_balanced_roadster import prepare
         with tempfile.TemporaryDirectory() as tmp:

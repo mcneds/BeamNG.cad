@@ -1,4 +1,4 @@
-"""Build a separate, laterally balanced design study from Analytic Roadster v1.
+"""Prepare a separate Roadster study using balanced CAD or symmetric wheel settings.
 
 This is a synthetic input change, never a replacement for the historical
 benchmark, a post-build patch or an intervention in the Drive recorder.
@@ -45,7 +45,7 @@ def balanced_recipe(source, mounts):
     return recipe
 
 
-def prepare(output):
+def prepare(output, *, wheel_setup=False):
     benchmark.use_pipeline(benchmark.ROOT)
     from vehicle_capture import publish_vehicle
     from vehicle_templates import frame_mount_plan
@@ -56,14 +56,25 @@ def prepare(output):
     benchmark.audit_capture(source, benchmark.ROOT)
     project = benchmark.bound_project(source)
     original = benchmark.read(source.parent / "definition.json")
-    recipe = balanced_recipe(benchmark.read(source.parent / "recipe.json"),
-                             original["fixed_mounts"]["engine"])
+    recipe = benchmark.read(source.parent / "recipe.json")
+    if not wheel_setup:
+        recipe = balanced_recipe(recipe, original["fixed_mounts"]["engine"])
     benchmark.write(output / "study.json", recipe)
     folder = output / "exports"
-    revised = benchmark.export_fixture(output / "study.json", folder, benchmark.ROOT)
-    definition = benchmark.read(folder / "definition.json")
-    definition["fixed_mounts"]["engine"] = original["fixed_mounts"]["engine"]
-    definition["parameters"].update(minimum_loaded_node_kg=1.5, minimum_wheel_support_node_kg=2.)
+    if wheel_setup:
+        # Use the archived meshes directly. Re-tessellating the same analytic
+        # recipe can produce different STL bytes on another platform.
+        revised = copy.deepcopy(project)
+        revised["TemplateDefinitionPath"] = str(folder / "definition.json")
+        definition = copy.deepcopy(original)
+        # Preserve CAD, mass floors and the production alignment solver. The
+        # positive target is toe-in on both sides, with no steering command.
+        definition["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.25)
+    else:
+        revised = benchmark.export_fixture(output / "study.json", folder, benchmark.ROOT)
+        definition = benchmark.read(folder / "definition.json")
+        definition["fixed_mounts"]["engine"] = original["fixed_mounts"]["engine"]
+        definition["parameters"].update(minimum_loaded_node_kg=1.5, minimum_wheel_support_node_kg=2.)
     if frame_mount_plan(original, project["Components"]) != frame_mount_plan(definition, revised["Components"]):
         raise ValueError("Reusing the calibration requires identical frame mounts")
     benchmark.write(folder / "definition.json", definition)
@@ -92,5 +103,7 @@ def prepare(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--wheel-setup", action="store_true",
+                        help="Keep the v1 CAD and numerical mass settings. Apply only tire pressure and front toe.")
     args = parser.parse_args()
-    print(json.dumps(prepare(args.output)))
+    print(json.dumps(prepare(args.output, wheel_setup=args.wheel_setup)))
