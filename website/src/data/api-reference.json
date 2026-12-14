@@ -1010,10 +1010,14 @@
     },
     {
       "id": "apply-driveline-changes",
+      "name": "DrivelineApply",
       "group": "Driveline and suspension",
       "label": "Apply driveline changes",
-      "description": "Commit the edited powertrain graph to the vehicle project.",
-      "coverage": "planned"
+      "description": "Save the edited graph to the reviewed project. Remove unused shaft measurements and save canvas positions separately. Check graph before building.",
+      "coverage": "public",
+      "operations": [
+        "driveline.applyGraph"
+      ]
     },
     {
       "id": "fill-missing-4wd-sample-ratios",
@@ -2285,6 +2289,32 @@
           ],
           "handledBy": "headless",
           "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "driveline.applyGraph",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineEdit.Apply",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256, graph JSON version 1 to 3 with devices, endpoints, shafts and connections. Supply lengths in metres and device settings as a JSON object."
+        ],
+        "acceptedProvenance": [
+          "Reviewed graph draft against the opened project. Assigned groups, moving members and saved datums must belong to this project. Unassigned sockets can remain in a draft."
+        ],
+        "outputs": [
+          "Project identity and revisions, normalized graph version and SHA-256, joint workspace mode, retained and removed anchor IDs and pending cleanup files. Canvas positions are separate."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved graph receipt or explain which owner, reference or revision to review. Check graph separately before building."
         }
       },
       {

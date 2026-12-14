@@ -74,11 +74,11 @@ public static class FrameDocumentContextTest {
     ""devices"":[
       {""id"":""engine"",""type"":""engine""},{""id"":""cvt"",""type"":""cvt""},
       {""id"":""diff"",""name"":""Front differential"",""type"":""differential"",""component"":""diff-cad"",""ports"":[
-        {""direction"":""output"",""index"":1,""endpoint"":""shared-id"",""name"":""FL output""},
-        {""direction"":""output"",""index"":2,""endpoint"":""other-output"",""name"":""FR output""}]},
-      {""id"":""left"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""left-in""}]},
-      {""id"":""right"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""right-in""}]},
-      {""id"":""rear"",""name"":""Rear wheel"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""rear-in""}]}],
+        {""id"":""fl-out"",""direction"":""output"",""index"":1,""endpoint"":""shared-id"",""name"":""FL output""},
+        {""id"":""fr-out"",""direction"":""output"",""index"":2,""endpoint"":""other-output"",""name"":""FR output""}]},
+      {""id"":""left"",""type"":""wheel"",""component"":""WHEEL_FL"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""left-in""}]},
+      {""id"":""right"",""type"":""wheel"",""component"":""WHEEL_FR"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""right-in""}]},
+      {""id"":""rear"",""name"":""Rear wheel"",""type"":""wheel"",""component"":""WHEEL_RL"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""rear-in""}]}],
     ""endpoints"":[
       {""id"":""shared-id"",""name"":""Differential output"",""component"":""diff-cad""},
       {""id"":""other-output"",""name"":""Differential output"",""component"":""diff-cad""},
