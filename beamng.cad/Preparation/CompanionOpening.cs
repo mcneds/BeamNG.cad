@@ -39,11 +39,11 @@ namespace BeamNG.Cad.Preparation
         public string ActiveConfiguration { get; }
         internal ModelDoc2 Document { get; }
 
-        internal WorkspaceLinkOpening(WorkspaceLinkReview review, ModelDoc2 document)
+        internal WorkspaceLinkOpening(WorkspaceLinkReview review, ModelDoc2 document, string path, string configuration)
         {
             Review=review; Document=document;
-            ActiveAssembly=document.GetPathName();
-            ActiveConfiguration=document.ConfigurationManager.ActiveConfiguration.Name;
+            ActiveAssembly=path;
+            ActiveConfiguration=configuration;
         }
     }
 
@@ -192,7 +192,7 @@ namespace BeamNG.Cad.Preparation
             }
         }
 
-        private static ModelDoc2 OpenAssembly(ISldWorks app, PinnedLink link)
+        private static ModelDoc2 OpenAssembly(ISldWorks app, PinnedLink link, out string activePath, out string configuration)
         {
             var path = link.Working.SourceDocument;
             var previous = app.ActiveDoc as ModelDoc2;
@@ -208,6 +208,12 @@ namespace BeamNG.Cad.Preparation
                 var active = app.ActivateDoc3(document.GetTitle(), false, 0, ref error);
                 if (active == null || app.IsSame(app.ActiveDoc, document) != (int)swObjectEquality.swObjectSame)
                     throw new IOException("Could not activate the linked assembly " + path + " (" + error + ").");
+                activePath = document.GetPathName();
+                if (!ComponentAssignments.SameDocument(activePath, path))
+                    throw new InvalidDataException("wrong_document: reopen the reviewed assembly " + path + ".");
+                configuration = document.ConfigurationManager?.ActiveConfiguration?.Name;
+                if (string.IsNullOrWhiteSpace(configuration))
+                    throw new InvalidDataException("missing_configuration: wait for the assembly configuration to load and retry.");
                 return document;
             }
             catch
@@ -243,7 +249,8 @@ namespace BeamNG.Cad.Preparation
                 reviewed.SelectedSha256!=current.SelectedSha256 || !SameRevision(request,current.Request) ||
                 !SameRevision(reviewed.Source,current.Source) || !SameRevision(reviewed.Target,current.Target))
                 throw new InvalidDataException("stale_link: reopen the Project page and review the source and companion again.");
-            return new WorkspaceLinkOpening(current,OpenAssembly(app,link));
+            var document = OpenAssembly(app, link, out var path, out var configuration);
+            return new WorkspaceLinkOpening(current, document, path, configuration);
         }
 
         public static CompanionOpening Open(ISldWorks app, string projectPath, string expectedProjectSha256,
@@ -252,11 +259,11 @@ namespace BeamNG.Cad.Preparation
             PinnedCadProject.RequireOwningSta(app);
             using var link = new PinnedLink(projectPath, expectedProjectSha256, expectedReceiptSha256,
                 expectedProjectId, expectedNamespace);
-            var model = OpenAssembly(app, link);
+            var model = OpenAssembly(app, link, out var path, out var configuration);
             return new CompanionOpening {
                 RequestProject=link.Request.ProjectPath, RequestProjectSha256=link.Request.ProjectSha256, Association=link.Association,
                 ReceiptPath=link.Path, ReceiptSha256=link.Hash, SourceDocument=link.Latest.SourceDocument, SourceProject=link.Latest.SourceProject,
-                ActiveAssembly=model.GetPathName(), ActiveConfiguration=model.ConfigurationManager.ActiveConfiguration.Name,
+                ActiveAssembly=path, ActiveConfiguration=configuration,
                 WorkingProject=link.Working, NativeResult=new AssociationAssembly.Result {Document=model, Project=link.Working.Project, ReceiptPath=link.Path}
             };
         }

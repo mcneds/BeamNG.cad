@@ -158,7 +158,10 @@ project in its local settings. The automation call leaves that preference alone.
 
 If a saved revision changes, reopen **Project** and review the paths again.
 For an unrelated link, locate the original working folder. Both checks happen
-before activation. The managed acceptance fixture uses simulated CAD hosts.
+before activation. If SolidWorks cannot report the active configuration, both
+opening operations return `missing_configuration` and attempt to reactivate the
+previous document. Wait for the assembly to finish loading before retrying.
+The managed acceptance fixture uses simulated CAD hosts.
 Live SolidWorks activation and selection preservation still require a native run.
 
 ## Reopen a saved project

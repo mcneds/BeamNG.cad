@@ -191,7 +191,9 @@ in Windows PowerShell STA against a registration-disabled build. Keep the
 and `button.json` receipts. Check the actual target and saved settings as well
 as receipt equality. The fixture exercises the Project page and header against
 simulated hosts. It checks for changed settings, backups, selections and fixture
-bytes after refusal. These are managed checks only.
+bytes after refusal. A simulated unavailable configuration must restore the
+original document, leave an existing target open and close a newly opened clean
+target. These are managed checks only.
 
 For native acceptance the release owner needs disposable copies of a source,
 family A with a previous revision, and family B for the same source. Keep a
