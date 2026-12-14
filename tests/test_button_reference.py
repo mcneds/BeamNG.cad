@@ -30,7 +30,7 @@ class ButtonReferenceTests(unittest.TestCase):
                 self.assertTrue(route["controls"])
                 for site in route["sites"]:
                     owner, symbol = site.split(":", 1)
-                    self.assertRegex(owner, r"^(?:UI/)?[A-Za-z]+(?:\.[A-Za-z]+)*$")
+                    self.assertRegex(owner, r"^(?:(?:UI|Preparation|FramePipeline)/)?[A-Za-z]+(?:\.[A-Za-z]+)*$")
                     self.assertTrue(symbol.strip())
                     source = (UI.parent / (owner + ".cs")).read_text(encoding="utf-8-sig")
                     self.assertIn(symbol, source, site)
@@ -49,6 +49,8 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_shared_captions_retain_distinct_persistence_and_cancellation_paths(self):
         routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
         required = {
+            "set-sheet-thickness": ("MaterialsPage.PhysicalProperties:properties.FocusThickness()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:SaveSheetThickness"),
             "accept-visual-only-with-excluded-mass": (
                 "ComponentWorkflow:AcknowledgeVisualMass", "MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()",
                 "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:ReviewMaterialVisualMass"),
@@ -232,6 +234,34 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertIn("RequestOpenCompanion()=>Run(OpenCompanion,false,false)", workflow)
         self.assertNotIn("OpenDoc6(", route)
         self.assertNotIn("VehicleProject.Load(", route)
+
+    def test_workspace_opens_the_reviewed_destination_through_registered_commands(self):
+        entries = {item["id"]: item for item in self.buttons}
+        for key in ("open-source-project", "open-current-companion"):
+            self.assertEqual(entries[key]["operations"], ["companion.reviewWorkspace", "companion.openWorkspace"])
+        for factory, destination in (("OpenSourceProject", "true"), ("OpenCurrentCompanion", "false"),
+                                     ("OpenSelectedCompanion", "false")):
+            self.assertIn(f"IProjectWorkspaceCommands.{factory}() => OpenLinkedPair({destination})", ADAPTERS)
+        session = (UI / "ProjectSession.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("CompanionOpening.ReviewWorkspace(Project.FilePath, pin, destination", session)
+        links = (UI / "ProjectWorkspace.Links.cs").read_text(encoding="utf-8-sig")
+        route = links.split("private void OpenLinkedPair(", 1)[1].split("internal static class ProjectLinkDialog", 1)[0]
+        self.assertIn("CompanionOpening.OpenWorkspace(app, review)", route)
+        for bypass in ("OpenDoc6(", "ActivateDoc3(", "session.RefreshEdition()", "CheckProjectAssembly("):
+            self.assertNotIn(bypass, route)
+
+    def test_locate_companion_commits_only_the_reviewed_pair(self):
+        entry = next(item for item in self.buttons if item["id"] == "locate-existing-companion")
+        self.assertEqual(entry["operations"], ["companion.attach"])
+        self.assertEqual(entry["coverage"], "public")
+        page = (UI / "ProjectWorkspace.Links.cs").read_text(encoding="utf-8-sig")
+        workflow = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("companionLinks.Locate(this, project)", workflow)
+        self.assertIn("companionLinks.Locate(this, session.Project)", page)
+        self.assertIn("CompanionAttachment.Review(project.FilePath, pin, path, project.Identity.Id, project.Identity.Namespace)", page)
+        self.assertIn("Confirm(owner, message) ? proposed.Commit() : null", page)
+        for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
+            self.assertNotIn(bypass, page)
 
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}

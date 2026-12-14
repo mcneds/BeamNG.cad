@@ -194,7 +194,7 @@
     },
     {
       "controls": ["locate-existing-companion"],
-      "sites": ["UI/ProjectWorkspace.Links:ProjectLinkDialog", "UI/ComponentWorkflow:LocateCompanion", "UI/CompanionAssemblyPanel:Locate existing companion..."],
+      "sites": ["UI/ProjectWorkspace.Links:LocateProjectCompanion", "UI/ComponentWorkflow:LocateCompanion", "UI/CompanionAssemblyPanel:RegisteredButton.LocateCompanion(this)", "UI/RegisteredButton:IProjectWorkspaceCommands.ProjectLocateCompanion", "UI/ProjectWorkspace.Links:CompanionAttachment.Review", "Preparation/CompanionAttachment:CompanionAttachmentReceipt Commit()"],
       "effect": "Attach an existing pair through either Locate control using its reviewed working receipt.",
       "check": "Compare source and working link hashes. Replace the receipt after review or fail the second write and verify preservation."
     },
@@ -218,13 +218,13 @@
     },
     {
       "controls": ["open-current-companion"],
-      "sites": ["UI/ProjectWorkspace.Links:OpenLinkedPair", "UI/ProjectSession:RefreshEdition"],
+      "sites": ["UI/ProjectWorkspace:RegisteredButton.OpenCurrentCompanion(this)", "UI/ProjectWorkspace.Links:RegisteredButton.OpenSelectedCompanion(this)", "UI/RegisteredButton:OpenLinkedPair(false)", "UI/ProjectWorkspace.Links:CompanionOpening.OpenWorkspace", "Preparation/CompanionOpening:ReviewWorkspace("],
       "effect": "Follow the source selection from the header or workspace to the current working revision.",
       "check": "Start in family A with B selected. Compare activation of B and refuse a changed choice before activation or settings writes."
     },
     {
       "controls": ["open-source-project"],
-      "sites": ["UI/ProjectWorkspace.Links:OpenLinkedPair", "UI/ProjectSession:RefreshEdition"],
+      "sites": ["UI/ProjectWorkspace.Links:RegisteredButton.OpenSourceProject(this)", "UI/RegisteredButton:OpenLinkedPair(true)", "UI/ProjectWorkspace.Links:CompanionOpening.OpenWorkspace", "Preparation/CompanionOpening:ReviewWorkspace("],
       "effect": "Open the linked or selected unlinked source and update session settings.",
       "check": "Recover the source when companion CAD is missing. Reject unrelated lineage and preserve the prior selection."
     },
@@ -314,9 +314,9 @@
     },
     {
       "controls": ["set-sheet-thickness", "apply-thickness"],
-      "sites": ["UI/ProjectWorkspace.Materials:SaveSheetThickness", "UI/MaterialsPage:Set sheet thickness…", "UI/MaterialsPage.PhysicalProperties:Apply thickness"],
-      "effect": "Set sheet thickness for eligible bodies in the saved project.",
-      "check": "Convert millimetres to metres once. Reject ignored surfaces or invalid mass policy and check frame invalidation only on success."
+      "sites": ["UI/MaterialsPage:Set sheet thickness…", "UI/MaterialsPage.PhysicalProperties:properties.FocusThickness()", "UI/MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()", "UI/ProjectWorkspace.Materials:SaveMaterialProperties", "UI/MaterialsPage.PhysicalProperties:Apply thickness", "UI/ProjectWorkspace.Materials:SaveSheetThickness"],
+      "effect": "One group opens the physical editor and focuses its draft thickness. For multiple groups the dialog applies one thickness to every sheet in those groups.",
+      "check": "Verify focus alone leaves the file unchanged. Compare the later physical edit and bulk save separately. Convert millimetres to metres once. Reject ignored surfaces or invalid mass policy and check frame invalidation only on success."
     },
     {
       "controls": ["set-up-coilover-parts-and-springs", "classify-steering-rack-parts"],
