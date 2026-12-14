@@ -293,7 +293,7 @@
         "beamng.cad/UI/RegisteredButton.cs": "bb0a2885df6b5b011ae20c1b8b4b95eaaceeb1590234ddbcadfca5f44b19582f",
         "beamng.cad/Diagnostics/DiagnosticRecord.cs": "37e4f81685e264205f2536064bd65c6b2d81f25bc4c86b4169ca851f18f62151",
         "beamng.cad/Diagnostics/DiagnosticSession.cs": "86856a3998166d90e1e840f28720ec7d38bd19550a28b2fffe4b5f1cc6fb6a74",
-        "beamng.cad/Diagnostics/DiagnosticStage.cs": "fc83199549a01471ea1c01093af8dba050cf1f1aabaacf0e14f69951431c6c7a",
+        "beamng.cad/Diagnostics/DiagnosticStage.cs": "b0d9d43895a2dc3838f3626d3bbce32da878fa0cc7fa17ab92ffae0cab2a4e2f",
         "beamng.cad/Diagnostics/DiagnosticStore.cs": "83ac823c80fe2091a58591cd340ec09117a5d58fb304bda9d91fcbff0a0a6cd4",
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507"
       }
@@ -390,7 +390,7 @@
         "beamng.cad/Preparation/AssociationAssembly.Provenance.cs": "0141030e3f13fa91ce7ed0540bd22eaa76d88180360cd38dbb67c8293b70ecb3",
         "beamng.cad/Preparation/AssociationAssembly.References.cs": "769bd185ee7e414125b986c1e6a9b4decf86338bc4c53e8551cc88dfd0881167",
         "beamng.cad/Preparation/AssociationAssembly.Update.cs": "fa41e83a59bc5dbcf75ae21aefbe18e483842a60470219fb372c804ff47a6d9b",
-        "beamng.cad/Preparation/AssociationAssembly.cs": "1c4b60893525e0be6b674d7245bb685e2d8f6c1de2efef4bf0ce30bbe69c3d15",
+        "beamng.cad/Preparation/AssociationAssembly.cs": "97af259970eb56c178537d32397f0183c8231dbd36636722fe0cbb122ace77d2",
         "beamng.cad/Preparation/CompanionAssemblyLink.cs": "5bf39e0c8bf8dad4e443aed5f0bc1f5dbb43c552df6394a594b10e137e37df5c",
         "beamng.cad/Preparation/VehicleProject.cs": "4201be46e989d831b705ce20a0f2b9cf1c9131dd0d550440a2b6fec16d92cf5c",
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "4d767eab502798745d4f1ec58d2e6352604829f16fbcf66e9b6b16d61e27419d",
@@ -454,12 +454,12 @@
       ],
       "reviewed": "2026-10-12",
       "hashes": {
-        "beamng.cad/Preparation/AssociationAssembly.Appearances.cs": "74f0ad0d3dd6c1a55f6182e181d2d33e0c22b1c683d7a18c0fcf3a16d82258d2",
+        "beamng.cad/Preparation/AssociationAssembly.Appearances.cs": "8ed56118e7fddb891ff49698cfd90a2730c19d860124b2a9a224eea916df052f",
         "beamng.cad/Preparation/BulkMaterialAssignment.cs": "de560d652204dc538e39b14fcbbc9fe789fb1aa5043feaa493203cced939008d",
         "beamng.cad/Preparation/CoiloverAppearance.cs": "e2dceb7267d04b642dee13d03ffa367a67fed5a05e8f8bc17440e85879dd3856",
         "beamng.cad/Preparation/MaterialUiUpdateScope.cs": "c6187b9fae275da8ced8e75f3e397051bdf59501b9126ed1fdd45d41cc79f53b",
         "beamng.cad/Preparation/MaterialWorkCover.cs": "72370975ea2ac7b85c88d1474b2824fa57a36afdb329620513747f00e7c4c0bb",
-        "beamng.cad/Preparation/NativeAppearance.cs": "46fb1a636e8a81f2600479a8634a808c42d5886b2c8eb3e41a9709d0911a903c",
+        "beamng.cad/Preparation/NativeAppearance.cs": "9da090d35b26b3785c891d77c4aeb6ecf2ee82bb94ea5b049b0dea7ab0482429",
         "beamng.cad/Preparation/SolidWorksAppearances.cs": "59ff42a8f05e95e32acf680f4ce553a1d175d2879142468199f3ae15c8ba0f7f",
         "beamng.cad/Preparation/SolidWorksMaterials.cs": "572bff8e08b30acfb04d4160edbd7fe4229b15d8cc17698b0c75d31c8e016f3a",
         "beamng.cad/Preparation/AppearanceAlignment.cs": "48f6bbae14e578b7fec4f64d8b89d4d5fcc8fb859bf1f9021a07966595b22b89",
@@ -548,7 +548,8 @@
         "beamng.cad/UI/ComponentWorkflow.SuspensionSetup.cs": "fffab30de978a388e10bb7462e0bbfdf8505f986ea3e890099788372bdfb9892",
         "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs": "beb628f481b5ce74f0eae584796c053006afb22c045163d7397dff79beb61fcc",
         "beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs": "6bc5ea5625c82cf6c6c2d9f9a44c7714506a3e1ea851f263bcee7ba1ddc5693e",
-        "beamng.cad/Preparation/MountAnchor.cs": "09d164d750e836215b312296825a11ef6500efca2e24722d96eec2d5d7ebc283"
+        "beamng.cad/Preparation/MountAnchor.cs": "09d164d750e836215b312296825a11ef6500efca2e24722d96eec2d5d7ebc283",
+        "beamng.cad/Preparation/AssociationAssembly.CoiloverReplacement.cs": "e35e9b78ca48892bd88e4748b4cb7df843d0337de2c74001c776e15e6d65ff51"
       }
     },
     "package-delivery": {

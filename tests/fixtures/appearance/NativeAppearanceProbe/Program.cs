@@ -19,6 +19,7 @@ internal static class Program
     {
         if(args.Length==2&&args[0]=="--assembly"){CompiledCompanionContracts.Run(args[1]);return;}
         SuccessfulCopyUsesDetachedValuesAndNativeOrder();
+        MissingFinishUsesConnectedLibrary();
         NullCreationStopsBeforeMutation();
         EntityRefusalStopsBeforeRegistration();
         RegistrationRefusalIsReported();
@@ -84,6 +85,32 @@ internal static class Program
             Check(events.Skip(boundary).SequenceEqual(expectedTail),"Mapping, per-face progress, attachment and registration must retain exact native call order.");
             Check(fixture.Attached==2&&fixture.Registered==1,"Both faces must attach before one registration.");
             Check(fixture.Notes.Count==0&&!Directory.EnumerateFiles(fixture.Output,"*.tmp",SearchOption.AllDirectories).Any(),"Successful snapshot must leave no warning or temporary file.");
+        }
+    }
+
+    private static void MissingFinishUsesConnectedLibrary()
+    {
+        foreach(var executable in new[]{false,true})
+        using(var fixture=new Fixture())
+        {
+            var root=Path.Combine(fixture.Root,"SOLIDWORKS (2)");
+            var template=Path.Combine(root,"data","graphics","materials","color.p2m");
+            Directory.CreateDirectory(Path.GetDirectoryName(template));
+            File.WriteAllBytes(template,fixture.MaterialBytes);
+            File.Delete(fixture.MaterialFile);
+            var host=Proxy.Create<ISldWorks>((method,args)=>{
+                Check(method.Name=="GetExecutablePath","Query the connected host only for its installation path.");
+                return executable?Path.Combine(root,"SLDWORKS.exe"):root;
+            });
+            var appearance=new NativeAppearance(fixture.Source);
+            appearance.Apply(fixture.Part,fixture.Faces,fixture.Output,fixture.Notes,host);
+            Check(fixture.CreatedFrom==template && fixture.Registered==1,"Use the connected host's material template.");
+            Check(fixture.CopyValues["PrimaryColor"].Equals(fixture.SourceValues["PrimaryColor"]),"Restore the original colour.");
+            File.Delete(template);
+            fixture.Events.Clear();
+            Throws<FileNotFoundException>(()=>appearance.Apply(fixture.Part,fixture.Faces,fixture.Output,fixture.Notes,host),
+                "A missing source and missing template must stop the copy.");
+            Check(fixture.Events.Count==0,"No mutation before a usable material is found.");
         }
     }
 
