@@ -81,5 +81,49 @@
     "With the project backup locked, each client retained its child without updating the project, backup, preferences or installed ZIP. Releasing the lock and selecting that child recovered both clients without another customization.",
     "With separate copies of B, the replacement, unchanged retry and explicit reinstall produced three checked receipts per caller, backing up A and B respectively. A stale target failed before publication. Both callers preserved the project, saved profile and original build. The independent client rejected the unsupported install version and ten invalid or cancelled revision requests."
   ],
-  "limits": "Disk and saved inputs only. Reload and verify the vehicle actually in Drive separately. This does not open a live CAD document or qualify selector rendering, vehicle behavior or the installer."
+  "limits": "Disk and saved inputs only. Reload and verify the vehicle actually in Drive separately. This does not open a live CAD document or qualify selector rendering, vehicle behavior or the installer.",
+  "integrated": {
+    "comparisonRevision": "ba1af66d19dd203e83ed85e60c51c3f896240dd8",
+    "base": "0a7f57f36b052772c6dd954c0f91091b91c4a619",
+    "buildRun": "api-linked-20261214-211505-4241be27",
+    "addInSha256": "9093feab163d70fc4b8a9dcb8fc3f29cd9e4a3a0b6221d95bede9fe938bc37ab",
+    "workerSha256": "4530e6fef8d27646dfd9270ec2200e1d36b7b9c5788e324c26fcaaf4b42dd96d",
+    "checks": "Both callers started from identical B profiles and saved through package.saveProfile. In normal and blocked selection cases the reducer checked all profile values, the previous profile backup and every profile receipt against disk. Both callers applied and installed the same child content. The repeat with the fixed-graph selector confirmed that default.jpg and base.jpg in both child ZIPs matched the earlier rendered JPEG byte for byte. Without a preview both entries were absent.",
+    "withPreview": {
+      "run": "api-linked-20261214-211736-92fb37cd",
+      "raw": {
+        "api": "dd502c6ef0eacf272fe310d0ce4709c5dbff31786b4a729789c5c94fda71120b",
+        "ui": "bef5e92963997f9d7e5284ed8af2957aa2f335a6fe2ae6ae043bbecd6237e981"
+      },
+      "profile": "6b71f83411bfb72cb328fb3d8fd94663d1201399aa6f14f1c3123a069d45d593",
+      "preview": "704253e4829b607dc6b947295e44bd314b7991eedcaf4b7c2a97bdf02ab2f27c",
+      "archiveWithoutTimestamps": "b0cc99a903add6257dbdb0fe62c83b3666415199d5b61476d825163e2c2f2137",
+      "childReceipts": {
+        "api": "dc9405dd192e964e47d013ed806b12e716fb4a69e2d773fc2b76e4cd9d75eb75",
+        "ui": "c487b30d2b71086b82d371a4979ebc8d5297acf9ff7f9f450e9746ef977b440a"
+      },
+      "installationReceipts": {
+        "api": "3e1a8d4a274b1e3d25f6d2c0bebb56209e913f395b6cac440bbebbb0b14ded09",
+        "ui": "c78448479a0e989b593c95e6750c914a54e1a541e30e128b5a8b0fa76d36ce4f"
+      }
+    },
+    "withoutPreview": {
+      "run": "api-linked-20261214-211740-9c22bc4d",
+      "raw": {
+        "api": "8d7a83e8c0696eccff1ac61736776cb7254ab110559ff65e1bf913f0c857a6ed",
+        "ui": "f5f3d2e54c0e25fb733204994d54e52247306b24cd7ba0cfe6136034e0d05f25"
+      },
+      "profile": "fadfa9f7882267b5ac38c242d89e2445f3e0c68602df7148b68d39398cbc8733",
+      "preview": null,
+      "archiveWithoutTimestamps": "1657511da4c3a37603aadba7ced1fc8a47c4645ecf3daa67aa09fe042302ba20",
+      "childReceipts": {
+        "api": "bef8c47647512697aa4df29328ee9578de3a8cafb108247e337baea5989d8f0e",
+        "ui": "a0315620e25b2ca0b8a66ee4c4f0861b60ea55a485f017f1ebb1abcd280c7050"
+      },
+      "installationReceipts": {
+        "api": "e6fe9599c3c744486e936b6ccde7a7e184882eb54a8ca2362f6c308a06e2dc95",
+        "ui": "b3723ac73577677686167ed8464101acdd7ef47d2b2c18cf7ac7970f5c56cff6"
+      }
+    }
+  }
 }

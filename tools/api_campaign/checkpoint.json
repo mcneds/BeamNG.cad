@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T21:14:52Z",
+  "observed": "2026-12-14T21:18:48Z",
   "next": "Compare a saved driveline graph through Apply and the public client. Trace the remaining 140 planned controls. Retain the native companion, viewport, workspace and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -364,7 +364,7 @@
       "label": "Apply and install the reviewed package",
       "acceptance": "Compare both callers on a pinned parent and profile. Preserve source files on stale or cancelled requests. Recover child selection after a blocked backup. Verify installed ZIPs, backups and receipts on replace, replay and reinstall.",
       "evidence": "evidence/package-actions.json",
-      "evidenceSha256": "0a9927db58cd90da1c05b32d4b7bcead59034296f620dc6e6e4260a872bc5a7a"
+      "evidenceSha256": "9afb335ed3443e6938bfd17471ec9e478665e440adbce5e6790aa0fecceb058c"
     },
     {
       "id": "offline-experiments",
