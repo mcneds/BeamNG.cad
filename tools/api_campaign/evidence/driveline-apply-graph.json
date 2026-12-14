@@ -54,5 +54,49 @@
     "An authored project removed two unused shaft anchors and kept a joint binding and an unrelated point. A measured shaft retained all three ordered references. A reviewed template kept legacy mode. A blocked layout retried with the project write-locked.",
     "The nine paired refusals covered an intervening project edit, a locked project, missing group, wrong housing, foreign member and datum, missing endpoint, reversed caps and reassigned body. Every file stayed unchanged and the editor retained the draft. Invalid request and graph versions, wrong project ID, incomplete graph and malformed settings also wrote nothing."
   ],
-  "limits": "Offline saved-graph editing only. Live assembly selection, shaft measurement, configuration changes, native reference resolution, compilation and Drive require their separate checks."
+  "limits": "Offline saved-graph editing only. Live assembly selection, shaft measurement, configuration changes, native reference resolution, compilation and Drive require their separate checks.",
+  "integrated": {
+    "applicationRevision": "bf0b4fead4eb95bc7e064ee1b3736760b957f76b",
+    "base": "9e9e21eb00fedf32fc1f48a467efd50fe9a0b73c",
+    "run": "api-linked-20261214-215130-fc3f8902",
+    "addInSha256": "1ac78fe70a1ff82415becf43be84443fc734689b1d1b3a5c399ae015d672d300",
+    "hashOrder": [
+      "inputProject",
+      "savedProject",
+      "normalizedGraph"
+    ],
+    "sha256": {
+      "normal": [
+        "43b8ea8085f8f2d1a547b6cef235e564424c018c324480ae461cd85522abb49d",
+        "4d397e0a1b5377db2286b40cfc9071b26e0af63f07d0b68da0973b4b23bc79f5",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "template": [
+        "f25614e7f6de3b0199bed536077607c588c6b5f87b07faab18b5a2280ea93a49",
+        "5d6fb621f17050c54d7603deead79d7f4e65c5283a35df240a0a676c9a4d0a34",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "layout": [
+        "dade4df91099939e3613d8bee48490f6cd32b7e933115e3b8358555284df18d0",
+        "50976e23bd195f8cb8b183bc771f60f6c00cc21c099946e35396dd8a2fa088ab",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "v1": [
+        "89c2050ffa1f200fffba78fcc0aa033171fc10406557fd1c7b87839417e07204",
+        "49829968d4db0cae4f22627b79545f4ad71abe6181062e63c12f2278db70cce4",
+        "9e242f1370ce8b2bcbc5fab63107900e487364b6b297770873ff8a04fecf407e"
+      ],
+      "v2": [
+        "e2048dee9610d7fa75b15d95439ef6537538c818ab2e1a02b50b8b0b6dd72f5b",
+        "7fc05c79fde1c542ccda0d6a121301bcb4ecbc5dc9c36dee3f29ba88c864d86e",
+        "ec730643048cbfb468ddfbad84297cc6443cdcae7ee86967d285411a43c2d4be"
+      ],
+      "retain": [
+        "9f2519884e7c1d363a1d34ea9cc28a613860691c2403484628d3b0bc8ec37b7e",
+        "381c2fb10c8fee8b6f16fb24a1377eefb849991a1bf42c3a5fa48e88c8280865",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ]
+    },
+    "checks": "92 assertions across 17 paired cases and five invalid requests. The six successful pairs matched project bytes and receipts. The connected graph retained four port references and their directions and indices, the internal torque connection, two scoped output IDs, the same device and shaft ID, gear ratio 2.75 and half travel of 0.0125 m. The eleven paired refusals include a shaft group used as a housing and a torque connection with a missing endpoint. Independent reads verified both graph and project digests."
+  }
 }

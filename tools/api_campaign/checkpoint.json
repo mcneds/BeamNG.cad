@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T21:51:01Z",
+  "observed": "2026-12-14T21:52:56Z",
   "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -371,7 +371,7 @@
       "label": "Apply a reviewed driveline graph",
       "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
       "evidence": "evidence/driveline-apply-graph.json",
-      "evidenceSha256": "0a0ce59bd88f10d7d927668ef7f8054d90b4278ffe8a2455b27b57f0bdb95205"
+      "evidenceSha256": "478743bc2c04b3c35373b4cb696b1ed398e81d2c3692931ae2247dbc580998f3"
     },
     {
       "id": "offline-experiments",
