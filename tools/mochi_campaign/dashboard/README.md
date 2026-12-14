@@ -1,36 +1,33 @@
 # Private campaign dashboard
 
-The Worker at [mochi.mcneds.dev](https://mochi.mcneds.dev/) serves one Discord owner. Its workstation publisher reads evidence under `artifacts/mochi-driving-campaign` once a minute. Installation and publishing use the repository's Windows development storage. No campaign or add-in command invokes the publisher.
-
-This checkout contains the Worker, report assets and offline tests. The workstation publisher, deployment launchers and their credential lifecycle are separate dependencies; this source does not install or start them.
+The Worker at [mochi.mcneds.dev](https://mochi.mcneds.dev/) serves one Discord owner. Pages, report data and report scripts require the owner session. Writes use the separate publisher credential. Local generation and the regression suites run without credentials.
 
 ## Campaign pages
 
-After owner sign-in, `/campaigns/` lists the campaigns. Each page presents current status, the next check and supporting evidence. The Mochi page at `/campaigns/mochi/` adds driving accuracy, open problems and trials. The automation page at `/campaigns/automation-api/` shows the milestone checkpoint. Both pages read their existing campaign stores. Old links to trials from the site root open the corresponding Mochi entry.
+After owner sign-in, `/campaigns/` lists registered campaigns. The dashboard polls for shared-main updates every five minutes. The refresh pins the file index, manifests, page files and checkpoints to one public commit. A malformed page or missing required input leaves the last complete registry and its observation time in place. The directory marks an overdue synchronization and keeps the Mochi and Automation API links available while the registry initializes.
 
-To add a campaign, register its slug, title, description, HTML fragment and client script in `worker.mjs`, and connect its own evidence source. Keep private records behind the owner session. The public handbook reviews a small extract from the underlying campaign files separately from live dashboard publication.
+Register ordinary campaigns through the [campaign Git workflow](../../campaigns/README.md#campaign-reports). Each registered area resolves to one report. Mochi keeps the `/campaigns/mochi/` page and the `mochi` store behind `/api/status`. Automation API keeps the `/campaigns/automation-api/` page and its legacy `architecture` store behind `/api/architecture`. Their old hash links keep working. The `campaign-registry` and `campaign-work` stores have independent revision and observation records. The engineering architecture area reads the latter through its registered page.
 
-## What the report covers
+## Reproduce reports
 
-Current activity uses the newest campaign checkpoint (following its continuation), target, freeze, isolated job location, or scored driving decision. Use `--checkpoint PATH` with `publish.py` to choose a checkpoint branch. A linked completed score supersedes a stale job reference. Receipt counts use the campaign's job and session identity checks. An isolated control/trial reserve plan supplies the planned count. The dashboard shows checkpoint time separately from last workstation contact.
+Run from the repository root and capture output in the development run directory. For offline verification use committed input SHAs, the synthetic SQLite fixture in `tests/test_dashboard_producers.py`, and an explicit UTC observation time. Treat private reports as local artifacts.
 
-Recent trials covers the latest 30 native driving decision files with a boolean `passes_listed_checks` verdict. Path gains compare the trial with its control against the CAD reference. Recorded next checks come from the trial target. A scored candidate and an accepted vehicle are separate decisions. The publisher includes an explicitly recorded retained-build checkpoint when present. New scorer formats can add a projection in `publish.py`. Private paths, raw receipts, logs and vehicle files stay on the workstation.
+| Report | Declared inputs and behavior |
+| --- | --- |
+| Registry | `node tools/mochi_campaign/dashboard/registry-report.mjs REVISION` reads normal tracked files from one commit. Manifests declare their Markdown or JSON checkpoint. Optional `page.json` and `dashboard.json` control the card, sections and reviewed facts. A fact cites an existing file within its own campaign area. Missing optional facts produce no verified claims. |
+| Architecture inventory and workflow queue | `python -B tools/mochi_campaign/dashboard/campaign_work.py --revision REVISION --database DATABASE --observed UTC` reads `ARCHITECTURE.md`, the scenario declarations, control catalog and optional landing receipt at the given commit. The receipt earns a historical entry only when its Git tree and ancestry match. A read-only query supplies state counts, public PR numbers and elapsed intervals from the given slice database. The report omits local branches, paths, next actions, outcomes and native references. The Worker accepts complete snapshots or matching digest heartbeats at `/api/publish/campaign-work` and acknowledges the accepted digest through `X-Campaign-Work-Digest`. |
+| Automation API | `python -B tools/api_campaign/report.py` reads the maintained checkpoint, its pinned evidence and receipts, the button and operation catalogs, the capability wishlist and `GOAL.md`. It emits the existing milestone fields with an optional roadmap. `--milestones-only` produces the earlier contract. Missing or mismatched milestone evidence remains failed. Missing or stale final review evidence keeps completion pending. A reviewed same-checkpoint publication can supply a new `--observed` UTC time. |
+| Handbook | The registered handbook page reads its current public checkpoint. It supplies the shared decision and next review and needs no specialized media inputs. |
 
-The publisher uploads a summary when its digest changes and sends a small heartbeat otherwise. The Worker preserves the last complete report while the workstation is offline. The page polls every 30 seconds and marks contact overdue after three minutes.
+The existing API checkpoint launcher publishes milestones by default. For a reviewed roadmap publication, use `Publish-Checkpoint.ps1 -Roadmap -Observed UTC` with an observation later than the stored checkpoint. A full payload cannot change the accepted snapshot under the same digest, and a matching heartbeat advances only its observation time.
 
-Ordinary driving accuracy uses the dated upper-pickup qualification decision and its SHA-256-verified reserve error table. Each bar counts a maneuver and signal once when both accepted-build repeats meet the channel's absolute RMS error tolerance. Each mass reference has its own counts. Launch and brake values come from the same qualification decision. The real-car launch comparison uses [Mochi CVT Tuning Data, Acceleration Testing C4:P6](https://docs.google.com/spreadsheets/d/16VkuoPE55YSEAQMk1SyMRO1UMH84Ggd930pCmsmn5xc/edit). Update the named build and evidence together when a successor qualifies.
+The #98 recovery references are `53fdb55` and `e12a223` for registry discovery and campaign work, `ce78d46` and `fb48a2e` for the API roadmap, and `4d73f25` for the deferred specialized documentation inputs. The architecture projection accepts the earlier scenario lists and the operation and factory maps introduced in #115. Both produce the same list-shaped report inventory. The API controls describe the current catalog and wishlist. Their appearance in a report grants no workflow or native qualification credit. The API and Mochi clients retain their last rendered report across an interrupted or invalid fetch.
 
-Open problems come from the [reviewed register](../open-problems.json). Key learnings use the current wording and topic order in [campaign insights](../key-insights.md). The initial learning view selects findings citing an active-problem evidence file or the latest scored trial’s directory. Choose **All topics** to browse the full collection. Evidence labels open the associated dashboard trial when available. External and workstation evidence targets stay out of the report.
+## Deferred assets and operation
 
-## Deploy and operate
+The specialized documentation report remains deferred. Its historical JSON input at `tools/documentation_campaign/checkpoint.json` has no maintained, reviewed replacement for its earlier contract. The historical images `doc-driveline.webp`, `doc-hub.webp`, `doc-mate.webp`, `doc-menu-before.png` and `doc-menu-after.png` remain outside the public source. Recover that report after approving a reproducible checkpoint, each asset's source and license, and a visible-content review for private CAD, machine paths and personal information. An owner-only route does not restrict GitHub access to checked-in assets.
 
-Existing workstation deployments use separate `Deploy-Dashboard.ps1`, `Start-Publisher.ps1` and `Install-Publisher.ps1` launchers. Those launchers and `publish.py` are absent from this checkout. Recover and review that lifecycle before deploying or starting a publisher from a fresh clone. The report-page tests below do not require Cloudflare, Discord or local evidence.
-
-The installer starts a windowless Python publisher under the owner's Windows account. It starts at sign-in and the scheduler retries every minute while the owner is signed in. Overlapping triggers reuse the running task. A short console-free PowerShell process initializes development storage and unlocks the user-bound credential. The run directory holds `publisher.log`. To pause updates deliberately, disable the task and then stop it. To resume, enable and start it. The latest stored snapshot survives a restart.
-
-Under **OAuth2 → Redirects** in the Discord application, register `https://mochi.mcneds.dev/auth/callback`. Set `MOCHI_DISCORD_CLIENT_ID`, `MOCHI_DISCORD_CLIENT_SECRET` and `MOCHI_DISCORD_OWNER_ID` in the local process or Windows user environment. Run `Deploy-Dashboard.ps1 -EnableDiscord`. A deployment without that switch preserves previously configured Discord secrets. To lock an existing deployment, remove the owner ID Worker secret. The session check requires that setting on every request.
-
-The Worker requests Discord's `identify` scope and verifies the returned user ID before issuing a seven-day secure, HTTP-only session. The workstation has a separate write credential. Local publisher and session keys are encrypted with Windows user DPAPI under the development root. Secrets transfer to Wrangler over stdin.
+The Mochi driving publisher, workstation installation and credential lifecycle are separate operational dependencies. The existing driving route continues to use its established contract and durable record. Reviewed source recovery is a prerequisite to any separately authorized deployment.
 
 ## Verify
 
@@ -38,4 +35,6 @@ From the repository root, run the Worker and report clients against synthetic st
 
 ```sh
 node --test tools/mochi_campaign/dashboard/worker.test.mjs tools/mochi_campaign/dashboard/report-ui.test.mjs
+python -B -m unittest discover -s tests -p test_dashboard_producers.py
+python -B -m unittest discover -s tests -p test_api_progress.py
 ```
