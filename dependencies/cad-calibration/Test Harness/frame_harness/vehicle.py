@@ -123,7 +123,11 @@ def analyze(directory,manifest,scenario,completion):
         result['api_observed']=observed
         spawn=read_json(Path(directory)/'spawn.json') or {}
         result['api_spawn']=spawn
-        if not spawn and not observed and completion.get('status') != 'completed' and completion.get('reason'):
+        # A timeout or invalid completion can lose the observation after spawn.
+        # Keep the recorder's cause and refuse the unverified recording.
+        if not observed and completion.get('status') != 'completed' and completion.get('reason'):
+            if spawn:
+                result['recording_status']='rejected'
             return result
         if (not spawn.get('job_id') or spawn['job_id']!=completion.get('job_id') or
                 not spawn.get('session_id') or spawn['session_id']!=completion.get('session_id') or

@@ -126,6 +126,29 @@ class ApiWorkflowTests(unittest.TestCase):
         self.assertEqual(result["reason"], "Insufficient development space")
         self.assertEqual(result["api_observed"], {})
 
+    def test_failed_recording_after_spawn_keeps_recorder_cause_without_accepting_identity(self):
+        from full_vehicle_worker import build
+        from frame_harness.vehicle import analyze, finite_completion
+        expected = dict(revision="A", deviceId="reduction", runtimeDevice="drive_reduction", effectiveRatio=8)
+        spawn = dict(job_id="job", session_id="session", vehicleId=5, model="same")
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "spawn.json").write_text(json.dumps(spawn))
+            manifest = {"api_variant": expected, "model": "same"}
+            invalid = finite_completion(dict(spawn, status="failed", api_observed=dict(expected, vehicleId=5),
+                                             final_node_positions={"a": [float("inf"), 0, 0]}))
+            for failure in (invalid, dict(status="failed", reason="Physics recording stalled")):
+                result = analyze(folder, manifest, "settle", failure)
+                self.assertEqual(result["reason"], failure["reason"])
+                self.assertEqual(result["recording_status"], "rejected")
+                self.assertEqual(result["qualification_status"], "not_qualified")
+                self.assertEqual(result["api_observed"], {})
+            for completion in (dict(spawn, status="completed", reason="ignored"),
+                               dict(spawn, status="failed", reason="ignored",
+                                    api_observed=dict(expected, revision="B", vehicleId=5))):
+                result = analyze(folder, manifest, "settle", completion)
+                self.assertEqual(result["recording_status"], "rejected")
+                self.assertIn("revision or effective ratio", result["reason"])
+
     def test_analysis_rejects_same_model_wrong_revision_even_if_recording_claims_completion(self):
         from full_vehicle_worker import build  # Loads the shipping worker dependencies.
         from frame_harness.vehicle import analyze
