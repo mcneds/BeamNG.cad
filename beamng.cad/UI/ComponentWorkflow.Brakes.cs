@@ -43,7 +43,7 @@ namespace BeamNG.Cad.UI
             mount.SelectedItem=saved?.Mount ?? "hub";
             station.SelectedItem=saved?.Station ?? "FL";
             mount.Enabled=station.Enabled=type.SelectedIndex>0;
-            if (EditAttachmentFields(group.Name+" brake settings","Save brake settings",("Component type",type),
+            if (EditAttachmentFields(group.Name+" brake settings",RegisteredButton.SaveBrakeSettings(),("Component type",type),
                 ("Mounting location",mount),("Corner or axle",station),("Last captured contact area",area))) {
                 VehicleConfiguration.SetBrakeComponent(project.FilePath,pin,id,type.SelectedIndex==0 ? null : (string)type.SelectedItem,
                     (string)mount.SelectedItem,(string)station.SelectedItem);

@@ -29,7 +29,8 @@ namespace BeamNG.Cad.UI
             fields.Controls.Add(new Label { AutoSize = true, Text = "Final-drive ratio" });
             var ratio = new TextBox { Width = 120 };
             fields.Controls.Add(ratio);
-            var build = new Button { Name = "BuildCapturedVariant", Text = "Build", Enabled = false, DialogResult = DialogResult.OK };
+            var build = RegisteredButton.BuildCapturedVariant();
+            build.Enabled = false;
             double value = 0;
             EventHandler validate = (sender, args) => build.Enabled = !String.IsNullOrWhiteSpace(device.Text) &&
                 double.TryParse(ratio.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out value)
