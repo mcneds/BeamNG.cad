@@ -86,6 +86,45 @@ class EngineeringContracts(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "submit through the verified job owner"):
                     audit["executable_workers"](directory)
 
+    def test_direct_and_conditional_workers_require_registration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Path(tmp)
+            launches = {
+                "guard.py": "if __name__ == '__main__' and ready:\n    run()",
+                "nested.py": "if ready:\n    if '__main__' == __name__:\n        run()",
+                "adapter.py": "wrap.main()",
+                "cli.py": "from argparse import ArgumentParser\nargs = ArgumentParser().parse_args()",
+                "sys_alias.py": "import sys as system\nrun(system.argv[1:])",
+                "arg_alias.py": "from sys import argv as args\nrun(args)",
+                "direct.py": "import sys\njob = load(sys.argv[-1])",
+                "__main__.py": "from engine import run\nrun()",
+            }
+            for name, code in launches.items():
+                (pipe / name).write_text(code)
+            (pipe / "library.py").write_text(
+                "import sys\ndef main():\n    return sys.argv[1:]\n"
+                "def delegate():\n    wrap.main()\n"
+                "description = \"if __name__ == '__main__': main()\"\n")
+            self.assertEqual(audit["executable_workers"](pipe), set(launches))
+
+        rows = copy.deepcopy(self.families)
+        family = next(row for row in rows if row["id"] == "calibration-generation")
+        family["workers"].remove("alpha_worker.py")
+        with self.assertRaisesRegex(ValueError, "alpha_worker.py"):
+            audit["check_sources"](rows, self.catalog, self.guide, ROOT)
+
+    def test_catalog_agreement_does_not_register_a_missing_script(self):
+        for operation, script, reason in (("test.run", "missing.py", "unregistered worker"),
+                                          ("recording.compare", "tools/missing.py", "missing repository script")):
+            with self.subTest(operation=operation):
+                rows = copy.deepcopy(self.families)
+                catalog = copy.deepcopy(self.catalog)
+                target = f"{script} {operation}"
+                next(row for row in rows if operation in row["operations"])["operations"][operation] = target
+                next(op for op in catalog["operations"] if op["id"] == operation)["entryPoint"] = target
+                with self.assertRaisesRegex(ValueError, reason):
+                    audit["check_sources"](rows, catalog, self.guide, ROOT)
+
     def test_refusal_case_is_required(self):
         rows = copy.deepcopy(self.families)
         rows[0]["counterexample"] = " "

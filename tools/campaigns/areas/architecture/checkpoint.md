@@ -2,6 +2,14 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Direct Python worker registration — December 14, 2026
+
+On `2f13e4d` the inventory missed [alpha_worker.py](../../../../beamng.cad/FramePipeline/alpha_worker.py), which runs at module scope in Blender. [Preparation](../../../../beamng.cad/FramePipeline/prepare_frame.py) and [preview search](../../../../beamng.cad/FramePipeline/preview_search_worker.py) both invoke it. The previous check also admitted a nonexistent Python target when the operation catalog and scenario agreed on its name.
+
+The current [audit](audit.md) registers 22 workers. Seven additional launch examples were recognized alongside the existing reversed guard. Import-only helpers remained outside the inventory. Dropping the real adapter or referring to missing shipped or repository scripts now fails. This changes discovery only. The historical counts and evidence below retain their original scope.
+
+The registration-disabled build, DLL inspection, 182 sidecars and 69 focused tests passed. The [preparation test](../../../../tests/test_preparation.py) exercises the actual adapter with a substitute generator. No Blender, SolidWorks or BeamNG session was used.
+
 ## Durable job admission — December 14, 2026
 
 Follow-up on `f413588` found that a valid first recording still received credit on a queued job, on a completed job or while repeat two was active. The credit owner now requires a running vehicle job and a planned repeat number. The insertion itself checks the current active repeat and dispatched instance. Interrupted runs still recover through the normal executor. The separate question of corroborating the original score against raw completion and spawn files remains open.

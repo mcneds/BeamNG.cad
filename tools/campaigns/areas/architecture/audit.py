@@ -95,25 +95,48 @@ def check_job_store_access(tree, path, directory):
             raise ValueError(f"{path.name}:{node.lineno}: submit through the verified job owner")
 
 
+def module_code(node):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+        return
+    yield node
+    for child in ast.iter_child_nodes(node):
+        yield from module_code(child)
+
+
+def launches_worker(tree):
+    systems = {"sys"}
+    arguments = set()
+    for node in module_code(tree):
+        if isinstance(node, ast.Import):
+            systems.update(a.asname or a.name for a in node.names if a.name == "sys")
+        elif isinstance(node, ast.ImportFrom) and node.module == "sys":
+            arguments.update(a.asname or a.name for a in node.names if a.name == "argv")
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in arguments:
+            return True
+        elif isinstance(node, ast.Attribute) and node.attr == "argv" and isinstance(node.value, ast.Name):
+            if node.value.id in systems:
+                return True
+        elif isinstance(node, ast.Compare):
+            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in ast.walk(node))
+                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in ast.walk(node))):
+                return True
+        elif isinstance(node, ast.Call):
+            target = node.func
+            if ((isinstance(target, ast.Name) and target.id in {"main", "cli", "parse_args"})
+                    or (isinstance(target, ast.Attribute) and target.attr in {"main", "parse_args"})):
+                return True
+    return False
+
+
 def executable_workers(directory):
     workers = set()
     for path in directory.rglob("*.py"):
         source = path.read_bytes()
-        if b"__main__" not in source and b"_persist" not in source:
-            continue
         tree = ast.parse(source, filename=str(path))
         if b"_persist" in source:
             check_job_store_access(tree, path, directory)
-        for node in tree.body:
-            if not isinstance(node, ast.If) or not isinstance(node.test, ast.Compare):
-                continue
-            test = node.test
-            if len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
-                continue
-            pair = (test.left, test.comparators[0])
-            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
-                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair)):
-                workers.add(path.relative_to(directory).as_posix())
+        if path.name == "__main__.py" or launches_worker(tree):
+            workers.add(path.relative_to(directory).as_posix())
     return workers
 
 
@@ -157,6 +180,14 @@ def check_sources(families, catalog, guide, root):
         for key in ("host", "entryPoint"):
             if not isinstance(op.get(key), str) or not op[key].strip():
                 raise ValueError(f"{op['id']}: missing {key}")
+        script = op["entryPoint"].split()[0]
+        if script.endswith(".py"):
+            if op.get("location") == "repository":
+                ref = Path(script)
+                if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
+                    raise ValueError(f"{op['id']}: missing repository script {script}")
+            elif script not in workers:
+                raise ValueError(f"{op['id']}: unregistered worker {script}")
         for key in ("dependencies", "liveContext", "inputs", "outputs", "acceptedProvenance"):
             values = op.get(key)
             if (not isinstance(values, list) or not all(isinstance(s, str) and s.strip() for s in values)

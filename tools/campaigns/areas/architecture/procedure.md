@@ -15,4 +15,6 @@ Start at the relevant owner in ARCHITECTURE.md. Choose a real caller that can cu
 - Separate a limit strap being edited from one accepted by the owning project. Exercise a stale mount and a saved legacy project.
 - Assess the next boundary using an actual use, starting with the distinction between completed recording, accepted score and physical qualification.
 
+For Python worker changes, register the executable under its owner in [scenarios](scenarios.json). Include direct host adapters as well as command-line programs. Use [worker admission tests](../../../../tests/test_engineering_contracts.py) for registration refusals and the caller's own fixture for the actual handoff.
+
 For admission changes, follow the [registration guide](audit.md#adding-a-contract). Run the [compiled refusal fixture](../../../../tests/test_engineering_contracts.py) on Windows and inspect the actual add-in DLL. Verify the consuming workflow separately. For linked opening, run `tools/Test-CompanionState.ps1` against the built assembly to check saved links and preserve the native acceptance queue for real document activation.
