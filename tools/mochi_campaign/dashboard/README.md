@@ -21,7 +21,7 @@ Run from the repository root and capture output in the development run directory
 
 The existing API checkpoint launcher publishes milestones by default. For a reviewed roadmap publication, use `Publish-Checkpoint.ps1 -Roadmap -Observed UTC` with an observation later than the stored checkpoint. A full payload cannot change the accepted snapshot under the same digest, and a matching heartbeat advances only its observation time.
 
-The #98 recovery references are `53fdb55` and `e12a223` for registry discovery and campaign work, `ce78d46` and `fb48a2e` for the API roadmap, and `4d73f25` for the deferred specialized documentation inputs. The API controls describe the current catalog and wishlist. Their appearance in a report grants no workflow or native qualification credit. The API and Mochi clients retain their last rendered report across an interrupted or invalid fetch.
+The #98 recovery references are `53fdb55` and `e12a223` for registry discovery and campaign work, `ce78d46` and `fb48a2e` for the API roadmap, and `4d73f25` for the deferred specialized documentation inputs. The architecture projection accepts the earlier scenario lists and the operation and factory maps introduced in #115. Both produce the same list-shaped report inventory. The API controls describe the current catalog and wishlist. Their appearance in a report grants no workflow or native qualification credit. The API and Mochi clients retain their last rendered report across an interrupted or invalid fetch.
 
 ## Deferred assets and operation
 

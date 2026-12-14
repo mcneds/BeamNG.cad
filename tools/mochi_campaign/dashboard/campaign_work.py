@@ -38,6 +38,17 @@ def safe_path(value):
     return value
 
 
+def inventory_names(values, kind):
+    if isinstance(values, dict) and kind in {"operations", "factories"}:
+        for target in values.values():
+            if kind != "factories" or target is not None:
+                text(target, 200)
+        values = list(values)
+    if not isinstance(values, list):
+        raise ValueError("Invalid architecture inventory members")
+    return [text(value, 160) for value in values]
+
+
 def git_reader(root):
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], check=True,
@@ -96,10 +107,7 @@ def architecture(git, reference):
                 raise ValueError("Untracked architecture owner or fixture")
             family[key] = path
         for key in KINDS:
-            values = row.get(key, [])
-            if not isinstance(values, list):
-                raise ValueError("Invalid architecture inventory members")
-            family[key] = [text(value, 160) for value in values]
+            family[key] = inventory_names(row.get(key, []), key)
         families.append(family)
     coverage = Counter(row["coverage"] for row in catalog)
     if set(coverage) - set(COVERAGE):

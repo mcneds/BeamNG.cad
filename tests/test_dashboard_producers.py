@@ -96,6 +96,22 @@ class DashboardProducerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Untracked architecture"):
             architecture(self.git, "fixture")
 
+    def test_projects_admission_maps_into_the_existing_report_inventory(self):
+        path = AREA + "scenarios.json"
+        families = json.loads(self.files[path])
+        scenario = families[0]
+        scenario["operations"] = {"project.example": "BeamNG.Cad.Example.Open"}
+        scenario["factories"] = {"Example.Open": None, "Example.Begin": "Commit"}
+        self.files[path] = json.dumps(families)
+        arch = architecture(self.git, "fixture")
+        self.assertEqual(arch["families"][0]["operations"], ["project.example"])
+        self.assertEqual(arch["families"][0]["factories"], ["Example.Open", "Example.Begin"])
+        self.assertEqual(arch["counts"]["factories"], 2)
+        scenario["operations"]["project.example"] = {"private": r"H:\secret\result"}
+        self.files[path] = json.dumps(families)
+        with self.assertRaisesRegex(ValueError, "bounded report text"):
+            architecture(self.git, "fixture")
+
     def test_api_completion_requires_the_digest_inventory_and_independent_client(self):
         catalog = {"operations": [{"id": "project.example"}]}
         buttons = [
