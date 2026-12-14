@@ -35,6 +35,11 @@ public sealed class HandbookAssemblyFixture : RealProxy
 
     public static ISldWorks Create(string assemblyPath)
     {
+        return CreateWithFrame(assemblyPath, IntPtr.Zero);
+    }
+
+    public static ISldWorks CreateWithFrame(string assemblyPath, IntPtr handle)
+    {
         var config = Stub<Configuration>(call => call.MethodName == "get_Name" ? "Default" : null);
         var manager = Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? config : null);
         Func<string,ModelDoc2> document = path => Stub<ModelDoc2>(call => {
@@ -50,6 +55,8 @@ public sealed class HandbookAssemblyFixture : RealProxy
         var model = document(assemblyPath);
         var opened = new Dictionary<string,ModelDoc2>(StringComparer.OrdinalIgnoreCase) { {assemblyPath, model} };
         return Stub<ISldWorks>(call => {
+            if (call.MethodName == "Frame" && handle != IntPtr.Zero)
+                return Stub<Frame>(frame => frame.MethodName == "GetHWndx64" ? (object)handle.ToInt64() : null);
             if (call.MethodName == "GetOpenDocumentByName") {
                 ModelDoc2 found;
                 return opened.TryGetValue((string)call.Args[0], out found) ? found : null;

@@ -30,21 +30,44 @@ internal static class CompanionOpeningCheck
         app.ActivateDoc3(model.GetTitle(),false,0,ref error);
         return model;
     }
-    static string Button(ISldWorks app,string path,ModelDoc2 model,string run){
+    internal static string Button(ISldWorks app,string path,ModelDoc2 model,string run,
+        Action<object,object> onChange=null,string refusal=null){
         var lib=typeof(CompanionOpening).Assembly;
         var prefs=Activator.CreateInstance(lib.GetType("BeamNG.Cad.UI.ExporterSettings"),new object[]{Path.Combine(run,"settings.xml")});
         var vehicle=lib.GetType("BeamNG.Cad.Preparation.VehicleProject").GetMethod("Load").Invoke(null,new object[]{path});
         prefs.GetType().GetMethod("SelectProject").Invoke(prefs,new[]{vehicle});prefs.GetType().GetMethod("Save").Invoke(prefs,null);
         var type=lib.GetType("BeamNG.Cad.UI.ComponentWorkflow");
         using(var form=(Form)Activator.CreateInstance(type,Members,null,new object[]{app,model,prefs,true},null)){
-            form.Show();type.GetMethod("ShowStage",Members).Invoke(form,new object[]{"Project"});Application.DoEvents();
-            var button=Children(form).OfType<Button>().Single(b=>b.Text=="Open companion"&&b.Visible);
+            if(onChange!=null){
+                var changed=type.GetEvent("ContextChanged",Members);
+                var handler=Delegate.CreateDelegate(changed.EventHandlerType,onChange.Target,onChange.Method);
+                changed.GetAddMethod(true).Invoke(form,new object[]{handler});
+            }
+            form.Show();
+            type.GetMethod("ShowStage",Members).Invoke(form,new object[]{"Project"});
+            type.GetMethod("ShowSetupAction",Members).Invoke(form,new object[]{true});
+            Application.DoEvents();
+            var button=Children(form).OfType<Button>().Single(b=>b.Name=="OpenCompanion"&&b.Visible);
+            Check(button.Enabled&&button.Text=="Open companion","Companion action is unavailable");
             var log=(TextBoxBase)type.GetField("log",Members).GetValue(form);string result=null;
             log.TextChanged+=(s,e)=>{var line=log.Lines.LastOrDefault(value=>value.Contains("\"Operation\":\"companion.openLinked\""));if(line!=null)result=line;};
+            var settings=refusal==null?null:Directory.GetFiles(run,"settings.xml*").ToDictionary(file=>file,Hash);
             button.PerformClick();
             var until=DateTime.UtcNow.AddSeconds(60);
             while(!form.IsDisposed&&type.GetField("cancel",Members).GetValue(form)!=null&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}
+            if(refusal!=null){
+                var status=((Control)type.GetField("status",Members).GetValue(form)).Text;
+                Check(result==null&&status.Contains(refusal),"Expected "+refusal+" from Open companion: "+status);
+                Check(settings.Count>=2&&settings.Count==Directory.GetFiles(run,"settings.xml*").Length&&
+                    settings.All(item=>Hash(item.Key)==item.Value),"Refusal changed the remembered project");
+                return null;
+            }
             Check(result!=null,"Open companion button did not return its receipt: "+log.Text);
+            var returned=Json.Deserialize<Dictionary<string,object>>(result);
+            var working=(Dictionary<string,object>)returned["WorkingProject"];
+            var remembered=prefs.GetType().GetMethod("Reload").Invoke(prefs,null);
+            Check((string)prefs.GetType().GetProperty("LastProjectPath").GetValue(remembered,null)==(string)working["ProjectPath"],
+                "Open companion did not remember the working project in its receipt");
             return result;
         }
     }

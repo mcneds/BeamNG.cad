@@ -15,4 +15,6 @@ Start at the relevant owner in ARCHITECTURE.md. Choose a real caller that can cu
 - Separate a limit strap being edited from one accepted by the owning project. Exercise a stale mount and a saved legacy project.
 - Assess the next boundary using an actual use, starting with the distinction between completed recording, accepted score and physical qualification.
 
+For configuration changes, run [project revision](Test-ProjectRevision.ps1) and [brake contact](Test-SavedBrakeContact.ps1) against the compiled DLL. Include direct changes to a loaded draft and confirm the original file survives refusal. The [managed owner fixture](../../../../tests/test_managed_engineering_contracts.py) exercises strap resolution, mutation and reuse. Keep live occurrence checks in the [native strap fixture](../../../../tools/LimitStrapFixture.cs).
+
 For admission changes, follow the [registration guide](audit.md#adding-a-contract). Run the [compiled refusal fixture](../../../../tests/test_engineering_contracts.py) on Windows and inspect the actual add-in DLL. Verify the consuming workflow separately. For linked opening, run `tools/Test-CompanionState.ps1` against the built assembly to check saved links and preserve the native acceptance queue for real document activation.

@@ -11,6 +11,8 @@ Keep the SolidWorks assembly, its referenced parts and the configuration used fo
 
 If another client changes the seat camera or limit straps, reopen the project before saving an older draft.
 
+Before removing a component or mount, clear any seat camera or limit strap that still uses it. If a save refuses a changed strap, edit it in suspension setup so the add-in can resolve both CAD mounts. To replace a caliper contact measurement, select the contact faces again in Components.
+
 | File | What it preserves |
 | --- | --- |
 | `<project filename>.companion.json` | Points to the companion's current working-folder receipt. |
