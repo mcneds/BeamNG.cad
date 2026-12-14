@@ -11,6 +11,15 @@ endpoint pair, axis, mass contribution and mesh binding. Existing single-section
 `shafts` definitions continue to work unchanged. The new chain implementation
 has offline regression coverage; it has not yet passed native BeamNG acceptance.
 
+## Capture a port centre in the driveline inspector
+
+Save the **Driveshaft** group and apply the graph edits before selecting the
+port. In the assembly configuration assigned to that group, select one CAD
+point, such as a 3D sketch point. Wait for **Selection ready** and choose
+**Capture port centre**. Clearing the selection disables capture. If the
+inspector reports a problem, correct the selection and wait for it to check
+the new point. Reopen the project to verify the saved centre and shaft owner.
+
 ## Prepare a two-section shaft
 
 For a two-section front propshaft:
