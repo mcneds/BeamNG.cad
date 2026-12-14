@@ -29,6 +29,20 @@ function Preferences { return [Activator]::CreateInstance($settingsType,@([strin
 function LoadProject([string]$path) { return $projectType.GetMethod('Load').Invoke($null,@([string]$path)) }
 function Check([bool]$value,[string]$message) { if(-not $value){throw $message}; Write-Output ('PASS '+$message) }
 function CountIs($project,[int]$count,[string]$path) { return $project.Components.Count -eq $count -and $project.FilePath -eq $path }
+function SavedFiles {
+    return (Get-ChildItem -LiteralPath $Destination -Force -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $_.FullName + '=' + (Get-FileHash -LiteralPath $_.FullName).Hash
+    }) -join "`n"
+}
+function CheckLockedSave([string]$path,[scriptblock]$save) {
+    $before=SavedFiles
+    $lock=[IO.File]::OpenRead($path)
+    try {
+        try { & $save; throw 'Locked file was replaced' }
+        catch { if($_.Exception.GetBaseException() -isnot [IO.IOException]){throw} }
+    } finally { $lock.Dispose() }
+    Check ((SavedFiles) -ceq $before) ('locked save preserves every file and leaves no staging data for '+[IO.Path]::GetFileName($path))
+}
 function Reject($preferences,[string]$message) {
     try { [void]$preferences.ProjectForDocument($document); throw 'Unexpected fallback' }
     catch {
@@ -48,14 +62,40 @@ if($Stage -eq 'Write') {
     for($i=33;$i -lt 61;$i++) {
         $c=[Activator]::CreateInstance($componentType,$true);$c.Name='Extra panel '+$i;$source.Components.Add($c)
     }
+    $choices=$settingsPath+'.projects.xml'
+    $targets=@($sourcePath,$settingsPath,$choices)
+    foreach($target in $targets){[IO.File]::WriteAllText($target+'.tmp','unrelated staging data')}
+    $original=(Get-FileHash -LiteralPath $sourcePath).Hash
     $source.Save();$companion=$source.Fork($companionPath);$companion.SourceDocument=$companionDocument;$companion.Save()
+    Check ((Get-FileHash -LiteralPath ($sourcePath+'.bak')).Hash -eq $original) 'project backup retains the previous bytes'
     $hashes=@{}
     foreach($path in @($oldPath,$sourcePath,$companionPath)){$hashes[$path]=(Get-FileHash -LiteralPath $path).Hash}
     $hashes | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Destination 'hashes.json') -Encoding UTF8
     $p=Preferences;$p.LastProjectPath=$sourcePath;$p.Save()
     Check (CountIs ($p.ProjectForDocument($document)) 61 $sourcePath) 'legacy external source project is migrated instead of the adjacent 33-group default'
     $stale=Preferences
+    CheckLockedSave $sourcePath { (LoadProject $sourcePath).Save() }
+    CheckLockedSave ($sourcePath+'.bak') { (LoadProject $sourcePath).Save() }
+    CheckLockedSave $settingsPath { $stale.Save() }
+    $invalid=Preferences
+    $invalid.FrameOutput='bad'+[char]1
+    $before=SavedFiles
+    try { $invalid.Save(); throw 'Invalid XML character was accepted' }
+    catch { if($_.Exception.GetBaseException() -isnot [ArgumentException]){throw} }
+    Check ((SavedFiles) -ceq $before) 'failed XML serialization preserves all files and removes the partial output'
+    foreach($file in $settingsPath,$choices){
+        if(!(Test-Path -LiteralPath ($file+'.bak'))){[IO.File]::WriteAllText($file+'.bak','earlier backup')}
+        CheckLockedSave $file { $p.SelectProject($companion);$p.Save() }
+        CheckLockedSave ($file+'.bak') { $p.SelectProject($companion);$p.Save() }
+    }
+    $priorChoices=(Get-FileHash -LiteralPath $choices).Hash
+    $priorSettings=(Get-FileHash -LiteralPath $settingsPath).Hash
     $p.SelectProject($companion);$p.Save()
+    Check ((Get-FileHash -LiteralPath ($choices+'.bak')).Hash -eq $priorChoices) 'project choices backup retains the previous bytes'
+    Check ((Get-FileHash -LiteralPath ($settingsPath+'.bak')).Hash -eq $priorSettings) 'settings backup retains the previous bytes'
+    foreach($target in $targets){
+        Check ([IO.File]::ReadAllText($target+'.tmp') -ceq 'unrelated staging data') ('save preserves unrelated staging file for '+[IO.Path]::GetFileName($target))
+    }
     Check (CountIs ($p.ProjectForDocument($companionDocument)) 61 $companionPath) 'working assembly resolves its own 61-group project'
     Check (CountIs ((Preferences).ProjectForDocument($document)) 61 $sourcePath) 'returning to base retains all 61 groups after opening working copy'
     Check (CountIs ($stale.ProjectForDocument($document)) 61 $sourcePath) 'existing frame window resolves the current source selection'

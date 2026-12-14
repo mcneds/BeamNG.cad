@@ -17,6 +17,9 @@ namespace BeamNG.Cad.UI
         private bool materialPickerOpen;
         private int? materialsStamp;
         private ModelDoc2 materialsModel;
+        private VehicleProject materialAuditProject;
+        private IReadOnlyList<MaterialAuditRow> materialAuditRows;
+        internal MassEditReceipt LastMassEdit { get; private set; }
         private string materialTaskMessage = "";
         private string materialTaskLog = "";
 
@@ -57,6 +60,9 @@ namespace BeamNG.Cad.UI
             materials = null;
             materialsStamp = null;
             materialsModel = null;
+            materialAuditProject = null;
+            materialAuditRows = null;
+            LastMassEdit = null;
             materialTaskMessage = materialTaskLog = "";
         }
 
@@ -133,6 +139,8 @@ namespace BeamNG.Cad.UI
                 if (materials == null) return;
                 materials.SetPhysicalProject(context.Project);
                 materials.ShowRows(rows);
+                materialAuditProject = context.Project;
+                materialAuditRows = rows;
                 materialsModel = context.Model;
                 materialsStamp = stamp;
             }
@@ -166,51 +174,69 @@ namespace BeamNG.Cad.UI
             }
         }
 
+        private string RequireMaterialAudit(IReadOnlyList<MaterialAuditRow> rows)
+        {
+            var problem = session.ContextProblem(app);
+            if (problem != null) throw new InvalidOperationException(problem);
+            if (!ReferenceEquals(materialsModel, session.Model) || materialsStamp != session.Model.GetUpdateStamp() ||
+                materialAuditProject == null || materialAuditRows == null || rows.Count == 0 ||
+                !ComponentAssignments.SameDocument(materialAuditProject.FilePath, session.Project.FilePath) ||
+                session.Project.Identity.Id != materialAuditProject.Identity.Id ||
+                rows.Any(row => row.ProjectId != materialAuditProject.Identity.Id || !materialAuditRows.Contains(row) ||
+                    !ComponentAssignments.SameDocument(row.Document, session.Project.SourceDocument) ||
+                    row.AssemblyConfiguration != session.Configuration))
+                throw new InvalidOperationException("stale_audit: refresh materials and select the bodies again.");
+            return BitConverter.ToString(materialAuditProject.OpenedSha256()).Replace("-", "").ToLowerInvariant();
+        }
+
+        private void ShowMassChange(MassEditReceipt result)
+        {
+            LastMassEdit = result;
+            var project = result.SavedProject;
+            materials.PhysicalPropertiesSaved(project, refreshAudit:true);
+            MarkMaterialsStale("Project mass inputs changed. Refresh materials.");
+            var groups = result.Changes.Select(change => change.GroupId).Distinct()
+                .Select(id => RequireMaterialGroup(project, id)).ToArray();
+            foreach (var group in groups) components?.InvalidatePhysicalProperties(group);
+            if (groups.Any(group => group.WeldedToFrame)) frame?.OnWeldedPhysicalPropertiesChanged();
+            session.Refresh();
+            if(result.CleanupPending.Length!=0)
+            {
+                var message="Mass inputs saved. Inspect retained files before refreshing: "+string.Join(", ",result.CleanupPending);
+                AppendMaterialLog(message);
+                materials.SetFeedback(message,true);
+            }
+        }
+
         private void SaveCoiloverMassMaterials(IReadOnlyList<MaterialAuditRow> rows,string material,bool resetGroup)
         {
+            LastMassEdit=null;
             if(IsBusy || rows.Count==0 || !materials.ResolvePropertiesDraft())return;
             try
             {
-                var context=MaterialContext();
-                if(materialsModel!=context.Model || materialsStamp!=context.Model.GetUpdateStamp())
-                    throw new InvalidOperationException("Refresh the material audit after changing CAD.");
-                var changed=new List<ComponentDefinition>();
-                foreach(var selection in rows.GroupBy(r=>r.GroupId))
-                {
-                    var group=RequireMaterialGroup(context.Project,selection.Key);
-                    if(group.MassPolicy!="cad" || !CoiloverMassMaterial.IsCoilover(group.MvpRole) ||
-                        selection.Any(r=>r.ProjectId!=context.Project.Identity.Id || !group.BodyIds.Contains(r.BodyId)))
-                        throw new InvalidOperationException("Refresh the coilover body assignment before applying a project material.");
-                    var bodyIds=new HashSet<string>(selection.Select(r=>r.BodyId));
-                    var entries=(group.CoiloverMassMaterials ?? new List<CoiloverMassMaterial>()).Where(e=>!resetGroup && !bodyIds.Contains(e.BodyId)).ToList();
-                    if(material!=null)entries.AddRange(bodyIds.Select(id=>new CoiloverMassMaterial{BodyId=id,Material=material}));
-                    group.CoiloverMassMaterials=entries.Count==0?null:entries;
-                    changed.Add(group);
-                }
-                context.Project.Save();
-                materials.PhysicalPropertiesSaved(context.Project,refreshAudit:true);
-                foreach(var group in changed)components?.InvalidatePhysicalProperties(group);
-                session.Refresh();
-                RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
+                var pin = RequireMaterialAudit(rows);
+                var targets = rows.GroupBy(row => row.GroupId).ToDictionary(group => group.Key,
+                    group => group.Select(row => row.BodyId).Distinct().ToArray());
+                ShowMassChange(ProjectMassEdit.SetCoiloverMaterial(materialAuditProject.FilePath,
+                    materialAuditProject.Identity.Id, pin, targets, resetGroup ? "groups" : "bodies", material));
+                if(LastMassEdit.CleanupPending.Length==0)
+                    RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
             }
             catch(Exception error){materials.SetFeedback(error.Message,true);}
         }
 
-        private bool SaveSheetThickness(IReadOnlyList<string> ids,double thickness)
+        private bool SaveSheetThickness(IReadOnlyList<MaterialAuditRow> rows,double thickness)
         {
+            LastMassEdit=null;
             if(IsBusy)return false;
             try
             {
-                var context=MaterialContext();
-                var groups=ids.Select(id=>RequireMaterialGroup(context.Project,id)).ToArray();
-                if(groups.Any(group=>group.SurfaceMassMode=="ignore"||group.MassPolicy!="cad"))
-                    throw new InvalidOperationException("A group no longer uses CAD sheet mass. Refresh the material audit.");
-                foreach(var group in groups)group.Thickness=thickness;
-                context.Project.Save();
-                materials.PhysicalPropertiesSaved(context.Project,refreshAudit:true);
-                foreach(var group in groups)components?.InvalidatePhysicalProperties(group);
-                if(groups.Any(group=>group.WeldedToFrame))frame?.OnWeldedPhysicalPropertiesChanged();
-                session.Refresh();
+                var pin = RequireMaterialAudit(rows);
+                if (rows.Any(row => !row.IsSurface))
+                    throw new InvalidOperationException("Select sheet bodies before applying thickness.");
+                var ids = rows.Select(row => row.GroupId).Distinct().ToArray();
+                ShowMassChange(ProjectMassEdit.SetSheetThickness(materialAuditProject.FilePath,
+                    materialAuditProject.Identity.Id, pin, ids, thickness));
                 return true;
             }
             catch(Exception error){materials.SetFeedback(error.Message,true);return false;}

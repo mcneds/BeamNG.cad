@@ -170,11 +170,29 @@ namespace BeamNG.Cad.Preparation
         public static T Read<T>(string path)
         { using (var stream = File.OpenRead(path)) return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(stream); }
         public static void Write<T>(string path, T value)
+            => SavedFile.Write(path, stream => new DataContractJsonSerializer(typeof(T)).WriteObject(stream, value));
+    }
+
+    internal static class SavedFile
+    {
+        public static void Write(string path, Action<Stream> serialize)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
-            var temporary = path + ".tmp";
-            using (var stream = File.Create(temporary)) new DataContractJsonSerializer(typeof(T)).WriteObject(stream, value);
-            if (File.Exists(path)) File.Replace(temporary, path, path + ".bak"); else File.Move(temporary, path);
+            path = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(path);
+            Directory.CreateDirectory(directory);
+            var temporary = Path.Combine(directory, Path.GetRandomFileName());
+            var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            try
+            {
+                using (stream) serialize(stream);
+                if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
+                else File.Move(temporary, path);
+            }
+            catch
+            {
+                File.Delete(temporary);
+                throw;
+            }
         }
     }
 }

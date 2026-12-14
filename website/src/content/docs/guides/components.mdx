@@ -193,10 +193,20 @@ With **Mass contribution → Use CAD / material mass**, choose **Surface weight*
 Thickness and density must be positive for weighted sheets. They may remain unset
 while tagging; inventory and preview report missing inputs. Thickness applies to
 every sheet in the group, so separate sheets that need different thicknesses.
-**Set sheet thickness…** in the audit opens the same setting or applies it to the
-selected groups. Export does not assign materials. Component assignment permits
+With one group selected, **Set sheet thickness…** opens the physical editor.
+With several groups, enter millimetres and choose **Apply thickness**. For example,
+2.75 mm saves 0.00275 m for each group. If you apply a pending physical edit first,
+that save survives cancelling the next dialog. Refresh a stale audit before retrying.
+Export does not assign materials. Component assignment permits
 sheets; the main frame selection still requires solids. Welded sheet groups have
 their own thickness and material checks.
+
+For coilover groups using CAD mass, select bodies and open **Coilover mass material…**.
+Choose steel or 6061 aluminum to override mass inputs for those bodies.
+**Use SolidWorks material for selected bodies** clears only their overrides.
+**Reset selected coilover groups to SolidWorks materials** clears all overrides
+in those groups, including unselected bodies. Both choices leave CAD materials
+intact. Review the new mass and refresh tagged CAD before generation.
 
 For eligible groups, **Unassigned sheet material** can explicitly use
 **4130 steel (7,850 kg/m³)** when no native material is assigned. It supplies a
