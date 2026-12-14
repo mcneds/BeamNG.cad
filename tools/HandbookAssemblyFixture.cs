@@ -40,6 +40,11 @@ public sealed class HandbookAssemblyFixture : RealProxy
 
     public static ISldWorks CreateWithFrame(string assemblyPath, IntPtr handle)
     {
+        return CreateHost(assemblyPath, handle, null);
+    }
+
+    public static ISldWorks CreateHost(string assemblyPath, IntPtr handle, string unavailableConfigurationPath)
+    {
         var config = Stub<Configuration>(call => call.MethodName == "get_Name" ? "Default" : null);
         var manager = Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? config : null);
         Func<string,ModelDoc2> document = path => Stub<ModelDoc2>(call => {
@@ -48,7 +53,7 @@ public sealed class HandbookAssemblyFixture : RealProxy
                 case "GetPathName": return path;
                 case "GetTitle": return Path.GetFileName(path);
                 case "GetType": return 2; // swDocASSEMBLY
-                case "get_ConfigurationManager": return manager;
+                case "get_ConfigurationManager": return path == unavailableConfigurationPath ? null : manager;
                 default: return null;
             }
         });
@@ -65,6 +70,13 @@ public sealed class HandbookAssemblyFixture : RealProxy
                 var path = (string)call.Args[0];
                 if (!File.Exists(path)) return null;
                 return opened[path] = document(path);
+            }
+            if (call.MethodName == "CloseDoc") {
+                string close = null;
+                foreach (var entry in opened)
+                    if (Path.GetFileName(entry.Key) == (string)call.Args[0]) close = entry.Key;
+                if (close != null) opened.Remove(close);
+                return null;
             }
             if (call.MethodName == "ActivateDoc3") {
                 foreach (var entry in opened)
