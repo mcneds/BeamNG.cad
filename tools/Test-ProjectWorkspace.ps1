@@ -652,7 +652,27 @@ public static class ProjectWorkspaceTest {
     name+" saves corrected sibling folders with a common prefix");
   }
  }
+ static void CheckDetectedModsPath(){
+  var local=Directory.CreateDirectory(Path.Combine(output,"detected")).FullName;
+  var file=Path.Combine(Directory.CreateDirectory(Path.Combine(local,"beamng.cad")).FullName,"settings.xml");
+  var game=Directory.CreateDirectory(Path.Combine(local,"BeamNG","BeamNG.drive")).FullName;
+  File.WriteAllText(Path.Combine(game,"BeamNG.drive.exe"),"inert fixture");
+  var mods=Directory.CreateDirectory(Path.Combine(game,"current","mods")).FullName;
+  File.WriteAllText(file,"<BeamNGCadSettings version=\"2\"><ModsDirectory /></BeamNGCadSettings>");
+  var saved=File.ReadAllBytes(file);
+  var settings=Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ExporterSettings"),Flags,null,new object[]{null,local},null);
+  using(var form=new Form {Width=650,Height=700}){
+   var panel=(Control)New("UI.SettingsPanel",settings);form.Controls.Add(panel);Show(form);
+   Check(Named(panel,"ModsDirectory").Text==mods,"empty persisted mods path detects the isolated default");
+   Named(panel,"GameDirectory").Text=game;
+   ((Button)Named(panel,"SaveSettings")).PerformClick();
+   Check(Named(panel,"SettingsStatus").Text.Contains("outside the game installation")&&
+    saved.SequenceEqual(File.ReadAllBytes(file))&&!File.Exists(file+".bak")&&!File.Exists(file+".tmp")&&
+    (string)Prop(Call(settings,"Reload"),"GameDirectory")=="","game-only edit cannot contain detected mods after reload");
+  }
+ }
  public static void Offline(){
+  CheckDetectedModsPath();
   CheckSettingsPathMerge(false);
   CheckSettingsPathMerge(true);
   CheckArchiveEvidenceReader();
