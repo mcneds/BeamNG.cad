@@ -2,6 +2,16 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Durable job admission — December 14, 2026
+
+On `35ff25c`, assigning the jobs module to another name let a caller pass the source scan and submit a raw plan through `_persist`. Replacing a ZIP between planning and submission also admitted both a new vehicle job and a prebuilt sweep. An unknown operation reached the vehicle executor. A sweep test actually executed a caller-supplied sweep against a build parent.
+
+The [store](../../../../beamng.cad/FramePipeline/harness_jobs.py) now requires an owner-issued input at insertion and rechecks new plans against current packages or capture bytes. Exact retries keep their original identity. Executors reload the running job for the required operation. The historical vehicle plan format omits the operation and identifies its scenario by protocol. Ordinary SQLite clients can still bypass this cooperative boundary by editing the database directly.
+
+The [offline cases](../../../../tests/test_api_extensions.py) exercise direct refusal, package replacement, preserved retries, proper sweep submission and incorrect dispatch. The 80-test cohort passed, including historical reads, experiment authoring and isolated packaging. The registration-disabled net472 build passed with 55 warnings, zero errors and 182 sidecars. Source and actual bundle produced identical independent scoring reports with ten refusals, no native launches and preserved build bytes. A separate Windows MCP smoke test timed out on both unchanged job code and the candidate during the first telemetry call. Preloading NumPy before stdio allowed the workflow to finish. The ordinary Windows transport remains unverified.
+
+Next, verify the hosted integration against current main and retain the native acceptance queue below. Run the job and scoring fixtures again if the runtime owners change.
+
 ## Final campaign integration — December 8, 2026
 
 The recovered contracts landed at `8def2f943ff3a6f06e04f842fab14726702c2dce` through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80) against public main `86c7580a62900ce20f48ec97d8a20ca6f3a4af13`. That base contains the completed #87/#86/#88 foundation and the [freshly reviewed #102 diagnostics](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633). The production reconciliation preserves the reviewed `f952d63` contract owners and diagnostics lifetime hooks. No competing validation path or numerical algorithm change was introduced.

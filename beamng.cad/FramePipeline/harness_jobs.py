@@ -141,9 +141,33 @@ def _request_key(request_id):
     return hashlib.sha256(request_id.encode()).hexdigest()
 
 
-def _persist(db, request_id, request):
+def _persist(db, request_id, prepared, *, parent_job=None, **vehicle_options):
+    from build_jobs import PreparedBuild
+    from sweep_jobs import PreparedSweep, selected_package
+    if type(prepared) is VerifiedVehiclePlan:
+        request = _vehicle_request(prepared.package, prepared.as_dict(), **vehicle_options)
+    elif type(prepared) in (PreparedBuild, PreparedSweep) and not vehicle_options:
+        request = json.loads(prepared.payload)
+    else:
+        raise TypeError("Store only an owner-issued vehicle plan, build or sweep")
+    if parent_job is not None:
+        request["parentJob"] = parent_job
     job = _request_key(request_id)
     data = canonical(request)
+    existing = db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()
+    if existing:
+        if existing[0] != data:
+            raise ValueError("Request ID already identifies different inputs")
+        return job
+    pin = request["plan"]
+    if type(prepared) is VerifiedVehiclePlan:
+        VerifiedVehiclePlan.from_saved(prepared.package, pin)
+    elif type(prepared) is PreparedSweep and "packages" in pin:
+        for index in range(len(pin["values"])):
+            selected_package(pin, index)
+    else:
+        from capture_manifest import verify
+        verify(request["manifest"], pin["snapshot"])
     with db:
         db.execute("INSERT OR IGNORE INTO jobs(id,request) VALUES(?,?)", (job, data))
         existing, = db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()
@@ -157,16 +181,7 @@ def submit_prepared_job(db, request_id, prepared, *, parent_job=None):
     from sweep_jobs import PreparedSweep
     if type(prepared) not in (PreparedBuild, PreparedSweep):
         raise TypeError("Submit a PreparedBuild or PreparedSweep created by its owner")
-    request = json.loads(prepared.payload)
-    # A committed request keeps its original identity after inputs have been archived.
-    # A new build needs the payload bytes. Prebuilt sweeps already verified their packages.
-    existing = db.execute("SELECT 1 FROM jobs WHERE id=?", (_request_key(request_id),)).fetchone()
-    if not existing and not request["plan"].get("packages"):
-        from capture_manifest import verify
-        verify(request["manifest"], request["plan"]["snapshot"])
-    if parent_job is not None:
-        request["parentJob"] = parent_job
-    return _persist(db, request_id, request)
+    return _persist(db, request_id, prepared, parent_job=parent_job)
 
 
 def _vehicle_request(package, pin, game, profile, startup_timeout=None, parent_job=None):
@@ -184,8 +199,8 @@ def _vehicle_request(package, pin, game, profile, startup_timeout=None, parent_j
 def submit_vehicle(db, request_id, verified: VerifiedVehiclePlan, *, game, profile, startup_timeout=None, parent_job=None):
     if type(verified) is not VerifiedVehiclePlan:
         raise TypeError("Submit a VerifiedVehiclePlan from the vehicle planner")
-    request = _vehicle_request(verified.package, verified.as_dict(), game, profile, startup_timeout, parent_job)
-    return _persist(db, request_id, request)
+    return _persist(db, request_id, verified, game=game, profile=profile,
+                    startup_timeout=startup_timeout, parent_job=parent_job)
 
 
 def submit_saved_vehicle(db, request_id, package, saved, **options):
@@ -346,7 +361,9 @@ def _credit_recording(db, root, job, number, verified):
                    (job, number, str(verified.path.relative_to(root)), verified.sha256))
 
 
-def execute_repeats(db, root, job, folder, request, token):
+def execute_repeats(db, root, job, token):
+    request = execution_request(db, job, "test.run")
+    folder = root / job
     expected = request["plan"]
     VerifiedVehiclePlan.from_saved(request["package"], expected)
     for number in range(1, expected["repeats"] + 1):
@@ -378,6 +395,26 @@ def execute_repeats(db, root, job, folder, request, token):
         _credit_recording(db, root, job, number, verified)
 
 
+def _job_operation(pin):
+    if "operation" not in pin:
+        if pin.get("scenario") not in ("acceleration", "settle") or pin.get("protocol") != f"vehicle.{pin['scenario']}/v1":
+            raise ValueError("Missing job operation or recognized vehicle protocol")
+        return "test.run"
+    if pin["operation"] not in ("sweep.run", "build.run"):
+        raise ValueError(f"Unknown job operation: {pin['operation']}")
+    return pin["operation"]
+
+
+def execution_request(db, job, operation):
+    row = db.execute("SELECT request FROM jobs WHERE id=? AND state='running'", (job,)).fetchone()
+    if row is None:
+        raise ValueError("Execution requires a running job")
+    request = json.loads(row[0])
+    if _job_operation(request["plan"]) != operation:
+        raise ValueError(f"Stored job does not authorize {operation}")
+    return request
+
+
 def execute(db, root, job):
     state = status(db, job)
     folder = root / job
@@ -393,15 +430,16 @@ def execute(db, root, job):
         token = Cancellation(db, job, request.get("parentJob"))
         final, reason = "completed", None
         try:
-            if expected.get("operation") == "sweep.run":
+            operation = _job_operation(expected)
+            if operation == "sweep.run":
                 from sweep_jobs import execute_sweep
-                execute_sweep(db, root, job, request, token)
-            elif expected.get("operation") == "build.run":
+                execute_sweep(db, root, job, token)
+            elif operation == "build.run":
                 from build_jobs import execute_build
                 with (folder / "executor.log").open("a", encoding="utf-8") as log, redirect_stdout(log):
-                    execute_build(db, folder, request, token)
+                    execute_build(db, folder, token)
             else:
-                execute_repeats(db, root, job, folder, request, token)
+                execute_repeats(db, root, job, token)
         except (Exception, KeyboardInterrupt) as exc:
             final = "cancelled" if token.is_set() or isinstance(exc, KeyboardInterrupt) else "failed"
             reason = str(exc) or final
@@ -412,10 +450,11 @@ def execute(db, root, job):
 
 def result(db, root, job):
     summary = status(db, job)
-    if summary["plan"].get("operation") == "sweep.run":
+    operation = _job_operation(summary["plan"])
+    if operation == "sweep.run":
         from sweep_jobs import result as sweep_result
         return sweep_result(db, root, summary)
-    if summary["plan"].get("operation") == "build.run":
+    if operation == "build.run":
         from build_jobs import build_result
         return build_result(db, root, summary)
     rows = []
