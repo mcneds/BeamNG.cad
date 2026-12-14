@@ -38,13 +38,22 @@ namespace BeamNG.Cad.UI
                 Explanation(panel, "Edit CAD assignments in the source. Add reference geometry and mates in the companion. Update companion assembly applies saved source changes.");
             }
             if (session.LinkProblem != null) Explanation(panel, session.LinkProblem);
-            Action(panel, "Locate existing companion...", () => {
-                if (ResolveChanges() && ProjectLinkDialog.Locate(this, session.Project))
-                {
-                    session.Refresh();
-                    Navigate("Project");
-                }
-            }, "ProjectLocateCompanion");
+            ProjectAction(panel, RegisteredButton.ProjectLocateCompanion(this));
+        }
+
+        private readonly ProjectLinkDialog companionLinks = new ProjectLinkDialog();
+        private void LocateProjectCompanion()
+        {
+            try
+            {
+                if (!ResolveChanges()) return;
+                var result = companionLinks.Locate(this, session.Project);
+                if (result == null) return;
+                creationLog = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(result);
+                session.Refresh();
+                Navigate("Project");
+            }
+            catch (Exception error) { task.Text = error.Message; }
         }
 
         private void AddProjectPair(Control parent, string role, string assembly, string project, System.Action open = null)
@@ -96,32 +105,32 @@ namespace BeamNG.Cad.UI
         }
     }
 
-    internal static class ProjectLinkDialog
+    internal sealed class ProjectLinkDialog
     {
-        internal static bool Locate(IWin32Window owner, VehicleProject project)
+        internal Func<IWin32Window,string,string> Pick = ChooseReceipt;
+        internal Func<IWin32Window,string,bool> Confirm = (owner, message) =>
+            MessageBox.Show(owner, message, "Review companion link", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
+        private static string ChooseReceipt(IWin32Window owner, string projectPath)
         {
             using var picker = new OpenFileDialog { Title = "Locate the companion's original working folder",
-                Filter = "Companion receipt|working-assembly.json", InitialDirectory = Path.GetDirectoryName(project.FilePath) };
-            if (picker.ShowDialog(owner) != DialogResult.OK) return false;
-            var proposed = CompanionAssemblyLink.ReviewAttachment(project, picker.FileName);
-            string previous;
-            try
-            {
-                var selected = CompanionAssemblyLink.SelectedReceipt(proposed.SourceProject);
-                previous = selected == null ? "No saved link" : CompanionAssemblyLink.ReadIdentity(selected).Assembly;
-            }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
-                error is InvalidDataException || error is ArgumentException || error is System.Runtime.Serialization.SerializationException)
-            { previous = error.Message; }
+                Filter = "Companion receipt|working-assembly.json", InitialDirectory = Path.GetDirectoryName(projectPath) };
+            return picker.ShowDialog(owner) == DialogResult.OK ? picker.FileName : null;
+        }
 
-            var message = "Source assembly\n" + proposed.SourceDocument + "\nSource project\n" + proposed.SourceProject +
-                "\n\nCurrently opens\n" + previous + "\n\nSelected companion assembly\n" + proposed.Assembly +
-                "\nCompanion project\n" + proposed.Project + "\nWorking folder receipt\n" + picker.FileName +
+        internal CompanionAttachmentReceipt Locate(IWin32Window owner, VehicleProject project)
+        {
+            var path = Pick(owner, project.FilePath);
+            if (path == null) return null;
+            var pin = BitConverter.ToString(project.OpenedSha256()).Replace("-", "");
+            var proposed = CompanionAttachment.Review(project.FilePath, pin, path, project.Identity.Id, project.Identity.Namespace);
+            var previous = proposed.PreviousAssembly ?? (proposed.PreviousSourceSha256 == null ? "No saved link" : "Unavailable. Review the replacement carefully.");
+            var message = "Source assembly\n" + proposed.Source.SourceDocument + "\nSource project\n" + proposed.Source.ProjectPath +
+                "\n\nCurrently opens\n" + previous + "\n\nSelected companion assembly\n" + proposed.Working.SourceDocument +
+                "\nCompanion project\n" + proposed.Working.ProjectPath + "\nWorking folder receipt\n" + proposed.ReceiptPath +
                 "\n\nSave this companion as the source project's link?";
-            if (MessageBox.Show(owner, message, "Review companion link", MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
-            CompanionAssemblyLink.Attach(project, picker.FileName);
-            return true;
+            return Confirm(owner, message) ? proposed.Commit() : null;
         }
     }
 }

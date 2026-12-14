@@ -15,6 +15,7 @@ test('look up an add-in button and follow its public counterpart', async ({ page
 for (const [anchor, id, label] of [
   ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
   ['open-companion', 'companion.openLinked', 'Open companion'],
+  ['locate-existing-companion', 'companion.attach', 'Locate existing companion...'],
   ['brake-component-settings', 'component.setBrakeType', 'Brake component settings...'],
   ['set-caliper-contact-faces', 'component.measureCaliperFaces', 'Set caliper contact faces'],
   ['remeasure-caliper-faces', 'component.measureCaliperFaces', 'Remeasure caliper faces'],

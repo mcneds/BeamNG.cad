@@ -2062,8 +2062,11 @@
       "id": "locate-existing-companion",
       "group": "Workspace",
       "label": "Locate existing companion...",
-      "description": "Choose a working-assembly.json receipt, review the source and companion pair, and save the selected link.",
-      "coverage": "planned"
+      "description": "Review the original working-assembly.json and current source choice before saving both companion links. Review again if either selection changes.",
+      "coverage": "public",
+      "operations": [
+        "companion.attach"
+      ]
     },
     {
       "id": "open-current-companion",
@@ -2694,6 +2697,34 @@
           ],
           "handledBy": "solidworks",
           "reply": "Return the saved linked edit and its source and working revisions"
+        }
+      },
+      {
+        "id": "companion.attach",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
+        "dependencies": [
+          "Shipped .NET assembly and saved project pair"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1 requesting project path and SHA-256, original working-assembly.json path, optional expected project ID and namespace",
+          "Inspect the source, working and prior selection revisions before Commit"
+        ],
+        "acceptedProvenance": [
+          "Completed root receipt for the requesting source or current working project with both saved assembly associations intact"
+        ],
+        "outputs": [
+          "Version 1 receipt with the reviewed project and profile hashes, original selection, working receipt and link paths, previous and resulting link hashes"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks project workspace",
+            "standalone Components setup",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Save both reviewed companion links and return their verified revisions"
         }
       },
       {

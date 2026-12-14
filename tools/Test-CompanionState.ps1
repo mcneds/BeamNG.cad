@@ -11,7 +11,7 @@ $dll=Join-Path $OutputDirectory 'beamng.cad.dll'
 [void][Reflection.Assembly]::LoadFrom($dll)
 $refs=@($interop,$dll,'System.Core','System.Windows.Forms','System.Drawing','System.Runtime.Serialization','System.Web.Extensions')
 Add-Type -Path @((Join-Path $PSScriptRoot 'HandbookAssemblyFixture.cs'),(Join-Path $PSScriptRoot 'api_campaign/CompanionOpeningCheck.cs')) -ReferencedAssemblies $refs
-Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
+$stateTest=@'
 using System;
 using System.IO;
 using System.Linq;
@@ -24,7 +24,7 @@ using System.Windows.Forms;
 using System.Drawing;
 using BeamNG.Cad.Preparation;
 using SolidWorks.Interop.sldworks;
-public static class CompanionStateTest {
+public static partial class CompanionStateTest {
  static object Get(object o,string n){return o.GetType().GetField(n).GetValue(o);}
  static void Set(object o,string n,object v){o.GetType().GetField(n).SetValue(o,v);}
  static void Check(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("PASS "+label);}
@@ -136,7 +136,7 @@ public static class CompanionStateTest {
   RejectSaved(folder,openOlder,"missing_link");
   File.Copy(pathOf(source)+".companion.json",pathOf(older)+".companion.json");
   RejectSaved(folder,openOlder,"unrelated_link");File.Delete(pathOf(older)+".companion.json");
-  bool refused=false;try{link.GetMethod("Attach").Invoke(null,new[]{older,(object)receiptPath});}catch(TargetInvocationException e){refused=e.InnerException is InvalidOperationException;}Check(refused,"unrelated project cannot claim a companion link");
+  bool refused=false;try{Attach(pathOf(older),receiptPath);}catch(InvalidOperationException e){refused=e.Message.Contains("unrelated_link");}Check(refused,"unrelated project cannot claim a companion link");
   Set(receipt,"SourceComponents",null);code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)receiptPath,receipt});Check(status(source).Contains("First update"),"legacy receipt offers tracking upgrade");baseline();
   var original=File.ReadAllBytes(receiptPath);var next=make("next");save(next);Set(receipt,"Project",pathOf(next));Set(receipt,"Assembly",Get(next,"SourceDocument"));
   Directory.CreateDirectory(pathOf(next)+".companion.json");refused=false;try{link.GetMethod("Promote",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new[]{(object)receiptPath,receipt});}catch(TargetInvocationException){refused=true;}
@@ -159,7 +159,9 @@ public static class CompanionStateTest {
   Set(receipt,"PreviousAssembly",null);Set(receipt,"Project",pathOf(alternate));Set(receipt,"Assembly",Get(alternate,"SourceDocument"));
   var alternatePath=Path.Combine(otherFolder,"working-assembly.json");
   code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)alternatePath,receipt});
-  link.GetMethod("Attach").Invoke(null,new[]{(object)source,alternatePath});
+  var alternateReplacement=make(Path.Combine("alternative","replacement"));save(alternateReplacement);
+  CheckAttachment(appFixture,code,folder,pathOf(source),pathOf(alternate),alternatePath,pathOf(alternateReplacement));
+  Attach(pathOf(source),alternatePath);
   Check(edition(next).Contains("source opens another companion"),"a previously selected family identifies the source's different choice");
   Check(Get(session.GetType().GetProperty("SourceChoice").GetValue(session,null),"Project").Equals(pathOf(alternate)),"open current companion targets the source-selected project");
   var inactiveReceipt=link.GetMethod("Read").Invoke(null,new object[]{receiptPath});
@@ -174,7 +176,7 @@ public static class CompanionStateTest {
   Set(receipt,"PreviousAssembly",Get(alternate,"SourceDocument"));Set(receipt,"Project",pathOf(historic));Set(receipt,"Assembly",Get(historic,"SourceDocument"));
   var snapshotPath=Path.Combine(rev,"working-assembly.json");
   code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)snapshotPath,receipt});
-  refused=false;try{link.GetMethod("Attach").Invoke(null,new[]{(object)source,snapshotPath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
+  refused=false;try{Attach(pathOf(source),snapshotPath);}catch(InvalidDataException e){refused=e.Message.Contains(alternatePath);}
   Check(refused&&(string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"historical receipt cannot redirect the source and names the canonical receipt");
   File.Delete((string)Get(alternate,"SourceDocument"));
   refused=false;try{link.GetMethod("Read").Invoke(null,new[]{(object)alternatePath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains((string)Get(alternate,"SourceDocument"));}
@@ -188,9 +190,9 @@ public static class CompanionStateTest {
   Set(receipt,"PreviousAssembly",Get(historic,"SourceDocument"));Set(receipt,"Assembly",Get(nested,"SourceDocument"));Set(receipt,"Project",pathOf(nested));
   var nestedPath=Path.Combine(nestedDir,"working-assembly.json");writeReceipt(nestedPath,receipt);writeReceipt(alternatePath,receipt);
   File.Delete(pathOf(source)+".companion.json");
-  link.GetMethod("Attach").Invoke(null,new object[]{source,alternatePath});
+  Attach(pathOf(source),alternatePath);
   Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"Locate restores the original working folder after an update and nested coilover edit");
-  refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,nestedPath});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
+  refused=false;try{Attach(pathOf(source),nestedPath);}catch(InvalidDataException e){refused=e.Message.Contains(alternatePath);}
   Check(refused,"nested revision snapshot points back to the original root");
   OpenSaved(code,folder,historic,"previous",nested,alternatePath);OpenSaved(code,folder,nested,"current",nested,alternatePath);
   object earlierSplit=nested;
@@ -201,9 +203,9 @@ public static class CompanionStateTest {
    Set(receipt,"PreviousAssembly",Get(receipt,"Assembly"));Set(receipt,"Assembly",Get(split,"SourceDocument"));Set(receipt,"Project",pathOf(split));
    var splitSnapshot=Path.Combine(splitDir,"working-assembly.json");
    writeReceipt(splitSnapshot,receipt);writeReceipt(alternatePath,receipt);File.Delete(pathOf(source)+".companion.json");
-   link.GetMethod("Attach").Invoke(null,new object[]{source,alternatePath});
+   Attach(pathOf(source),alternatePath);
    Check((string)link.GetMethod("Find").Invoke(null,new[]{source})==alternatePath,"legacy split restores the original receipt: "+name);
-   refused=false;try{link.GetMethod("Attach").Invoke(null,new object[]{source,splitSnapshot});}catch(TargetInvocationException e){refused=e.InnerException.Message.Contains(alternatePath);}
+   refused=false;try{Attach(pathOf(source),splitSnapshot);}catch(InvalidDataException e){refused=e.Message.Contains(alternatePath);}
    Check(refused,"legacy split cannot attach its per-revision snapshot: "+name);
    OpenSaved(code,folder,earlierSplit,"previous",split,alternatePath);OpenSaved(code,folder,split,"current",split,alternatePath);earlierSplit=split;
   }
@@ -284,5 +286,7 @@ public static class CompanionStateTest {
  }
 }
 '@
+$attachmentTest=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'api_campaign/CompanionAttachmentCheck.cs')
+Add-Type -ReferencedAssemblies $refs -TypeDefinition ($stateTest+"`n"+$attachmentTest)
 $guide=(Get-Item (Join-Path $PSScriptRoot '../website/src/content/docs/guides/companion.md*')).FullName
 [CompanionStateTest]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination,$guide,[HandbookAssemblyFixture])

@@ -3,7 +3,7 @@
     "id": "saved-project",
     "owner": "beamng.cad/Preparation/VehicleProject.cs",
     "fixture": "tools/Test-CompanionState.ps1",
-    "rule": "Load compatible project bytes and pin the selected project before applying an edit. Saved-project opening reports the identity of the bytes loaded and the adjacent profile without saving; a remembered selection must still match its project and source assembly. Linked companion opening verifies the saved family receipt and activates its target on the owning SolidWorks thread.",
+    "rule": "Load compatible project bytes and pin the selected project before applying an edit. Saved-project opening reports the identity of the bytes loaded and the adjacent profile without saving; a remembered selection must still match its project and source assembly. Companion attachment pins the reviewed receipt, both project revisions and prior link states before committing either selection. Linked companion opening verifies the saved family receipt and activates its target on the owning SolidWorks thread.",
     "loophole": "Mutable project fields can be populated directly; deserialization supplies no live CAD identity.",
     "counterexample": "Reopen a legacy saved project and try to overwrite a conflicting newer edit, or open a remembered selection whose project ID, namespace, profile hash or source assembly no longer matches. A replaced companion family receipt must refuse before changing the active document.",
     "operations": {
@@ -11,6 +11,7 @@
       "project.importPhysicsTemplate": "BeamNG.Cad.Preparation.PhysicsTemplateImport.ApplyAsync",
       "project.resetImportedTemplate": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
       "project.openSaved": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
+      "companion.attach": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
       "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open"
     },
     "records": [
@@ -24,6 +25,7 @@
       "Preparation.FreshProjectCreation.Review": "Create",
       "Preparation.SavedProjectOpening.Open": null,
       "Preparation.SavedProjectOpening.Resume": null,
+      "Preparation.CompanionAttachment.Review": "Commit",
       "Preparation.CompanionOpening.Open": null
     }
   },

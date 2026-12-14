@@ -17,7 +17,14 @@ namespace BeamNG.Cad.Preparation
             [DataMember] public string Receipt;
             [DataMember(EmitDefaultValue=false)] public string SourceProject;
         }
-        private static string LinkPath(string project)=>project+".companion.json";
+        internal static string LinkPath(string project)=>project+".companion.json";
+        internal static byte[] LinkBytes(string receiptPath, string sourceProject)
+        {
+            using var stream = new MemoryStream();
+            new DataContractJsonSerializer(typeof(Link)).WriteObject(stream,
+                new Link { Receipt=receiptPath, SourceProject=sourceProject });
+            return stream.ToArray();
+        }
         public static AssociationAssembly.Receipt Read(string path)
         {
             var value=ReadIdentity(path);
@@ -195,7 +202,7 @@ namespace BeamNG.Cad.Preparation
         {
             var receipt=Read(receiptPath);
             if(!ComponentAssignments.SameDocument(receipt.SourceProject,project.FilePath)&&!ComponentAssignments.SameDocument(receipt.Project,project.FilePath))
-                throw new InvalidOperationException("That companion belongs to another project.");
+                throw new InvalidOperationException("unrelated_link: choose the original working folder for the selected project.");
             var root = RootReceipt(receiptPath, receipt);
             if (!ComponentAssignments.SameDocument(root, receiptPath))
                 throw new InvalidDataException("This is a revision snapshot. Select the current companion receipt: " + root);
@@ -212,11 +219,6 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidDataException("The saved project " + projectPath + " belongs to " +
                     project.SourceDocument + ". The companion receipt identifies " + assemblyPath + ".");
             return project;
-        }
-
-        public static void Attach(VehicleProject project,string receiptPath)
-        {
-            WriteLinks(Path.GetFullPath(receiptPath), ReviewAttachment(project, receiptPath));
         }
 
         internal static string Serialized(object value,Type type)
