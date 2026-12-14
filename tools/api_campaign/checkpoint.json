@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T15:39:24Z",
+  "observed": "2026-12-14T17:38:06Z",
   "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
   "nativeJob": {
     "status": "verified",
@@ -329,7 +329,7 @@
       "label": "Save the reviewed source and working companion links",
       "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
       "evidence": "evidence/companion-attachment.json",
-      "evidenceSha256": "920e3dd9517ccdb4aeaf707b11ed3f332ac1af759bdb8bd4fce7275d3e504a94"
+      "evidenceSha256": "1bab88ab86978d7d8e7a0a3e8e232cc3b005ac9ed37f22e55f4764484381c759"
     },
     {
       "id": "offline-experiments",

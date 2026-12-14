@@ -48,5 +48,13 @@
     "run": "api-linked-20261214-163332-022d2136",
     "matchingReceiptSha256": "af09ed2430c4e533ae7881296e4a63e711c4617db2a1eaf9bf03089cd79feede",
     "result": "225 managed companion assertions passed. Before each reset, the fixture retained both published links and the previous source link. A separate reader matched all nine file hashes to their respective receipts after the suite finished. The client and both controls returned identical bytes."
+  },
+  "withWorkspaceOpening": {
+    "compiledRevision": "96f8fe667e63a1e4cc72b51021e89f8d16985bf6",
+    "base": "d9f540845d9be28a3aeb2076d4e3882df15d262d",
+    "run": "api-linked-20261214-173537-c61ab421",
+    "addInSha256": "361e882bad9ad921ee30f8ac656083b1417ea6b6098013661576e3d086760b8c",
+    "matchingReceiptSha256": "71f1ada07d9baae4753a861a89a53cb4a9868a1e99d5fa541c125078cc588a19",
+    "result": "Registration-disabled Debug build under Windows PowerShell STA passed 334 managed companion and 183 workspace assertions. Both Locate buttons and the separate client returned identical bytes. An independent reader verified all nine retained link hashes, six workspace opening receipt pairs with 45 retained input hashes and both Components source and previous pairs against one working assembly. The compiled audit covered 65 operations and 59 button factories. Live picker and SolidWorks checks remain open."
   }
 }
