@@ -564,15 +564,15 @@
     {
       "id": "driveline-apply-graph",
       "title": "Commit an authored driveline graph",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Driveline editor and saved project clients",
       "direction": "Versioned draft and owned references to saved project",
       "decision": "Which graph and measured anchors should the project use?",
       "input": "Pinned project and graph revisions, devices, ports, connections, shafts and referenced anchors",
       "output": "Saved graph hash, authored mode, retained and removed anchor IDs or actionable refusal",
-      "source": "beamng.cad/UI/ComponentWorkflow.Driveline.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/DrivelineEdit.cs",
+      "milestone": "driveline-apply-graph",
       "acceptance": "Compare reloads after Apply and client submission. Refuse stale graph edits and missing owners without changing graph, mode or anchors. Exercise separate canvas layout failure."
     },
     {

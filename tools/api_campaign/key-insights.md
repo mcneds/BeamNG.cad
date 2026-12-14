@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- Keep the opened project hash while editing a graph. Once the graph commits, a failed canvas save can retry without changing physical state. [Decision](evidence/driveline-apply-graph.json)
+
 - A body can move to another coilover while an old override stays behind. A group reset checks every current owner and reports the retired entry without changing the new owner. [Decision](evidence/material-mass.json)
 
 - Applying an earlier physical draft invalidates its material audit. Refresh the rows and project revision before changing a coilover override or sheet thickness. [Decision](evidence/material-mass.json)

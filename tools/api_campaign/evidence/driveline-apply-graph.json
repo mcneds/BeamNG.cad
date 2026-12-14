@@ -1,0 +1,58 @@
+{
+  "gate": "driveline-apply-graph",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "69d7cf9cb75f6b06935e22b8ecd811b1a6e10e14",
+  "base": "6f075151c66ed6a09b6c3a6a1f6ed91587f52dfb",
+  "run": "api-linked-20261214-211104-ef0701a7",
+  "addInSha256": "9a8cc8231e01c216a5d7bc3fb34b67af3b9490e0a34e4e8bfb3b6dad7c27a5b9",
+  "hashOrder": [
+    "inputProject",
+    "savedProject",
+    "normalizedGraph"
+  ],
+  "sha256": {
+    "normal": [
+      "93602bbd125fb9407a349324add0a912a25c214d9afc6239cfbf63ad1cc9ea39",
+      "274607f399c9760a5524d1d94c368ecf3c477e53f9505fd60bfa9df45a1d9864",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "template": [
+      "ec8155cf9436e6e77baa78e37078b4989c89d285da804c78dd72bfa7af119278",
+      "5445b0e0987962754004b53a2702633cd89b8526cb02292ee499ba3a6ca7ac84",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "layout": [
+      "8bbe7adbfd4048a27d6bb4d5551964484333ef841808c624d8319a7b58085134",
+      "70a0f6d28699e6fa19792538becb11410b4ec204452dba45fc6db0f1b387d7ad",
+      "0e44ad149eae44dc38bb5288d9181c02ea646ecb221bc3f66e57df8ba0775c2b"
+    ],
+    "v1": [
+      "a178fa9b9b92eb1afb298b533ca72310764652b9103d29ac8e2666f3f1190c40",
+      "5dd06c0366589ef07276487cbe8ba82f30c68fa093048dc2bb43f48ea50df8a8",
+      "f5da66530d08fa087d08dacabb3d61208616e2b5e9386b051a1ba55ee15a8cee"
+    ],
+    "v2": [
+      "2785fdd519dba051e8be9c41163145f24ce97b64cf553146d48a4d8b3153b10a",
+      "4662b0c32f6cd43a681c3f62f4d27ed960e5ebc1585ce251de8e56c87e4bfc83",
+      "164332ac3b63909591c8ef3ec34236bcb3f481660f9f67b3bfa7e406a44f11d0"
+    ],
+    "retain": [
+      "1a394248629c54e9fdb9941804f1fc6d588db7a2c259590f7a1b4151e887f3e2",
+      "c05c7b1821fbba257cdaf827d54fa9508be5e6c3081a7554f3a92501bff98e65",
+      "802c9751922fc4c9532cca6b08497ff8476ca3c1443ad6f0f79f6c24a795a7ff"
+    ]
+  },
+  "operations": {
+    "driveline.applyGraph": [
+      "apply-driveline-changes"
+    ]
+  },
+  "fixture": "Test-DrivelineGraph.ps1 in Windows PowerShell STA against a registration-disabled build. The client uses only the public entry point. Restore identical bytes and click Apply in the production Components workflow with a managed assembly.",
+  "checks": [
+    "78 assertions across 15 paired cases and five additional invalid requests. Six successful pairs saved identical projects and receipts. Independent file reads verified the normalized graph digest, project identity, anchors, migration backups, ratio 2.75 and half travel 0.0125 m. Device and shaft IDs can coincide. Replaying saved settings retained every parameter.",
+    "An authored project removed two unused shaft anchors and kept a joint binding and an unrelated point. A measured shaft retained all three ordered references. A reviewed template kept legacy mode. A blocked layout retried with the project write-locked.",
+    "The nine paired refusals covered an intervening project edit, a locked project, missing group, wrong housing, foreign member and datum, missing endpoint, reversed caps and reassigned body. Every file stayed unchanged and the editor retained the draft. Invalid request and graph versions, wrong project ID, incomplete graph and malformed settings also wrote nothing."
+  ],
+  "limits": "Offline saved-graph editing only. Live assembly selection, shaft measurement, configuration changes, native reference resolution, compilation and Drive require their separate checks."
+}

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T20:30:18Z",
-  "next": "Verify profile and delivery edits. Retain 146 planned controls and separate live CAD and companion checks.",
+  "observed": "2026-12-14T21:13:30Z",
+  "next": "Compare graph draft creation and editing through both callers. Account for 145 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -351,6 +351,13 @@
       "acceptance": "Match six edits by body and group across the manager and client. Reopen thickness in metres. Clear retired overrides without changing a new owner. Reject ambiguous ownership, stale audits and blocked saves without collateral writes.",
       "evidence": "evidence/material-mass.json",
       "evidenceSha256": "48811fcfff5e3c42f126dc8b08e641e68d35eead270f6118a75943ae68ae0c5d"
+    },
+    {
+      "id": "driveline-apply-graph",
+      "label": "Apply a reviewed driveline graph",
+      "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
+      "evidence": "evidence/driveline-apply-graph.json",
+      "evidenceSha256": "0a0ce59bd88f10d7d927668ef7f8054d90b4278ffe8a2455b27b57f0bdb95205"
     },
     {
       "id": "offline-experiments",
