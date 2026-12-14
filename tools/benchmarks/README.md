@@ -67,7 +67,7 @@ native library hashes and BLAS dispatch in `receipts/producer.json` against
 environments fail. The check never chooses a reference by inspecting output.
 
 Linux SkylakeX retains the [original integration reference](current-baseline.json)
-and all 41 historical package hashes. Linux Haswell and Windows Haswell retain
+and all 41 historical package hashes. Linux Haswell and both Windows Haswell environments retain
 40 of those hashes and each pins its own exact main JBeam, payload hash,
 generated and support masses, and full physics digest. Each also pins a second
 digest computed with only the source-mass sum restored to its historical
@@ -156,6 +156,17 @@ alongside `baseline/result.json` and the failing log. Report the observed and
 expected hashes. Keep the original fixture and golden data unchanged while
 investigating; agreement between two builds still requires agreement with the
 published exact seals.
+
+### Windows build identity
+
+The Windows 10 workstation (build 19045) and the [Windows Server 2025
+runner](https://github.com/mcneds/BeamNG.cad/actions/runs/49216833675/job/151409171896)
+(build 26100) loaded identical numerical libraries and reported Haswell.
+Their baseline JBeams differed in 1,463 beam and torsion spring and damping
+values. Within each environment the two builds agreed exactly. The Windows
+build number separates these measurements without attributing the difference
+to a specific OS function or CPU instruction. A new Windows build needs a
+review before admission.
 
 ### Windows reproduction
 

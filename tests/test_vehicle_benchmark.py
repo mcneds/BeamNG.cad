@@ -184,6 +184,15 @@ class ProducerReferenceTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "ambiguous"):
                 select({"producers": [producer, producer]}, observed)
 
+    def test_windows_build_is_part_of_the_producer(self):
+        desktop, server = [p for p in self.catalog["producers"] if p["id"].startswith("windows")]
+        changed = copy.deepcopy(desktop["fingerprint"])
+        changed["platform"]["windows_build"] = 26100
+        self.assertEqual(self.workflow.select_producer(self.catalog, changed), server)
+        changed["platform"]["windows_build"] = 0
+        with self.assertRaisesRegex(AssertionError, "Unknown"):
+            self.workflow.select_producer(self.catalog, changed)
+
     def test_only_main_jbeam_and_pinned_numerical_fields_vary(self):
         baseline = copy.deepcopy(self.golden)
         seals = set()
@@ -197,7 +206,7 @@ class ProducerReferenceTests(unittest.TestCase):
             self.assertEqual(ref["physical_snapshot_difference"], self.reference["physical_snapshot_difference"])
             seals.add((ref["physics_sha256"], expected["build"]["physics_sha256"],
                        expected["build"]["payload_sha256"]))
-        self.assertEqual(len(seals), 3)
+        self.assertEqual(len(seals), 4)
         self.assertEqual(self.golden, baseline)
 
     def test_cross_producer_payload_and_seals_are_rejected(self):

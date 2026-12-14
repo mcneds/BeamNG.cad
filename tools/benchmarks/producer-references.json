@@ -109,7 +109,8 @@
         "platform": {
           "system": "Windows",
           "machine": "AMD64",
-          "libc": []
+          "libc": [],
+          "windows_build": 19045
         },
         "interpreter": "114a74946db1d2351f410e01c3651065c213264cdb08d9eacbfc8362c9960126",
         "math": null,
@@ -141,6 +142,56 @@
         "numerical_support_mass_kg": 90.82105708969819,
         "jbeam_sha256": "e063adb59a4a9f585c6ebd9d661891c3a780c61b68795b33086ffd6938aadfeb",
         "restored_mass_physics_sha256": "23c6831a19f6f63933562a2ee000e95d598819c1ef0726a864bd610519b088c9"
+      }
+    },
+    {
+      "id": "windows-server-2025-haswell",
+      "fingerprint": {
+        "python": "3.12.16",
+        "packages": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "Pillow": "13.0.0",
+          "matplotlib": "3.10.8",
+          "threadpoolctl": "3.6.0"
+        },
+        "platform": {
+          "system": "Windows",
+          "machine": "AMD64",
+          "libc": [],
+          "windows_build": 26100
+        },
+        "interpreter": "114a74946db1d2351f410e01c3651065c213264cdb08d9eacbfc8362c9960126",
+        "math": null,
+        "numpy": "f3864a0c1d52317877a9d5b48262f89360f7d67854ae68c41bce535f6582209e",
+        "scipy": "dc3a58979d7ca4e573a275d78df07e543664ecce2f2a13f1c6462d1463cc3bd5",
+        "blas": [
+          {
+            "library": "64eda39e79589aedb16f58e5547eb599f0b5855505d56b9d40022e2eee354a0b",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          },
+          {
+            "library": "9e3e5a4229c1ca39f10dc82bba9e2b2bf48037790932566f37aff1a7ccf3588f",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          }
+        ]
+      },
+      "source": {
+        "artifact": "16719655752",
+        "archive_sha256": "d90e32dd055f56e70b6769736c3272cdc33b8b3def7b451a2714e5e7b0cdd241",
+        "job": 151409171896
+      },
+      "outputs": {
+        "physics_sha256": "a668bf6b7cd854a29c506bff85f2ffa7d98d1d96178f53b8714f587083f2b668",
+        "payload_sha256": "0d0fe85c50772387dc058d78ab218cd651568cb4ec182a088b3ffdfffbff3540",
+        "generated_mass_kg": 318.1360831065618,
+        "numerical_support_mass_kg": 90.82105708969819,
+        "jbeam_sha256": "5a461ed0ec9ea8fe5cb091d2fa8f910f8b149610a7191e66cbf247b784f43c21",
+        "restored_mass_physics_sha256": "64bd2f78b45c65e2d9468ed1db15a9e8c0599501d5d01fbea497b48d81e0a80d"
       }
     }
   ]

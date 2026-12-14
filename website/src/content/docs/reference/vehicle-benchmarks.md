@@ -68,7 +68,7 @@ package entries and physics checksums on repeated and relocated builds.
 The [original integration receipt](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/current-baseline.json)
 records a one-ULP change in the source-mass sum. The Linux SkylakeX build
 matches all 41 historical entries. The [producer references](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/producer-references.json)
-for Linux Haswell and Windows Haswell each pin a distinct main JBeam. Their
+for Linux Haswell and Windows Haswell (builds 19045 and 26100) each pin a distinct main JBeam. Their
 other 40 entries retain the original hashes. The [reproduction guide](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks#numerical-producer-and-mismatch-evidence)
 explains the measured numerical differences and the limits of these checks.
 

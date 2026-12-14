@@ -46,9 +46,12 @@ def numerical_environment():
     backends = [item for item in threadpool_info() if item["user_api"] == "blas"]
     for backend in backends:
         backend["library"] = library(backend.pop("filepath"))
+    host = dict(system=platform.system(), machine=platform.machine(),
+                libc=list(platform.libc_ver()) if sys.platform == "linux" else [])
+    if sys.platform == "win32":
+        host["windows_build"] = sys.getwindowsversion().build
     return dict(
-        python=platform.python_version(), platform=dict(system=platform.system(),
-            machine=platform.machine(), libc=list(platform.libc_ver()) if sys.platform == "linux" else []),
+        python=platform.python_version(), platform=host,
         packages={name: version(name) for name in ("numpy", "scipy", "Pillow", "matplotlib", "threadpoolctl")},
         native_modules=dict(python_executable=library(Path(sys.base_prefix) / "python312.dll" if sys.platform == "win32" else sys.executable),
                             python_math=library(math.__file__) if hasattr(math, "__file__") else {},
@@ -60,7 +63,7 @@ def numerical_environment():
 def fingerprint(environment):
     modules = environment["native_modules"]
     return dict(python=environment["python"].split()[0], packages=environment["packages"],
-                platform={k: environment["platform"][k] for k in ("system", "machine", "libc")},
+                platform=environment["platform"],
                 interpreter=modules["python_executable"]["sha256"], math=modules["python_math"].get("sha256"),
                 numpy=modules["numpy_umath"]["sha256"], scipy=modules["scipy_flapack"]["sha256"],
                 blas=sorted([dict(library=b["library"]["sha256"], architecture=b["architecture"],
