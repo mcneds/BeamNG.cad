@@ -357,7 +357,7 @@
       "label": "Save a project profile and prepare selector images",
       "acceptance": "Compare the saved profile, generated JPEGs, source pins and receipts through Mod Manager and a separate client. Refuse stale owners, changed archives, invalid images and locked saves without unintended writes.",
       "evidence": "evidence/package-profile.json",
-      "evidenceSha256": "5ef2fa5a16030d09017c2dc7aa80f6a592bcfe3c58c92a5a0bc54e6f4a0a9f44"
+      "evidenceSha256": "47b8ea815344c4b62e891dcaafe2168d94fcedecaf507a0e9145f6fad5eeb2a5"
     },
     {
       "id": "offline-experiments",
