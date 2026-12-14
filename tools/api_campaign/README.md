@@ -71,6 +71,12 @@ if ($LASTEXITCODE) { throw 'Add-in build failed.' }
 
 ## Record a decision
 
+[Control routes](control-routes.json) traces the 167 entries awaiting review on `fe1ec28`. Search by stable button ID and follow each `sites` entry to `beamng.cad/<owner>.cs` and the text following the colon. The joint workspace and driveline share `bind-reviewed-joint` but bind different objects. Keep both contexts. Each `check` describes the comparison still required or a regression to preserve after promotion.
+
+For the editor checks, run `tools/Test-Driveline.ps1` and `tools/Test-CoiloverAssignments.ps1` in separate Windows PowerShell STA processes. Supply the registration-disabled build with `-OutputDirectory` and a different new fixture folder with `-Destination` for each. Opening and cancelling **Name and settings** must preserve the selected device, graph draft, write count and project bytes. **Keep current values** must preserve manual edits, both saved springs and the project file. The original CAD pick was saved before review. Cancelling the review cannot undo that save.
+
+Use [button help](../../beamng.cad/UI/button_help.json) for current coverage. A trace records where to look and what to test. Only a public mapping identifies a supported operation. Keep historical links outside the live inventory and retain a route after its implementation changes. Update the owner and check when the caller changes. Run `python -B -m unittest discover -s tests -p test_button_reference.py` to catch missing planned IDs, invalid sites and retired controls returning to discovery.
+
 The [automation reference](../../website/src/content/docs/reference/automation-api.mdx) covers request direction, execution hosts, expected inputs, receipts and client entry points. In SolidWorks, focus a workspace button and press F1 for its handbook entry. Ctrl+F1 copies the direct link. Ctrl+click a native command bar action for its entry.
 
 The MCP server exposes read-only results by default. Configure `--executor-python` to submit builds or prepare tests, and `--game` with `--profile` to submit tests and sweeps. Supply `--cgal` when generating a package that requires it. On Windows, pass the development storage environment, including `BEAMNG_CAD_DEV_ROOT`, `BEAMNG_CAD_RUN_ROOT`, `TEMP`, `TMP` and `LOCALAPPDATA`, to the stdio process. Batch MATLAB callers can add the `matlab` directory to the path and call `beamngJob(python,"job.status",jobId,"--store",store)`. Each adapter returns the public job receipt.
@@ -193,3 +199,69 @@ stale-receipt and unrelated-link refusals must preserve selection, activation
 and saved files. The [managed result](evidence/companion-open-managed.json)
 leaves this native comparison open. Preserve the historical receipt when
 recording a new result.
+
+### Verify a saved companion choice
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA with the registration-disabled add-in. The
+[attachment evidence](evidence/companion-attachment.json) records the assessed
+revision. The `attachment` folder holds `workspace.json`, `components.json` and
+`client.json`. Compare their exact bytes. For each caller, hash the retained
+`-source.json`, `-working.json` and `-previous.json` files and compare them with
+`SourceLinkSha256`, `WorkingLinkSha256` and `Review.PreviousSourceSha256`.
+The fixture copies these files before restoring the original links, so each
+caller starts with the same project paths and previous choice.
+
+The two production controls invoke the same dialog. The managed fixture supplies
+the filename and confirmation, then exercises the actual click handlers. Check
+the original source link in the backup, the matching new links, project and
+profile hashes and the source and working assembly paths. No engineering values
+are converted. Repeat with a replacement receipt for a different valid pair, an
+unrelated project, an edited selection, a new working link, cancellation and a
+locked source link. The file list and hashes must match the state immediately
+after each intervention. The separate late lock case forces a failure between
+staging and final replacement. It must restore the working link and prior backup.
+
+This operation saves links without opening CAD. For a native UI check, the
+release owner should use a disposable saved pair, open each Locate dialog and
+cancel both the picker and confirmation before accepting the same reviewed
+choice. Retain the two task logs and compare the saved links with the independent
+client. Confirm the active assembly, configuration and selected references never
+change. Keep this separate from activating a linked companion.
+
+### Workspace source and current companion
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA against a registration-disabled build. Keep the
+`workspace-*` subdirectories. Each accepted case contains independent `api.json`
+and `button.json` receipts. Keep the sibling `workspace-inputs` directory too.
+Each project, saved profile and family or selected receipt is stored there
+under its SHA-256 from the review. Rehash that copy when comparing the
+receipts after the suite finishes. Later recovery cases deliberately replace
+or remove files at the original paths. Check the actual target and saved
+settings as well as receipt equality. The fixture exercises the Project page and header against
+simulated hosts. It checks for changed settings, backups, selections and fixture
+bytes after refusal. A simulated unavailable configuration must restore the
+original document, leave an existing target open and close a newly opened clean
+target. These are managed checks only.
+
+For native acceptance the release owner needs disposable copies of a source,
+family A with a previous revision, and family B for the same source. Keep a
+separate unlinked source. Record the DLL hash, SolidWorks revision, document
+paths, active configurations, selected object references, project and profile
+hashes and both family receipts before each run. Use isolated settings per caller.
+
+1. Select B on the source. From A's earlier revision use the header and then,
+   after resetting the initial state, the Project page's **Open current companion**.
+   From B use **Open source project**. Repeat each with a separate client using
+   `CompanionOpening.ReviewWorkspace` and `OpenWorkspace` on the owning STA.
+2. Compare the logged receipts and the actual active assembly and configuration
+   for each pair. Check that the UI remembers only the reviewed destination.
+   Repeat source opening for an unlinked project and with the working CAD file
+   absent from the isolated fixture.
+3. Between display and click, and between client review and activation, switch
+   the source choice to A. Repeat with a changed target project, a changed
+   profile and a link copied onto an unrelated project. Require an actionable
+   refusal, unchanged active document and selected object references, unchanged
+   remembered choices and no file changes beyond the injected edit. Restore
+   the fixture between runs. Retain receipts and before/after hashes privately.

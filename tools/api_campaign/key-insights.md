@@ -1,5 +1,9 @@
 # API Campaign insights
 
+- A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
+- Both Locate buttons commit the same reviewed pair. A changed receipt or previous choice requires a new review. A blocked second replacement must restore both the working link and the previous backup. [Attachment check](README.md#verify-a-saved-companion-choice)
+- The 167 planned entries included eight editor or selection actions and two stale entries. Both capture confirmations already use the public mount operation. Joint binding requires separate driveline and joint workspace checks. [Control routes](control-routes.json)
+- Opening device settings leaves the draft intact. Keeping spring dimensions leaves the captured CAD reference saved. Standalone Components / mounts can persist a project choice. [Control checks](evidence/control-inventory.json)
 - Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
 
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)

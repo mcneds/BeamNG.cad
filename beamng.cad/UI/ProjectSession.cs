@@ -14,6 +14,8 @@ namespace BeamNG.Cad.UI
         public string Edition {get;private set;}
         public AssociationAssembly.Receipt LinkedCopy { get; private set; }
         public AssociationAssembly.Receipt SourceChoice { get; private set; }
+        internal WorkspaceLinkReview SourceReview { get; private set; }
+        internal WorkspaceLinkReview CurrentReview { get; private set; }
         public string LinkProblem { get; private set; }
         public event Action Changed;
         public void Select(VehicleProject project,ModelDoc2 model)
@@ -28,6 +30,7 @@ namespace BeamNG.Cad.UI
         }
         internal void RefreshEdition()
         {
+            SourceReview = CurrentReview = null;
             LinkedCopy = null;
             SourceChoice = null;
             LinkProblem = null;
@@ -36,11 +39,22 @@ namespace BeamNG.Cad.UI
             try
             {
                 var path = CompanionAssemblyLink.Find(Project);
-                if (path == null) return;
+                if (path == null)
+                {
+                    if (File.Exists(Project.FilePath))
+                        SourceReview = Review("source", Project.FilePath, Project.SourceDocument);
+                    return;
+                }
                 LinkedCopy = CompanionAssemblyLink.ReadIdentity(path);
                 var isSource = ComponentAssignments.SameDocument(Project.FilePath, LinkedCopy.SourceProject);
                 var isCurrent = ComponentAssignments.SameDocument(Project.FilePath, LinkedCopy.Project);
                 Edition = isSource ? "Editing Source" : isCurrent ? "Editing current companion" : "Editing earlier companion revision";
+                try { SourceReview = Review("source", LinkedCopy.SourceProject, LinkedCopy.SourceDocument); }
+                catch (FileNotFoundException error) when (error.Message.StartsWith("missing_document:", StringComparison.Ordinal))
+                {
+                    // A missing source assembly need not prevent opening an intact working copy.
+                    LinkProblem = error.Message;
+                }
                 var selected = isSource ? path : CompanionAssemblyLink.SelectedReceipt(LinkedCopy.SourceProject);
                 if (selected == null)
                     LinkProblem = "The source project has no companion link. Use Locate existing companion to restore it.";
@@ -56,6 +70,8 @@ namespace BeamNG.Cad.UI
                     }
                     Edition += " (source opens another companion)";
                 }
+                if (SourceChoice != null)
+                    CurrentReview = Review("current", SourceChoice.Project, SourceChoice.Assembly);
             }
             catch(Exception error) when(error is IOException||error is InvalidDataException||error is UnauthorizedAccessException||
                 error is ArgumentException||error is System.Runtime.Serialization.SerializationException)
@@ -63,6 +79,15 @@ namespace BeamNG.Cad.UI
                 LinkProblem = error.Message;
                 if (LinkedCopy == null) Edition = "Companion link needs attention";
             }
+        }
+        private WorkspaceLinkReview Review(string destination, string project, string assembly)
+        {
+            var pin = BitConverter.ToString(Project.OpenedSha256()).Replace("-", "");
+            var review = CompanionOpening.ReviewWorkspace(Project.FilePath, pin, destination, Project.Identity.Id, Project.Identity.Namespace);
+            if (!ComponentAssignments.SameDocument(review.Target.ProjectPath, project) ||
+                !ComponentAssignments.SameDocument(review.Target.SourceDocument, assembly))
+                throw new InvalidDataException("stale_link: reopen Project to review the changed destination.");
+            return review;
         }
         public string ContextProblem(ISldWorks app)
         {

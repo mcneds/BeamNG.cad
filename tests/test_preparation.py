@@ -23,6 +23,7 @@ class PreparationTests(unittest.TestCase):
             colors=[[.8,.1,.2,1],[.1,.3,.9,.4]]
             record=dict(Id='same_body',AppearanceGroups=[dict(StartTriangle=i,TriangleCount=1,Appearance=dict(BaseColor=color,Roughness=.3,Metallic=.7)) for i,color in enumerate(colors)])
             prepare.write_dae(path,[(record,tri)]);data=path.read_bytes();tree=ET.fromstring(data);ns={'c':prepare.NS}
+            self.assertTrue(data.startswith(b"<?xml version='1.0' encoding='utf-8'?>\n<COLLADA"))
             self.assertEqual(tree.find('.//c:visual_scene/c:node',ns).get('name'),'same_body')
             self.assertEqual([r.find('c:p',ns).text for r in tree.findall('.//c:triangles',ns)],['0 1 2','3 4 5'])
             definitions=prepare.dae_materials(data)

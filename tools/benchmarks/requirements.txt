@@ -1,6 +1,7 @@
-# Saved-capture reproduction environment: CPython 3.12.16, Linux x86_64.
+# Saved-capture reproduction environment: CPython 3.12.16, Windows x64 or Linux x86_64.
 # No SolidWorks, BeamNG, Blender or CGAL is needed for the saved capture route.
 numpy==2.3.5
 scipy==1.17.0
 Pillow==13.0.0
 matplotlib==3.10.8
+threadpoolctl==3.6.0
