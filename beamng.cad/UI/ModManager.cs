@@ -96,7 +96,9 @@ namespace BeamNG.Cad.UI
             foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
             Shown+=(s,e)=>Guard(RefreshStatus);
-            Activated+=(s,e)=>{if(!busy&&!choosingBuild)Guard(RefreshStatus);};
+            // A delayed activation after a picker must not replace the refusal or update
+            // the reviewed project behind it. Refresh status remains an explicit retry.
+            Activated+=(s,e)=>{if(!busy&&!choosingBuild&&status.Text!=commandRefusal)Guard(RefreshStatus);};
             FormClosing+=(s,e)=> {if(busy||!ResolveChanges())e.Cancel=true;};
             FormClosed+=(s,e)=>picture.Image?.Dispose();
         }
@@ -152,6 +154,7 @@ namespace BeamNG.Cad.UI
         private void PickBuild()
         {
             if(busy||choosingBuild)return;
+            LastSelection=null;
             choosingBuild=true;
             try
             {
@@ -218,7 +221,17 @@ namespace BeamNG.Cad.UI
             applyButton.Enabled=installButton.Enabled=true;
         }
         private void WriteLog(string message)=>log.AppendText(message+Environment.NewLine);
-        private void Guard(Action action){try{action();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}}
+        private string commandRefusal;
+        private void Guard(Action action)
+        {
+            try { action(); }
+            catch(Exception error)
+            {
+                if(action==(Action)PickBuild)commandRefusal=error.Message;
+                status.Text=error.Message;
+                WriteLog(error.Message);
+            }
+        }
         private Button Button(Control parent,string text,Action action)
         {var button=new Button {Text=text,AutoSize=true};button.Click+=(s,e)=>Guard(action);parent.Controls.Add(button);return button;}
         private static void AddField(TableLayoutPanel fields,string label,Control input)

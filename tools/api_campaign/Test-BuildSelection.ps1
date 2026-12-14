@@ -167,6 +167,11 @@ foreach($actor in 'client','button'){
                     $button.PerformClick()
                     [Windows.Forms.Application]::DoEvents()
                     [DeliveryInspectionUi]::RequireHealthy()
+                    if($case -ne 'success'){
+                        # Returning to the manager after a modal picker can deliver a delayed activation.
+                        $manager.GetMethod('OnActivated',$flags).Invoke($form,[object[]]@([EventArgs]::Empty))
+                        [DeliveryInspectionUi]::RequireHealthy()
+                    }
                     $result=$manager.GetProperty('LastSelection',$flags).GetValue($form)
                     if(!$result){$reason=$form.Controls.Find('ModStatus',$true)[0].Text.Split(':')[0]}
                     $expected=if($case -eq 'success'){$next}else{$first}
@@ -207,6 +212,17 @@ foreach($actor in 'client','button'){
                         (Get-Digest ($active+'.bak')) -eq $baseline['selection\project.json']) 'reopened project and backup'
                     $result|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 "$proof/$actor.json"
                     Copy-Item -LiteralPath $active -Destination "$proof/$actor.project.json"
+                    if($form){
+                        $choice=Join-Path $root 'other/static_frame_build.json'
+                        $button.PerformClick()
+                        $manager.GetMethod('OnActivated',$flags).Invoke($form,[object[]]@([EventArgs]::Empty))
+                        $status=$form.Controls.Find('ModStatus',$true)[0]
+                        Require-Condition ($null -eq $manager.GetProperty('LastSelection',$flags).GetValue($form) -and
+                            $status.Text.StartsWith('wrong_identity:') -and $shown.Text -eq $next) 'no previous success after refusal'
+                        (Find-Choice $form 'Refresh status').PerformClick()
+                        Require-Condition ($status.Text -eq $result.Review.Description -and
+                            ($after|ConvertTo-Json -Compress) -ceq ((Get-State)|ConvertTo-Json -Compress)) 'explicit retry after refusal'
+                    }
                     foreach($item in $allowed){$before.Remove($item);$after.Remove($item)}
                 }else{Require-Condition ($null -eq $result) "refusal for $actor $case"}
                 Require-Condition (($before|ConvertTo-Json -Compress) -ceq ($after|ConvertTo-Json -Compress)) "preservation for $actor $case"
