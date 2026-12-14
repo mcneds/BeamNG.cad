@@ -409,7 +409,14 @@ namespace BeamNG.Cad.Preparation
                                             if(candidates.Length==1)finish=candidates[0];
                                         }
                                         if(finish!=null)
-                                        {if(!nativeFaces.TryGetValue(finish,out var faces))nativeFaces.Add(finish,faces=new List<Face2>());faces.Add(face);}
+                                        {
+                                            // Earlier finishes can rebuild the part before this face is
+                                            // passed to RenderMaterial.AddEntity. Keep a rebuild-safe face
+                                            // for this open document only, never in the saved receipt.
+                                            if(!nativeFaces.TryGetValue(finish,out var faces))nativeFaces.Add(finish,faces=new List<Face2>());
+                                            faces.Add(((IEntity)face).GetSafeEntity() as Face2??
+                                                throw new InvalidOperationException("Cannot retain the imported face for detailed appearance transfer."));
+                                        }
                                     }
                                 });
                             }
