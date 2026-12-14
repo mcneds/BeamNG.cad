@@ -95,8 +95,12 @@ public static class ProjectWorkspaceTest {
   }
   return opened;
  }
+ // Creation exposes ComponentGroupRole.Id as a property. Saved MvpRole entries use a field.
+ static string RoleId(object role){
+  return (string)(role.GetType().GetProperty("Id",Flags)!=null?Prop(role,"Id"):Field(role,"Id"));
+ }
  static void CheckShaftRoleChoices(IEnumerable roles,string context,string savedRole=null){
-  var ids=roles.Cast<object>().Select(role=>(string)Field(role,"Id")).ToList();
+  var ids=roles.Cast<object>().Select(RoleId).ToList();
   var retained=new[]{"drive_shaft","shaft_carrier","fl_upper_wishbone","fl_wheel","brake","panel","accessory"};
   var legacyBrakes=new[]{"fl_brake","fr_brake","rl_brake","rr_brake"};
   Check(retained.All(ids.Contains)&&LegacyShaftRoles.Concat(legacyBrakes).Where(role=>role!=savedRole).All(role=>!ids.Contains(role)),
@@ -114,9 +118,9 @@ public static class ProjectWorkspaceTest {
     try{
      var role=(ComboBox)Named(dialog,"NewGroupRole");
      CheckShaftRoleChoices(role.Items,"New CAD group");
-     initialRole=(string)Field(role.SelectedItem,"Id");
+     initialRole=RoleId(role.SelectedItem);
      var create=All(dialog).OfType<Button>().Single(b=>b.Text=="Create new group");
-     if(chosenRole!=null)role.SelectedItem=role.Items.Cast<object>().Single(item=>(string)Field(item,"Id")==chosenRole);
+     if(chosenRole!=null)role.SelectedItem=role.Items.Cast<object>().Single(item=>RoleId(item)==chosenRole);
      if(name==null)dialog.Close();
      else{
       ((TextBox)Named(dialog,"NewGroupName")).Text=name;
