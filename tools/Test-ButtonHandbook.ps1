@@ -210,8 +210,15 @@ try {
     }
     $bar = New-Object System.Windows.Forms.ToolStrip
     $root.Controls.Add($bar)
-    $item = $bar.Items.Add('Check graph')
-    if (!$item.ToolTipText.Contains('invalid connections')) { throw 'Missing toolstrip help.' }
+    $fit = $bar.Items.Add('Fit')
+    if (!$fit.ToolTipText.Contains('entire device graph')) { throw 'Missing canvas toolstrip help.' }
+    $plainCheck = $bar.Items.Add('Check graph')
+    if ($plainCheck.ToolTipText.Contains('invalid connections')) { throw 'Unregistered toolstrip acquired graph identity.' }
+    $graphCommand = [CommandProbe]::Factory($registered.GetMethod('CheckDrivelineGraph',$static))
+    $graphItem = $registered.GetMethod('AsStripButton',$instance).Invoke($graphCommand,@())
+    $graphItem.Text = 'Renamed graph check'
+    [void]$bar.Items.Add($graphItem)
+    if (!$graphItem.ToolTipText.Contains('invalid connections')) { throw 'Missing graph toolstrip help.' }
     $addin = $assembly.GetType('BeamNG.Cad.MainSwAddIn',$true)
     foreach ($member in $inventory.bar.PSObject.Properties) {
         $group,$name = $member.Name.Split('.')

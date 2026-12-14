@@ -159,6 +159,7 @@
     "operations": {
       "driveline.prepareDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
       "driveline.editDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+      "driveline.checkGraph": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
       "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
     },
     "records": [

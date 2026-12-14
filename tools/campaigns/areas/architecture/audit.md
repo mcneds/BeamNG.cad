@@ -4,9 +4,11 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 80 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 81 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 12 factory methods across ten session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The draft controls call `driveline.prepareDraft` and `driveline.editDraft` for in-memory edits. The panel and client comparison preserves input files, scoped identities and connection direction.
+
+The Check graph command uses `driveline.checkGraph` on the owning STA. A comparison with a public client checks refreshed points, report paths and hashes, and refuses incomplete or exchanged routes.
 
 The joints-driveline scenario checks `driveline.applyGraph` at the save boundary. Its toolbar command reaches the public operation through the production Components workflow. The client and button comparisons in `Test-DrivelineGraph.ps1` cover revisions, ownership, retained anchors and independent layout retry.
 
