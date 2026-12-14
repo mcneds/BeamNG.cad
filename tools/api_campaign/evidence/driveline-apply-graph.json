@@ -98,5 +98,60 @@
       ]
     },
     "checks": "92 assertions across 17 paired cases and five invalid requests. The six successful pairs matched project bytes and receipts. The connected graph retained four port references and their directions and indices, the internal torque connection, two scoped output IDs, the same device and shaft ID, gear ratio 2.75 and half travel of 0.0125 m. The eleven paired refusals include a shaft group used as a housing and a torque connection with a missing endpoint. Independent reads verified both graph and project digests."
+  },
+  "memberReview": {
+    "applicationRevision": "c3e7c6ef38012131d8087f1a99f819775465268a",
+    "base": "9e9e21eb00fedf32fc1f48a467efd50fe9a0b73c",
+    "run": "api-linked-20261214-220007-cfb17ba0",
+    "addInSha256": "4679c70f4c775e07794786f941fda77d7b8e30a8feec7ae3a720177816ec3a25",
+    "hashOrder": [
+      "inputProject",
+      "savedProject",
+      "normalizedGraph"
+    ],
+    "sha256": {
+      "normal": [
+        "af36dcdc531ffaa827ef65aec36cd9236fbd400340216d85fd5a9f24ffc01252",
+        "a366cdde3c660b700aa3a7aaab990aa1cac36743ed95c2f101184e8028b1fd61",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "template": [
+        "30b15bb586da62b0ea0f0118aa7992390eb8a208038fe3eb01c6c56809ca137a",
+        "b910a6f0eae4ee7b672bf4fd395962528113ea88e1cb31e847011d36f07a9186",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "layout": [
+        "85206107b8f922635b55801450145601484b9b3139f4fcb4ddb93f30066ba246",
+        "79c9f2cc16f1c1cc99e239427c415b60c8f25e9dad92deff90810db394a56bf9",
+        "a33177f3910f5a6fc64e0bd5ac1185de1508674fa62600ac44dcfdc3000d17b8"
+      ],
+      "v1": [
+        "1e1c0e7ca66e8a7967935965f675f15f17b6ab0fb5fcf539e6f5093b46417903",
+        "6d9868b22c92563134ca342acfb4c9c82f3db3322d2f7a179258b7b7aab34f87",
+        "9e242f1370ce8b2bcbc5fab63107900e487364b6b297770873ff8a04fecf407e"
+      ],
+      "v2": [
+        "294ddf7a58a73086324d073409dfa1b6c510666890d8f71b79c6a3b1b810a901",
+        "8df6c1feffc1fd92d8371d5a05ea069af2a9529964d6b9d807f57a6d5fa1fa6a",
+        "ec730643048cbfb468ddfbad84297cc6443cdcae7ee86967d285411a43c2d4be"
+      ],
+      "retain": [
+        "09a0706a4051375f58258e0e7cbfa4840396d12336eaee319a09525e150ae438",
+        "0f67d154e1d9ab61250bc5bda4379c1cca5ed4863ce77e17069d7a2be76c4bcc",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ],
+      "retainMember": [
+        "13cc323262703e0ad125c799cbbecea8145b206ed6708181cc0c9482952d5815",
+        "c25b4ab45f1a8ffef628be21a4c59ab9b40cd0080cde723cfd3596ac4a9159cf",
+        "d4eecac77ec1710986258b4db45b73a335471e8d37978ce349361c19be0f5acb"
+      ],
+      "removeMember": [
+        "7287f7f3681652f68539527b5a7934c6b5753ef2002d9284f56ece0e5b97fa05",
+        "06d324dba86ec956398bf66f575820ec07047d10c6825a6178066bd3722044c6",
+        "53735641a22651bbfcf0e83ab1cf118b064d11ae431dd992fcfdcd9bf726e46a"
+      ]
+    },
+    "before": "The previous build in api-linked-20261214-215130-fc3f8902 saved all three invalid requests in api-linked-20261214-215942-1a6b7c71. The moving member retained a body no longer in the CAD group. Adding or removing the member also let a reversed pair of caps pass.",
+    "checks": "122 assertions across 23 paired cases and five invalid requests. Eight successful pairs matched project bytes and receipts, including both member transitions with the original cylinder and cap order. All fifteen paired refusals preserved every input file and retained the panel draft. New refusals cover a body outside the group, a body outside the member, and reversed caps when adding or removing a member."
   }
 }
