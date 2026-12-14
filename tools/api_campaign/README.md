@@ -125,6 +125,8 @@ Build the add-in with COM registration disabled. Run `python -B -S tools/api_cam
 
 Run `tools/api_campaign/Test-DeliveryInspection.ps1 -BuildDirectory BIN -Fixture FIXTURE -Mode api` and then `-Mode ui` in separate Windows PowerShell STA processes. Both clients inspect explicit and latest selections; stale receipt and wrong-project requests must preserve the fixture files. Run `python -B -S tools/api_campaign/check_delivery_inspection.py check FIXTURE` to compare the observations against the actual ZIP members and fingerprints. The comparison records the tested assembly digest. No SolidWorks or BeamNG session is required.
 
+The **Choose build** fixture calls the manager's selection handler immediately after the file picker boundary. It supplies a receipt whose ZIP hash and vehicle identity match but whose selector metadata is missing. Both callers must return `missing_selector` without changing the twelve fixture files. The manager must also preserve its displayed revision and saved settings. It then remembers B, compares its display against the explicit API inspection, and restores A before exercising **Follow latest package**. The independent inspection only reads the package. Automation of the saved selection remains a separate capability.
+
 The UI fixture also clicks **Apply to selected build** and **Install selected build** through their normal busy state, using the shipped Python worker and a separate project, profile and mods directory. It verifies the new metadata revision, installed bytes and retained installation backup. A missing-build action must preserve the selected receipt and every action-fixture file. Pass `-PythonExecutable PATH` to select the worker interpreter; otherwise the fixture discovers `python.exe` on `PATH`.
 
 The committed delivery evidence records the original accepted run. Keep those bytes and dates intact; a new comparison verifies the current build separately.
@@ -159,12 +161,101 @@ refused open retains the selected identity without notifying the docked owner
 to reload a replaced path. The same fixture retains its existing promotion,
 replacement, missing-destination and companion-control checks.
 
-For actual CAD activation parity, stage a small completed companion with a
-previous revision using `prepare_companion_open.py RECEIPT NEW_FOLDER`. Pass its
-`fixture.json` as `-CompanionFixture` to `Test-NativeCapture.ps1`. Run
-`-OpenCompanionMode source-button`, `previous-button` and `api` in separate owned
-runs using the fixture's source project. Run
+The managed caller check uses separate simulated CAD hosts on the test window's
+owning thread. The worker selects **Vehicle setup → Companion** before clicking
+**Open companion**. For the source and previous revision, compare the working
+project remembered by the button and its complete receipt with the public
+client's result. The fixture retains both JSON files under `managed-source` and
+`managed-previous`. A copied link on an unrelated project must leave the active
+document, remembered project and fixture files unchanged. The simulated host
+cannot verify SolidWorks document activation or persistent selections.
+
+For actual CAD activation parity, coordinate the SolidWorks slot with the release
+owner. Stage a small completed companion with a saved working profile and a
+previous revision using `prepare_companion_open.py RECEIPT NEW_FOLDER`. Use the
+same relocated fixture and registration-disabled build for three separate
+Windows PowerShell STA runs. Initialize development storage for each run.
+Read `source` from the relocated `fixture.json` and use the source assembly's
+configuration. Run `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath SOURCE
+-Configuration CONFIG -CompanionFixture NEW_FOLDER/fixture.json -OpenCompanionMode MODE`
+once each for `source-button`, `previous-button` and `api`. Keep all three run
+directories and the fixture unchanged. Run
 `check_companion_open.py SOURCE_BUTTON_RUN PREVIOUS_BUTTON_RUN API_RUN RESULT.json`
 to compare the activated assembly, working project and profile with their saved
-revisions and the rejection observations. This current-build native comparison
-is still required before recording a new native acceptance result.
+revisions and the rejection observations. Require all four activations to agree
+with the active CAD path and configuration read directly from SolidWorks, the
+working assembly hash, and the saved project and profile receipts. Each run
+must preserve and report the same ten file hashes as the relocated fixture
+(three projects, their three links, both revision receipts, working assembly
+and working profile). Keep those path-bearing reports private. The mod
+profile's configuration label is separate from the CAD configuration. Both
+stale-receipt and unrelated-link refusals must preserve selection, activation
+and saved files. The [managed result](evidence/companion-open-managed.json)
+leaves this native comparison open. Preserve the historical receipt when
+recording a new result.
+
+### Verify a saved companion choice
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA with the registration-disabled add-in. The
+[attachment evidence](evidence/companion-attachment.json) records the assessed
+revision. The `attachment` folder holds `workspace.json`, `components.json` and
+`client.json`. Compare their exact bytes. For each caller, hash the retained
+`-source.json`, `-working.json` and `-previous.json` files and compare them with
+`SourceLinkSha256`, `WorkingLinkSha256` and `Review.PreviousSourceSha256`.
+The fixture copies these files before restoring the original links, so each
+caller starts with the same project paths and previous choice.
+
+The two production controls invoke the same dialog. The managed fixture supplies
+the filename and confirmation, then exercises the actual click handlers. Check
+the original source link in the backup, the matching new links, project and
+profile hashes and the source and working assembly paths. No engineering values
+are converted. Repeat with a replacement receipt for a different valid pair, an
+unrelated project, an edited selection, a new working link, cancellation and a
+locked source link. The file list and hashes must match the state immediately
+after each intervention. The separate late lock case forces a failure between
+staging and final replacement. It must restore the working link and prior backup.
+
+This operation saves links without opening CAD. For a native UI check, the
+release owner should use a disposable saved pair, open each Locate dialog and
+cancel both the picker and confirmation before accepting the same reviewed
+choice. Retain the two task logs and compare the saved links with the independent
+client. Confirm the active assembly, configuration and selected references never
+change. Keep this separate from activating a linked companion.
+
+### Workspace source and current companion
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA against a registration-disabled build. Keep the
+`workspace-*` subdirectories. Each accepted case contains independent `api.json`
+and `button.json` receipts. Keep the sibling `workspace-inputs` directory too.
+Each project, saved profile and family or selected receipt is stored there
+under its SHA-256 from the review. Rehash that copy when comparing the
+receipts after the suite finishes. Later recovery cases deliberately replace
+or remove files at the original paths. Check the actual target and saved
+settings as well as receipt equality. The fixture exercises the Project page and header against
+simulated hosts. It checks for changed settings, backups, selections and fixture
+bytes after refusal. A simulated unavailable configuration must restore the
+original document, leave an existing target open and close a newly opened clean
+target. These are managed checks only.
+
+For native acceptance the release owner needs disposable copies of a source,
+family A with a previous revision, and family B for the same source. Keep a
+separate unlinked source. Record the DLL hash, SolidWorks revision, document
+paths, active configurations, selected object references, project and profile
+hashes and both family receipts before each run. Use isolated settings per caller.
+
+1. Select B on the source. From A's earlier revision use the header and then,
+   after resetting the initial state, the Project page's **Open current companion**.
+   From B use **Open source project**. Repeat each with a separate client using
+   `CompanionOpening.ReviewWorkspace` and `OpenWorkspace` on the owning STA.
+2. Compare the logged receipts and the actual active assembly and configuration
+   for each pair. Check that the UI remembers only the reviewed destination.
+   Repeat source opening for an unlinked project and with the working CAD file
+   absent from the isolated fixture.
+3. Between display and click, and between client review and activation, switch
+   the source choice to A. Repeat with a changed target project, a changed
+   profile and a link copied onto an unrelated project. Require an actionable
+   refusal, unchanged active document and selected object references, unchanged
+   remembered choices and no file changes beyond the injected edit. Restore
+   the fixture between runs. Retain receipts and before/after hashes privately.

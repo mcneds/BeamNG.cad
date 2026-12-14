@@ -85,8 +85,18 @@ class PreparedSweep:
         return actual
 
 
-def execute_sweep(db, root, job, submitted, token):
-    from harness_jobs import TERMINAL, execute, VerifiedVehiclePlan, submit_prepared_job, submit_vehicle
+def selected_package(pin, index):
+    selected = pin["packages"][index]
+    package = selected["package"]
+    original = verify_package(Path(package), dict(pin, requestedRatio=pin["values"][index]))
+    if any(original[key] != selected[key] for key in ("revision", "zipSha256")):
+        raise ValueError("Selected sweep package changed")
+    return package, original
+
+
+def execute_sweep(db, root, job, token):
+    from harness_jobs import TERMINAL, execute, execution_request, VerifiedVehiclePlan, submit_prepared_job, submit_vehicle
+    submitted = execution_request(db, job, "sweep.run")
     pin = submitted["plan"]
 
     def child(index, kind, submit_child):
@@ -107,11 +117,7 @@ def execute_sweep(db, root, job, submitted, token):
         with db:
             db.execute("UPDATE jobs SET active=? WHERE id=?", (index, job))
         if "packages" in pin:
-            selected = pin["packages"][index-1]
-            package = selected["package"]
-            original = verify_package(Path(package), dict(pin, requestedRatio=value))
-            if any(original[key] != selected[key] for key in ("revision","zipSha256")):
-                raise ValueError("Selected sweep package changed")
+            package, original = selected_package(pin, index - 1)
         else:
             build = PreparedBuild(submitted["manifest"], pin["snapshot"], pin["deviceId"], value, submitted["cgal"])
             state = child(index, "build", lambda key: submit_prepared_job(db, key, build, parent_job=job))

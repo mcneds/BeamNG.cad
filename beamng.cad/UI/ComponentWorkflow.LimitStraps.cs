@@ -13,12 +13,9 @@ namespace BeamNG.Cad.UI
         private void AddLimitStrapControls(TableLayoutPanel stack)
         {
             var actions = Flow();
-            foreach (var action in new[]{"Add","Edit","Remove"})
-            {
-                var button = new Button { AutoSize=true, Text=action+" limit strap" };
-                button.Click += (sender,args) => Run(() => EditLimitStrap(action));
-                actions.Controls.Add(button);
-            }
+            actions.Controls.Add(RegisteredButton.AddLimitStrap(this));
+            actions.Controls.Add(RegisteredButton.EditLimitStrap(this));
+            actions.Controls.Add(RegisteredButton.RemoveLimitStrap(this));
             stack.Controls.Add(actions,0,stack.RowCount++);
         }
 
@@ -43,7 +40,8 @@ namespace BeamNG.Cad.UI
                     };
                     straps.Items.AddRange(project.LimitStraps.ToArray());
                     straps.SelectedIndex=0;
-                    if (!EditAttachmentFields(action+" limit strap",action+" limit strap",("Saved strap",straps)))return Task.CompletedTask;
+                    if (!EditAttachmentFields(action+" limit strap",
+                        action=="Edit" ? RegisteredButton.ConfirmEditStrap() : RegisteredButton.ConfirmRemoveStrap(),("Saved strap",straps)))return Task.CompletedTask;
                     previous=(LimitStrap)straps.SelectedItem;
                 }
                 else throw new InvalidOperationException("There are no saved limit straps.");
@@ -65,7 +63,7 @@ namespace BeamNG.Cad.UI
                 using var length=new TextBox {Text=previous?.TautLengthM.ToString("R")};
                 using var stiffness=new TextBox {Text=previous?.StiffnessNPerM.ToString("R")};
                 using var damping=new TextBox {Text=(previous?.ExtensionDampingNsPerM ?? 0).ToString("R")};
-                if (!EditAttachmentFields(action+" limit strap","Save limit strap",("Saved CAD mount A",a),("Saved CAD mount B",b),
+                if (!EditAttachmentFields(action+" limit strap",RegisteredButton.SaveLimitStrap(),("Saved CAD mount A",a),("Saved CAD mount B",b),
                     ("Just-taut pin length (m)",length),("Tensile stiffness (N/m)",stiffness),("Extension damping (N s/m)",damping)))return Task.CompletedTask;
                 if (!(a.SelectedItem is MountAnchor first) || !(b.SelectedItem is MountAnchor second))
                     throw new InvalidOperationException("Capture two owned CAD points in Components and mounts, then select both here.");

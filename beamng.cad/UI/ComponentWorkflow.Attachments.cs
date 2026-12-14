@@ -168,7 +168,7 @@ namespace BeamNG.Cad.UI
             catch(COMException) { }
         }
 
-        private bool EditAttachmentFields(string title, string action, params (string Label, Control Value)[] fields)
+        private bool EditAttachmentFields(string title, Button commit, params (string Label, Control Value)[] fields)
         {
             using(var dialog=new HandbookForm {Text=title,Width=540,Height=Math.Min(420,145+fields.Length*32),StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false})
             {
@@ -187,7 +187,6 @@ namespace BeamNG.Cad.UI
                 scroll.Controls.Add(table);
                 var buttons=new FlowLayoutPanel {Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(5)};
                 var close=new Button {Text="Cancel",DialogResult=DialogResult.Cancel,AutoSize=true};
-                var commit=new Button {Text=action,DialogResult=DialogResult.OK,AutoSize=true};
                 buttons.Controls.AddRange(new Control[]{close,commit});
                 dialog.Controls.Add(scroll);dialog.Controls.Add(buttons);
                 dialog.AcceptButton=commit;dialog.CancelButton=close;
@@ -208,7 +207,7 @@ namespace BeamNG.Cad.UI
             for(var i=0;i<3;i++)offsets[i].Value=Clamp(offsets[i],point.Offset[i]*1000);
             using(var capture=new CheckBox {Text="Use current CAD selection",AutoSize=true})
             {
-                if(EditAttachmentFields("Edit CAD point","Save",("Name",anchorName),("Local X offset (mm)",offsets[0]),
+                if(EditAttachmentFields("Edit CAD point",new Button {Text="Save",DialogResult=DialogResult.OK,AutoSize=true},("Name",anchorName),("Local X offset (mm)",offsets[0]),
                     ("Local Y offset (mm)",offsets[1]),("Local Z offset (mm)",offsets[2]),("Repair CAD reference",capture)))
                 {
                     if(capture.Checked)RepairMountPoint();else SaveOffsets();

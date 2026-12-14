@@ -1,0 +1,67 @@
+{
+  "gate": "workspace-links-managed",
+  "decision": "passed",
+  "applicationRevision": "ab6811b46de26b22d6a8f38e9036f4c57a78cade",
+  "base": "599287d41930871cf6775b3a5b8bde86ae8a0382",
+  "priorLandings": [
+    {"pr": 114, "sha": "b0d538d71ee36f5d2f17714d43538339458cdfba"},
+    {"pr": 120, "sha": "599287d41930871cf6775b3a5b8bde86ae8a0382"},
+    {"pr": 123, "sha": "782c7fac5577ac1789ccdef383621fd8c9345d91"}
+  ],
+  "integratedFixture": {
+    "revision": "9078325ce5110edc1f7d7958cb01048ec06b89c4",
+    "run": "api-linked-20261214-150644-c4892bbb",
+    "addInSha256": "d1a4e10219d18d75e70d2ff4993ff7cb54fe3cf3f1fdff7712c4d55d9474c06b",
+    "receiptMapSha256": "f1ff4c7b18d8dd7d65aab7fa5622004072d97feae3c64edb2ee1ba45ef5055d6",
+    "result": "With the merged companion button fixture, all 207 managed assertions passed, six complete receipt pairs matched, and all 57 button factories passed help and dispatch checks."
+  },
+  "reviewRegressions": {
+    "revision": "414cf715ad7530669514acbf5902fe61cf355446",
+    "run": "api-linked-20261214-151409-56722d67",
+    "addInSha256": "95d9149d1110a6c4f69e710fefe67cdfc7060f97492ca9af1c68b7ce46ec36ea",
+    "receiptMapSha256": "cb433a70853d0a8af2c236a9243d760b075a9c1f6a85cde07976f97701cb6dc4",
+    "result": "227 managed assertions passed. Both opening routes reject the SolidWorks loading sentinel. A missing source association refuses on the Project page and client. A stale header refusal survives a Delivery timer update. Reloading a changed requesting project through Open saved project and repeating the review produces matching opening receipts."
+  },
+  "headerFeedback": {
+    "revision": "747ee0ca660adfb450959c6cb9f9d0bb0c545575",
+    "base": "4fb1a2f5b1f93edd5624cfc8272e666f63e925a8",
+    "run": "api-linked-20261214-152548-cda66889",
+    "addInSha256": "c27465676ee70bf5fbe2576478eb1ca7147aac689797c6eb9b304223e21501de",
+    "receiptMapSha256": "931312f9dda38a7666deafb0ddd00c21119310f423bc6daaf6074a6999fe99f4",
+    "result": "250 managed assertions passed. The header retained the stale choice refusal on Delivery and Components. Apply component changes with a blank name still displayed the separate component validation in the task footer. The selected project after navigation and saved inputs were preserved."
+  },
+  "operations": ["companion.reviewWorkspace", "companion.openWorkspace"],
+  "controls": ["open-source-project", "open-current-companion"],
+  "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
+  "fixture": "Test-CompanionState.ps1 with two simulated CAD hosts, separate UI preferences and a source with two working families",
+  "run": "api-linked-20261214-144047-0cb60a21",
+  "addInSha256": "6112ebb0d4c7fb95776f196d2a3797d7de20ddd91b8180d114f6fb4bf8117833",
+  "receiptMapSha256": "9819170df572d50ce14c4f239744ffdda07ae41831c5f9c5e04e6182aa6e33a6",
+  "receiptMap": "For each workspace-* success, SHA-256 each complete parsed receipt as sorted compact JSON. Hash the same encoding of the map from directory name to matching lowercase digest.",
+  "configurationRecovery": {
+    "applicationRevision": "fd90b9da08c679edc653ca29975fca7e17d9435d",
+    "fixtureBase": "50481a86120aca506e4a98774778ad29bd810a83",
+    "fixtureSha256": "e24b8f8e8012ec9365c92f17de15ff0f3866e7841fbdf2ca1124769c3e7ed8e9",
+    "hostSha256": "44c9993823f4e3859e5b4c589c60f529efd1c630e70c1bc329827fd84e168da6",
+    "before": "api-linked-20261214-145051-12636b44 raised NullReferenceException after activating a target without a configuration manager.",
+    "run": "api-linked-20261214-145238-79f5a026",
+    "addInSha256": "6106c1f4fba4e47f1b0429a828a8f92254a742033b48bb7d22b726b836a9b1f6",
+    "receiptMapSha256": "63b75c266c842906b2c54bd1d27b9b1d986f13be6d58478028d089ceabaae17d",
+    "result": "207 managed assertions passed. Components and Workspace callers reported missing_configuration, restored the original document and retained project selection. Workspace left a preloaded target open and closed a newly opened clean target. All six successful workspace receipt pairs still matched."
+  },
+  "retainedInputs": {
+    "run": "api-linked-20261214-162550-153fbd7c",
+    "compiledRevision": "ef1d3b022e272f9355d84ca2bf658e535c28df7d",
+    "receiptMapSha256": "6a576411c73fe0c1e3d9f2f512a3d65690a7db9bd32daced2d839bed13f39ccc",
+    "result": "The updated fixture passed 250 managed assertions. After all recovery cases finished, an independent reader matched all six receipt pairs, resolved every pinned project, profile and family receipt from workspace-inputs, checked project IDs and compared the active target. Previously the alternate receipt was removed by a later test.",
+    "digest": "Hash each api.json after sorting keys recursively and using compact ASCII JSON. Hash the same encoding of the object mapping each workspace scenario directory name to its lowercase SHA-256."
+  },
+  "checks": [
+    "The managed run passed 192 assertions. Six complete receipt pairs matched, including configuration Default, requesting association, target identity, namespace, project and profile hashes. Receipt comparisons preserve types, fields and array order.",
+    "The Project page and header followed the source's choice of family B from family A. Source recovery still worked with missing working CAD. Missing source CAD did not prevent a valid working open. An unlinked selection reopened its own source.",
+    "Changed choice, target bytes and profile bytes and an unrelated copied link refused before activation. The selected project, settings and fixture bytes matched the state after the injected edit. Review refused an unknown version, missing pin, stale revision and wrong namespace.",
+    "Compiled audit verified 28 routes and 64 operations. All 57 command factories passed dispatch and help checks. The handbook build checked 69 pages and browser tests passed 194 with two WebGPU skips."
+  ],
+  "coverage": {"controls": 276, "public": 51, "mappedOperations": 35, "interface": 60, "planned": 165},
+  "native": "Open. The release owner must compare the actual assembly, configuration, selected CAD references and settings on both callers using the Workspace source and current companion procedure."
+}

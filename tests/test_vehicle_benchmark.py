@@ -160,6 +160,74 @@ class IntegrationBaselineTests(unittest.TestCase):
             workflow.check_physics_transition(snapshot,{},changed_reference)
 
 
+class ProducerReferenceTests(unittest.TestCase):
+    def setUp(self):
+        import check_vehicle_workflow as workflow
+        self.workflow = workflow
+        self.catalog = benchmark.read(workflow.REFERENCE.with_name("producer-references.json"))
+        self.golden = benchmark.read(FIXTURE / "golden.json")
+        self.reference = benchmark.read(workflow.REFERENCE)
+
+    def test_exact_fingerprint_required_before_build(self):
+        select = self.workflow.select_producer
+        for producer in self.catalog["producers"]:
+            observed = copy.deepcopy(producer["fingerprint"])
+            self.assertEqual(select(self.catalog, observed), producer)
+            for field in ("python", "interpreter", "numpy", "scipy", "packages", "platform", "blas"):
+                with self.subTest(field=field), self.assertRaisesRegex(AssertionError, "Unknown"):
+                    select(self.catalog, observed | {field: None})
+            for field in ("library", "architecture", "threads"):
+                changed = copy.deepcopy(observed)
+                changed["blas"][0][field] = "unknown"
+                with self.assertRaisesRegex(AssertionError, "Unknown"):
+                    select(self.catalog, changed)
+            with self.assertRaisesRegex(AssertionError, "ambiguous"):
+                select({"producers": [producer, producer]}, observed)
+
+    def test_windows_build_is_part_of_the_producer(self):
+        desktop, server = [p for p in self.catalog["producers"] if p["id"].startswith("windows")]
+        changed = copy.deepcopy(desktop["fingerprint"])
+        changed["platform"]["windows_build"] = 26100
+        self.assertEqual(self.workflow.select_producer(self.catalog, changed), server)
+        changed["platform"]["windows_build"] = 0
+        with self.assertRaisesRegex(AssertionError, "Unknown"):
+            self.workflow.select_producer(self.catalog, changed)
+
+    def test_only_main_jbeam_and_pinned_numerical_fields_vary(self):
+        baseline = copy.deepcopy(self.golden)
+        seals = set()
+        for producer in self.catalog["producers"]:
+            expected, ref = self.workflow.exact_reference(self.golden, self.reference, producer)
+            files = expected["build"]["files"]
+            self.assertEqual(files.keys(), baseline["build"]["files"].keys())
+            changed = [p for p in files if files[p] != baseline["build"]["files"][p]]
+            self.assertEqual(changed, [] if producer["id"] == "linux-skylakex" else
+                             ["vehicles/analytic_roadster_v1/analytic_roadster_v1.jbeam"])
+            self.assertEqual(ref["physical_snapshot_difference"], self.reference["physical_snapshot_difference"])
+            seals.add((ref["physics_sha256"], expected["build"]["physics_sha256"],
+                       expected["build"]["payload_sha256"]))
+        self.assertEqual(len(seals), 4)
+        self.assertEqual(self.golden, baseline)
+
+    def test_cross_producer_payload_and_seals_are_rejected(self):
+        from unittest.mock import patch
+        references = [self.workflow.exact_reference(self.golden, self.reference, p)
+                      for p in self.catalog["producers"]]
+        frame = dict(qualification_status="diagnostic", local_mount_reference_qualified=False)
+        for expected, ref in references:
+            for other, foreign in references:
+                if ref == foreign:
+                    continue
+                with patch.object(benchmark, "packaged_summary", return_value=other["build"]), \
+                     patch.object(benchmark, "read", return_value=dict(frame_calibration=frame)), \
+                     self.assertRaisesRegex(AssertionError, "package entry bytes"):
+                    self.workflow.check_baseline(Path("."), expected, ref)
+                with patch.object(self.workflow, "physics_digest", return_value=foreign["physics_sha256"]), \
+                     self.assertRaisesRegex(AssertionError, "physics snapshot"):
+                    self.workflow.check_physics_transition(
+                        {"value": {}, "sha256": foreign["physics_sha256"]}, expected, ref)
+
+
 class VersionedFixtureTests(unittest.TestCase):
     def test_followon_preflight_identifies_exact_capture_and_scope(self):
         evidence = benchmark.read(FIXTURE/"preflight.json")
@@ -457,7 +525,13 @@ class PortableCaptureTests(unittest.TestCase):
                 archive_path = self.root/f"bad-{index}.zip"
                 with zipfile.ZipFile(archive_path,"w") as archive:
                     archive.writestr("capture.json","{}")
-                    archive.writestr(name,"invalid")
+                    # ZipFile.writestr normalizes backslashes on Windows. Set
+                    # the on-disk name explicitly so every host tests the same ZIP.
+                    member = zipfile.ZipInfo("invalid")
+                    member.filename = name
+                    archive.writestr(member,"invalid")
+                with zipfile.ZipFile(archive_path) as archive:
+                    self.assertEqual(archive.infolist()[-1].orig_filename,name)
                 output = self.root/f"bad-output-{index}"
                 with self.assertRaises(ValueError):
                     benchmark.unpack_capture(archive_path,output)

@@ -11,6 +11,7 @@ namespace BeamNG.Cad.UI
     internal sealed class VehicleReadiness
     {
         public string Title,Detail,ActionText,Stage,ComponentId;
+        internal bool OpenLinkedCompanion;
         public string DrivelineTargetKind,DrivelineTargetId;
         public bool CanGenerateFrame;
         public bool OpenAppearances;
