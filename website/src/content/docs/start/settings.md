@@ -48,6 +48,8 @@ Resolve missing dependencies before preparing a frame.
 
 Settings live at `%LOCALAPPDATA%\beamng.cad\settings.xml`, with a backup of the preceding save. Legacy TrueMeshExporter settings are read if the new file is absent. Selected projects are tracked separately per assembly.
 
+Each project, settings and project-selection file uses a separate temporary file during a save. If another program locks the destination or its `.bak` backup, release the lock and retry. Check the selected project and build before continuing. A failed save can leave an earlier file in the same operation already updated.
+
 Keep the assembly's `.truemesh-prep.json` and `.beamng-project.json` companions with its CAD files. Build receipts and exported geometry live in the selected build directory; moving only the project JSON can leave its referenced files unavailable.
 
 **Save full build report** is off by default. Passing runs keep compact measurements and necessary evidence; failed runs retain diagnostics. Enable it before recording when raw telemetry is needed later.
