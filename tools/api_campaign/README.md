@@ -183,6 +183,27 @@ and saved files. The [managed result](evidence/companion-open-managed.json)
 leaves this native comparison open. Preserve the historical receipt when
 recording a new result.
 
+### Reproduce the pending attachment check
+
+The **Locate existing companion** dialog calls `ReviewAttachment` before
+confirmation and `Attach` afterward. The managed probe used the same two
+methods with the source, current copy and alternate family created by
+`Test-CompanionState.ps1`. At `fd90b9d` the following consecutive cases both
+failed in the disposable fixture (`api-linked-20261214-145849-0ac97a81`).
+
+1. Review the alternate root receipt. Hold the existing source link open with
+   `File.OpenRead` while attaching the alternate. The second write failed.
+   The source kept its old choice, but a new working link and a temporary
+   source link remained.
+2. Review the alternate again. Replace its project and assembly fields with
+   another valid saved pair in the same working folder before confirmation.
+   The owner accepted the replacement assembly without another review.
+
+Repeat with both production dialogs and an independent client when promoting
+this action. Compare the entire fixture tree after each refusal, including
+the previous links, backups and preferences. Opening an existing selection
+does not exercise this write path.
+
 ### Workspace source and current companion
 
 Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`

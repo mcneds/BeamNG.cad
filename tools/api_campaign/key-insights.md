@@ -1,6 +1,7 @@
 # API Campaign insights
 
 - A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
+- Locate existing companion rereads the receipt after confirmation and writes the working link first. A changed receipt switched assemblies and a blocked source write left partial output. [Attachment reproduction](README.md#reproduce-the-pending-attachment-check)
 
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)
 - The owner selected physical 2 mm 4130 for the archived nose sheet (1.884 kg). The archive supplies no physical nose attachment, so its successful zero-mass control cannot qualify relocation. [Control decision](evidence/archived-control.json)

@@ -506,6 +506,20 @@
       "acceptance": "Compare managed button and client receipts for both destinations. Refuse replaced selections, unrelated links and changed saved inputs before activation or remembered settings changes. Retain separate live SolidWorks checks."
     },
     {
+      "id": "companion-attachment",
+      "title": "Save a reviewed companion choice",
+      "state": "planned",
+      "ownerLayer": "headless",
+      "consumer": "Locate existing companion in Workspace and Components, and managed automation",
+      "direction": "Saved project pair and reviewed root receipt to both companion links",
+      "decision": "Can the source safely switch to the exact working assembly I reviewed?",
+      "input": "Versioned requesting identity and project hash, source and working revisions, selected root receipt hash and prior link states",
+      "output": "Source and working project identities, selected assembly and receipt hashes, both link paths and previous and resulting hashes",
+      "source": "beamng.cad/Preparation/CompanionAssemblyLink.cs",
+      "milestone": "companion-attachment",
+      "acceptance": "Match both saved links and the receipt on independent fixtures. Refuse a changed choice, replaced receipt, unrelated project and revision snapshot. Preserve both links, backups and settings on refusal or a blocked second write."
+    },
+    {
       "id": "offline-experiments",
       "title": "Import telemetry and prepare offline experiments",
       "state": "available",
