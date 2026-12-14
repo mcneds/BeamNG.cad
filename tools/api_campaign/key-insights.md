@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- The 167 planned entries included six editor or selection actions and two stale entries. Both capture confirmations already use the public mount operation. Joint binding requires separate driveline and joint workspace checks. [Control routes](control-routes.json)
+
 - Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
 
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)

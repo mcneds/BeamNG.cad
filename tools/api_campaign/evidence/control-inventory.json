@@ -1,0 +1,20 @@
+{
+  "gate": "control-inventory",
+  "decision": "passed",
+  "baseline": "fe1ec28b667903028cb7c17d0e970a10ab7e3be7",
+  "applicationRevision": "7fd25acf05261470bcfaba1791415b6e1148e764",
+  "fixture": "Isolated settings XML, material audit, same-ID driveline records, imported template and linked companion controls. Windows PowerShell STA, Debug net472, XCadRegDll=false.",
+  "run": "api-linked-20261214-160633-d3949187",
+  "addInSha256": "cf8eeb2e87655582f6b8c2068e0de4b9846c9966a5365cd80e3f9083c6d811f3",
+  "registerSha256": "570fffe417ce528472efa19085b93ffc128fcb0b71b089717194401f4575bf24",
+  "catalogRun": "api-linked-20261214-160640-96d4d68a",
+  "handbookRun": "api-linked-20261214-160158-8a6015e3",
+  "checks": [
+    "Compared the initial 167 planned entries with 165 active IDs across 67 contexts plus two historical anchors. Joint binding has two owners. Six controls affect only the editor or selection. Of 274 remaining controls, 49 map to 33 public operations, 66 have interface behavior and 159 remain planned. The catalog described 62 operations.",
+    "177 workspace assertions covered both Browse picker kinds with simulated responses, cancellation and Discard. Saved settings bytes survived, no chosen folder was created and selecting missing material rows emitted no assignment or CAD selection requests.",
+    "163 driveline assertions included inspecting a socket owner with a colliding device ID and no draft changes or graph writes. 12 import panel checks included two continuations without reimport. 142 companion checks included toggling geometry without opening, locating or updating a revision.",
+    "28 reference tests checked owner sites, historic anchors and both registered capture confirmations. Compiled routing audit and 54 command factories passed, including direct help on the geometry checkbox and dynamic template action.",
+    "The changed handbook pages and extract passed the production build over 69 pages. Both desktop and mobile followed the older links. 192 tests passed and two WebGPU tests skipped. The changed-source check passed. Global documentation drift remains in unrelated groups."
+  ],
+  "limits": "This decision records control discovery and managed interface checks only. The acceptance cases for engineering actions remain separate. The release owner retains live CAD acceptance and native selection checks."
+}

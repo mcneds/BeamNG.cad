@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T13:11:16Z",
+  "observed": "2026-12-14T16:08:31Z",
   "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
   "nativeJob": {
     "status": "verified",
@@ -316,6 +316,13 @@
       "acceptance": "Exercise source, current and previous links, saved identity and legacy history through the compiled managed fixtures. Preserve saved bytes and selected identity on refusal. Reject synthetic activation mismatches independently of live CAD.",
       "evidence": "evidence/companion-open-managed.json",
       "evidenceSha256": "db399f12bd1a72528b5de684af10a4fec00f9f77890c69a0c8a36a6d82be1714"
+    },
+    {
+      "id": "control-inventory",
+      "label": "Trace the 167 pending controls and verify editor-only actions",
+      "acceptance": "Every pending ID has an owner, effect and check. Verify six interface actions without engineering writes and follow both retired links to their replacements.",
+      "evidence": "evidence/control-inventory.json",
+      "evidenceSha256": "bf94387906c0c4d684a55ac7c5da27048ca771f657ce0267f40de1b5a0701495"
     },
     {
       "id": "offline-experiments",
