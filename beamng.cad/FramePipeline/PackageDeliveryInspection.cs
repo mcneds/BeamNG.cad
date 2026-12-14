@@ -54,6 +54,7 @@ namespace BeamNG.Cad.FramePipeline
             if (string.IsNullOrWhiteSpace(receipt) || !File.Exists(receipt))
                 throw new FileNotFoundException("missing_build: choose a completed build receipt.", receipt);
             using var receiptPin = File.OpenRead(receipt);
+            receipt = PackageDeliveryInputs.Resolve(receiptPin.SafeFileHandle);
             var receiptHash = ModPackage.Hash(receiptPin);
             if (expectedReceipt != null && !string.Equals(expectedReceipt, receiptHash, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("stale_receipt: review the selected build revision again.");
@@ -85,7 +86,8 @@ namespace BeamNG.Cad.FramePipeline
             };
             if (!string.IsNullOrWhiteSpace(mods))
             {
-                result.InstalledPath = Path.Combine(Path.GetFullPath(mods), ModPackage.ZipName(record));
+                var destination = Directory.Exists(mods) ? PackageDeliveryInputs.ResolveDirectory(mods) : Path.GetFullPath(mods);
+                result.InstalledPath = Path.Combine(destination, ModPackage.ZipName(record));
                 try { result.InstalledSha256 = ModPackage.Hash(result.InstalledPath); }
                 catch (FileNotFoundException) { }
                 catch (DirectoryNotFoundException) { }

@@ -176,11 +176,15 @@ def digest(path):
     return h.hexdigest()
 
 
+def json_text(value):
+    return json.dumps(value, indent=2, allow_nan=False) + "\n"
+
+
 def write_json(path, value):
     temporary = path.with_name("." + path.name + "." + uuid.uuid4().hex + ".tmp")
     temporary.touch(exist_ok=False)
     try:
-        temporary.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        temporary.write_text(json_text(value), encoding="utf-8")
         temporary.replace(path)
     except BaseException:
         temporary.unlink(missing_ok=True)
@@ -207,18 +211,27 @@ def main():
     parser.add_argument("--install", type=Path, help="Install a completed static_frame_build.json")
     parser.add_argument("--game", type=Path)
     parser.add_argument("--mods", type=Path)
+    parser.add_argument("--expected-installed", help="Require this installed SHA-256 or 'missing' under the mods lock")
     parser.add_argument("--reinstall", action="store_true", help="Replace the installed ZIP even when its hash already matches; back up the previous ZIP")
     parser.add_argument("--customize", type=Path, help="Create a named/image package revision from a completed build")
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--project", type=Path, help="Project metadata supplying a stable package identity")
     args = parser.parse_args()
+    if args.expected_installed is not None and not args.install:
+        parser.error("--expected-installed requires --install")
     if args.reinstall and not args.install: parser.error("--reinstall requires --install")
     if args.customize:
         if not args.profile or not args.output: parser.error("--customize requires --profile and --output")
         customize(args.customize,args.profile,args.output,args.project)
     elif args.install:
         if not args.game or not args.mods: parser.error("--install requires --game and --mods")
-        result = install(args.install, args.game, args.mods, reinstall=args.reinstall)
+        result = install(args.install, args.game, args.mods, reinstall=args.reinstall,
+                         expected_installed=args.expected_installed)
+        if args.expected_installed is not None:
+            # Bind the caller to this invocation even if another mods folder
+            # publishes to the same build's installation.json immediately after us.
+            payload = json_text(result).replace("\n", os.linesep).encode("utf-8")
+            print("INSTALL RECEIPT SHA256 " + hashlib.sha256(payload).hexdigest(), flush=True)
         print("INSTALLED " + result["installed_file"], flush=True)
         print("INSTALL ACTION " + result["action"], flush=True)
         if result["backup_file"]: print("BACKUP " + result["backup_file"], flush=True)
@@ -294,7 +307,7 @@ class InstallRecoveryError(OSError):
     """A failed install needs manual recovery. Preserve the prior backup."""
 
 
-def install(receipt, game, mods, reinstall=False):
+def install(receipt, game, mods, reinstall=False, *, expected_installed=None):
     receipt, game, mods = Path(receipt).resolve(), Path(game).resolve(), Path(mods).resolve()
     if not (game / "BeamNG.drive.exe").is_file():
         raise ValueError("Select the BeamNG installation folder containing BeamNG.drive.exe")
@@ -318,6 +331,8 @@ def install(receipt, game, mods, reinstall=False):
     # Hold the existing per-folder lock until the ZIP and receipt agree.
     with install_lock(mods / ".truemesh-install.lock"):
         previous = digest(destination) if destination.exists() else None
+        if expected_installed is not None and expected_installed != (previous or "missing"):
+            raise ValueError("stale_installation: inspect the changed mods folder before installing again.")
         expected = record["zip_sha256"]
         matches = previous == expected
         action = "unchanged"
