@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T19:04:54Z",
+  "observed": "2026-12-14T19:22:59Z",
   "next": "Compare saved sheet thickness and coilover overrides, then profile and delivery edits. Retain the 153 unresolved controls and the live Workspace and Components checks with the release owner.",
   "nativeJob": {
     "status": "verified",
@@ -343,7 +343,7 @@
       "label": "Select a reviewed build without installing it",
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
-      "evidenceSha256": "470bfeb60419545d5b8f75c19e1657e2a3bac7831545daf2f7964fb9a36b9c2b"
+      "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
     },
     {
       "id": "offline-experiments",
