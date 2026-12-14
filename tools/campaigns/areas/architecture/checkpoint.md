@@ -2,7 +2,21 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Direct Python worker registration — December 14, 2026
+
+At `3aeceae`, the combined offline run after #126 passed 303 tests across 26 modules. This includes the [earlier integration modules](offline-evidence.json), the worker tests and the score and package checks. The same registration-disabled DLL passed 31 project revision, 11 brake contact and 141 managed companion checks. These checks leave the [native queue](#remaining-native-acceptance-queue) open.
+
+[Review of #127](https://github.com/mcneds/BeamNG.cad/pull/127#issuecomment-7703133029) caught an import-only condition and a stored predicate being mistaken for workers, two more direct CLI launch forms and a source-only worker accepted as a runtime target. The audit now checks direct script syntax and the runtime inventory. The test-only synthetic vehicle worker remains registered for source use.
+
+On `2f13e4d` the inventory missed [alpha_worker.py](../../../../beamng.cad/FramePipeline/alpha_worker.py), which runs at module scope in Blender. [Preparation](../../../../beamng.cad/FramePipeline/prepare_frame.py) and [preview search](../../../../beamng.cad/FramePipeline/preview_search_worker.py) both invoke it. The previous check also admitted a nonexistent Python target when the operation catalog and scenario agreed on its name.
+
+The current [audit](audit.md) registers 22 workers. Seven additional launch examples were recognized alongside the existing reversed guard. Import-only helpers remained outside the inventory. Dropping the real adapter or referring to missing shipped or repository scripts now fails. This changes discovery only. The historical counts and evidence below retain their original scope.
+
+The registration-disabled build, DLL inspection, 182 sidecars and 69 focused tests passed. The [preparation test](../../../../tests/test_preparation.py) exercises the actual adapter with a substitute generator. No Blender, SolidWorks or BeamNG session was used.
+
 ## Repeat score replay — December 14, 2026
+
+[PR #126](https://github.com/mcneds/BeamNG.cad/pull/126) landed at `e4e70d0df8ab77cbe0add87af7e28aa28fb4eea8`. Shared main matched the [approved revision](https://github.com/mcneds/BeamNG.cad/pull/126#issuecomment-7705201385). After #121, all 115 focused tests passed. The source and staged bundle produced identical reports with 24 refusals each, a credited failed score and zero native launches.
 
 Reconciliation with #119 now checks the active repeat before replay as well as at insertion. The combined lifecycle fixture exposed an inactive repeat attempting package inspection. All 21 job lifecycle cases passed in the isolated trial after moving the first check ahead of replay.
 
@@ -135,4 +149,4 @@ No capture schema change or production validation relaxation was required. The e
 
 No SolidWorks or BeamNG run was performed for this integration. Historical native receipts, measurement dates and assets remain unchanged. Physical material/rupture and strap qualification retain their separate acceptance scopes.
 
-PR #80 and the offline telemetry/experiment integration in [PR #100](https://github.com/mcneds/BeamNG.cad/pull/100) have landed through protected integration. Public main `42632268ace848558b4cf2edd91a000f00ab98fa` matches the approved #100 tree; its [exact-base/head approval](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505831841) and [hosted checks](https://github.com/mcneds/BeamNG.cad/actions/runs/47983054401) retain the failed producer attempt and successful unchanged-head retry in the [numerical evidence record](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505335897). Issue #58 remains open for the native queue; [the existing #60 integration record](https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097) retains the combined public revision, subsequent landings, final workflow and installer receipts. The live [audit](audit.md) includes the four offline telemetry/experiment operations and two shipped modules: 62 operations, 21 executable workers and 182 sidecars; historical PR80 counts above retain their milestone scope.
+PR #80 and the offline telemetry/experiment integration in [PR #100](https://github.com/mcneds/BeamNG.cad/pull/100) have landed through protected integration. Public main `42632268ace848558b4cf2edd91a000f00ab98fa` matches the approved #100 tree; its [exact-base/head approval](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505831841) and [hosted checks](https://github.com/mcneds/BeamNG.cad/actions/runs/47983054401) retain the failed producer attempt and successful unchanged-head retry in the [numerical evidence record](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505335897). Issue #58 remains open for the native queue. [The existing #60 integration record](https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097) retains the combined public revision, subsequent landings, final workflow and installer receipts. At #100 the inventory counted 62 operations, 21 executable workers and 182 sidecars. See the [audit](audit.md) for current coverage.
