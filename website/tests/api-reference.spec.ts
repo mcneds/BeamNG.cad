@@ -76,6 +76,11 @@ test('all public command links are reciprocal, including secondary operations an
   const buttons = await links('add-in-buttons');
   const operations = await links('automation-api');
   const panels = await links('workspace-panels');
+  const material = 'show-material-body-in-solidworks';
+  expect(controls.get(material)?.menu.stage).toBe('Materials');
+  expect(panels).toContainEqual([material, '../add-in-buttons/#' + material]);
+  expect(buttons).toContainEqual([material, '../workspace-panels/#' + material]);
+  expect(controls.get('show-in-solidworks')?.menu.stage).not.toBe('Materials');
   for (const command of commands) {
     for (const operation of command.operations ?? []) {
       const anchor = operation.replaceAll('.', '-');

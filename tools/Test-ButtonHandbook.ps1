@@ -156,7 +156,10 @@ try {
             $probe = [CommandProbe]::new($contract)
             $proxyButton = $ctor.Invoke(@($route,$probe.GetTransparentProxy()))
             $proxyButton.Text = 'Other caption'
+            $script:unregistered = 0
+            $proxyButton.add_Click([EventHandler]{$script:unregistered++})
             $proxyButton.PerformClick()
+            if ($script:unregistered) { throw "Second click path for $route" }
             if ($probe.Count -ne 1 -or $probe.Last -cne $item.Name) { throw "Incorrect dispatch for $route count=$($probe.Count) last=$($probe.Last)" }
             $proxyButton.Dispose()
         }

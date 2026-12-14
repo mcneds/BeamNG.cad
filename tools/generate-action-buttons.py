@@ -150,6 +150,9 @@ def placements(buttons, routes, sources):
         code = TOKENS.sub(lambda m: ' ' * len(m[0]), source)
         if file.startswith("ComponentWorkflow") and direct.search(code):
             raise ValueError(f"{file}: route engineering callbacks through their typed adapter")
+        assigned = re.findall(r"\b(\w+)\s*=\s*RegisteredButton\s*\.\s*\w+\s*\(", code)
+        if any(re.search(rf"\b{name}\s*\.\s*Click\s*\+=", code) for name in assigned):
+            raise ValueError(f"{file}: do not subscribe a second handler to a registered command")
         if re.search(r"\bRegisteredButton\s*\.\s*\w+\([^)]*\)\s*\.\s*Click\s*\+=", code):
             raise ValueError(f"{file}: registered commands already own their click callback")
         found.update((file, name) for name in re.findall(r"\bRegisteredButton\s*\.\s*(\w+)\s*\(", code))

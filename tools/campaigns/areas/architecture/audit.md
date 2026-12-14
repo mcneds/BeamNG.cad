@@ -20,7 +20,7 @@ Each [scenario](scenarios.json) names its production owner, required fact, curre
 
 ## Public command inventory
 
-[commands.json](commands.json) records the migration. Look up an anchor in `routes` to find its factory, source file (defaults to the view), placement count (defaults to one), automation name, adapter target and any event subscriber. Match each operation ID to its execution host and entry point in `operations`. The build compares these expectations to both shipped catalogs. The [adapters](../../../../beamng.cad/UI/RegisteredButton.cs) use the view?s existing guard. Capture receives `MountPointCapture.Begin` directly. Dialog confirmation returns OK to the enclosing workflow, which retains the pin acquired before showing the dialog.
+[commands.json](commands.json) records the migration. Look up an anchor in `routes` to find its factory, source file (defaults to the view), placement count (defaults to one), automation name, adapter target and any event subscriber. Match each operation ID to its execution host and entry point in `operations`. The build compares these expectations to both shipped catalogs. The [adapters](../../../../beamng.cad/UI/RegisteredButton.cs) use the view's existing guard. Capture receives `MountPointCapture.Begin` directly. Dialog confirmation returns OK to the enclosing workflow, which retains the pin acquired before showing the dialog.
 
 | Surface | Placement and dispatch | Required host acceptance |
 | --- | --- | --- |

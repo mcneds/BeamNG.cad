@@ -47,7 +47,7 @@ See the [contributor guide](CONTRIBUTING.md#development-philosophy) for the proj
 
 The [contract audit](tools/campaigns/areas/architecture/audit.md) maps public operations, executable workers, saved CLR records and owner-issued operation factories to their owners. Run `python tools/campaigns/areas/architecture/audit.py` for source admission, or `--lookup component.captureMountPoints` to find an owner and refusal fixture. Windows add-in builds also inspect the compiled assembly for public entry points, private session constructors and externally writable instance members.
 
-The [factory generator](tools/generate-action-buttons.py) checks public control placements, operation owners, event subscriptions and command-bar IDs. The [typed adapters](beamng.cad/UI/RegisteredButton.cs) keep each view?s existing guards. Components Capture receives the registered native method in its [capture adapter](beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs). Follow the [migration and acceptance procedure](tools/campaigns/areas/architecture/audit.md#public-command-inventory) for repeated controls, dialog confirmations and dynamic actions.
+The [factory generator](tools/generate-action-buttons.py) checks public control placements, operation owners, event subscriptions and command-bar IDs. The [typed adapters](beamng.cad/UI/RegisteredButton.cs) keep each view's existing guards. Components Capture receives the registered native method in its [capture adapter](beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs). Follow the [migration and acceptance procedure](tools/campaigns/areas/architecture/audit.md#public-command-inventory) for repeated controls, dialog confirmations and dynamic actions.
 
 ## Campaign operations
 

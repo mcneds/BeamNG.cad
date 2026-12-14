@@ -119,9 +119,10 @@ namespace BeamNG.Cad.UI
                 base.OnClick(e);
                 return;
             }
-            var dispatch = navigating ? navigate : execute;
-            base.OnClick(e);
-            dispatch();
+            // Button.OnClick would also invoke arbitrary Click subscribers,
+            // including those attached through a Button or Control reference.
+            if (navigating) navigate();
+            else execute();
         }
     }
 }

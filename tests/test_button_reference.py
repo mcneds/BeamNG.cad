@@ -258,6 +258,7 @@ class ButtonReferenceTests(unittest.TestCase):
             ("ComponentWorkflow.VehicleSetup", "Run(ResetPhysicsTemplate)", "Run(ImportPhysicsTemplate)"),
             ("ComponentWorkflow.VehicleSetup", "", "companionPanel.OpenRequested += RequestOpenCompanion;"),
             ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
+            ("ComponentWorkflow", "", "assignSelection.Click += (s,e) => Run(Build);"),
             ("MainSwAddIn", "Show = 11", "Show = 12"),
         ]:
             altered = dict(sources)

@@ -12,11 +12,12 @@ $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path (Join-Path $BuildDirec
 $type = $assembly.GetType('BeamNG.Cad.UI.ProjectWorkspace',$true)
 $navigate = $type.GetMethod('Navigate',[Reflection.BindingFlags]'Instance,NonPublic')
 
+$forControl = $assembly.GetType('BeamNG.Cad.UI.ButtonHandbook',$true).GetMethod(
+    'ForControl',[Reflection.BindingFlags]'Static,NonPublic')
 function Get-ButtonId([Windows.Forms.Button]$button) {
-    # Public controls keep their handbook anchor across caption changes.
-    if ($button -is [Windows.Forms.Button] -and $button.GetType().FullName -eq 'BeamNG.Cad.UI.RegisteredButton') {
-        return $button.GetType().GetProperty('Help',[Reflection.BindingFlags]'NonPublic,Instance').GetValue($button).id
-    }
+    # Use the same identity as F1, including named nonpublic controls whose captions collide.
+    $entry = $forControl.Invoke($null,@($button.PSObject.BaseObject))
+    if ($entry) { return $entry.id }
     return ($button.Text.ToLowerInvariant() -replace '[^a-z0-9]+','-').Trim('-')
 }
 
