@@ -22,6 +22,14 @@
     "receiptMapSha256": "cb433a70853d0a8af2c236a9243d760b075a9c1f6a85cde07976f97701cb6dc4",
     "result": "227 managed assertions passed. Both opening routes reject the SolidWorks loading sentinel. A missing source association refuses on the Project page and client. A stale header refusal survives a Delivery timer update. Reloading a changed requesting project through Open saved project and repeating the review produces matching opening receipts."
   },
+  "headerFeedback": {
+    "revision": "747ee0ca660adfb450959c6cb9f9d0bb0c545575",
+    "base": "4fb1a2f5b1f93edd5624cfc8272e666f63e925a8",
+    "run": "api-linked-20261214-152548-cda66889",
+    "addInSha256": "c27465676ee70bf5fbe2576478eb1ca7147aac689797c6eb9b304223e21501de",
+    "receiptMapSha256": "931312f9dda38a7666deafb0ddd00c21119310f423bc6daaf6074a6999fe99f4",
+    "result": "250 managed assertions passed. The header retained the stale choice refusal on Delivery and Components. Apply component changes with a blank name still displayed the separate component validation in the task footer. The selected project after navigation and saved inputs were preserved."
+  },
   "operations": ["companion.reviewWorkspace", "companion.openWorkspace"],
   "controls": ["open-source-project", "open-current-companion"],
   "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
