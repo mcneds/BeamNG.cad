@@ -2,7 +2,19 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Repeat score replay — December 14, 2026
+
+Reconciliation with #119 now checks the active repeat before replay as well as at insertion. The combined lifecycle fixture exposed an inactive repeat attempting package inspection. All 21 job lifecycle cases passed in the isolated trial after moving the first check ahead of replay.
+
+[Independent review](https://github.com/mcneds/BeamNG.cad/pull/126#issuecomment-7702243826) reproduced a contradiction between the selected package and both archived manifests. A different expected mass in the archives changed the score on replay. The job ID, scenario and session could also change independently. The credit check now requires both recorded manifests to agree with the package and checks the archived job against the instance and plan. A second independent client run against source and bundle refused all 24 cases. The earlier 14-case run below remains the initial milestone.
+
+The [independent client](../../../../tests/fixtures/architecture/vehicle_score_refusal.py) on the earlier job branch received one credit each for a substituted completion job, a different spawned vehicle and a failed settle trace relabelled as passing in both summaries. The [credit owner](../../../../beamng.cad/FramePipeline/harness_jobs.py) now compares both summaries with an isolated replay using the original production scorer. A fourth case changes only the completed vehicle ID.
+
+Based on `7f3838b` (#118). The registration-disabled build, DLL audit and 182-sidecar inventory passed. The independent source and bundle reports matched across 14 refusals with zero native launches and preserved evidence. A failed completed run received credit as failed and unqualified. A separate passing synthetic run retained scenario-only verification and supported a pinned read without replay. The 111 focused offline tests passed. See [scope and exceptions](audit.md#scope-and-exceptions) for the replay assumptions. Preserve the historical evidence manifest and native queue below.
+
 ## Project save admission — December 14, 2026
+
+[PR #124](https://github.com/mcneds/BeamNG.cad/pull/124) landed at `4fb1a2f5b1f93edd5624cfc8272e666f63e925a8`. Shared main matched the [approved revision](https://github.com/mcneds/BeamNG.cad/pull/124#issuecomment-7703695669). The verification after #123 included 45 focused tests, the current managed companion checks, the compiled save fixtures and 190 browser passes with two skips.
 
 [Re-review](https://github.com/mcneds/BeamNG.cad/pull/124#issuecomment-7702103876) confirmed the staged merge and selection checks but found that a mount could still lose its occurrence or store undecodable references. The binding check now requires nonempty decoded occurrence and point references. A datum may still have a null body reference. The compiled fixture also retains a malformed historical occurrence during an unrelated edit.
 
