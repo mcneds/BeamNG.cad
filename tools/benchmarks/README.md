@@ -48,17 +48,34 @@ variants must match their revision, physics, package entries and raw ZIP bytes.
 
 `result.json` records every required check, exact identities and the remaining
 qualification limits. Per-operation receipts and logs are retained beside it.
-The hosted `vehicle-benchmark` job runs this command on Ubuntu 24.04 with
-CPython 3.12.16 and the recorded dependencies; the required `python` check
-fails if that job fails or is skipped for an engineering change.
+Full verification requires both the Linux and Windows vehicle benchmark jobs.
+Use CPython 3.12.16 with the pinned packages. Windows CI uses the managed
+x64 interpreter installed by uv 0.13.15 and selects the Haswell kernel on
+AVX2-capable runners for this benchmark only. Production dispatch is unchanged.
+To reproduce that environment in PowerShell from the repository root:
 
-The [current baseline](current-baseline.json) preserves the historical package
-entry hashes. A later source-mass summation change shifts one stored mass by
-one ULP, changing the physics seal while leaving every other physical field
-and all 41 package files identical. The check requires the exact current seal
-and reconstructs the exact historical seal after restoring only that recorded
-mass field in a comparison copy. It applies no tolerance to either seal.
-The original capture, calibration and golden receipt remain unchanged.
+```powershell
+uv venv --managed-python --python 3.12.16 .venv-benchmark
+uv pip install --python .venv-benchmark/Scripts/python.exe -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
+$env:OPENBLAS_CORETYPE = 'Haswell'
+.venv-benchmark/Scripts/python.exe -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/windows-001
+```
+
+Before generation, the check matches the interpreter, platform, dependencies,
+native library hashes and BLAS dispatch in `receipts/producer.json` against
+[reviewed references](producer-references.json). Unknown or ambiguous
+environments fail. The check never chooses a reference by inspecting output.
+
+Linux SkylakeX retains the [original integration reference](current-baseline.json)
+and all 41 historical package hashes. Linux Haswell and both Windows Haswell environments retain
+40 of those hashes and each pins its own exact main JBeam, payload hash,
+generated and support masses, and full physics digest. Each also pins a second
+digest computed with only the source-mass sum restored to its historical
+value. This second digest is specific to that producer. Only the original
+SkylakeX comparison reproduces the historical physics seal. No numeric
+tolerance or output rounding is used. The original capture, calibration and
+golden receipt are unchanged. These checks establish repeatability within
+each recorded environment and do not qualify physical behavior.
 
 ## Numerical producer and mismatch evidence
 
@@ -121,13 +138,10 @@ and physical qualification remain unexecuted. Source, relocated and registered
 sidecar output parity passes on the ordinary producer. A compiled add-in check
 requires the Windows/.NET build environment and remains a separate check.
 
-**Remaining release blocker:** full-precision floating output is still
-producer-dependent. A probe with another SVD driver changed the reference mass
-fractions and retained dispatch differences. Rounding serialized values would also
-change the historical golden. A reviewed numerical-producer/output-identity
-decision is required before changing that exact contract. The fixture, goldens,
-acceptance limits, required CI aggregate and production dispatch settings are
-unchanged.
+These measurements used the original single-reference check. The separate
+exact references above retain the observed differences. They do not establish
+hardware-independent floating-point results. New numerical environments
+require a separate review of the inputs, changes and repeated outputs.
 
 The Python patch pin identifies the tested interpreter version. Compiler,
 system math libraries and CPU features remain part of the numerical producer.
@@ -142,6 +156,33 @@ alongside `baseline/result.json` and the failing log. Report the observed and
 expected hashes. Keep the original fixture and golden data unchanged while
 investigating; agreement between two builds still requires agreement with the
 published exact seals.
+
+### Windows build identity
+
+The Windows 10 workstation (build 19045) and the [Windows Server 2025
+runner](https://github.com/mcneds/BeamNG.cad/actions/runs/49216833675/job/151409171896)
+(build 26100) loaded identical numerical libraries and reported Haswell.
+Their baseline JBeams differed in 1,463 beam and torsion spring and damping
+values. Within each environment the two builds agreed exactly. The Windows
+build number separates these measurements without attributing the difference
+to a specific OS function or CPU instruction. A new Windows build needs a
+review before admission.
+
+### Windows reproduction
+
+The portable capture reader checks the original ZIP member names. A Windows
+reader can translate a backslash into a slash before exposing the filename.
+The regression writes the same raw member name on each host and requires a
+refusal before the destination is created.
+
+On Windows x64 with CPython 3.12.16, the recorded packages and Haswell OpenBLAS
+dispatch, the XML writer previously added a carriage return after the declaration
+in 32 component meshes. Writing COLLADA through a binary stream preserves the
+historical LF. The source and compiled add-in workers then agreed on all 41
+entries. Against the historical reference, 40 entries matched exactly. Only
+the main JBeam differed, with 4,098 numeric differences across nodes, beams,
+torsion bars and pressure wheels. The original single-reference comparison failed. The Linux
+measurements above belong to a different numerical environment.
 
 ## Reproduce the historical pinned result
 

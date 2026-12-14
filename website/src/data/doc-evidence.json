@@ -334,7 +334,7 @@
         "website/public/assets/licenses/katex.txt"
       ],
       "refresh": "Review runtime versions, build commands and Cloudflare deployment instructions.",
-      "reviewed": "2026-12-08",
+      "reviewed": "2026-12-14",
       "hashes": {
         "tools/Export-HandbookWorkspace.ps1": "899f995c63ec535025f8a1036712a127d2b5995bd19b07ca81e8f91bec138031",
         "tools/HandbookAssemblyFixture.cs": "11f0c8e464cdf47256cb4fcbeac5a354ec01dfd7b7a7f3c90e8645f26ad45c56",
@@ -348,7 +348,7 @@
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
         "website/scripts/deploy.mjs": "fe7b4a8c9a6adc49d52292f85f7d9f545cf8139843073f11e3623adb6b6d2904",
-        "website/scripts/doc-evidence.mjs": "ff9aaa2e9dd96ae0e4f782d5270236db24d06dbafc103f498cd96ad495559641",
+        "website/scripts/doc-evidence.mjs": "c9019bfeb6918ac6ff64dce4e562270cb49003126256f5258abf8f32a5cf0afe",
         "website/scripts/math-rendering.mjs": "f4961192d489f9221bda24839f564b83b4c8e4e1cc40dba2a3d9d479a8cb2b7c",
         "website/scripts/math-rendering.test.mjs": "1d1fcfd198ce4ae82dffd482878d9edb18c8e71071d5590d1ad030e879cab12d",
         "website/scripts/preview-artifact.mjs": "48055a99c48f642e71c65193e017cd5504d0081aee6dee960d2688d1042d3042",
@@ -715,6 +715,7 @@
         "tools/benchmarks/vehicle_benchmark.py",
         "tools/benchmarks/check_vehicle_workflow.py",
         "tools/benchmarks/current-baseline.json",
+        "tools/benchmarks/producer-references.json",
         "tools/benchmarks/requirements.txt",
         "tools/benchmarks/requirements-rebuild.txt",
         "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json",
@@ -726,7 +727,7 @@
         "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt"
       ],
       "refresh": "Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.",
-      "reviewed": "2026-12-08",
+      "reviewed": "2026-12-14",
       "hashes": {
         "tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt": "51f95c2485e0459499dba4bff5ae281208290215c3cd85de995ef7966cca9343",
         "tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json": "a8a5a7c2e7352e51f25c6a6c3ac214c1636bec61aa0c4fc7917c13057d15393a",
@@ -735,11 +736,12 @@
         "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
         "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json": "3db7ac5b22cfcd634fa0f4ab6f02a74a3903fc825b3574c0572bcf6ed477974b",
         "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
-        "tools/benchmarks/check_vehicle_workflow.py": "a0e7ab8aae37536b0fc96648b3a17d0a2091a896723710cc14fd61dfbe079a97",
+        "tools/benchmarks/check_vehicle_workflow.py": "cc7cf8529a27c0320bc5e80051ec6ddf71bce4f54e46e89d9c79555fbc6d707c",
         "tools/benchmarks/current-baseline.json": "c4cd326b333776fdfa069e999751c93106adb12525ac0c5c31bbe78c7690df00",
+        "tools/benchmarks/producer-references.json": "f0ec3585f273e9412107c19542b06d1123e942f3bc5ec3488c8f28a9acc5f726",
         "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
-        "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
-        "tools/benchmarks/vehicle_benchmark.py": "c0bf7e0e2cca22ef2e7a693d1f76253ae236a311f610666802800a035f9eab85"
+        "tools/benchmarks/requirements.txt": "cdcb79a7674f2500dbe9db97ca3da5c7cfe690f4bd0209a10fc84b72b3d66ebe",
+        "tools/benchmarks/vehicle_benchmark.py": "c471bfca201a5f5f5e8a757ade94f609b98ff6e7c687980902c37bea7c13c871"
       }
     },
     "model-reference": {
@@ -856,7 +858,7 @@
         "concepts/joints"
       ],
       "refresh": "Review model equations, selection tradeoffs, implementation links and limitations against the structural and vehicle reference owners. Review new schematics separately from historical solver and runtime data.",
-      "reviewed": "2026-12-08",
+      "reviewed": "2026-12-14",
       "hashes": {
         "beamng.cad/FramePipeline/attachment_contract.py": "fff4850419b0783bba1e1c508fe2f731e9969bf2cdbc18a531504f8c0409c536",
         "beamng.cad/FramePipeline/brake_reaction.py": "610e3cdb1177cd05d4db5277b009d4ab06de639a6ca97987045491bc1586a667",
@@ -871,7 +873,7 @@
         "beamng.cad/FramePipeline/joint_contract.py": "276d8470fb4a05241f06dbf8ed9b0f38ad5f4cbf724e18ce7f6167f4206c27a1",
         "beamng.cad/FramePipeline/mass_motion.py": "6a649855cc4845772dba04f02b55547473c4ac057a4aa50ba81e38d08491a5cb",
         "beamng.cad/FramePipeline/panel_bending.py": "250657be71c7fb307549ba6646958db4efe5889b985e6726c67a3fcdcdc118e8",
-        "beamng.cad/FramePipeline/prepare_frame.py": "e3e98a9040ef3d1372bda53c4df4ddf5b5f699bb39ecb7cf20c62eaa585f216c",
+        "beamng.cad/FramePipeline/prepare_frame.py": "b456100373945419a33a3b7354027af5f1eaecfca6c7565c7abc01d860a0ad44",
         "beamng.cad/FramePipeline/rigid_point_mass.py": "d904e7aa646c00b8f76a8bc7482f22df69f8c68844e98feaf3eea384980c14b9",
         "beamng.cad/FramePipeline/stiff_panel.py": "36fceea742121447ba71426577adc0e2795af76b884af06e937a6d15f406af4f",
         "beamng.cad/FramePipeline/support_mass_fit.py": "43068e9203f3a752e4cb5898f0cdec1b72111e7a965770f7bc8080c595ff24fb",
@@ -918,7 +920,7 @@
         "tests/test_synthetic_mechanisms.py": "f0aa07d47bc8b5435c83050c84faa4786e79cc2b7f75b29700c3667b5bbc62df",
         "tests/test_tire_resolution.py": "52bbaf8e890cdfc0b7626e101db7111ff055dad4082d4bc1358736fd62637e13",
         "tests/test_translating_rack.py": "c9ae99375d287d93e4235a0051436b142b03c3c96f7da74509571001e08e5971",
-        "tests/test_vehicle_benchmark.py": "3f10004d14291d7e321411eff32873a71147f35859dd5a684f6f707b078f5422",
+        "tests/test_vehicle_benchmark.py": "2d0cb73d908c4d42f7b7fb4e710075e6c499e86282d50ac5da791274092dccd9",
         "tests/test_vehicle_template_graph.py": "04cfab1b8f58d84a6ca4caeed1fdcb5c245c629c2e0133a92162d5b2a30087b3",
         "tests/test_welded_panels.py": "4451ea8a99f4cdf2e7feeecac7b8c888b049102f90653a34edd1441a2fad14b0",
         "tools/generate-docs-dynamics.py": "d6011f27fef0a7ff3cdebc3faf3aea1b05f0cb4e9adb646d086ee5e39bf6f4f2",
