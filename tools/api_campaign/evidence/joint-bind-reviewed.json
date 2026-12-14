@@ -1,0 +1,40 @@
+{
+  "gate": "joint-bind-reviewed",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "850919cdbeb539d6273061e7e0c588ee7e8c50e3",
+  "base": "5ed2f4eb7f07b391d4847a838c9d65cf453f54b0",
+  "fixture": "tools/api_campaign/Test-JointBindings.ps1",
+  "run": "api-linked-20261214-234119-a3fcb560",
+  "assemblySha256": "80e1fa05dfc1b1c7ab900f54fd6c0d04723b00c3757928626f0396adea3d81e3",
+  "operations": [
+    "joint.bindReviewed",
+    "driveline.bindJoint",
+    "joint.mirrorPoints"
+  ],
+  "controls": [
+    "bind-reviewed-joint",
+    "bind-selected-joint",
+    "bind-joint-centre-and-axis",
+    "mirror-from-opposite-side",
+    "remove-mirrored-point",
+    "mirror-left-to-right",
+    "mirror-right-to-left"
+  ],
+  "receiptSha256": {
+    "add.receipt.json": "db19ad095edb4de50690cba1c2fa2145bdcfc559cad4cfd31dee94be90b075aa",
+    "rightToLeft.receipt.json": "db19ad095edb4de50690cba1c2fa2145bdcfc559cad4cfd31dee94be90b075aa",
+    "leftToRight.receipt.json": "d446e41ef105e205c765fe28f0ae1b4c4cfce513513f41bb2f7b003b484fdb17",
+    "anchor.receipt.json": "dda12b4a5ff5914661634c0c048205f661697dd22cca524d135e1cd42860c7e4",
+    "mirror.receipt.json": "ee76b84c2f9145041a6b2aee40e2d20f2d40cf99d3abb17dbf0d2bf44e04baca",
+    "endpoint.receipt.json": "4f0c61c7e266d947114d154498a3c59b15c22e116779f18955c8f28710e002a2",
+    "center.receipt.json": "7444ec6ce918c482494ae0bf90f2ee0ace32a391fa8150775624c80ff7d5c5d7",
+    "remove.receipt.json": "c919c9a5bd3a2c578075a72e2c9ab817c11fdac48e026fdc17166a71be66a0f5"
+  },
+  "checks": [
+    "Managed assembly fixture on an isolated Windows desktop. Restored the same saved project before the production picker or mirror command and a separate public client. Compared all eight complete serialized receipts, saved bytes and backup hashes. Reopened the project JSON and checked workspace mode and binding IDs.",
+    "Verified the centre in metres [0.002, 0.003, 0.004] and axis [0, 1, 0] for joint centre, retained anchor, retained mirror and driveline endpoint. Checked opposite request, addition, removal and both batch directions. Retained source anchors.",
+    "Cancelled picker without changing the project. Refused wrong owners and identities, wrong version, stale project, unsupported or unreviewed joints, issues, unresolved points, missing opposite and removal of a non-mirror without changing fixture files."
+  ],
+  "limits": "Saved project bindings only. Native capture, mate resolution and the physical effect in Drive require separate evidence. No live CAD or Drive session ran."
+}

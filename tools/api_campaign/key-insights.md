@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Check the saved hardpoint and the driveline endpoint independently. Both pickers offer reviewed joints, but only the hardpoint can retain a captured or reflected point. Removing a mirror must preserve its source anchor. [Decision](evidence/joint-bind-reviewed.json)
 - Compare new graph records by kind and follow their IDs through the ports and connections. Existing IDs must survive unchanged. Check an import against saved owners before offering to discard the current draft. [Decision](evidence/driveline-drafts.json)
 - Keep the opened project hash while editing a graph. Once the graph commits, a failed canvas save can retry without changing physical state. [Decision](evidence/driveline-apply-graph.json)
 - A child package can finish before its selection fails. Retry Choose build on that receipt. Check the previously installed hash under the mods lock and verify the backup independently of the selected revision. [Decision](evidence/package-actions.json)
