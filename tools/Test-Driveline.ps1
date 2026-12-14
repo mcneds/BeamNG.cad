@@ -265,6 +265,12 @@ public static class DrivelineTest {
       new[]{"shaft","DrivelineSplitSection"},new[]{"connection","DrivelineConnectionType"}}){
    Call(panel,"SelectItem",item[0]+":Axle");
    Check(panel.Controls.Find(item[1],true).Length==1,"same-ID reviewed "+item[0]+" opens its own inspector");
+   if(item[0]=="endpoint"){
+    var draft=Bytes(Get(panel,"Draft"));var writes=graphWrites;
+    ((Button)panel.Controls.Find(item[1],true).Single()).PerformClick();
+    Check((string)Get(panel,"selectedId")=="device:Axle"&&panel.Controls.Find("DrivelineDeviceType",true).Length==1&&
+     draft.SequenceEqual(Bytes(Get(panel,"Draft")))&&graphWrites==writes,"Inspect device follows the owning port without editing or saving the draft");
+   }
   }
   Call(panel,"AssignShaft","connection:Axle","shaft_3");
   graph=Get(panel,"Draft");

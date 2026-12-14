@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "baseline": "fe1ec28b667903028cb7c17d0e970a10ab7e3be7",
+  "retired": {
+    "convert-current-layout": "Preset conversion was removed in 9af27c8. Reviewed graph import creates a replacement draft.",
+    "capture-draft-points": "Both dialog variants confirm capture through component.captureMountPoints."
+  },
+  "routes": [
+    {
+      "controls": ["add-device", "save-settings", "add-launch-clutch", "name-and-settings", "use-a-wheel-halfshaft", "split-section", "remove-driveline-selection"],
+      "sites": ["UI/DrivelinePanel:EditGraph", "UI/DrivelinePanel.Inspector:EditInspectorSettings"],
+      "effect": "Edit devices, clutch, routes and shaft splits in the draft. Name and settings opens the editor. Save settings updates the draft.",
+      "check": "Compare typed device, port and wire IDs and direction before and after Apply. Delete a same-ID shaft without deleting its socket."
+    },
+    {
+      "controls": ["apply"],
+      "sites": ["UI/FramePreviewWindow.Search:ApplyRequested", "UI/FrameWorkflow:OptionsChanged", "UI/MaterialPicker:Choice", "UI/ProjectWorkspace.Materials:SaveMaterialProperties"],
+      "effect": "Apply can select hull options, return a material choice or persist physical properties.",
+      "check": "Exercise all three contexts. Cancel each and verify preparation, part material and project bytes separately."
+    },
+    {
+      "controls": ["apply-driveline-changes"],
+      "sites": ["UI/DrivelinePanel:ApplyRequested", "UI/ComponentWorkflow.Driveline:ApplyRequested"],
+      "effect": "Commit a normalized copy, prune unused measured anchors and record authored mode. Canvas layout is saved separately.",
+      "check": "Fail the project write and compare graph, anchors, mode and version. Fail a layout write after commit and retry only the layout."
+    },
+    {
+      "controls": ["apply-settings"],
+      "sites": ["UI/SettingsPanel:latest.Save", "UI/ExporterSettings:Save"],
+      "effect": "Merge edited tool and output paths into current workstation settings.",
+      "check": "Reload both routes after a concurrent change. Refuse effective mods inside the installation without changing settings or backups."
+    },
+    {
+      "controls": ["apply-spring-settings", "apply-to-all-springs"],
+      "sites": ["UI/ComponentWorkflow.SuspensionSetup:SaveSpringSettings"],
+      "effect": "Save settings on one spring or all eligible groups.",
+      "check": "Compare owner IDs, quantities and units after reload. Reject a stale target without a partial update."
+    },
+    {
+      "controls": ["apply-to-selected-build"],
+      "sites": ["UI/ModManager:CustomizeForProjectAsync", "UI/ModManager:SaveProfile", "UI/ModManager:RememberBuild"],
+      "effect": "Customize the selected package using the profile and remember the child receipt.",
+      "check": "Compare parent ZIP hash, profile, identity and child selection. Replace the parent after review and refuse before writing the profile."
+    },
+    {
+      "controls": ["apply-vehicle-setup", "remove-component", "apply-component-changes"],
+      "sites": ["UI/ComponentWorkflow.VehicleSetup:ApplySuspension", "UI/ComponentWorkflow:SaveParameters", "UI/ComponentWorkflow:RemoveComponent"],
+      "effect": "Save vehicle setup or component parameters, or remove a group and its references.",
+      "check": "Compare group IDs, physical units and affected references after reload. Reject pending conflicts and stale projects without losing the draft."
+    },
+    {
+      "controls": ["clear-axis-point", "capture-input", "capture-output", "capture-reaction-axis-point", "capture-port-centre", "capture-port-centre-as-midpoint", "capture-port-axis-point"],
+      "sites": ["UI/ComponentWorkflow.Driveline:CaptureDrivelineDatum", "UI/ComponentWorkflow.Driveline:ClearDrivelineAxis"],
+      "effect": "Resolve input, output, port centre or axis from live CAD, or clear an axis on the saved endpoint.",
+      "check": "Compare ordered points, midpoint, endpoint owner and reaction direction. Reject a changed configuration before saving."
+    },
+    {
+      "controls": ["capture-reference-axis", "capture-two-cad-points", "enable-animation", "disable-animation"],
+      "sites": ["UI/ComponentWorkflow.SteeringWheelSetup:CaptureSteeringWheel", "UI/ComponentWorkflow.SteeringWheelSetup:ToggleSteeringWheel"],
+      "effect": "Capture an axis or two points and set steering wheel animation state.",
+      "check": "Verify ordered direction, owner and explicit enabled state. Refuse reversed or invalid references without changing the saved axis."
+    },
+    {
+      "controls": ["capture-selected-cad-point", "bind-reviewed-joint", "bind-selected-joint", "scan-native-mates"],
+      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:Bind reviewed joint"],
+      "effect": "Scan native mates, capture a point or midpoint and bind an approved joint centre in the joint workspace.",
+      "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
+    },
+    {
+      "controls": ["capture-selection", "clear-selection", "save-spring-geometry-settings", "keep-current-values", "use-measured-values"],
+      "sites": ["UI/ComponentWorkflow.Joints:ChangeProcedure", "UI/CoiloverProcedurePanel:ReviewMeasurement"],
+      "effect": "Capture, clear or edit spring geometry and accept or retain measurement values in a pending procedure.",
+      "check": "Compare picks, measured values and units before and after save. Cancel without overwriting earlier picks."
+    },
+    {
+      "controls": ["capture-solidworks-viewport"],
+      "sites": ["UI/ModManager:CaptureViewport"],
+      "effect": "Capture a thumbnail from the active CAD viewport while the manager is hidden.",
+      "check": "Compare document and configuration pins, image digest and window restoration on success and failure."
+    },
+    {
+      "controls": ["check-contact", "add-weld", "keep-matched-welds", "clear-draft", "approve-welds", "delete-weld"],
+      "sites": ["UI/ComponentWorkflow.Welds:EditWeldDraft", "UI/ComponentWorkflow.Welds:ApproveWeldDraft"],
+      "effect": "Preview contact and edit matched seams. Approval persists reviewed welds and supports.",
+      "check": "Compare seam lengths and fingerprint. Refuse a stale preview or invalid frame support and preserve the prior review on worker failure."
+    },
+    {
+      "controls": ["check-graph"],
+      "sites": ["UI/ComponentWorkflow.Driveline:CheckRequested"],
+      "effect": "Resolve pending changes and possible clutch repair before checking the graph against refreshed references.",
+      "check": "Compare graph issues by endpoint and distinguish a repair offer from an applied edit. Cancel without running the check."
+    },
+    {
+      "controls": ["choose-build"],
+      "sites": ["UI/ModManager:ChooseBuild", "UI/ModManager:InspectBuild", "UI/ModManager:RememberBuild"],
+      "effect": "Inspect the selected archive against its project before remembering the build in project and settings.",
+      "check": "Select B from A and compare both saved selections. Refuse changed archives, wrong identity and missing selectors without writes."
+    },
+    {
+      "controls": ["choose-build-directory"],
+      "sites": ["UI/FrameWorkflow:BuildStorage.EnsureDirectory"],
+      "effect": "Validate the chosen build directory and persist FrameOutput.",
+      "check": "Compare normalized output and created folders. Refuse unwritable destinations without replacing the saved path."
+    },
+    {
+      "controls": ["choose-image", "use-hull-image"],
+      "sites": ["UI/ModManager:ImportImage", "UI/ModManager:HullImage"],
+      "effect": "Create JPEG assets from a chosen file or the project hull.",
+      "check": "Compare aspect ratio, hull revision and digest. Reject unrelated hulls and dispose only owned temporary files."
+    },
+    {
+      "controls": ["continue-with-imported-template"],
+      "sites": ["UI/RegisteredButton:ContinueTemplate", "UI/ComponentWorkflow:continueTemplate"],
+      "effect": "Navigate to Appearance. A later visual assignment save and package action apply the selection.",
+      "check": "Click twice and check zero additional imports. Verify F1 follows the changed caption."
+    },
+    {
+      "controls": ["create-companion-copy", "update-companion-assembly"],
+      "sites": ["UI/ComponentWorkflow.VehicleSetup:RequestCompanionCopy", "UI/ComponentWorkflow:UpdateWorkingAssembly"],
+      "effect": "Copy an assembly or update working assignments, optionally replacing geometry.",
+      "check": "Compare revision, source selection and stable body ownership. Refuse broken links and retain the original assembly."
+    },
+    {
+      "controls": ["create-independent-mod-copy"],
+      "sites": ["UI/ModManager:.Fork("],
+      "effect": "Save a profile and fork an independent vehicle with fresh identity and cleared build references.",
+      "check": "Compare identities and empty build history. Reject a stale original or occupied destination without changing either."
+    },
+    {
+      "controls": ["discard-changes", "browse"],
+      "sites": ["UI/SettingsPanel:AddFolder", "UI/SettingsPanel:DiscardSettings"],
+      "effect": "Browse edits a path. Discard restores the editor baseline. Apply settings owns persistence.",
+      "check": "Exercise file and folder picks, cancellation and discard. Compare the saved XML and check that no folder was created."
+    },
+    {
+      "controls": ["edit", "remove", "refresh", "add"],
+      "sites": ["UI/ComponentWorkflow.FastenerEditor:SaveFastener", "UI/ComponentWorkflow.Attachments:EditAttachmentFields"],
+      "effect": "Edit or remove mounts and fasteners, add connections or refresh resolved anchors.",
+      "check": "Compare each caller by stable ID. Reject dangling references, reversed duplicates and stale anchors before saving."
+    },
+    {
+      "controls": ["fill-missing-4wd-sample-ratios", "new-empty-graph", "import-reviewed-graph", "load-4wd-sample"],
+      "sites": ["UI/DrivelinePanel:Adopt", "UI/DrivelinePanel:MissingSampleRatios"],
+      "effect": "Replace the draft with an empty, reviewed or sample graph, or fill absent sample ratios.",
+      "check": "Compare version and normalized graph for nested and top-level imports. Retain authored ratios and refuse ambiguous physical owners."
+    },
+    {
+      "controls": ["install-selected-build"],
+      "sites": ["UI/ModManager:InstallAsync", "UI/ModManager:InspectDelivery"],
+      "effect": "Install a selected ZIP after checking the delivery and pending edits.",
+      "check": "Compare receipt, destination and reinstall choice in an isolated profile. Reject foreign installs and stale packages without overwrite."
+    },
+    {
+      "controls": ["live-proxy-preview", "start-preview", "stop-update", "find-sparse-hull", "check-selected", "stop-search-check", "show-current-settings", "start-refresh-preview"],
+      "sites": ["UI/FrameWorkflow:OpenLivePreview", "UI/FramePreviewWindow.Search:CheckSelected"],
+      "effect": "Open or refresh a proxy, search sparse candidates, check one or return to current settings. Stop controls cancel separate work.",
+      "check": "Compare candidate IDs and applied settings. Cancel each task and preserve the actual prepared hull."
+    },
+    {
+      "controls": ["locate-existing-companion"],
+      "sites": ["UI/ProjectWorkspace.Links:ProjectLinkDialog", "UI/ComponentWorkflow:LocateCompanion"],
+      "effect": "Attach an existing pair through either Locate control using its reviewed working receipt.",
+      "check": "Compare source and working link hashes. Replace the receipt after review or fail the second write and verify preservation."
+    },
+    {
+      "controls": ["measure-shaft", "capture-shaft-axis", "capture-input-cap", "capture-output-cap", "save-shaft-measurement", "cancel-measurement"],
+      "sites": ["UI/ComponentWorkflow.Driveline:MeasureDrivelineShaft"],
+      "effect": "Start a measurement, pick the cylinder and ordered caps, then save or cancel.",
+      "check": "Compare input-to-output direction, anchor identities and millimetre display against saved units. Reject incompatible caps and cancel without writing."
+    },
+    {
+      "controls": ["mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"],
+      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint"],
+      "effect": "Mirror one joint point or a side, or remove a mirrored point.",
+      "check": "Compare source and target owners in both directions. Preserve source and independently captured targets."
+    },
+    {
+      "controls": ["moving-pieces-split-for-mates", "assign-to-selected-bodies", "save-classifications", "create-moving-companion-revision"],
+      "sites": ["UI/ComponentWorkflow.Joints:EditMovingMembers", "UI/MovingMembersPanel:AssignPhysicalMovingPieces", "UI/MovingMembersPanel:SplitRequested"],
+      "effect": "Open the moving body editor, edit classifications in the grid, save them or split a companion revision.",
+      "check": "Compare persisted body IDs and new revision. Refuse incomplete classification before splitting."
+    },
+    {
+      "controls": ["open-current-companion"],
+      "sites": ["UI/ProjectWorkspace.Links:OpenLinkedPair", "UI/ProjectSession:RefreshEdition"],
+      "effect": "Follow the source selection from the header or workspace to the current working revision.",
+      "check": "Start in family A with B selected. Compare activation of B and refuse a changed choice before activation or settings writes."
+    },
+    {
+      "controls": ["open-source-project"],
+      "sites": ["UI/ProjectWorkspace.Links:OpenLinkedPair", "UI/ProjectSession:RefreshEdition"],
+      "effect": "Open the linked or selected unlinked source and update session settings.",
+      "check": "Recover the source when companion CAD is missing. Reject unrelated lineage and preserve the prior selection."
+    },
+    {
+      "controls": ["prepare-actual-hull", "view-prepared-hull", "refit-on-existing-frame-graph", "accept-hull-for-vehicle", "accept-hull-for-frame-only"],
+      "sites": ["UI/FrameWorkflow:ShowPreparedHull", "UI/FrameWorkflow:StartGeneration"],
+      "effect": "Prepare, inspect or refit a hull and accept it for vehicle or frame-only generation.",
+      "check": "Compare mount scope and fixed graph identity. Refuse stale geometry before generation and preserve the previous hull."
+    },
+    {
+      "controls": ["recover-and-hide", "remove-and-hide"],
+      "sites": ["UI/ComponentWorkflow.CompanionBodyRemoval:IsRecovery"],
+      "effect": "Confirm exclusion of copied bodies or recover a prior removal through component.excludeCopiedBodies.",
+      "check": "Exercise both confirmations against the client. Compare hidden bodies and saved assignments. Cancel or reject foreign ownership without writes."
+    },
+    {
+      "controls": ["regenerate-physics-package"],
+      "sites": ["UI/ComponentWorkflow:Build"],
+      "effect": "Refresh physical CAD and produce the complete calibrated package.",
+      "check": "Compare capture.native and build.run inputs, package members and receipt identity. Abort before packaging stale CAD."
+    },
+    {
+      "controls": ["remove-image", "save-for-future-builds"],
+      "sites": ["UI/ModManager:SetImage", "UI/ModManager:SaveProfile"],
+      "effect": "Clear the draft image or save the profile and preview reference for future builds.",
+      "check": "Compare the reloaded profile after clearing and saving. Preserve the prior image and existing ZIP on cancellation."
+    },
+    {
+      "controls": ["review-fixtures", "approve-orientation-and-fixtures", "calibrate-cad-frame", "package-calibrated-mod", "verify-in-beamng", "run-diagnostics-in-beamng"],
+      "sites": ["UI/FrameWorkflow:CalibrateSelectedAsync", "UI/FrameWorkflow:PackageProjectAsync", "UI/FrameWorkflow:VerifyModeAsync"],
+      "effect": "Review and approve fixtures, calibrate the selected generation, package it or request verification or diagnostics.",
+      "check": "Refuse stale fixtures and changed welds. Compare generation, mode and diagnostic flag. Record numerical verdict separately from recording success."
+    },
+    {
+      "controls": ["save"],
+      "sites": ["UI/FastenerEditor:SaveRequested", "UI/ComponentWorkflow.FastenerEditor:SaveFastener", "UI/ComponentWorkflow.Attachments:EditAttachmentFields"],
+      "effect": "Save a fastener or commit mount repair and local offset edits.",
+      "check": "Compare connection and mount IDs and convert millimetres to metres once. Reject duplicates and stale edits without writes."
+    },
+    {
+      "controls": ["save-parameters", "load-template-hardpoints", "check-definition"],
+      "sites": ["UI/ComponentWorkflow.Driveline:LoadReviewedDefinition", "UI/ComponentWorkflow.Joints:ScanJoints", "UI/JointParametersPanel:Save parameters"],
+      "effect": "Save joint parameters, import reviewed hardpoints or refresh authored references before checking a definition.",
+      "check": "Compare saved values and worker inputs separately. Reject a changed document stamp or configuration before saving."
+    },
+    {
+      "controls": ["set-material-for-current-cad-selection", "set-material-for-saved-component", "assign-to-cad-selection", "assign-material"],
+      "sites": ["UI/ComponentWorkflow.Materials:SetComponentMaterials", "UI/ProjectWorkspace.Materials:ApplyProjectMaterials"],
+      "effect": "Assign a material to the current CAD selection, saved group or audited rows.",
+      "check": "Compare library, owning part, body, configuration and unsaved state. Refuse stale targets before changing any part."
+    },
+    {
+      "controls": ["set-sheet-thickness", "apply-thickness"],
+      "sites": ["UI/ProjectWorkspace.Materials:SaveSheetThickness"],
+      "effect": "Set sheet thickness for eligible bodies in the saved project.",
+      "check": "Convert millimetres to metres once. Reject ignored surfaces or invalid mass policy and check frame invalidation only on success."
+    },
+    {
+      "controls": ["set-up-coilover-parts-and-springs", "classify-steering-rack-parts"],
+      "sites": ["UI/ComponentWorkflow.SuspensionSetup:EditMovingMembers", "UI/ComponentWorkflow.RackSetup:EditMovingMembers"],
+      "effect": "Open the moving body editor for spring or rack owners.",
+      "check": "Verify the selected owner before classification and split. Reject stale or missing groups."
+    },
+    {
+      "controls": ["refresh-materials"],
+      "sites": ["UI/ProjectWorkspace.Materials:ReadProjectMaterials", "UI/ComponentWorkflow.Materials:RefreshComponentMaterials", "UI/FrameWorkflow:RefreshMaterials"],
+      "effect": "Refresh the workspace, component or frame material audit.",
+      "check": "Compare body IDs, owning configurations and inherited materials. Reject stale results after a configuration switch."
+    },
+    {
+      "controls": ["stop", "stop-task"],
+      "sites": ["UI/ProjectWorkspace:StopTask", "UI/FrameWorkflow:StopTask"],
+      "effect": "Dispatch local cancellation to the active component, frame, search or materials task.",
+      "check": "Inspect child exit and preserved outputs. Require proof of job ownership before using job.cancel."
+    },
+    {
+      "controls": ["use-cad-selection", "fastener-settings", "pick-fastener-reference"],
+      "sites": ["UI/ComponentWorkflow.FastenerEditor:CaptureFastenerPoint", "UI/ComponentWorkflow.FastenerEditor:SaveFastener"],
+      "effect": "Choose a side, capture its CAD reference and edit fastener settings before save.",
+      "check": "Compare parent and child IDs. Refuse wrong configurations and reversed duplicates without committing the draft."
+    },
+    {
+      "controls": ["use-saved-frame", "define-edit-frame", "use-current-selection", "move-selection-to-tabs", "move-selection-to-frame", "load-frame-data", "remove-assignment"],
+      "sites": ["UI/FrameWorkflow:MoveFrameBodies", "UI/FrameWorkflow:FrameSelection", "UI/ComponentWorkflow:AddFrame"],
+      "effect": "Define a frame, capture current bodies, move them between frame and tabs, inspect data, remove a configuration assignment or register a saved frame.",
+      "check": "Compare saved body IDs, role, hull and configuration. Reject stale picks and preserve other configurations during removal."
+    },
+    {
+      "controls": ["inspect-device"],
+      "sites": ["UI/DrivelinePanel.Inspector:DrivelineInspectOwner", "UI/DrivelinePanel:SelectItem"],
+      "effect": "Select the device that owns the socket in the inspector.",
+      "check": "Use equal device and endpoint IDs. Compare serialized draft before and after and count graph writes."
+    },
+    {
+      "controls": ["update-generated-springs-in-solidworks", "restore-original-springs"],
+      "sites": ["UI/ComponentWorkflow:UpdateGeneratedSprings"],
+      "effect": "Replace or restore generated springs in the native assembly.",
+      "check": "Verify opposite restore modes and copy ownership. Preserve original parts on refusal."
+    },
+    {
+      "controls": ["accept-visual-only-with-excluded-mass", "recalibrate-properties-from-selection"],
+      "sites": ["UI/ComponentWorkflow:AcknowledgeVisualMass", "UI/ComponentWorkflow:RecalibrateProperties"],
+      "effect": "Acknowledge excluded visual mass or recompute physical values from selection.",
+      "check": "Compare excluded mass separately from recalibrated properties and units. Refuse missing or changed CAD ownership."
+    },
+    {
+      "controls": ["bind-reviewed-joint", "bind-joint-centre-and-axis"],
+      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint"],
+      "effect": "Bind a compatible reviewed joint centre and axis to the driveline endpoint selected in the inspector.",
+      "check": "Compare owner and approved joint ID. Cancel the picker and reject incompatible joints without saving."
+    },
+    {
+      "controls": ["show-cad"],
+      "sites": ["UI/ComponentWorkflow.Driveline:HighlightRequested"],
+      "effect": "Highlight a driveline reference in the active CAD document.",
+      "check": "Compare selected reference IDs. Preserve selection on wrong-document refusal."
+    },
+    {
+      "controls": ["save-rack-settings", "capture-two-selected-points"],
+      "sites": ["UI/ComponentWorkflow.RackSetup:TrySaveRackSetup", "UI/ComponentWorkflow.RackSetup:CaptureRackAxisPoints"],
+      "effect": "Save rack parameters or capture ordered axis points.",
+      "check": "Check owner, units and direction after reload. Reject coincident or foreign points."
+    },
+    {
+      "controls": ["show-selection"],
+      "sites": ["UI/ComponentWorkflow.Joints:CoiloverSeatGeometry.Show"],
+      "effect": "Show a procedure selection in CAD.",
+      "check": "Compare persistent references. Preserve saved geometry on selection failure."
+    },
+    {
+      "controls": ["set-material-for-saved-frame"],
+      "sites": ["UI/FrameWorkflow:SetMaterials"],
+      "effect": "Assign material to the saved frame selection.",
+      "check": "Compare live part and saved assignments. Refuse stale frame inputs before touching a part."
+    },
+    {
+      "controls": ["reset-hull-defaults"],
+      "sites": ["UI/FrameWorkflow:OptionsChanged"],
+      "effect": "Reset hull options, invalidate preview and schedule preparation persistence.",
+      "check": "Wait through the save timer. Check defaults and preserve other configurations."
+    },
+    {
+      "controls": ["refresh-companion-geometry"],
+      "sites": ["UI/CompanionAssemblyPanel:RefreshCompanionGeometry", "UI/ComponentWorkflow:companionPanel.RefreshGeometry"],
+      "effect": "Choose geometry replacement for the next assembly update.",
+      "check": "Toggle both ways. Check the flag and count opens, updates and lookups before dispatch."
+    },
+    {
+      "controls": ["auto-connect", "generate-preview", "apply-checked-proposals"],
+      "sites": ["UI/ComponentWorkflow.AutoConnect:AutoConnect"],
+      "effect": "Open automatic connection review, preview proposals and save checked proposals.",
+      "check": "Compare checked endpoints. Refuse stale proposals and self-connections before saving."
+    },
+    {
+      "controls": ["frame-attachments", "save-all"],
+      "sites": ["UI/ComponentWorkflow.AttachmentChecklist:SaveAttachmentModes"],
+      "effect": "Review frame support choices and save the full checklist.",
+      "check": "Compare every mode on reload. Reject conflicting supports without partial changes."
+    },
+    {
+      "controls": ["approve-joint", "positioning-only", "use-for-physics"],
+      "sites": ["UI/ComponentWorkflow.Joints:ApproveJoint", "UI/ComponentWorkflow.Joints:ScanJoints"],
+      "effect": "Approve a joint or change contributing mate flags and rescan.",
+      "check": "Compare effective membership and invalidate obsolete approval after mate changes."
+    },
+    {
+      "controls": ["highlight-cad"],
+      "sites": ["UI/JointWorkspacePanel:Highlight"],
+      "effect": "Highlight joint references in the owning CAD assembly.",
+      "check": "Compare selected mates. Preserve selection on stale configuration refusal."
+    },
+    {
+      "controls": ["refresh-selected-appearances-from-source", "refresh-colours-from-original-cad"],
+      "sites": ["UI/ComponentWorkflow:RefreshCompanionAppearances"],
+      "effect": "Refresh appearances from original CAD for the selected component.",
+      "check": "Compare source revision and selected body IDs. Leave unselected bodies untouched."
+    },
+    {
+      "controls": ["zoom-to-selected-bodies"],
+      "sites": ["UI/MovingMembersPanel:show(true)"],
+      "effect": "Focus selected moving bodies in CAD.",
+      "check": "Verify native selection and viewport without saving classification changes."
+    },
+    {
+      "controls": ["components-mounts"],
+      "sites": ["UI/FrameWorkflow:NavigationRequested"],
+      "effect": "Navigate from the frame workflow to component and mount editing.",
+      "check": "Verify hosted and standalone navigation. Resolve pending edits before changing context."
+    },
+    {
+      "controls": ["coilover-mass-material", "use-solidworks-material-for-selected-bodies", "reset-selected-coilover-groups-to-solidworks-materials", "steel-7-850-kg-m", "6061-aluminum-2-700-kg-m"],
+      "sites": ["UI/ProjectWorkspace.Materials:SaveCoiloverMassMaterials"],
+      "effect": "Open the override menu, set a project density in kg/m³ or remove selected body or entire group overrides.",
+      "check": "Compare steel and aluminum values, CAD mass policy and reset scopes. Preserve CAD materials and unrelated groups."
+    },
+    {
+      "controls": ["open-suspension-setup"],
+      "sites": ["UI/ComponentWorkflow.SuspensionSetup:SelectSuspensionSetup", "UI/ProjectWorkspace:components.SelectSuspensionSetup", "UI/ComponentWorkflow.Driveline:SuspensionDatumRequested"],
+      "effect": "Navigate to the suspension owner for datum setup.",
+      "check": "Exercise each entry point, verify selected owner and ensure navigation alone captures no datum."
+    },
+    {
+      "controls": ["show-material-body-in-solidworks"],
+      "sites": ["UI/ProjectWorkspace.Materials:ShowMaterialBody"],
+      "effect": "Show an audit body in CAD, distinct from component.showAssignment.",
+      "check": "Compare group and body ID after configuration change. Refuse stale rows without changing selection."
+    },
+    {
+      "controls": ["select-shown-missing-materials"],
+      "sites": ["UI/MaterialsPage:SelectMissingMaterials", "UI/MaterialsPage:ShowSelection"],
+      "effect": "Select eligible missing material rows in the filtered audit list.",
+      "check": "Assert exact selected rows, no CAD selection or assignment events and disabled stale actions."
+    },
+    {
+      "controls": ["show-saved-selection", "show-frame-selection-command"],
+      "sites": ["UI/FrameWorkflow:selection.Show(frame)", "MainSwAddIn:selection.Show(PreparationFile.Load"],
+      "effect": "Reveal the saved frame selection from the panel or command bar.",
+      "check": "Compare persistent references on the active configuration and refuse stale selections without writes."
+    }
+  ]
+}

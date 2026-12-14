@@ -294,9 +294,18 @@ public static class ProjectWorkspaceTest {
    ((IList)Field(project,"Components")).Add(visual);
    Call(page,"SetPhysicalProject",project);
    Call(page,"ShowRows",rows);
+   int materialActions=0;
+   foreach(var name in new[]{"SelectRequested","ApplyRequested","ApplyCurrentSelectionRequested","CoiloverMassRequested"}){
+    var action=page.GetType().GetEvent(name);
+    var parameters=action.EventHandlerType.GetMethod("Invoke").GetParameters()
+     .Select(p=>System.Linq.Expressions.Expression.Parameter(p.ParameterType,p.Name)).ToArray();
+    var call=System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant((Action)(()=>materialActions++)));
+    action.AddEventHandler(page,System.Linq.Expressions.Expression.Lambda(action.EventHandlerType,call,parameters).Compile());
+   }
    Check(list.Items.Count==2&&((Label)Named(page,"MaterialsSummary")).Text.Contains("1 need thickness"),
     "Materials defaults to frame and weld inputs that need attention");
    ((Button)Named(page,"SelectMissingMaterials")).PerformClick();
+   Check(materialActions==0,"selecting missing rows does not select CAD or request a material assignment");
    var details=(TextBox)Named(page,"MaterialsDetails");
    Check(list.SelectedItems.Count==2&&list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==frame)&&
     list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==weld)&&assign.Enabled,
@@ -624,6 +633,26 @@ public static class ProjectWorkspaceTest {
    var saved=File.ReadAllBytes(path);python.Text="cancelled-draft";Answer(2,()=>Check(!(bool)Call(panel,"ResolveChanges"),"Cancel retains pending settings"));
    Answer(7,()=>Check((bool)Call(panel,"ResolveChanges"),"Discard resolves settings"));
    Check(File.ReadAllBytes(path).SequenceEqual(saved),"Discard settings leaves saved bytes unchanged");
+   var builds=(TextBox)Named(panel,"SettingsFrameOutput");
+   var previousFolder=builds.Text;var previousTool=python.Text;
+   var draftFolder=Path.Combine(output,"picked-folder");
+   var draftTool=Path.Combine(output,"picked.exe");
+   var cancelPick=false;
+   SetField(panel,"showPicker",new Func<CommonDialog,IWin32Window,DialogResult>((dialog,owner)=>{
+    if(cancelPick)return DialogResult.Cancel;
+    if(dialog is OpenFileDialog)((OpenFileDialog)dialog).FileName=draftTool;
+    else ((FolderBrowserDialog)dialog).SelectedPath=draftFolder;
+    return DialogResult.OK;
+   }));
+   Action<TextBox> browse=field=>field.Parent.Controls.OfType<Button>().Single().PerformClick();
+   browse(builds);browse(python);
+   Check(builds.Text==draftFolder&&python.Text==draftTool&&(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved)&&!Directory.Exists(draftFolder),"Browse stages paths without creating a folder or saving settings");
+   cancelPick=true;python.Text="keep pending";browse(python);
+   Check(python.Text=="keep pending","cancelling Browse preserves the pending value");
+   ((Button)Named(panel,"DiscardSettings")).PerformClick();
+   Check(builds.Text==previousFolder&&python.Text==previousTool&&!(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved),"Discard changes restores the editor without saving");
    var other=Call(settings,"Reload");other.GetType().GetProperty("LastBuildReceipt").SetValue(other,"other-panel-receipt",null);Call(other,"Save");
    ((TextBox)Named(panel,"SettingsFrameOutput")).Text=Path.Combine(output,"new-builds");
    Check((bool)Call(panel,"ApplyChanges")&&(string)Prop(Call(settings,"Reload"),"LastBuildReceipt")=="other-panel-receipt","Apply preserves another panel's unrelated settings");

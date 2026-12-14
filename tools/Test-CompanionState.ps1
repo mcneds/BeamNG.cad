@@ -247,6 +247,10 @@ public static class CompanionStateTest {
    Check(!(bool)panelType.GetProperty("RefreshGeometry").GetValue(panel,null),"geometry replacement is opt-in");
    panelType.GetMethod("SetState").Invoke(panel,new object[]{true,"Companion updates pending: 1 added, 1 removed, 2 changed."});open.PerformClick();update.PerformClick();Check(opens==1&&updates==1,"open and update actions dispatch separately");
    geometry.Checked=true;Check((bool)panelType.GetProperty("RefreshGeometry").GetValue(panel,null),"explicit geometry refresh choice reaches caller");
+   geometry.Checked=false;
+   Check(!(bool)panelType.GetProperty("RefreshGeometry").GetValue(panel,null)&&updates==1&&opens==1&&locates==1,
+    "toggling geometry alone dispatches no companion action");
+   geometry.Checked=true;
    Application.DoEvents();Check(panel.Width<form.ClientSize.Width&&panel.Height<form.ClientSize.Height,"companion controls fit compact workflow width");
    using(var bitmap=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(bitmap,new Rectangle(0,0,bitmap.Width,bitmap.Height));bitmap.Save(Path.Combine(folder,"companion-controls.png"));}
   }

@@ -17,6 +17,53 @@ class ButtonReferenceTests(unittest.TestCase):
         self.buttons = json.loads((UI / "button_help.json").read_bytes())
         self.labels = {entry["label"] for entry in self.buttons}
 
+    def test_planned_buttons_have_traceable_owners_and_acceptance_cases(self):
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        self.assertEqual(register["version"], 1)
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        contexts = {}
+        for route in register["routes"]:
+            with self.subTest(controls=route["controls"]):
+                for field in ("effect", "check"):
+                    self.assertTrue(route[field].strip())
+                self.assertTrue(route["sites"])
+                self.assertTrue(route["controls"])
+                for site in route["sites"]:
+                    owner, symbol = site.split(":", 1)
+                    self.assertRegex(owner, r"^(?:UI/)?[A-Za-z]+(?:\.[A-Za-z]+)*$")
+                    self.assertTrue(symbol.strip())
+                    source = (UI.parent / (owner + ".cs")).read_text(encoding="utf-8-sig")
+                    self.assertIn(symbol, source, site)
+                for anchor in route["controls"]:
+                    self.assertIn(anchor, inventory)
+                    contexts.setdefault(anchor, []).append(route["sites"])
+        planned = {key for key, coverage in inventory.items() if coverage == "planned"}
+        self.assertEqual(planned - contexts.keys(), set())
+        self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
+                         {"bind-reviewed-joint"})
+        joint_sites = contexts["bind-reviewed-joint"]
+        self.assertEqual(len(joint_sites), 2)
+        self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
+        self.assertTrue(any("UI/ComponentWorkflow.Joints:BindJointCenter" in sites for sites in joint_sites))
+
+    def test_interface_choices_and_historical_links(self):
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        for anchor in ("inspect-device", "select-shown-missing-materials", "browse",
+                       "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
+            self.assertEqual(inventory[anchor], "interface", anchor)
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        page = (ROOT / "website/src/content/docs/reference/add-in-buttons.mdx").read_text(encoding="utf-8")
+        self.assertEqual(set(register["retired"]), {"convert-current-layout", "capture-draft-points"})
+        for anchor in register["retired"]:
+            self.assertNotIn(anchor, inventory)
+            self.assertEqual(page.count(f'<section id="{anchor}">'), 1)
+        routes = json.loads((ROOT / "tools/campaigns/areas/architecture/commands.json").read_bytes())["routes"]
+        self.assertEqual(routes["ConfirmCapture"]["variantOf"], "CaptureMountPoints")
+        self.assertEqual(routes["ConfirmCapture"]["count"], 2)
+        for name in ("CaptureMountPoints", "ConfirmCapture"):
+            self.assertEqual(routes[name]["id"], "capture")
+            self.assertEqual(routes[name]["operations"], ["component.captureMountPoints"])
+
     def test_open_saved_routes_through_public_loader(self):
         for key in ("open-saved-project", "resume-current-assembly", "open-saved-project-from-template"):
             button = next(row for row in self.buttons if row["id"] == key)
