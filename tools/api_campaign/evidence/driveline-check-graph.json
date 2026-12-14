@@ -132,5 +132,35 @@
       "Reran all previous owner, source and file-preservation cases. A fixture with matching joint and anchor hashes and approved status but a nonempty joint issue was accepted by the prior resolver. The shared direct and inferred source check now rejects it through both callers. Neither project nor report files changed. All 29 driveline tests passed."
     ],
     "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+  },
+  "integratedAfterOwnerRepairs": {
+    "applicationRevision": "6c7b12b8d38d60d7ad59918ff71f5d6af0bfa9b1",
+    "base": "5ed2f4eb7f07b391d4847a838c9d65cf453f54b0",
+    "run": "api-linked-20261214-233309-e80211ab",
+    "addInSha256": "a7a0e5026c26836dc48036f9c9437c5a8755d30c9d1a60b303dae9e15648b4d1",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "5433c0b9c7e08c46211169d2336e338552dfb5d60bc36652a806403bbb9491f4",
+        "SavedProjectSha256": "5433c0b9c7e08c46211169d2336e338552dfb5d60bc36652a806403bbb9491f4",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "72a3736c376e1ddb7b1cf8b70e9f09fa882b6eb2eb9a9be4220a63a94b6f6629",
+        "SavedProjectSha256": "4a64b826f4adb10c339413781ba518990a5f67fcff290fe1d19af03253b143f3",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "After integrating the native ownership repairs from #145 both production and public callers retained all six paths and both project and report comparisons. All owner, source, joint issue and no-write regressions passed again. Registration disabled. The workspace, driveline, 84 command factories and 125 focused Python checks passed."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
   }
 }

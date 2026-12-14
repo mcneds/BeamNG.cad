@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T23:24:13Z",
+  "observed": "2026-12-14T23:34:53Z",
   "next": "Compare material audit, selection and exact assignment scopes through the editors and the client. Account for 128 planned controls here. Retain native graph, companion and Drive acceptance.",
   "nativeJob": {
     "status": "verified",
@@ -385,7 +385,7 @@
       "label": "Check the saved driveline torque paths",
       "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report.",
       "evidence": "evidence/driveline-check-graph.json",
-      "evidenceSha256": "9b937bed6202020efde594bd7a18d5135c8e3100fc8e8b2dfd0a862b2cfc910b"
+      "evidenceSha256": "6647720222a998759259a90a0d7d6f5da842ea068ecea408466cb7b9bf72da3b"
     },
     {
       "id": "offline-experiments",
