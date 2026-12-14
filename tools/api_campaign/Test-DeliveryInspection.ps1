@@ -24,10 +24,13 @@ $active=Join-Path $root 'active.json'
 $mods=Join-Path $root 'mods'
 $a=Join-Path $root 'A/static_frame_build.json'
 $b=Join-Path $root 'B/static_frame_build.json'
+$incomplete=Join-Path $root 'missing-selector/static_frame_build.json'
 function SelectFixture([string]$name){Copy-Item -LiteralPath (Join-Path $root "$name.selection.json") -Destination $active -Force}
-function Fingerprints {
+function Fingerprints([switch]$IncludeIncomplete) {
     $paths=@($active)
-    foreach($label in 'A','B','other','legacy'){
+    $labels=@('A','B','other','legacy')
+    if($IncludeIncomplete){$labels+='missing-selector'}
+    foreach($label in $labels){
         $receipt=Join-Path $root "$label/static_frame_build.json"
         $build=Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
         $paths+=@($receipt,(Join-Path (Split-Path $receipt) $build.zip_file))
@@ -35,15 +38,22 @@ function Fingerprints {
     $paths+=@(Get-ChildItem -LiteralPath $mods -File | Select-Object -ExpandProperty FullName)
     @($paths | ForEach-Object {HashFile $_})
 }
-function RequireSame($before){
-    $after=@(Fingerprints)
+function RequireSame($before,[switch]$IncludeIncomplete){
+    $after=@(Fingerprints -IncludeIncomplete:$IncludeIncomplete)
     if ($after.Count -ne $before.Count -or (Compare-Object $before $after -SyncWindow 0)){throw 'Rejected request changed saved files.'}
-    $result.preserved=$after.Count
+    if($IncludeIncomplete){$result.selectionPreserved=$after.Count}
+    else {$result.preserved=$after.Count}
 }
 SelectFixture A
 if($Mode -eq 'api'){
     $op=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
     $result.A=$op::Open($a,$mods,$active,(HashFile $a))
+    $before=@(Fingerprints -IncludeIncomplete)
+    try { $null=$op::Open($incomplete,$mods,$active,(HashFile $incomplete)) }
+    catch { $result.selectionRefusal=$_.Exception.GetBaseException().Message.Split(':')[0] }
+    if ($result.selectionRefusal -ne 'missing_selector') { throw 'Expected selector refusal from inspection.' }
+    RequireSame $before -IncludeIncomplete
+    $result.chosen=$op::Open($b,$mods,$active,(HashFile $b))
     SelectFixture B
     $result.B=$op::Latest($active,$mods,(HashFile $b))
     $result.legacy=$op::Open((Join-Path $root 'legacy/static_frame_build.json'),$mods)
@@ -102,6 +112,24 @@ if($Mode -eq 'api'){
     try {
         Trace 'Inspecting latest selection and wrong-project refusal'
         ShowManager $form
+        $choose=$managerType.GetMethod('ChooseBuild',[Reflection.BindingFlags]'Instance,NonPublic')
+        $settings.Save()
+        $before=@(Fingerprints -IncludeIncomplete)
+        $settingsPin=HashFile $settingsFile
+        try { $choose.Invoke($form,[object[]]@([string]$incomplete)) }
+        catch { $result.selectionRefusal=$_.Exception.GetBaseException().Message.Split(':')[0] }
+        if ($result.selectionRefusal -ne 'missing_selector' -or (HashFile $settingsFile) -ne $settingsPin -or
+            $settings.LastBuildReceipt -ne $a -or $form.Controls.Find('ModReceipt',$true)[0].Text -ne $a) {
+            throw 'Missing selector accepted or changed the previous manager selection.'
+        }
+        RequireSame $before -IncludeIncomplete
+        $choose.Invoke($form,[object[]]@([string]$b))
+        $result.chosen=$form.Controls.Find('ModReceipt',$true)[0].Text
+        $result.chosenText=$form.Controls.Find('ModStatus',$true)[0].Text
+        if ($settings.Reload().LastBuildReceipt -ne $b) { throw 'Selected receipt was not remembered.' }
+        Copy-Item -LiteralPath $active -Destination (Join-Path $root 'chosen-project.json')
+        $choose.Invoke($form,[object[]]@([string]$a))
+        if ($form.Controls.Find('ModReceipt',$true)[0].Text -ne $a) { throw 'Failed to restore A before following latest.' }
         SelectFixture B
         $result.B=Click $form 'Follow latest package'
         if ($result.B.selected -ne $b){throw 'Follow latest did not switch to the new saved receipt.'}

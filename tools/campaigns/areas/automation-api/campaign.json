@@ -1,0 +1,27 @@
+{
+  "id": "automation-api",
+  "version": 1,
+  "goal": "Route SolidWorks engineering actions through documented operations shared with automation clients.",
+  "acceptance": "Every engineering control has a tested public route with equivalent results and refusals for both callers. Interface actions have a traced boundary. Native acceptance remains explicit.",
+  "paths": [
+    "tools/api_campaign/*",
+    "tools/campaigns/areas/automation-api/*",
+    ".agents/skills/beamng-api/*"
+  ],
+  "sharedPaths": [
+    "beamng.cad/FramePipeline/api_operations.json",
+    "beamng.cad/UI/button_help.json",
+    "tests/test_button_reference.py",
+    "website/scripts/api-reference.mjs"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": true,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "tools/api_campaign/README.md",
+  "checkpoint": "tools/api_campaign/checkpoint.json"
+}
