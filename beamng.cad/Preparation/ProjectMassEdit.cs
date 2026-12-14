@@ -69,7 +69,9 @@ namespace BeamNG.Cad.Preparation
                     if (!CoiloverMassMaterial.IsCoilover(group.MvpRole) || group.BodyIds == null ||
                         pair.Value.Any(body => !group.BodyIds.Contains(body)))
                         throw new InvalidOperationException("wrong_body: select assigned bodies from a saved coilover group.");
-                    var ids = scope == "groups" ? Unique(group.BodyIds.ToArray()) : pair.Value;
+                    if (group.BodyIds.Any(string.IsNullOrWhiteSpace) || group.BodyIds.Distinct().Count() != group.BodyIds.Count)
+                        throw new InvalidOperationException("wrong_body: replace the ambiguous body assignment and refresh materials.");
+                    var ids = scope == "groups" ? group.BodyIds.OrderBy(id => id, StringComparer.Ordinal).ToArray() : pair.Value;
                     var entries = group.CoiloverMassMaterials ?? new List<CoiloverMassMaterial>();
                     if (entries.Any(e => e == null || !group.BodyIds.Contains(e.BodyId) || CoiloverMassMaterial.Label(e.Material) == null) ||
                         entries.Select(e => e.BodyId).Distinct().Count() != entries.Count)

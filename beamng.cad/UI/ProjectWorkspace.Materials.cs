@@ -181,7 +181,9 @@ namespace BeamNG.Cad.UI
                 materialAuditProject == null || materialAuditRows == null || rows.Count == 0 ||
                 !ComponentAssignments.SameDocument(materialAuditProject.FilePath, session.Project.FilePath) ||
                 session.Project.Identity.Id != materialAuditProject.Identity.Id ||
-                rows.Any(row => row.ProjectId != materialAuditProject.Identity.Id || !materialAuditRows.Contains(row)))
+                rows.Any(row => row.ProjectId != materialAuditProject.Identity.Id || !materialAuditRows.Contains(row) ||
+                    !ComponentAssignments.SameDocument(row.Document, session.Project.SourceDocument) ||
+                    row.AssemblyConfiguration != session.Configuration))
                 throw new InvalidOperationException("stale_audit: refresh materials and select the bodies again.");
             return BitConverter.ToString(materialAuditProject.OpenedSha256()).Replace("-", "").ToLowerInvariant();
         }

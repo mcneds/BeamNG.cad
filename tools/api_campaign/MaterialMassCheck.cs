@@ -146,7 +146,7 @@ public static class MaterialMassCheck
         Fixture(path,document,action=="steel"?"aluminum_6061":"steel");
         var original=File.ReadAllBytes(path);
         var pin=Hash(path);
-        var reject=new[]{"foreign","stale","stamp","cancel","draft","row-owner","sheet-stale"}.Contains(action);
+        var reject=new[]{"foreign","stale","stamp","cancel","draft","row-owner","sheet-stale","document","configuration"}.Contains(action);
         if(!reject){
             var api=Client(path,pin,action);
             File.WriteAllText(Path.Combine(folder,"api.json"),Json.Serialize(api));
@@ -169,6 +169,11 @@ public static class MaterialMassCheck
             var rows=Array.CreateInstance(TypeOf("Preparation.MaterialAuditRow"),2);
             rows.SetValue(sheet?Row("left","skin",true):Row("spring",action=="foreign"?"unassigned":"rod",false),0);
             rows.SetValue(sheet?Row("right","panel",true):Row("spring","case",false),1);
+            foreach(var row in rows){
+                Prop(row,"Document",action=="document"?Path.Combine(fixture,"other.SLDASM"):document);
+                Prop(row,"AssemblyConfiguration",action=="configuration"?"Another configuration":
+                    Property(Get(view,"session"),"Configuration"));
+            }
             if(action=="row-owner")Prop(rows.GetValue(0),"ProjectId","another project");
             Call(page,"ShowRows",rows);
             Set(view,"materialAuditRows",rows);Set(view,"materialAuditProject",project);
@@ -219,7 +224,7 @@ public static class MaterialMassCheck
     public static void Run(string root)
     {
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-        foreach(var action in new[]{"sheet","cancel","alloy","steel","bodies","group","foreign","stale","stamp","row-owner","sheet-stale","draft"})Pair(root,action);
+        foreach(var action in new[]{"sheet","cancel","alloy","steel","bodies","group","foreign","stale","stamp","row-owner","sheet-stale","draft","document","configuration"})Pair(root,action);
         var path=Path.Combine(root,"input.json");
         Fixture(path,Path.Combine(root,"managed.SLDASM"));
         var pin=Hash(path);
@@ -239,5 +244,15 @@ public static class MaterialMassCheck
         var selected=new Dictionary<string,string[]> {{"spring",new[]{"rod"}}};
         reject(()=>ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,selected,"groups","steel"),"invalid_override");
         reject(()=>ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,selected,"bodies","unknown"),"invalid_override");
+        reject(()=>ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,selected,"bodies","steel",2),"unsupported_version");
+        reject(()=>ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,
+            new Dictionary<string,string[]> {{"spring",new[]{"rod","rod"}}},"bodies",null),"invalid_targets");
+        var original=File.ReadAllText(path);
+        File.WriteAllText(path,original.Replace("\"rod\",\"case\"","\"rod\",\"rod\""));
+        reject(()=>Client(path,Hash(path),"alloy"),"wrong_body");
+        File.WriteAllText(path,original.Replace("\"BodyId\":\"case\"","\"BodyId\":\"rod\""));
+        reject(()=>Client(path,Hash(path),"bodies"),"invalid_overrides");
+        File.WriteAllText(path,original.Replace("\"MassPolicy\":\"cad\",\"MvpRole\"","\"MassPolicy\":\"custom\",\"MvpRole\""));
+        reject(()=>Client(path,Hash(path),"bodies"),"mass_policy");
     }
 }

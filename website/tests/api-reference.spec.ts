@@ -66,7 +66,7 @@ for (const [anchor, id, label] of [
 ]) {
   test(`${label} links to ${id} and back`, async ({ page }) => {
     await page.goto('/reference/add-in-buttons/#' + anchor);
-    await page.locator('#' + anchor).getByRole('link', { name: id }).click();
+    await page.locator('[id="' + anchor + '"]').getByRole('link', { name: id }).click();
     const operation = page.locator('[id="' + id.replace('.', '-') + '"]');
     await expect(operation).toBeInViewport();
     const buttonLink = operation.locator('a[href="../add-in-buttons/#' + anchor + '"]');

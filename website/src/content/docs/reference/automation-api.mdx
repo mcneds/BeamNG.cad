@@ -257,8 +257,10 @@ Use `steel` or `aluminum_6061` for selected bodies. To remove overrides, pass
 body in each named group. Supply an assigned body ID for each selected group.
 Inspect `Changes` for the previous and saved values. A null material uses the
 native assignment. Each call requires the saved revision it will edit.
-Refresh the audit if the project changed, including after applying an earlier
-draft. The one-group thickness shortcut opens the physical editor separately.
+The workspace checks the audit's assembly, configuration and project before
+saving. Refresh the audit after changing documents or applying an earlier
+draft. If a saved coilover repeats a body ID, repair its assignment first.
+The one-group thickness shortcut opens the physical editor separately.
 
 ## Edit the physical bodies assigned to a component
 
