@@ -7,6 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repository = 'https://github.com/mcneds/BeamNG.cad.git'
+$publicGit = @('-c', 'credential.helper=', '-c', 'core.askPass=', '-c', 'http.extraHeader=', '-c', 'http.followRedirects=false')
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $observed = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 $previousPrompt = $env:GIT_TERMINAL_PROMPT
@@ -15,7 +16,7 @@ $failed = $false
 Push-Location $repositoryRoot
 try {
     $env:GIT_TERMINAL_PROMPT = '0'
-    $reference = git ls-remote --exit-code $repository refs/heads/main
+    $reference = git @publicGit ls-remote --exit-code $repository refs/heads/main
     if ($LASTEXITCODE -or $reference -cnotmatch '^([0-9a-f]{40})\s+refs/heads/main$') {
         throw 'Unable to resolve the public main revision'
     }
@@ -23,7 +24,7 @@ try {
     $present = $revision | git cat-file --batch-check='%(objecttype)'
     if ($LASTEXITCODE) { throw 'Unable to read the local Git object store' }
     if ($present -ne 'commit') {
-        git fetch --no-tags --no-write-fetch-head $repository $revision
+        git @publicGit fetch --no-tags --no-write-fetch-head --recurse-submodules=no $repository $revision
         if ($LASTEXITCODE) { throw 'Unable to fetch the pinned public commit' }
     }
     $commonDirectory = git rev-parse --path-format=absolute --git-common-dir

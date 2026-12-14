@@ -193,6 +193,9 @@ test("the workstation publisher updates only the registry after validating a com
   incomplete.snapshot.areas[0].page = {title:"Broken", summary:"Incomplete report", sections:[{heading:"No text"}]};
   assert.equal((await send(incomplete)).status, 400);
   assert.equal((await send({...packet(newRevision, later), digest:oldRevision})).status, 400);
+  const conflicting = packet(oldRevision, later);
+  conflicting.snapshot.areas[0].goal = "A different goal for the same revision";
+  assert.equal((await send(conflicting)).status, 409);
   assert.deepEqual(await stored("campaign-registry"), first);
   const next = packet(newRevision, later);
   assert.equal((await send(next)).status, 204);
