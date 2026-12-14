@@ -260,7 +260,7 @@
     },
     {
       "controls": ["remove-image", "save-for-future-builds"],
-      "sites": ["UI/ModManager:SetImage", "UI/ModManager:SaveProfile"],
+      "sites": ["UI/ModManager:SetImage", "UI/ModManager:SaveForFutureBuilds", "UI/ModManager:SaveProfile", "FramePipeline/PackageProfile:PackageProfileReceipt Save"],
       "effect": "Clear the draft image or save the profile and preview reference for future builds.",
       "check": "Compare the reloaded profile after clearing and saving. Preserve the prior image and existing ZIP on cancellation."
     },

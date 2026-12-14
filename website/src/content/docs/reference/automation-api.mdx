@@ -100,6 +100,33 @@ A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewin
 the selected files again. Inspection retains the build's generation, recording
 and qualification status.
 
+## Save the selector profile for future builds
+
+Use `package.saveProfile` to change the profile next to a saved project. The
+same operation backs **Save for future builds** in the project manager. Open
+the project before editing so the review pins both the project and the earlier
+profile, including the case where no profile existed.
+
+```csharp
+var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var saved = PackageProfile.Save(review, "Frame", "Example", "Workshop",
+    "Reviewed selector entry", "CAD frame", jpegPath, jpegSha256, version: 1);
+```
+
+Use a full path and the lowercase SHA-256 of a complete JPEG up to 10 MiB.
+Pass an empty path and a null hash to remove the reference. In Windows
+PowerShell use `[NullString]::Value` for a null string. The image stays on
+disk. Supply a vehicle name and configuration. Each text field accepts up
+to 2000 characters after trimming.
+
+Compare `ProjectSha256`, `PreviousProfileSha256`, `ProfileSha256` and
+`PreviewSha256` with the reviewed files. The receipt also identifies the
+owner and saved fields. Inspect any paths in `CleanupPending`. If another
+editor changed a file, reopen the project and review the current profile
+before retrying. Use **Apply to selected build** separately to create a
+package revision. Existing and installed ZIPs stay unchanged during Save.
+
 ## Open a linked companion
 
 Call `CompanionOpening.Open` on the owning SolidWorks STA. The requesting project

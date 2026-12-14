@@ -1687,15 +1687,18 @@
       "id": "remove-image",
       "group": "Build and delivery",
       "label": "Remove image",
-      "description": "Remove the selected thumbnail override.",
-      "coverage": "planned"
+      "description": "Clear the draft thumbnail. Save the profile to remember the change. The image file and existing ZIP stay in place.",
+      "coverage": "interface"
     },
     {
       "id": "save-for-future-builds",
       "group": "Build and delivery",
       "label": "Save for future builds",
-      "description": "Save customization choices as defaults for subsequent builds.",
-      "coverage": "planned"
+      "description": "Save the vehicle profile and preview reference. Reopen the manager if another window edited the profile. Apply separately to update the selected package.",
+      "coverage": "public",
+      "operations": [
+        "package.saveProfile"
+      ]
     },
     {
       "id": "apply-to-selected-build",
@@ -3238,6 +3241,32 @@
           ],
           "handledBy": "headless",
           "reply": "Return the observed build and installation identity"
+        }
+      },
+      {
+        "id": "package.saveProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."
+        ],
+        "acceptedProvenance": [
+          "The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."
+        ],
+        "outputs": [
+          "Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Mod Manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved profile or identify the input to review again"
         }
       },
       {

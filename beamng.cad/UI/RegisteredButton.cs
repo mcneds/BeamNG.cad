@@ -73,6 +73,7 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class ModManager
     {
+        void IModManagerCommands.SaveModProfile() => Guard(SaveForFutureBuilds);
         void IModManagerCommands.FollowLatestPackage() => Guard(() => InspectDelivery(true));
         void IModManagerCommands.RefreshStatus() => Guard(RefreshStatus);
     }

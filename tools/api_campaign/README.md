@@ -125,6 +125,12 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare profiles for future builds
+
+Prepare an unused delivery fixture as below. Use two new Windows PowerShell STA processes with the same registration-disabled assembly and fixture. Run `tools/api_campaign/Test-PackageProfile.ps1 -BuildDirectory BIN -Fixture FIXTURE -Caller Client` first and repeat with `-Caller Manager`. Compare the two `observations.json` files in the fixture's `profile-Client` and `profile-Manager` folders. Only the caller folder in the profile path may differ.
+
+Check the project, backup and saved profile bytes, the JPEG hash, the six saved fields and the installed ZIP. Removing a thumbnail changes the draft only. A refused save must retain the complete file inventory and hashes, including any competing edit. The manager uses a real Save button. No file picker, SolidWorks view or game process is required.
+
 ### Reproduce package delivery inspection
 
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.

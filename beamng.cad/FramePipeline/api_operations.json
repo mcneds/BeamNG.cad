@@ -752,6 +752,17 @@
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
     },
     {
+      "id": "package.saveProfile",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."],
+      "acceptedProvenance": ["The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."],
+      "outputs": ["Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return the saved profile or identify the input to review again"}
+    },
+    {
       "id": "package.checkSpawn",
       "host": "headless",
       "entryPoint": "verification_receipts.py",
