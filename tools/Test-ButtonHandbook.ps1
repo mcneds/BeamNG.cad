@@ -49,7 +49,7 @@ public sealed class CommandProbe : RealProxy {
         catch (TargetInvocationException e) { if(e.InnerException is ArgumentException) return; throw; }
         throw new Exception("Accepted invalid command construction");
     }
-    public static void CheckHelp(Button button, object binding, string link) {
+    public static void CheckHelp(ButtonBase button, object binding, string link) {
         var field = binding.GetType().GetField("navigate", BindingFlags.Instance|BindingFlags.NonPublic);
         int count = 0;
         Action<string,bool> visit = (url,copy) => {
@@ -106,7 +106,7 @@ $hints = @{
     'clear-bodies'='remain in the CAD assembly'
     'remove-selected'='copied bodies'
 }
-function Assert-Help([Windows.Forms.Button]$button, [string]$anchor) {
+function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
     $link = 'https://beamng-cad.mcneds.dev/reference/add-in-buttons/#' + $anchor
     $hover = $tooltip.GetToolTip($button)
@@ -187,6 +187,11 @@ try {
         $registered.GetMethod('ShowNextStep',$instance).Invoke($next,@($handoff,'Same caption'))
         Assert-Help $next $(if ($handoff) {'open-companion'} else {'next-workflow-action'})
     }
+    $companion = [Activator]::CreateInstance($assembly.GetType('BeamNG.Cad.UI.CompanionAssemblyPanel'),$true)
+    $root.Controls.Add($companion)
+    $geometry = $companion.Controls.Find('RefreshCompanionGeometry',$true)[0]
+    if ($geometry.Text -cne $catalog['refresh-companion-geometry'].label) { throw 'Geometry option caption drift' }
+    Assert-Help $geometry 'refresh-companion-geometry'
     $plain = New-Object System.Windows.Forms.Button
     $root.Controls.Add($plain)
     $plain.Text = 'Status'
