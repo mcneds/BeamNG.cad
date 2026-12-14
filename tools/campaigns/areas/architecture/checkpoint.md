@@ -10,6 +10,18 @@ Save now compares edited settings to the locked disk revision before migration b
 
 The registration-disabled Windows build passed with 55 warnings. The DLL audit retained 79 records, 11 factories and 182 sidecars. [Project revision](Test-ProjectRevision.ps1), [saved contact](Test-SavedBrakeContact.ps1), saved opening, workspace and companion checks passed without native applications. The existing browser and managed checks remain separate from native acceptance.
 
+## Public command registration, December 14, 2026
+
+Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.
+
+The registration-disabled net472 build and compiled architecture audit passed. The 26 button tests and seven contract tests passed. The managed handbook fixture checked the concrete delegates and isolated dispatch, including failed construction, caption changes, F1 and context menus. The project workspace, template and companion checks passed. The narrow frame check failed on both baseline and candidate at workstation scaling and passed in a DPI-unaware test thread. Local panel measurements differed from the saved snapshot. After review the only change across all 18 locally exported panels was the Materials highlight anchor, corrected from `show-in-solidworks` to `show-material-body-in-solidworks`. All other bytes matched. The corrected local export has SHA-256 `99532d5db3c20764cb55c6d2e9fcc5b4756ae5a4585fc260217d1848df2b2477`. Keep the hosted Windows fixture and snapshot checks required.
+
+The [first review](https://github.com/mcneds/BeamNG.cad/pull/118#issuecomment-7700459291) also caught an extra Click subscriber running before the typed command. The compiled fixture now adds a second handler through the inherited event and checks that only the registered dispatch runs. Confirmations retain dialog OK. The [initial hosted benchmark](https://github.com/mcneds/BeamNG.cad/actions/runs/49296463840/job/151677326375) rejected historical package bytes. Retain that failure for the release owner's separate numerical review and require the unchanged gate on every revision.
+
+The handbook build checked 69 pages. Browser tests passed 190 checks with two skips. The changed-source and automation reference checks passed. Unrelated stale evidence remains outside this review. Preserve native acceptance as a separate decision. The release owner schedules the [host matrix](audit.md#public-command-inventory). Compare the selected owner and receipt, including refusal on stale inputs, before granting any native credit.
+
+The [independent review](https://github.com/mcneds/BeamNG.cad/pull/118#issuecomment-7700638017) approved the corrections at `5d385d6`. Hosted Windows passed the compiled workspace and both panel comparisons. The unchanged benchmark gate passed on this revision. This does not resolve the earlier numerical discrepancy. Refresh review and CI after integration with [compiled admission](https://github.com/mcneds/BeamNG.cad/pull/115) at `d5ef932`.
+
 ## Compiled admission and dispatch review — December 14, 2026
 
 [Follow-up review](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700236964) confirmed the four fixes and exposed a task-wrapped session field and an accessible nested write helper. The inspector now follows generic and array types and requires nested helpers to remain private. `PinnedLink` retains its existing disposal and saved-link checks.
