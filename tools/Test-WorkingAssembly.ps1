@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest,[ValidateSet('button','api')][string]$BodyRemovalClient='button')
+param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest,[ValidateSet('button','api')][string]$BodyRemovalClient='button',[string]$SolidWorksExecutable)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SolidWorksSlot.ps1"
 $BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
@@ -1003,7 +1003,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-OwnedSolidWorks
+ $process=Start-OwnedSolidWorks -Executable $SolidWorksExecutable
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing user process'}
  $until=(Get-Date).AddSeconds(120)

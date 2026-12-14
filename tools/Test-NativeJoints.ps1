@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[ValidateSet('point','cylinder','hinge','rack','rack_points','members','coilover','coilover_axis','coilover_measurement','coilover_sheet','moving_ui','appearance_read','appearance_recopy','appearance_source','appearance_missing','appearance_refresh')][string]$Kind='point',[string]$CompanionAssembly)
+param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[ValidateSet('point','cylinder','hinge','rack','rack_points','members','coilover','coilover_axis','coilover_measurement','coilover_sheet','moving_ui','appearance_read','appearance_recopy','appearance_source','appearance_missing','appearance_refresh')][string]$Kind='point',[string]$CompanionAssembly,[string]$SolidWorksExecutable)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SolidWorksSlot.ps1"
 $BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
@@ -990,7 +990,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-OwnedSolidWorks
+ $process=Start-OwnedSolidWorks -Executable $SolidWorksExecutable
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing user process'}
  $until=(Get-Date).AddSeconds(120)
