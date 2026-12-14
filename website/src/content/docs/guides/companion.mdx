@@ -50,7 +50,12 @@ It skips recreation of native render finishes and copying of texture assets.
 The choice is recorded in `working-assembly.json` and retained by geometry updates
 and moving-member copies. Earlier copies keep their existing behaviour.
 
-Detailed appearance copying remains selected by default. When enabled, diagnostic
+Detailed appearance copying remains selected by default. During a detailed copy,
+SolidWorks opens each generated part and activates it before applying finishes.
+Allow the add-in to switch documents and close each part as it finishes.
+The basic colour option keeps generated parts in the background.
+
+When detailed copying is enabled, diagnostic
 records identify material creation, individual property and mapping setters,
 face attachment and display-state registration. Keep the new export if a retry
 still stops. **Refresh selected appearances from source** explicitly reapplies
