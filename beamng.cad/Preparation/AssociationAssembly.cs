@@ -140,13 +140,13 @@ namespace BeamNG.Cad.Preparation
         }
         private void SaveGenerated(ModelDoc2 document,string path)=>Save(document,path,diagnostics,diagnosticComponentIndex,diagnosticBodyIndex);
         private void CloseGenerated(ModelDoc2 document)=>Native(DiagnosticStage.CloseGeneratedDocument,()=>app.CloseDoc(document.GetTitle()));
-        private ModelDoc2 NewBackgroundPart(string template)
+        private ModelDoc2 NewWorkingPart(string template,bool detailed)
         {
             var type=(int)swDocumentTypes_e.swDocPART;
             var visible=Native(DiagnosticStage.ReadDocumentVisibility,()=>app.GetDocumentVisible(type));
             try
             {
-                Native(DiagnosticStage.SetDocumentVisibility,()=>app.DocumentVisible(false,type));
+                Native(DiagnosticStage.SetDocumentVisibility,()=>app.DocumentVisible(detailed,type));
                 return Native(DiagnosticStage.NewPartDocument,()=>(ModelDoc2)app.NewDocument(template,0,0,0));
             }
             finally { Native(DiagnosticStage.RestoreDocumentVisibility,()=>app.DocumentVisible(visible,type)); }
@@ -338,10 +338,9 @@ namespace BeamNG.Cad.Preparation
                                 copies.Add(Tuple.Create(pair.Key,copy,material));
                             }
                             diagnosticBodyIndex=null;
-                            // These generated parts need geometry/material APIs,
-                            // not document windows. Restore the creation setting
-                            // immediately, including when native creation fails.
-                            var part=NewBackgroundPart(partTemplate)??throw new InvalidOperationException("Could not create working part.");owned.Add(part);
+                            // Give detailed render materials a view on the destination part.
+                            // Keep basic-colour copies in the background.
+                            var part=NewWorkingPart(partTemplate,copyDetailedAppearances)??throw new InvalidOperationException("Could not create working part.");owned.Add(part);
                             if(Native(DiagnosticStage.ValidatePartTemplate,()=>(((PartDoc)part).GetBodies2((int)swBodyType_e.swAllBodies,false) as object[])?.Length>0))
                                 throw new InvalidOperationException("Choose an empty default part template before creating a working assembly.");
                             Native(DiagnosticStage.ClearPartMaterial,()=>((PartDoc)part).SetMaterialPropertyName2(part.ConfigurationManager.ActiveConfiguration.Name,"",""));
@@ -374,6 +373,7 @@ namespace BeamNG.Cad.Preparation
                             Report("saving imported geometry");
                             Native(DiagnosticStage.ClearSelection,()=>part.ClearSelection2(true));
                             Native(DiagnosticStage.RebuildDocument,()=>part.ForceRebuild3(false));SaveGenerated(part,group.Part);
+                            if(copyDetailedAppearances)Activate(part);
                             var savedBodies=Native(DiagnosticStage.ReadSavedBodies,()=>((object[])((PartDoc)part).GetBodies2((int)swBodyType_e.swAllBodies,false))
                                 .Cast<Body2>().ToDictionary(b=>b.Name));
                             // Restore visual finishes after all body imports and

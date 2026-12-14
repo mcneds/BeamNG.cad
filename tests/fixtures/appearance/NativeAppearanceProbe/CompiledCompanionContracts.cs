@@ -21,9 +21,45 @@ internal static class CompiledCompanionContracts
         var original=Activator.CreateInstance(owner,Instance,null,new object[]{null,null},null);
         Program.Check(option!=null&&option.IsInitOnly&&(bool)option.GetValue(original),"The existing two-argument companion constructor must preserve immutable full appearance copying by default.");
         ReceiptRoundTrips(assembly,owner);
+        WorkingPartVisibility(owner);
         CopyBodyRetainsGeometryAndColors(owner,false);
         CopyBodyRetainsGeometryAndColors(owner,true);
-        Console.WriteLine("Compiled companion contracts passed: default option, old/null/false/true receipts, actual basic/full body capture using managed fakes.");
+        Console.WriteLine("Compiled companion contracts passed: default option, old/null/false/true receipts, working part visibility and basic/full body capture using managed fakes.");
+    }
+
+    private static void WorkingPartVisibility(Type owner)
+    {
+        var create=owner.GetMethod("NewWorkingPart",Instance);
+        foreach(var detailed in new[]{false,true})
+        foreach(var previous in new[]{false,true})
+        foreach(var fail in new[]{false,true})
+        {
+            var visible=previous;
+            var created=false;
+            var part=Proxy.Create<ModelDoc2>((method,args)=>throw Unexpected(method));
+            var error=new InvalidOperationException("fixture creation failure");
+            var app=Proxy.Create<ISldWorks>((method,args)=>{
+                var type=(int)swDocumentTypes_e.swDocPART;
+                if(method.Name=="GetDocumentVisible"&&(int)args[0]==type)return visible;
+                if(method.Name=="DocumentVisible"&&(int)args[1]==type){visible=(bool)args[0];return null;}
+                if(method.Name=="NewDocument")
+                {
+                    Program.Check(visible==detailed,"Only a detailed copy should open a working part with a view.");
+                    created=true;
+                    if(fail)throw error;
+                    return part;
+                }
+                throw Unexpected(method);
+            });
+            var instance=Activator.CreateInstance(owner,Instance,null,new object[]{app,null,detailed},null);
+            try
+            {
+                var result=create.Invoke(instance,new object[]{"fixture.prtdot",detailed});
+                Program.Check(!fail&&ReferenceEquals(result,part),"Return the generated part or propagate the creation failure.");
+            }
+            catch(TargetInvocationException ex) when(fail&&ReferenceEquals(ex.InnerException,error)){}
+            Program.Check(created&&visible==previous,"Restore the previous part visibility even if document creation fails.");
+        }
     }
 
     private static void ReceiptRoundTrips(Assembly assembly,Type owner)
