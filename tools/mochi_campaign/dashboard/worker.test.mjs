@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {handle, CampaignStore} from "./worker.mjs";
 import {refreshRegistry} from "./registry.mjs";
 
@@ -167,40 +168,66 @@ test("pinned registration keeps the complete snapshot after every rejected refre
 test("the workstation publisher updates only the registry after validating a complete pinned report", async () => {
   const bound = {...env, CAMPAIGN:isolatedStores()};
   const path = "/api/publish/campaign-registry";
-  const oldRevision = "a".repeat(40);
-  const newRevision = "b".repeat(40);
   const observed = "2026-12-01T12:00:00Z";
   const later = "2026-12-01T12:05:00Z";
-  const packet = (revision, timestamp) => ({
-    digest:revision, observed:timestamp, snapshot:{revision, areas:[{
-      id:"handbook", setup:"registered", goal:"Maintain the handbook", acceptance:"Verify public evidence",
+  function packet(timestamp, marker) {
+    const trees = {};
+    const objectId = (kind, bytes) => createHash("sha1").update(kind + " " + bytes.length + "\0").update(bytes).digest("hex");
+    function tree(rows) {
+      const data = Buffer.concat(rows.flatMap(([mode, name, sha]) => [
+        Buffer.from(mode + " " + name + "\0"), Buffer.from(sha, "hex"),
+      ]));
+      const sha = objectId("tree", data);
+      trees[sha] = data.toString("base64");
+      return sha;
+    }
+    const directory = (name, sha) => tree([["40000", name, sha]]);
+    const area = tree([["100644", "campaign.json", "c".repeat(40)]]);
+    const areas = tree([["40000", "handbook", area], ["40000", "workflow", area]]);
+    const root = directory("tools", directory("campaigns", directory("areas", areas)));
+    const commit = Buffer.from("tree " + root + "\n\n" + marker);
+    const revision = objectId("commit", commit);
+    const rows = ["handbook", "workflow"].map(id => ({
+      id, setup:"registered", goal:"Maintain the handbook", acceptance:"Verify public evidence",
       archived:false, implementation:null, verified:[],
-      checkpoint:{url:"https://github.com/mcneds/BeamNG.cad/blob/" + revision + "/tools/campaigns/areas/handbook/checkpoint.md",
+      checkpoint:{url:"https://github.com/mcneds/BeamNG.cad/blob/" + revision + "/tools/campaigns/areas/" + id + "/checkpoint.md",
         summary:["Review the guide."]},
-    }]},
-  });
+    }));
+    return {digest:revision, observed:timestamp, snapshot:{revision, areas:rows},
+      proof:{commit:commit.toString("base64"), trees}};
+  }
+  const record = value => ({digest:value.digest, observed:value.observed, snapshot:value.snapshot});
   const send = (value, headers = {Authorization:"Bearer " + env.MOCHI_PUBLISH_TOKEN}) =>
     handle(req(path, {method:"POST", headers, body:JSON.stringify(value)}), bound);
   const stored = name => bound.CAMPAIGN.getByName(name).fetch("https://store/latest").then(reply => reply.json());
-  const first = packet(oldRevision, observed);
+  const first = packet(observed, "first");
+  const next = packet(later, "next");
   assert.equal((await send(first, {cookie:await ownerCookie()})).status, 403);
   const accepted = await send(first);
   assert.equal(accepted.status, 204);
-  assert.equal(accepted.headers.get("X-Campaign-Registry-Digest"), oldRevision);
-  assert.deepEqual(await stored("campaign-registry"), first);
-  const incomplete = packet(newRevision, later);
-  assert.equal((await send({digest:newRevision, observed:later})).status, 400);
+  assert.equal(accepted.headers.get("X-Campaign-Registry-Digest"), first.digest);
+  assert.deepEqual(await stored("campaign-registry"), record(first));
+  const incomplete = structuredClone(next);
+  assert.equal((await send({digest:next.digest, observed:later})).status, 400);
   incomplete.snapshot.areas[0].page = {title:"Broken", summary:"Incomplete report", sections:[{heading:"No text"}]};
   assert.equal((await send(incomplete)).status, 400);
-  assert.equal((await send({...packet(newRevision, later), digest:oldRevision})).status, 400);
-  const conflicting = packet(oldRevision, later);
+  assert.equal((await send({...next, digest:first.digest})).status, 400);
+  const partial = {...next, snapshot:{...next.snapshot, areas:next.snapshot.areas.slice(1)}};
+  assert.equal((await send(partial)).status, 400);
+  const unproven = {...next, proof:{...next.proof, commit:first.proof.commit}};
+  assert.equal((await send(unproven)).status, 400);
+  const conflicting = structuredClone(first);
+  conflicting.observed = later;
   conflicting.snapshot.areas[0].goal = "A different goal for the same revision";
   assert.equal((await send(conflicting)).status, 409);
-  assert.deepEqual(await stored("campaign-registry"), first);
-  const next = packet(newRevision, later);
+  assert.deepEqual(await stored("campaign-registry"), record(first));
   assert.equal((await send(next)).status, 204);
   assert.equal((await send(first)).status, 409);
-  assert.deepEqual(await stored("campaign-registry"), next);
+  const staleConflict = structuredClone(next);
+  staleConflict.observed = observed;
+  staleConflict.snapshot.areas[0].goal = "Outdated conflicting text";
+  assert.equal((await send(staleConflict)).status, 409);
+  assert.deepEqual(await stored("campaign-registry"), record(next));
   for (const name of ["mochi", "architecture", "campaign-work"]) assert.equal(await stored(name), null);
 });
 
