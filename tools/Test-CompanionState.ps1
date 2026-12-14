@@ -7,8 +7,11 @@ if(Test-Path -LiteralPath $Destination){throw 'Use a new test directory'}
 [void][IO.Directory]::CreateDirectory($Destination)
 $interop=(Resolve-Path (Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll')).Path
 [void][Reflection.Assembly]::LoadFrom($interop)
-Add-Type -Path (Join-Path $PSScriptRoot 'HandbookAssemblyFixture.cs') -ReferencedAssemblies $interop
-Add-Type -ReferencedAssemblies 'System.Core','System.Windows.Forms','System.Drawing','System.Runtime.Serialization' -TypeDefinition @'
+$dll=Join-Path $OutputDirectory 'beamng.cad.dll'
+[void][Reflection.Assembly]::LoadFrom($dll)
+$refs=@($interop,$dll,'System.Core','System.Windows.Forms','System.Drawing','System.Runtime.Serialization','System.Web.Extensions')
+Add-Type -Path @((Join-Path $PSScriptRoot 'HandbookAssemblyFixture.cs'),(Join-Path $PSScriptRoot 'api_campaign/CompanionOpeningCheck.cs')) -ReferencedAssemblies $refs
+Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
 using System;
 using System.IO;
 using System.Linq;
@@ -19,6 +22,8 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Drawing;
+using BeamNG.Cad.Preparation;
+using SolidWorks.Interop.sldworks;
 public static class CompanionStateTest {
  static object Get(object o,string n){return o.GetType().GetField(n).GetValue(o);}
  static void Set(object o,string n,object v){o.GetType().GetField(n).SetValue(o,v);}
@@ -50,6 +55,40 @@ public static class CompanionStateTest {
   var before=Snapshot(folder);bool refused=false;
   try{attempt();}catch(TargetInvocationException ex){refused=ex.InnerException.Message.Contains(error);}
   Check(refused,"linked saved-input refusal "+error);Preserved(folder,before);
+ }
+ static void CheckCallers(Type fixture,string folder,string path,string receipt,string target,string role){
+  var output=Directory.CreateDirectory(Path.Combine(folder,"managed-"+role)).FullName;
+  var before=Snapshot(folder);
+  var request=SavedProjectOpening.Open(path);var expected=SavedProjectOpening.Open(target);
+  var button=fixture.Assembly.GetType("CompanionOpeningCheck").GetMethod("Button",BindingFlags.NonPublic|BindingFlags.Static);
+  var refused=role=="unrelated";
+  using(var host=new Control()){
+   Func<ISldWorks> start=()=>(ISldWorks)fixture.GetMethod("CreateWithFrame").Invoke(null,new object[]{request.SourceDocument,host.Handle});
+   var client=start();var ui=start();CompanionOpening opened=null;
+   try{opened=CompanionOpening.Open(client,path,Hash(path),Hash(receipt));}
+   catch(InvalidDataException error){if(!refused||!error.Message.Contains("unrelated_link"))throw;}
+   Preserved(folder,before);
+   string selected=null;
+   Action<object,object> change=(project,document)=>{selected=(string)project.GetType().GetProperty("FilePath").GetValue(project,null);};
+   var row=(string)button.Invoke(null,new object[]{ui,path,ui.ActiveDoc,output,change,refused?"unrelated_link":null});
+   var actual=(ModelDoc2)ui.ActiveDoc;var other=(ModelDoc2)client.ActiveDoc;
+   if(refused){
+    Check(opened==null&&row==null&&selected==null&&actual.GetPathName()==request.SourceDocument&&other.GetPathName()==request.SourceDocument,
+     "managed button and public client refuse unrelated links before activation or selection");
+   }else{
+    Check(opened.Association==role&&opened.RequestProjectSha256==Hash(path)&&opened.ReceiptSha256==Hash(receipt)&&
+     opened.WorkingProject.ProjectId==expected.ProjectId&&opened.WorkingProject.ProjectSha256==Hash(target)&&selected==target&&
+     opened.ActiveAssembly==expected.SourceDocument&&actual.GetPathName()==expected.SourceDocument&&other.GetPathName()==expected.SourceDocument&&
+     opened.ActiveConfiguration=="Default"&&actual.ConfigurationManager.ActiveConfiguration.Name=="Default"&&other.ConfigurationManager.ActiveConfiguration.Name=="Default",
+     "managed "+role+" callers activate the expected working project and configuration");
+    var api=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(opened);
+    File.WriteAllText(Path.Combine(output,"button.json"),row);
+    File.WriteAllText(Path.Combine(output,"api.json"),api);
+    Check(row==api,"managed "+role+" button matches the public client receipt");
+   }
+   Check(before.All(item=>Hash(item.Key)==item.Value)&&Snapshot(folder).Keys.All(file=>before.ContainsKey(file)||Path.GetDirectoryName(file)==output),
+    "managed "+role+" preserves all fixture inputs");
+  }
  }
  public static void Run(string dll,string folder,string guide,Type appFixture){
   var code=Assembly.LoadFrom(dll);var projectType=code.GetType("BeamNG.Cad.Preparation.VehicleProject");var link=code.GetType("BeamNG.Cad.Preparation.CompanionAssemblyLink");
@@ -110,6 +149,11 @@ public static class CompanionStateTest {
   Set(receipt,"PreviousAssembly",Get(companion,"SourceDocument"));
   link.GetMethod("Promote",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new[]{(object)receiptPath,receipt});
   Check(edition(companion).Contains("earlier companion revision")&&edition(next)=="Editing current companion","opening a superseded project identifies the historical revision");
+  CheckCallers(appFixture,folder,pathOf(source),receiptPath,pathOf(next),"source");
+  CheckCallers(appFixture,folder,pathOf(companion),receiptPath,pathOf(next),"previous");
+  File.Copy(pathOf(source)+".companion.json",pathOf(older)+".companion.json");
+  CheckCallers(appFixture,folder,pathOf(older),receiptPath,pathOf(next),"unrelated");
+  File.Delete(pathOf(older)+".companion.json");
   var otherFolder=Directory.CreateDirectory(Path.Combine(folder,"alternative")).FullName;
   var alternate=make(Path.Combine("alternative","alternate"));save(alternate);
   Set(receipt,"PreviousAssembly",null);Set(receipt,"Project",pathOf(alternate));Set(receipt,"Assembly",Get(alternate,"SourceDocument"));
