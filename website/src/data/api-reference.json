@@ -328,8 +328,8 @@
       "id": "continue-with-imported-template",
       "group": "Workspace",
       "label": "Continue with imported template",
-      "description": "Continue editing the project using its imported physics definition.",
-      "coverage": "planned"
+      "description": "Open Appearance to choose visual assignments for the imported physics. This keeps the existing definition.",
+      "coverage": "interface"
     },
     {
       "id": "apply-settings",
@@ -342,15 +342,15 @@
       "id": "discard-changes",
       "group": "Workspace",
       "label": "Discard changes",
-      "description": "Restore the saved settings in this editor.",
-      "coverage": "planned"
+      "description": "Restore the settings shown at the last load or Apply. Saved files stay unchanged.",
+      "coverage": "interface"
     },
     {
       "id": "browse",
       "group": "Workspace",
       "label": "Browse…",
-      "description": "Choose the file or directory required by this setting.",
-      "coverage": "planned"
+      "description": "Put a file or folder path in this editor. Apply settings saves it.",
+      "coverage": "interface"
     },
     {
       "id": "close",
@@ -814,8 +814,8 @@
       "id": "select-shown-missing-materials",
       "group": "Materials and joints",
       "label": "Select shown missing materials",
-      "description": "Select the displayed bodies with missing material assignments.",
-      "coverage": "planned"
+      "description": "Select eligible rows with missing assignments in this filtered list. Choose Assign material to change the parts.",
+      "coverage": "interface"
     },
     {
       "id": "assign-material",
@@ -1028,13 +1028,6 @@
       "coverage": "planned"
     },
     {
-      "id": "convert-current-layout",
-      "group": "Driveline and suspension",
-      "label": "Convert current layout",
-      "description": "Create an editable device graph from the current driveline layout.",
-      "coverage": "planned"
-    },
-    {
       "id": "import-reviewed-graph",
       "group": "Driveline and suspension",
       "label": "Import reviewed graph",
@@ -1052,7 +1045,7 @@
       "id": "save-settings",
       "group": "Driveline and suspension",
       "label": "Save settings",
-      "description": "Save the values for the selected driveline device.",
+      "description": "Update the selected device and port names and parameters in the draft. Choose Apply driveline changes to save the graph.",
       "coverage": "planned"
     },
     {
@@ -1066,8 +1059,8 @@
       "id": "name-and-settings",
       "group": "Driveline and suspension",
       "label": "Name and settings…",
-      "description": "Open the selected device's name and parameter editor.",
-      "coverage": "planned"
+      "description": "Open the selected device's editor. Save settings updates the draft. Apply driveline changes saves it to the project.",
+      "coverage": "interface"
     },
     {
       "id": "measure-shaft",
@@ -1129,8 +1122,8 @@
       "id": "inspect-device",
       "group": "Driveline and suspension",
       "label": "Inspect device",
-      "description": "Show the graph device that owns the selected endpoint.",
-      "coverage": "planned"
+      "description": "Show the device that owns this socket in the inspector. The draft graph stays unchanged.",
+      "coverage": "interface"
     },
     {
       "id": "show-cad",
@@ -1185,14 +1178,14 @@
       "id": "keep-current-values",
       "group": "Driveline and suspension",
       "label": "Keep current values",
-      "description": "Keep the existing spring values during measurement review.",
-      "coverage": "planned"
+      "description": "Close the review and keep the current spring dimensions. The captured CAD reference remains saved.",
+      "coverage": "interface"
     },
     {
       "id": "use-measured-values",
       "group": "Driveline and suspension",
       "label": "Use measured values",
-      "description": "Use the CAD measurements as the spring geometry inputs.",
+      "description": "Copy the measured dimensions into this spring's editor. Review the turns before choosing Save spring geometry settings.",
       "coverage": "planned"
     },
     {
@@ -1833,10 +1826,10 @@
     {
       "id": "refresh-companion-geometry",
       "group": "Components",
-      "label": "Refresh selected geometry from source",
-      "description": "Recopy the selected source bodies and update the companion revision.",
+      "label": "Refresh assigned geometry too",
+      "description": "Include assigned geometry when you next choose Update companion assembly. Checking this box leaves the current revision unchanged.",
       "name": "RefreshCompanionGeometry",
-      "coverage": "planned"
+      "coverage": "interface"
     },
     {
       "id": "load-4wd-sample",
@@ -1928,13 +1921,6 @@
       "label": "Rear (looking forward)",
       "description": "Set the reference skeleton camera to the rear (looking forward) view.",
       "coverage": "interface"
-    },
-    {
-      "id": "capture-draft-points",
-      "label": "Capture",
-      "description": "Add the selected CAD points to the attachment draft using the chosen point names.",
-      "group": "Materials and joints",
-      "coverage": "planned"
     },
     {
       "id": "scan-native-mates",
