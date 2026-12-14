@@ -45,10 +45,10 @@ For handbook work, follow [website setup and checks](/contributors/documentation
 
 ## Python environment
 
-Use Python 3.11+ for the harness and numerical workers. From the project root:
+Use Python 3.11+ for the harness and numerical workers. From the project root, use the environment from the portable check or create it if needed. On Windows, with that version of Python on your path:
 
 ```powershell
-py -3.11 -m venv .venv
+python -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install -e 'dependencies/cad-calibration/Test Harness' -e 'dependencies/cad-calibration/Vehicle Wizard'
 & .\.venv\Scripts\python.exe beamng.cad/FramePipeline/calibration_worker.py doctor
 ```

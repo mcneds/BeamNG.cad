@@ -10,12 +10,31 @@ Use `python tools/campaigns/campaign.py resume mochi` to read the current checko
 
 A JSON checkpoint can select a score with `resume_receipt`. Its `archive` is a repository-relative directory, its `path` names a key in the checkpoint's `evidence` SHA-256 map, and its `measurements` map gives an ordered list of JSON field names for each numeric output. Include units in output names. The reader uses the checkout's archive, or the primary checkout's archive when the linked worktree has none. It hashes and parses the same bytes. Update the selection alongside the decision it supports. See the [Mochi checkpoint](../mochi_campaign/checkpoint.json) for a working example.
 
+For a new area, start by registering its setup slice:
+
 ```powershell
 $cli = 'tools/campaigns/campaign.py'
 python $cli audit
+python $cli start suspension setup --setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"
+```
+
+Switch to the returned worktree and create the manifest and checkpoint there:
+
+```powershell
+$cli = 'tools/campaigns/campaign.py'
 python $cli create suspension --goal "Verify pickup loads" --first "Verify static load" --acceptance "Match the reviewed static fixture limits" --path 'tools/suspension/*' --procedure AGENTS.md
+```
+
+Commit and land the setup slice through the review workflow before starting the first implementation slice. For a registered area, start a slice or recover its worktree with:
+
+```powershell
 python $cli start suspension static-load --outcome "Verify static pickup load" --acceptance "Score the static fixture"
 python $cli resume suspension static-load
+```
+
+From the returned worktree, after implementing, verifying and committing the milestone:
+
+```powershell
 python $cli check
 python $cli mark ready "Static fixture passed in the referenced recording"
 python $cli publish --body-file $reviewSummary
@@ -23,7 +42,7 @@ python $cli record-review --file $agentReview
 python $cli land --merge
 ```
 
-Set up the manifest on a topic branch, review and merge it before starting the first implementation slice. To bootstrap a setup branch use `start AREA setup --setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"`. On resume the CLI returns the original worktree. Switch to that directory for editing, checking and publishing. `check` evaluates committed revisions. `status` includes local dirt and the registered next action. Use `mark awaiting-evidence` or `mark blocked` with the exact next action for a handoff. The local SQLite registry lives in the Git common directory and is shared by this clone's worktrees. A checkpoint in Git carries durable engineering decisions across clones. Add the merged PR and landed SHA when next updating the area checkpoint.
+On resume the CLI returns the original worktree. Switch to that directory for editing, checking and publishing. `check` evaluates committed revisions. `status` includes working-tree changes and the registered next action. Use `mark awaiting-evidence` or `mark blocked` with the exact next action for a handoff. The local SQLite registry lives in the Git common directory and is shared by this clone's worktrees. A checkpoint in Git carries durable engineering decisions across clones. Add the merged PR and landed SHA when next updating the area checkpoint.
 
 The audit defaults to eight active slices, with verified work waiting longest first. Use `--history --limit 20` to include closed slices. Local timing starts when the agent records verification. Require named jobs from another PR workflow using `workflow-file.yml/job name`. The checker reads jobs from the latest matching pull-request workflow attempt on the reviewed head.
 

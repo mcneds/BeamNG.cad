@@ -16,19 +16,21 @@ For vehicle-specific checks, the [Mochi reference](/reference/mochi/) explains t
 
 ## Standard local regression
 
-Use Windows with the [add-in build prerequisites](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#windows-add-in). From the project root:
+Use Windows with the [add-in build prerequisites](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#windows-add-in) and install the [development Python environment](/contributors/development/#python-environment). From the project root, activate it with `.\.venv\Scripts\Activate.ps1` so the build can find Python, then use that same interpreter for the tests:
 
 ```powershell
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
+$pythonExe = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+& $pythonExe -m pip install -r tools/requirements-project-map.txt -r tools/requirements-offline-experiments.txt pillow
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -PythonExecutable $pythonExe
 ```
 
-This builds an isolated GUI-check output, runs Python tests, checks command resources/cancellation and exercises real WinForms controls against isolated fixtures. Pass `-PythonExecutable 'C:\path\to\python.exe'` if automatic discovery is unsuitable.
+This builds an isolated GUI-check output, runs Python tests, checks command resources and cancellation, and exercises WinForms controls against isolated fixtures. The script's automatic Python discovery looks under the user-local Python installation directory. Passing the interpreter explicitly supports virtual environments and other installation layouts.
 
 When `BEAMNG_CAD_DEV_ROOT` is configured, initialize development storage and run the suite in the same PowerShell invocation:
 
 ```powershell
 . .\tools\Enter-DevelopmentStorage.ps1 -RunName local-regression
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -ScratchRoot $env:TEMP
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -PythonExecutable $pythonExe -ScratchRoot $env:TEMP
 ```
 
 Each new `HarnessProject` reads the current development paths. It defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicit constructor paths and paths saved in `project.local.json` take precedence; omitted saved paths use the current defaults. Choosing defaults creates no directories. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
@@ -36,10 +38,10 @@ Each new `HarnessProject` reads the current development paths. It defaults to `p
 ## Numerical integration
 
 ```powershell
-& $calibrationPython tools/run_calibration_tests.py
+& .\.venv\Scripts\python.exe tools/run_calibration_tests.py
 ```
 
-Set `$calibrationPython` to your configured interpreter first. The runner puts the checked-in harness/wizard ahead of editable packages from other checkouts.
+Use the environment from the [development setup](/contributors/development/#python-environment). The runner puts the checked-in harness and wizard ahead of editable packages from other checkouts.
 
 Focused tests cover geometry selection, component mass, coilover assignments, joints, calibration controls and cancellation. Select the existing test associated with the changed subsystem instead of treating historical test totals as a current baseline.
 

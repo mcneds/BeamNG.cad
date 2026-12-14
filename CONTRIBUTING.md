@@ -2,7 +2,7 @@
 
 Contributions are welcome from software developers, engineers, student engineering teams, researchers and users. Contributions can include software implementation, physical modelling, experimental verification, CAD workflows, usability improvements, documentation and practical feedback. Neither AI usage nor participation in engineering campaigns is required.
 
-For a first contribution, clone the [public repository](https://github.com/mcneds/BeamNG.cad), find the workflow in the [architecture map](ARCHITECTURE.md), then follow the [public joint-fixture walkthrough](website/src/content/docs/contributors/development.md#first-portable-check). It covers setup, tracing a real implementation, running focused tests and choosing follow-up verification with just Git and Python.
+For a first contribution, clone the [public repository](https://github.com/mcneds/BeamNG.cad), find the workflow in the [architecture map](ARCHITECTURE.md), then follow the [public joint-fixture walkthrough](https://beamng-cad.mcneds.dev/contributors/development/#first-portable-check). It covers setup, tracing a real implementation, running focused tests and choosing follow-up verification with just Git and Python.
 
 ## A note on artificial intelligence
 
@@ -72,7 +72,7 @@ python -m pip install -r tools/requirements-project-map.txt
 dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false
 ```
 
-Run these commands from the repository root with the intended Python environment active, or pass its executable using `-p:ActionGeneratorPython=PATH`. The build can run with SolidWorks and BeamNG absent. CI also installs .NET 8 for managed fixture checks. See the [installation prerequisites](https://beamng-cad.mcneds.dev/start/install/) for native use and the [testing guide](website/src/content/docs/contributors/testing.md) for verification.
+Run these commands from the repository root with the intended Python environment active, or pass its executable using `-p:ActionGeneratorPython=PATH`. The build can run with SolidWorks and BeamNG absent. CI also installs .NET 8 for managed fixture checks. See the [installation prerequisites](https://beamng-cad.mcneds.dev/start/install/) for native use and the [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) for verification.
 
 See [when to publish a release](installer/README.md#when-to-publish-a-release) for release timing, version scope and readiness checks; the same guide covers development artifacts, build provenance, channel switching and required release notes.
 
@@ -88,7 +88,7 @@ Native verification requires an appropriate BeamNG environment. BeamNG.tech and 
 
 ### Handbook development
 
-The Astro Starlight handbook can be developed independently of SolidWorks and BeamNG. Use [website setup](website/README.md) for the Node version, dependency installation, production build and browser tests. Follow [documentation maintenance](website/src/content/docs/contributors/documentation.md) when changing implementation-sensitive statements or visuals.
+The Astro Starlight handbook can be developed independently of SolidWorks and BeamNG. Use [website setup](website/README.md) for the Node version, dependency installation, production build and browser tests. Follow [documentation maintenance](https://beamng-cad.mcneds.dev/contributors/documentation/) when changing implementation-sensitive statements or visuals.
 
 ### Development storage
 
@@ -172,7 +172,7 @@ When physical data are unavailable, mathematical verification, improved formulat
 
 ### Running tests
 
-Start with focused checks appropriate to the subsystem. The [testing guide](website/src/content/docs/contributors/testing.md) describes the combined Windows suite, isolated fixture setup, and separate native CAD and BeamNG procedures. Report the checks you actually ran and the verification still needed.
+Start with focused checks appropriate to the subsystem. The [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) describes the combined Windows suite, isolated fixture setup, and separate native CAD and BeamNG procedures. Report the checks you actually ran and the verification still needed.
 
 ## Engineering data, documentation and issue reports
 
