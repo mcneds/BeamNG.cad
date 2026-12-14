@@ -55,7 +55,17 @@ class ButtonReferenceTests(unittest.TestCase):
             "remove": ("ComponentWorkflow.Attachments:RemoveMountPoints", "ComponentWorkflow:RemoveConnection"),
             "refresh": ("ComponentWorkflow:ResolveAnchors();Save();RefreshLists()",),
             "check-definition": ("ComponentWorkflow.RackSetup:CheckJointDefinition", "ComponentWorkflow.Joints:ScanJoints"),
-            "stop": ("ProjectWorkspace:StopTask", "FrameWorkflow:StopTask", "ComponentWorkflow.Drafts:StopTask"),
+            "stop": ("ProjectWorkspace:StopTask", "FrameWorkflow:StopTask", "ComponentWorkflow.Drafts:StopTask",
+                     "FrameWorkflow:()=>cancellation?.Cancel()"),
+            "stop-search-check": ("FramePreviewWindow.Search:StopSearch",),
+            "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
+            "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
+                "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:preparation.Save(frame)"),
+            "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:preparation.Save(frame)"),
+            "remove-assignment": ("FrameWorkflow:preparation.Assignments.RemoveAll",
+                                  "FrameWorkflow:JsonFile.Write(PreparationFile.FileName"),
             "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
             "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
             "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
@@ -390,6 +400,15 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("vehicle-calibration-info", handler)
 
     def test_literal_captions_in_controls_and_factories(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        owners = {}
+        for route in routes:
+            for anchor in route["controls"]:
+                owners.setdefault(anchor, set()).update(site.split(":", 1)[0] for site in route["sites"])
+        planned = {}
+        for button in self.buttons:
+            if button["coverage"] == "planned":
+                planned.setdefault(button["label"], []).append(button["id"])
         patterns = [
             r'new Button\s*\{[^}]*?\bText\s*=\s*"([^"]+)"(?!\s*\+)',
             r'new ToolStrip(?:Button|MenuItem|DropDownButton)\("([^"]+)"',
@@ -407,6 +426,8 @@ class ButtonReferenceTests(unittest.TestCase):
                 for match in re.finditer(pattern, source):
                     if match[1] not in self.labels:
                         missing.append((path.name, match[1]))
+                    for anchor in planned.get(match[1], []):
+                        self.assertIn("UI/" + path.stem, owners[anchor], (anchor, path.name))
         self.assertEqual(sorted(set(missing)), [])
 
     def test_captured_workspace_buttons_have_handbook_help(self):
