@@ -1,0 +1,36 @@
+{
+  "gate": "companion-open-managed",
+  "decision": "passed",
+  "operation": "companion.openLinked",
+  "applicationRevision": "35ff25c5d4201183dcfe86794456b03e7c70b3ae",
+  "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
+  "addInSha256": "314b28c24aa24e93f84f3705b23655e91bab1220965e620f70b80e339e5e5c56",
+  "managedRun": "api-linked-20261214-130435-c3939163",
+  "fixture": "Test-CompanionState.ps1 synthetic saved links and Test-SavedProjectOpening.ps1 synthetic-managed A/B",
+  "savedProjectReceiptSha256": "c2782c49b36916b5e96c76936aecf4f79755fb0b6a9b558b17924e509cc0f57f",
+  "comparisonRun": "api-linked-20261214-131114-3b8059e1",
+  "checks": [
+    "The compiled managed fixture passed 130 assertions covering source, current and previous links, alternate families, legacy history, read locks, promotion, replacement and recovery.",
+    "Missing, unrelated, stale and wrong-identity inputs preserved saved bytes. The Components refusal retained the selected object and diagnosis without an owner reload.",
+    "The saved-project fixture passed 15 checks and its offline client comparison with ten inputs preserved.",
+    "The companion worker compiled without registration. Thirteen synthetic Python 3.12.16 tests include matching incorrect configurations, wrong nested saved identity, inconsistent revision lineage, redirected links and all ten input pins on each route."
+  ],
+  "coverageAtRevision": {
+    "operations": 62,
+    "controls": 276,
+    "public": 49,
+    "distinctMappedOperations": 33,
+    "interface": 60,
+    "planned": 167,
+    "plannedByGroup": {
+      "Build and delivery": 10,
+      "Components": 26,
+      "Driveline and suspension": 48,
+      "Frame": 31,
+      "Materials and joints": 40,
+      "SolidWorks command bar": 1,
+      "Workspace": 11
+    }
+  },
+  "native": "Pending release-owner SolidWorks runs of source-button, previous-button and api on one relocated fixture and build. Historical companion-open-linked stays tied to its original DLL."
+}

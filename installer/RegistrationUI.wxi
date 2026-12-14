@@ -127,7 +127,11 @@
            Full UI still reviews registration before execution. -->
       <InstallUISequence>
         <Show Dialog="BeamngRegistrationDlg" Before="BeamngRestoreRegistrationDlg" Condition="BeamngDirectRegistrationUi AND REMOVE &lt;&gt; &quot;ALL&quot;" />
-        <Show Dialog="BeamngRestoreRegistrationDlg" Before="ProgressDlg" Condition="BeamngDirectRegistrationUi AND REMOVE = &quot;ALL&quot;" />
+        <Show Dialog="BeamngRestoreRegistrationDlg" Before="ResumeDlg" Condition="BeamngDirectRegistrationUi AND REMOVE = &quot;ALL&quot;" />
+        <!-- The stock Preselected condition would ask for Install again
+             after the direct Repair or Remove confirmation. Preserve real
+             interrupted installs and other preselected operations. -->
+        <Show Dialog="override ResumeDlg" Before="ProgressDlg" Condition="Installed AND (RESUME OR (Preselected AND NOT BeamngDirectRegistrationUi))" />
       </InstallUISequence>
     </UI>
 

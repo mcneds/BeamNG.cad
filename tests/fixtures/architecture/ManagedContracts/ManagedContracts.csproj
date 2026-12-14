@@ -11,6 +11,7 @@
     <Compile Include="../../../../beamng.cad/Preparation/CoiloverAppearance.cs" Link="Production/CoiloverAppearance.cs" />
     <Compile Include="../../../../beamng.cad/Preparation/MountAnchors.cs" Link="Production/MountAnchors.cs" />
     <Compile Include="../../../../beamng.cad/Preparation/MountAnchor.cs" Link="Production/MountAnchor.cs" />
+    <Compile Include="../../../../beamng.cad/Preparation/LimitStrap.cs" Link="Production/LimitStrap.cs" />
     <Compile Include="../../../../beamng.cad/Preparation/AxisMapping.cs" Link="Production/AxisMapping.cs" />
   </ItemGroup>
 </Project>

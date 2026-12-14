@@ -36,7 +36,7 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
             save(project, dict(Version=3, SourceDocument=str(document),
                                Identity=dict(id=("a" if role == "source" else "b") * 32,
                                              namespace="fixture_vehicle")))
-            save(Path(str(project) + ".profile.json"), dict(Name=role, Configuration="Default"))
+            save(Path(str(project) + ".profile.json"), dict(Name=role, Configuration="CAD frame"))
             projects[role] = project
         receipt = archive / "working/working-assembly.json"
         previous = dict(Format="beamng-association-assembly", Version=5, Status="completed",
@@ -59,6 +59,11 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         self.fixture = read(self.fixture_root / "fixture.json")
         current = read(Path(self.fixture["receipt"]))
         target = Path(self.fixture["target"])
+        working_file = Path(current["Assembly"])
+        fixture_files = [working_file, working_file.parent / "previous-working-assembly.json",
+                         Path(self.fixture["receipt"]), Path(str(target) + ".profile.json")]
+        for key in ("source", "earlier", "target"):
+            fixture_files.extend((Path(self.fixture[key]), Path(self.fixture[key] + ".companion.json")))
         saved = read(target)
         binary = self.root / "bin"
         binary.mkdir()
@@ -79,13 +84,19 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                     ReceiptPath=self.fixture["receipt"], ReceiptSha256=pin(Path(self.fixture["receipt"])),
                     SourceProject=current["SourceProject"], SourceDocument=current["SourceDocument"],
                     ActiveAssembly=saved["SourceDocument"], ActiveConfiguration="Default",
-                    WorkingProject=dict(ProjectPath=str(target), ProjectId=saved["Identity"]["id"],
+                    WorkingProject=dict(Version=1, Operation="project.openSaved", Selection="explicit",
+                                        SourceDocument=saved["SourceDocument"],
+                                        VehicleNamespace="fixture_vehicle", ProfileSource="saved", ProfileName="current",
+                                        ProfilePath=str(target)+".profile.json", ProfileConfiguration="CAD frame",
+                                        ProjectPath=str(target), ProjectId=saved["Identity"]["id"],
                                         ProjectSha256=pin(target), ProfileSha256=pin(Path(str(target)+".profile.json"))))
             save(run / "opened-companion.json", dict(
                 mode=mode, runtime="synthetic reducer fixture", results=results,
                 native={role: saved["SourceDocument"] for role in roles},
+                configurations={role: "Default" for role in roles},
+                inputs={str(path): pin(path) for path in fixture_files},
                 addInSha256=pin(binary / "beamng.cad.dll"), archiveSha256=self.fixture["archiveSha256"],
-                preserved=7, guards=["stale_receipt", "unrelated_link"] if mode == "api" else []))
+                preserved=10, guards=["stale_receipt", "unrelated_link"] if mode == "api" else []))
             self.runs.append(run)
 
     def test_comparison_resolves_relocated_files_and_preserves_the_archive(self):
@@ -104,12 +115,86 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "activated CAD"):
             check(*self.runs)
 
+    def test_matching_receipts_cannot_override_the_native_configuration(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            data = read(path)
+            for row in data["results"].values():
+                row["ActiveConfiguration"] = "CAD frame"
+            save(path, data)
+        with self.assertRaisesRegex(ValueError, "activated CAD"):
+            check(*self.runs)
+
+    def test_both_routes_must_activate_the_same_configuration(self):
+        for run in self.runs[1:]:
+            path = run / "opened-companion.json"
+            data = read(path)
+            data["results"]["previous"]["ActiveConfiguration"] = "Alternate"
+            data["configurations"]["previous"] = "Alternate"
+            save(path, data)
+        with self.assertRaisesRegex(ValueError, "different configurations"):
+            check(*self.runs)
+
+    def test_nested_saved_project_receipt_must_match_the_actual_working_copy(self):
+        path = self.runs[2] / "opened-companion.json"
+        original = path.read_bytes()
+        for field, value in (("VehicleNamespace", "other"), ("Version", 2), ("ProfileConfiguration", "Default"),
+                             ("ProfilePath", self.fixture["source"] + ".profile.json"), ("ProfileSource", "defaults")):
+            with self.subTest(field=field):
+                data = json.loads(original)
+                data["results"]["source"]["WorkingProject"][field] = value
+                save(path, data)
+                with self.assertRaisesRegex(ValueError, "profile differs"):
+                    check(*self.runs)
+
+    def test_each_run_must_preserve_the_same_previous_receipt_and_links(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            original = path.read_bytes()
+            for name in json.loads(original)["inputs"]:
+                with self.subTest(run=run.name, file=name):
+                    data = json.loads(original)
+                    data["inputs"][name] = "0" * 64
+                    save(path, data)
+                    with self.assertRaisesRegex(ValueError, "saved inputs differ"):
+                        check(*self.runs)
+            path.write_bytes(original)
+
+    def test_invalid_history_is_rejected_before_comparing_hashes(self):
+        current = read(Path(self.fixture["receipt"]))
+        history = Path(current["Assembly"]).parent / "previous-working-assembly.json"
+        original = history.read_bytes()
+        for field, value, error in (("SourceDocument", current["Assembly"], "revisions disagree"),
+                                    ("Format", "other", "completed supported"),
+                                    ("Status", "failed", "completed supported"),
+                                    ("Version", 99, "completed supported")):
+            with self.subTest(field=field):
+                save(history, {**json.loads(original), field: value})
+                with self.assertRaisesRegex(ValueError, error):
+                    check(*self.runs)
+
+    def test_each_companion_link_must_still_point_to_the_reviewed_family(self):
+        for key in ("source", "earlier", "target"):
+            path = Path(self.fixture[key] + ".companion.json")
+            original = path.read_bytes()
+            with self.subTest(key=key):
+                save(path, dict(read(path), Receipt=str(self.archive_receipt)))
+                with self.assertRaisesRegex(ValueError, "selected family"):
+                    check(*self.runs)
+            path.write_bytes(original)
+
+    def test_replaced_assembly_cannot_inherit_prior_observations(self):
+        assembly = Path(read(Path(self.fixture["target"]))["SourceDocument"])
+        assembly.write_text("Changed after activation")
+        with self.assertRaisesRegex(ValueError, "saved inputs differ"):
+            check(*self.runs)
+
     def test_changed_profile_invalidates_the_observation(self):
         profile = Path(self.fixture["target"] + ".profile.json")
         data = read(profile)
         data["Name"] = "Changed after observation"
         save(profile, data)
-        with self.assertRaisesRegex(ValueError, "profile differs"):
+        with self.assertRaisesRegex(ValueError, "saved inputs differ"):
             check(*self.runs)
 
     def test_callers_must_use_the_same_actual_build(self):

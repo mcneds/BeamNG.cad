@@ -36,7 +36,7 @@ namespace BeamNG.Cad.UI
                 fields.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(320, 0),
                     Text = "Height is measured from the center of the group's CAD bounds. Build the complete vehicle to add the Seat view. You can adjust its height in BeamNG under Vehicle Configuration > Tuning." });
                 var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-                var save = new Button { Text = "Save seat camera", AutoSize = true, DialogResult = DialogResult.OK };
+                var save = RegisteredButton.SaveSeatCamera();
                 var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel };
                 buttons.Controls.Add(save);
                 buttons.Controls.Add(cancel);

@@ -77,14 +77,22 @@ public static class FrameAssignmentWorkflowTest {
    filter("calibrated frame",null);Check(list.Items.Count==1&&(string)Get(list.SelectedItem,"Id")=="saved-project-frame","search accepts frame representation and readable role words");
    filter("missinggroup",null);Check(list.Items.Count==0&&list.SelectedItem==null,"no matches cannot leave an invisible selected component");
    filter("","saved-project-frame");Check(list.Items.Count==4&&(string)Get(list.SelectedItem,"Id")=="saved-project-frame","clearing search restores all groups and selected identity");
-   Call(panel,"SetState",true,"Default",saved,"saved",new string[0],null);Application.DoEvents();
+   Call(panel,"SetState",true,"Default",saved,"saved",new string[0],null,true);Application.DoEvents();
    Check(Find(panel,"UseSavedFrame").Enabled&&Find(panel,"SavedFrameState").Text.Contains("restarting SolidWorks"),"saved frame offers direct reuse and explains persistence");
    using(var bitmap=new Bitmap(form.Width,form.Height)){form.DrawToBitmap(bitmap,new Rectangle(0,0,bitmap.Width,bitmap.Height));bitmap.Save(Path.Combine(folder,"saved-frame.png"));}
-   Call(panel,"SetState",true,"Missing",null,"missing",new[]{"Default"},null);
+   var useSaved=(Button)Find(panel,"UseSavedFrame");int requests=0;
+   panel.GetType().GetEvent("UseSavedRequested").AddEventHandler(panel,new Action(()=>requests++));
+   Call(panel,"SetState",true,"Default",saved,"saved",new string[0],null,false);
+   useSaved.PerformClick();
+   Check(!useSaved.Enabled&&requests==0&&Find(panel,"SavedFrameState").Text.Contains("Default"),"working copy shows the saved definition but cannot request assignment");
+   Call(panel,"SetState",true,"Default",saved,"saved",new string[0],null,true);
+   useSaved.PerformClick();
+   Check(useSaved.Enabled&&requests==1,"returning to the source dispatches one saved frame request");
+   Call(panel,"SetState",true,"Missing",null,"missing",new[]{"Default"},null,true);
    Check(!Find(panel,"UseSavedFrame").Enabled&&Find(panel,"DefineFrame").Enabled&&Find(panel,"SavedFrameState").Text.Contains("Default"),"missing configuration offers definition and identifies the existing saved configuration");
-   Call(panel,"SetState",true,"Default",null,"saved",new string[0],"Test read error");
+   Call(panel,"SetState",true,"Default",null,"saved",new string[0],"Test read error",true);
    Check(!Find(panel,"UseSavedFrame").Enabled&&Find(panel,"SavedFrameState").Text.Contains("Test read error"),"unreadable definition is reported without claiming it is missing");
-   Call(panel,"SetState",false,"Default",saved,"saved",new string[0],null);Check(!panel.Visible,"frame-specific instructions are hidden for ordinary components");form.Close();
+   Call(panel,"SetState",false,"Default",saved,"saved",new string[0],null,true);Check(!panel.Visible,"frame-specific instructions are hidden for ordinary components");form.Close();
   }
   Check(File.ReadAllBytes(projectPath).SequenceEqual(bytes)&&File.ReadAllBytes(doc+".truemesh-prep.json").SequenceEqual(prepBytes),"searching and viewing frame status do not modify saved assignments");
   File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS: separate-process frame/group persistence and assignment/search UI");

@@ -1,15 +1,37 @@
 """Check architecture coverage and find the owner and refusal case for a workflow."""
 import argparse
 import ast
+from collections import Counter
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 AREA = Path(__file__).resolve().parent
 ROOT = AREA.parents[3]
 PIPELINE = ROOT / "beamng.cad/FramePipeline"
+PREFIX = "BeamNG.Cad."
+VARIANTS = {
+    "Preparation.SavedProjectOpening.Resume": "Preparation.SavedProjectOpening.Open",
+    "FramePipeline.PackageDeliveryInspection.Latest": "FramePipeline.PackageDeliveryInspection.Open",
+}
+REVIEW_LOADER = PREFIX + "UI.GenerationReview.Load"
+INSTANCE_HELPERS = {PREFIX + name for name in (
+    "UI.GenerationReview.Save", "MainSwAddIn.OnConnect", "MainSwAddIn.OnDisconnect")}
+
+
+def read_registry(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"{path.name}: duplicate registration key {key}")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_bytes(), object_pairs_hook=unique)
 
 
 def indexed(rows, key, label):
@@ -74,26 +96,75 @@ def check_job_store_access(tree, path, directory):
             raise ValueError(f"{path.name}:{node.lineno}: submit through the verified job owner")
 
 
+def module_code(node):
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+        return
+    yield node
+    for child in ast.iter_child_nodes(node):
+        yield from module_code(child)
+
+
+def main_guard(test):
+    if isinstance(test, ast.BoolOp):
+        return any(main_guard(term) for term in test.values)
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
+        return False
+    pair = (test.left, test.comparators[0])
+    return (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
+            and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair))
+
+
+def launches_worker(tree):
+    systems = {"sys"}
+    arguments = set()
+    for node in module_code(tree):
+        if isinstance(node, ast.Import):
+            systems.update(a.asname or a.name for a in node.names if a.name == "sys")
+        elif isinstance(node, ast.ImportFrom) and node.module == "sys":
+            arguments.update(a.asname or a.name for a in node.names if a.name == "argv")
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in arguments:
+            return True
+        elif isinstance(node, ast.Attribute) and node.attr == "argv" and isinstance(node.value, ast.Name):
+            if node.value.id in systems:
+                return True
+        elif isinstance(node, ast.If) and main_guard(node.test):
+            return True
+        elif isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
+            target = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            if target in {"main", "cli", "parse_args", "parse_known_args"}:
+                return True
+    return False
+
+
 def executable_workers(directory):
     workers = set()
     for path in directory.rglob("*.py"):
         source = path.read_bytes()
-        if b"__main__" not in source and b"_persist" not in source:
-            continue
         tree = ast.parse(source, filename=str(path))
         if b"_persist" in source:
             check_job_store_access(tree, path, directory)
-        for node in tree.body:
-            if not isinstance(node, ast.If) or not isinstance(node.test, ast.Compare):
-                continue
-            test = node.test
-            if len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
-                continue
-            pair = (test.left, test.comparators[0])
-            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
-                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair)):
-                workers.add(path.relative_to(directory).as_posix())
+        if path.name == "__main__.py" or launches_worker(tree):
+            workers.add(path.relative_to(directory).as_posix())
     return workers
+
+
+def check_entry_point(op, workers, runtime, root):
+    target = op["entryPoint"]
+    if re.fullmatch(r"BeamNG\.Cad\.(?:\w+\.)+\w+", target):
+        return
+    tokens = target.split()
+    script = tokens[0]
+    if not script.endswith((".py", ".lua")) or len(tokens) > 2:
+        raise ValueError(f"{op['id']}: expected a direct script target or a managed method")
+    if op.get("location") == "repository":
+        ref = Path(script)
+        if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
+            raise ValueError(f"{op['id']}: missing repository script {script}")
+        return
+    if script.endswith(".py") and script not in workers:
+        raise ValueError(f"{op['id']}: unregistered worker {script}")
+    if f"FramePipeline/{script}" not in runtime or not (root / "beamng.cad/FramePipeline" / script).is_file():
+        raise ValueError(f"{op['id']}: missing runtime script {script}")
 
 
 def check_sources(families, catalog, guide, root):
@@ -104,10 +175,27 @@ def check_sources(families, catalog, guide, root):
     workers = owners(families, "workers")
     same_inventory(executable_workers(root / "beamng.cad/FramePipeline"), workers, "Executable Python workers")
     records = owners(families, "records")
-    factories = owners(families, "factories")
+    factories = {}
     routes = mapped_scenarios(guide)
     same_inventory((s for route in routes for s in route), (r["id"] for r in families), "Architecture map routes")
     for row in families:
+        if not isinstance(row["operations"], dict) or not isinstance(row.get("factories", {}), dict):
+            raise ValueError(f"{row['id']}: map operations to entry points and factories to actions")
+        if row.get("managed", {}).keys() - row["operations"].keys():
+            raise ValueError(f"{row['id']}: managed entry points must belong to the same scenario")
+        for operation, target in row["operations"].items():
+            declared = operations[operation]
+            if (target != declared["entryPoint"]
+                    or row.get("managed", {}).get(operation) != declared.get("managedEntryPoint")):
+                raise ValueError(f"{operation}: entryPoint or managedEntryPoint differs from {row['id']} dispatch")
+        for factory, action in row.get("factories", {}).items():
+            if factory in factories:
+                raise ValueError(f"{factory}: register a factory in only one scenario")
+            if action is not None and (not isinstance(action, str) or not action.isidentifier()):
+                raise ValueError(f"{factory}: specify the session action or null for a read-only result")
+            factories[factory] = action
+            if PREFIX + VARIANTS.get(factory, factory) not in row["operations"].values():
+                raise ValueError(f"{factory}: register the factory with its owning operation in {row['id']}")
         for key in ("rule", "loophole", "counterexample"):
             if not isinstance(row.get(key), str) or not row[key].strip():
                 raise ValueError(f"{row['id']}: describe {key}")
@@ -115,10 +203,13 @@ def check_sources(families, catalog, guide, root):
             ref = Path(row[key])
             if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
                 raise ValueError(f"{row['id']}: cannot resolve {key} {ref}")
+    props = ET.parse(root / "beamng.cad/RuntimeFiles.props")
+    runtime = {node.attrib["Include"].replace("\\", "/") for node in props.iter("CadRuntimeFile")}
     for op in operations.values():
         for key in ("host", "entryPoint"):
             if not isinstance(op.get(key), str) or not op[key].strip():
                 raise ValueError(f"{op['id']}: missing {key}")
+        check_entry_point(op, workers, runtime, root)
         for key in ("dependencies", "liveContext", "inputs", "outputs", "acceptedProvenance"):
             values = op.get(key)
             if (not isinstance(values, list) or not all(isinstance(s, str) and s.strip() for s in values)
@@ -135,19 +226,41 @@ def check_sources(families, catalog, guide, root):
 
 
 def check_assembly(assembly, operations, records, factories):
-    prefix = "BeamNG.Cad."
     # New namespaces outside the existing prefix must also appear in the inventory.
-    same_inventory((name.removeprefix(prefix) for name in assembly["records"]), records, "Compiled DataContract types")
+    same_inventory((name.removeprefix(PREFIX) for name in assembly["records"]), records, "Compiled DataContract types")
     managed = {entry for op in operations.values() for entry in (op["entryPoint"], op.get("managedEntryPoint", ""))
-               if entry.startswith(prefix)}
+               if entry.startswith(PREFIX)}
     missing = managed - set(assembly["methods"])
     if missing:
         raise ValueError(f"Public operations reference missing compiled methods: {sorted(missing)}")
-    compiled = [item for item in assembly["factories"] if item["entry"] in managed]
-    same_inventory((item["entry"].removeprefix(prefix) for item in compiled), factories, "Operation factories")
+    compiled = [item for item in assembly["factories"] if item["entry"] != REVIEW_LOADER]
+    same_inventory((item["entry"].removeprefix(PREFIX) for item in compiled), factories, "Operation factories")
+    expected = Counter(managed | {PREFIX + name for name in factories})
+    capture = PREFIX + "Preparation.SolidWorksCaptureApi.PublishAsync"
+    if capture in managed:
+        expected[capture] += 1
+    if REVIEW_LOADER in assembly["methods"]:
+        expected[REVIEW_LOADER] = 1
+    observed = Counter(assembly["methods"])
+    if observed != expected:
+        raise ValueError(f"Public static method or overload mismatch: unexpected {dict(observed - expected)}, "
+                         f"missing {dict(expected - observed)}")
+    observed = Counter(assembly["instanceMethods"])
+    expected = Counter(INSTANCE_HELPERS.intersection(observed))
     for item in compiled:
         if not item["sealed"] or any(item[key] for key in ("openConstructors", "writableFields", "writableProperties")):
             raise ValueError(f"{item['entry']}: issue a sealed session through the owner; make constructors private and prevent writable members outside the owner")
+        owner = item["issued"]
+        if owner != item["entry"].rsplit(".", 1)[0]:
+            raise ValueError(f"{item['entry']}: expected the declaring owner's session, received {owner}")
+        if item["unregisteredMembers"]:
+            raise ValueError(f"{owner}: unregistered session members {item['unregisteredMembers']}")
+        action = factories[item["entry"].removeprefix(PREFIX)]
+        if action:
+            expected[f"{owner}.{action}"] = 1
+    if observed != expected:
+        raise ValueError(f"Public method or overload mismatch: unexpected {dict(observed - expected)}, "
+                         f"missing {dict(expected - observed)}")
 
 
 def main():
@@ -158,8 +271,8 @@ def main():
     parser.add_argument("--assembly", type=Path, help="Inspect the compiled add-in on Windows")
     view.add_argument("--lookup", help="Scenario ID, operation ID, saved type, worker filename or session factory")
     args = parser.parse_args()
-    families = json.loads((AREA / "scenarios.json").read_bytes())
-    catalog = json.loads((PIPELINE / "api_operations.json").read_bytes())
+    families = read_registry(AREA / "scenarios.json")
+    catalog = read_registry(PIPELINE / "api_operations.json")
     guide = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8-sig")
     routes, operations, records, factories, workers = check_sources(families, catalog, guide, ROOT)
     if args.assembly:
@@ -187,9 +300,12 @@ def main():
                 print(f"**{title}**  {family[key]}\n")
             for key, title in (("owner", "Owner"), ("fixture", "Verification fixture")):
                 print(f"**{title}**  `{family[key]}`\n")
-            for key in ("operations", "workers", "records", "factories"):
+            for key in ("operations", "managed", "workers", "records", "factories"):
                 if family.get(key):
-                    print(f"**{key.title()}**  " + ", ".join(f"`{item}`" for item in family[key]))
+                    values = family[key]
+                    if isinstance(values, dict):
+                        values = [f"{name} -> {target}" if target else name for name, target in values.items()]
+                    print(f"**{key.title()}**  " + ", ".join(f"`{item}`" for item in values))
     elif args.list:
         for family in families:
             print(f"{family['id']:24} {family['owner']}")

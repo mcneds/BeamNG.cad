@@ -15,14 +15,6 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public BrakeContactPatch Contact;
     }
 
-    [DataContract] internal sealed class BrakeContactPatch
-    {
-        [DataMember] public string Document, Configuration;
-        [DataMember] public int DocumentStamp;
-        [DataMember] public double AreaM2;
-        [DataMember] public List<BrakeContactFace> Faces;
-    }
-
     // A saved measurement can be reported offline after its face records agree.
     // Only ReadContact resolves those faces against the live CAD occurrence.
     internal sealed class SavedBrakeContact
@@ -89,13 +81,50 @@ namespace BeamNG.Cad.Preparation
             project.Components.SingleOrDefault(c=>c.Id==id) ??
                 throw new InvalidOperationException("missing_component: select a saved component.");
 
+        private static void CheckSeat(VehicleProject project, string componentId, double heightM)
+        {
+            Group(project,componentId);
+            if (double.IsNaN(heightM) || heightM<0 || heightM>3)
+                throw new ArgumentOutOfRangeException(nameof(heightM),"Seat height must be between zero and three metres.");
+        }
+
+        private static void CheckBrake(string type, string mount, string station)
+        {
+            if (type!="rotor" && type!="caliper") throw new ArgumentException("Choose rotor or caliper.",nameof(type));
+            if (mount!="hub" && mount!="axle") throw new ArgumentException("Choose hub or axle.",nameof(mount));
+            bool corner=new[]{"FL","FR","RL","RR"}.Contains(station);
+            if (!corner && !(mount=="axle" && (station=="front" || station=="rear")))
+                throw new ArgumentException("Choose a corner, or a shared front or rear station for an axle brake.",nameof(station));
+        }
+
+        internal static void ValidateSave(VehicleProject project, VehicleProject previous)
+        {
+            var seat=project.SeatCamera;
+            if (seat!=null && (previous?.SeatCamera==null ||
+                SeatCameraSettings.State(seat)!=SeatCameraSettings.State(previous.SeatCamera) ||
+                previous.Components.Count(c=>c.Id==seat.ComponentId)!=project.Components.Count(c=>c.Id==seat.ComponentId)))
+                CheckSeat(project,seat.ComponentId,seat.HeightM);
+
+            foreach (var group in project.Components.Where(c=>c.Brake!=null)) {
+                var brake=group.Brake;
+                var saved=previous?.Components.SingleOrDefault(c=>c.Id==group.Id)?.Brake;
+                if (State(brake)==State(saved)) continue;
+                CheckBrake(brake.Type,brake.Mount,brake.Station);
+                if (brake.Contact==null) continue;
+                SavedBrakeContact.From(brake.Contact);
+                if (brake.Type!="caliper" || !brake.Contact.MeasuredFor(project,group))
+                    throw new InvalidOperationException("unmeasured_contact: measure the contact faces on this caliper.");
+            }
+            LimitStrap.ValidateSave(project,previous);
+        }
+
         private static VehicleConfigurationReceipt Change(string path, string pin, string operation, string componentId,
-            Action<VehicleProject,VehicleConfigurationReceipt> apply)
+            Action<VehicleProject,VehicleConfigurationReceipt> apply, PinnedCadProject context=null)
         {
             return VehicleProject.WithProjectLock(path, () => {
                 if (string.IsNullOrEmpty(pin) || ModPackage.Hash(path)!=pin)
                     throw new InvalidOperationException("stale_project: reload the saved project and review the settings.");
-                var project=VehicleProject.Load(path);
+                var project=context?.Project ?? VehicleProject.Load(path);
                 if (CompanionAssemblyLink.IsWorkingCopy(project))
                     throw new InvalidOperationException("source_project: edit these settings in the source project.");
                 var result=new VehicleConfigurationReceipt { Operation=operation, ComponentId=componentId,
@@ -110,9 +139,7 @@ namespace BeamNG.Cad.Preparation
         public static VehicleConfigurationReceipt SetSeatCamera(string path, string pin, string componentId, double heightM) =>
             Change(path,pin,"project.setSeatCamera",componentId,(project,result) => {
                 if (componentId==null) { project.SeatCamera=null; return; }
-                Group(project,componentId);
-                if (double.IsNaN(heightM) || heightM<0 || heightM>3)
-                    throw new ArgumentOutOfRangeException(nameof(heightM),"Seat height must be between zero and three metres.");
+                CheckSeat(project,componentId,heightM);
                 project.SeatCamera=new SeatCameraSettings { ComponentId=componentId, HeightM=heightM };
                 result.HeightM=heightM;
             });
@@ -122,11 +149,7 @@ namespace BeamNG.Cad.Preparation
             Change(path,pin,"component.setBrakeType",componentId,(project,result) => {
                 var group=Group(project,componentId);
                 if (type==null) { group.Brake=null; return; }
-                if (type!="rotor" && type!="caliper") throw new ArgumentException("Choose rotor or caliper.",nameof(type));
-                if (mount!="hub" && mount!="axle") throw new ArgumentException("Choose hub or axle.",nameof(mount));
-                bool corner=new[]{"FL","FR","RL","RR"}.Contains(station);
-                if (!corner && !(mount=="axle" && (station=="front" || station=="rear")))
-                    throw new ArgumentException("Choose a corner, or a shared front or rear station for an axle brake.",nameof(station));
+                CheckBrake(type,mount,station);
                 var contact=type=="caliper" && group.Brake?.Type==type && group.Brake.Mount==mount &&
                     group.Brake.Station==station ? group.Brake.Contact : null;
                 var measurement=SavedBrakeContact.From(contact);
@@ -141,13 +164,12 @@ namespace BeamNG.Cad.Preparation
             var context=new PinnedCadProject(app,path,pin,document,configuration,CancellationToken.None);
             return Change(path,pin,"component.measureCaliperFaces",componentId,(project,result) => {
                 var group=Group(project,componentId);
-                var patch=ReadContact(context.Model,context.Selection,group,useSavedFaces);
-                context.VerifyContext(); context.VerifyPin();
+                var patch=BrakeContactPatch.Measure(context,group,useSavedFaces);
                 group.Brake.Contact=patch;
                 result.ComponentType=group.Brake.Type; result.Mount=group.Brake.Mount; result.Station=group.Brake.Station;
                 result.FaceCount=patch.Faces.Count; result.ContactAreaM2=patch.AreaM2;
                 result.Document=patch.Document; result.Configuration=patch.Configuration; result.DocumentStamp=patch.DocumentStamp;
-            });
+            },context);
         }
 
         public static VehicleConfigurationReceipt SetLimitStrap(ISldWorks app, string path, string pin,
@@ -178,10 +200,40 @@ namespace BeamNG.Cad.Preparation
                 context.VerifyContext(); context.VerifyPin();
                 result.StrapId=(next ?? previous).Id;
                 result.Document=document; result.Configuration=configuration;
-            });
+            },context);
+        }
+    }
+
+    [DataContract] internal sealed class BrakeContactPatch
+    {
+        [DataMember] public string Document, Configuration;
+        [DataMember] public int DocumentStamp;
+        [DataMember] public double AreaM2;
+        [DataMember] public List<BrakeContactFace> Faces;
+
+        private object measuredAttempt;
+        private BrakeComponentSettings measuredFor;
+        private string measurement;
+
+        internal static BrakeContactPatch Measure(PinnedCadProject context, ComponentDefinition group, bool useSaved)
+        {
+            var patch=ReadContact(context.Model,context.Selection,group,useSaved);
+            context.VerifyContext(); context.VerifyPin();
+            patch.measuredAttempt=context.Project.SaveAttempt;
+            patch.measuredFor=group.Brake;
+            patch.measurement=patch.State(group);
+            return patch;
         }
 
-        internal static BrakeContactPatch ReadContact(ModelDoc2 model, FrameSelection selection, ComponentDefinition group, bool useSaved)
+        private string State(ComponentDefinition group) => VehicleConfiguration.State(new {
+            group.Id, group.BodyIds, group.CadSourceDocument, group.Configuration,
+            group.Brake.Type, group.Brake.Mount, group.Brake.Station, Patch=this
+        });
+
+        internal bool MeasuredFor(VehicleProject project, ComponentDefinition group) =>
+            measuredAttempt==project.SaveAttempt && measuredFor==group.Brake && measurement==State(group);
+
+        private static BrakeContactPatch ReadContact(ModelDoc2 model, FrameSelection selection, ComponentDefinition group, bool useSaved)
         {
             selection.ValidateDocument();
             if (group.Brake?.Type!="caliper") throw new InvalidOperationException("Select a caliper component first.");

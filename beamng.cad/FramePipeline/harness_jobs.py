@@ -11,6 +11,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -141,9 +142,33 @@ def _request_key(request_id):
     return hashlib.sha256(request_id.encode()).hexdigest()
 
 
-def _persist(db, request_id, request):
+def _persist(db, request_id, prepared, *, parent_job=None, **vehicle_options):
+    from build_jobs import PreparedBuild
+    from sweep_jobs import PreparedSweep, selected_package
+    if type(prepared) is VerifiedVehiclePlan:
+        request = _vehicle_request(prepared.package, prepared.as_dict(), **vehicle_options)
+    elif type(prepared) in (PreparedBuild, PreparedSweep) and not vehicle_options:
+        request = json.loads(prepared.payload)
+    else:
+        raise TypeError("Store only an owner-issued vehicle plan, build or sweep")
+    if parent_job is not None:
+        request["parentJob"] = parent_job
     job = _request_key(request_id)
     data = canonical(request)
+    existing = db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()
+    if existing:
+        if existing[0] != data:
+            raise ValueError("Request ID already identifies different inputs")
+        return job
+    pin = request["plan"]
+    if type(prepared) is VerifiedVehiclePlan:
+        VerifiedVehiclePlan.from_saved(prepared.package, pin)
+    elif type(prepared) is PreparedSweep and "packages" in pin:
+        for index in range(len(pin["values"])):
+            selected_package(pin, index)
+    else:
+        from capture_manifest import verify
+        verify(request["manifest"], pin["snapshot"])
     with db:
         db.execute("INSERT OR IGNORE INTO jobs(id,request) VALUES(?,?)", (job, data))
         existing, = db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()
@@ -157,16 +182,7 @@ def submit_prepared_job(db, request_id, prepared, *, parent_job=None):
     from sweep_jobs import PreparedSweep
     if type(prepared) not in (PreparedBuild, PreparedSweep):
         raise TypeError("Submit a PreparedBuild or PreparedSweep created by its owner")
-    request = json.loads(prepared.payload)
-    # A committed request keeps its original identity after inputs have been archived.
-    # A new build needs the payload bytes. Prebuilt sweeps already verified their packages.
-    existing = db.execute("SELECT 1 FROM jobs WHERE id=?", (_request_key(request_id),)).fetchone()
-    if not existing and not request["plan"].get("packages"):
-        from capture_manifest import verify
-        verify(request["manifest"], request["plan"]["snapshot"])
-    if parent_job is not None:
-        request["parentJob"] = parent_job
-    return _persist(db, request_id, request)
+    return _persist(db, request_id, prepared, parent_job=parent_job)
 
 
 def _vehicle_request(package, pin, game, profile, startup_timeout=None, parent_job=None):
@@ -184,8 +200,8 @@ def _vehicle_request(package, pin, game, profile, startup_timeout=None, parent_j
 def submit_vehicle(db, request_id, verified: VerifiedVehiclePlan, *, game, profile, startup_timeout=None, parent_job=None):
     if type(verified) is not VerifiedVehiclePlan:
         raise TypeError("Submit a VerifiedVehiclePlan from the vehicle planner")
-    request = _vehicle_request(verified.package, verified.as_dict(), game, profile, startup_timeout, parent_job)
-    return _persist(db, request_id, request)
+    return _persist(db, request_id, verified, game=game, profile=profile,
+                    startup_timeout=startup_timeout, parent_job=parent_job)
 
 
 def submit_saved_vehicle(db, request_id, package, saved, **options):
@@ -238,6 +254,57 @@ class Cancellation:
 def checked_receipt(path, expected):
     """Read historical evidence without treating it as authority to credit a new repeat."""
     return checked_record(path, expected)[0]
+
+
+def _matches_score(receipt, scored):
+    fields = {"scenario": "scenario", "scenarioStatus": "status", "qualificationStatus": "qualification_status",
+              "recordingStatus": "recording_status", "observed": "api_observed", "spawned": "api_spawn",
+              "metrics": "metrics", "checks": "checks", "telemetrySha256": "telemetry_sha256"}
+    return all(key in receipt and source in scored and canonical(receipt[key]) == canonical(scored[source])
+               for key, source in fields.items())
+
+
+def _replay_score(path, receipt, request):
+    from frame_harness.vehicle import SCENARIOS, analyze
+    plan = request["plan"]
+    build, _, raw, _ = inspect_revision(request["package"], plan["revision"])
+    if build["zip_sha256"] != plan["zipSha256"]:
+        raise ValueError("Vehicle package changed before scoring")
+    trace = (path.parent / receipt["telemetry"]).resolve()
+    if trace.name != "vehicle.csv":
+        raise ValueError("Expected the original vehicle.csv recording")
+    inputs = ("vehicle.csv", "completion.json", "spawn.json", "compiled.json", "job.json", "build_manifest.json", "final.png",
+              "render_meshes.json", "diagnostic-ballast.json", "motion_diagnostics.json")
+    with tempfile.TemporaryDirectory(prefix="vehicle-score-") as scratch:
+        folder = Path(scratch)
+        pins = {}
+        for name in inputs:
+            source = trace.parent / name
+            if source.is_file():
+                data = source.read_bytes()
+                (folder / name).write_bytes(data)
+                pins[source] = hashlib.sha256(data).hexdigest()
+        manifest = json.loads(raw)
+        recorded = json.loads((folder / "build_manifest.json").read_bytes())
+        job = json.loads((folder / "job.json").read_bytes())
+        if canonical(recorded) != canonical(manifest) or canonical(job.get("manifest")) != canonical(manifest):
+            raise ValueError("Recording replay requires the selected manifest in both archived records")
+        spawn = receipt["spawned"]
+        if (job.get("id") != spawn["job_id"] or job.get("session_id") != spawn["session_id"]
+                or job.get("model") != manifest["model"] or job.get("config") != manifest["config"]
+                or job.get("scenario") != plan["scenario"] or job.get("duration") != SCENARIOS[plan["scenario"]]
+                or job.get("no_ui", False) is not (plan.get("runtimeMode") == "no_ui")):
+            raise ValueError("Recording replay found a different archived job")
+        completion = json.loads((folder / "completion.json").read_bytes())
+        if "vehicleId" in completion and (type(completion["vehicleId"]) is not int or
+                                          completion["vehicleId"] != receipt["spawned"]["vehicleId"]):
+            raise ValueError("Recording replay found a different completed vehicle")
+        replay = analyze(folder, manifest, plan["scenario"], completion)
+        if not _matches_score(receipt, replay):
+            raise ValueError("Recording differs from replay of the original vehicle evidence")
+        if any((digest(source) if source.is_file() else None) != pins.get(source)
+               for source in (trace.parent / name for name in inputs)):
+            raise ValueError("Recording evidence changed during scoring")
 
 
 def checked_record(path, expected, *, pinned=None, admitting=False):
@@ -297,11 +364,7 @@ def checked_record(path, expected, *, pinned=None, admitting=False):
         scored = json.loads(result_path.read_bytes())
         if scored.get("telemetry_sha256") != receipt["telemetrySha256"]:
             raise ValueError("Recording differs from the trace scored by the harness")
-        fields = {"scenario": "scenario", "scenarioStatus": "status", "qualificationStatus": "qualification_status",
-                  "recordingStatus": "recording_status", "observed": "api_observed", "spawned": "api_spawn",
-                  "metrics": "metrics", "checks": "checks"}
-        if any(key not in receipt or source not in scored or canonical(receipt[key]) != canonical(scored[source])
-               for key, source in fields.items()):
+        if not _matches_score(receipt, scored):
             raise ValueError("Recording disagrees with the original harness result")
         runtime = recorded_runtime(telemetry.parent)
         if runtime["mode"] != expected.get("runtimeMode", "rendered"):
@@ -335,18 +398,31 @@ def _credit_recording(db, root, job, number, verified):
     if type(verified) is not VerifiedVehicleRecording:
         raise TypeError("Credit a VerifiedVehicleRecording checked by the vehicle job owner")
     root = Path(root).resolve()
-    expected = json.loads(db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()[0])["plan"]
+    request = execution_request(db, job, "test.run")
+    expected = request["plan"]
+    if type(number) is not int or not 1 <= number <= expected["repeats"]:
+        raise ValueError("Recording is outside the planned repeat count")
     attempt = db.execute("SELECT spawn_job FROM vehicle_attempts WHERE job=? AND number=?", (job, number)).fetchone()
     if (verified._plan != canonical(expected) or not attempt or verified.attempt_id != attempt[0]
             or verified.path != (root / job / f"repeat-{number}" / "run-receipt.json").resolve()):
         raise ValueError("Recording belongs to a different planned repeat")
+    receipt, _ = checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
+    if not db.execute("SELECT 1 FROM jobs WHERE id=? AND active=?", (job, number)).fetchone():
+        raise ValueError("Recording is not for the active repeat")
+    _replay_score(verified.path, receipt, request)
     checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
     with db:
-        db.execute("INSERT INTO repeats VALUES(?,?,?,?)",
-                   (job, number, str(verified.path.relative_to(root)), verified.sha256))
+        inserted = db.execute("""INSERT INTO repeats
+            SELECT v.job,v.number,?,? FROM vehicle_attempts v JOIN jobs j ON j.id=v.job
+            WHERE v.job=? AND v.number=? AND v.spawn_job=? AND j.state='running' AND j.active=v.number""",
+            (str(verified.path.relative_to(root)), verified.sha256, job, number, verified.attempt_id))
+        if inserted.rowcount != 1:
+            raise ValueError("Recording is not for the active repeat")
 
 
-def execute_repeats(db, root, job, folder, request, token):
+def execute_repeats(db, root, job, token):
+    request = execution_request(db, job, "test.run")
+    folder = root / job
     expected = request["plan"]
     VerifiedVehiclePlan.from_saved(request["package"], expected)
     for number in range(1, expected["repeats"] + 1):
@@ -378,6 +454,26 @@ def execute_repeats(db, root, job, folder, request, token):
         _credit_recording(db, root, job, number, verified)
 
 
+def _job_operation(pin):
+    if "operation" not in pin:
+        if pin.get("scenario") not in ("acceleration", "settle") or pin.get("protocol") != f"vehicle.{pin['scenario']}/v1":
+            raise ValueError("Missing job operation or recognized vehicle protocol")
+        return "test.run"
+    if pin["operation"] not in ("sweep.run", "build.run"):
+        raise ValueError(f"Unknown job operation: {pin['operation']}")
+    return pin["operation"]
+
+
+def execution_request(db, job, operation):
+    row = db.execute("SELECT request FROM jobs WHERE id=? AND state='running'", (job,)).fetchone()
+    if row is None:
+        raise ValueError("Execution requires a running job")
+    request = json.loads(row[0])
+    if _job_operation(request["plan"]) != operation:
+        raise ValueError(f"Stored job does not authorize {operation}")
+    return request
+
+
 def execute(db, root, job):
     state = status(db, job)
     folder = root / job
@@ -393,15 +489,16 @@ def execute(db, root, job):
         token = Cancellation(db, job, request.get("parentJob"))
         final, reason = "completed", None
         try:
-            if expected.get("operation") == "sweep.run":
+            operation = _job_operation(expected)
+            if operation == "sweep.run":
                 from sweep_jobs import execute_sweep
-                execute_sweep(db, root, job, request, token)
-            elif expected.get("operation") == "build.run":
+                execute_sweep(db, root, job, token)
+            elif operation == "build.run":
                 from build_jobs import execute_build
                 with (folder / "executor.log").open("a", encoding="utf-8") as log, redirect_stdout(log):
-                    execute_build(db, folder, request, token)
+                    execute_build(db, folder, token)
             else:
-                execute_repeats(db, root, job, folder, request, token)
+                execute_repeats(db, root, job, token)
         except (Exception, KeyboardInterrupt) as exc:
             final = "cancelled" if token.is_set() or isinstance(exc, KeyboardInterrupt) else "failed"
             reason = str(exc) or final
@@ -412,10 +509,11 @@ def execute(db, root, job):
 
 def result(db, root, job):
     summary = status(db, job)
-    if summary["plan"].get("operation") == "sweep.run":
+    operation = _job_operation(summary["plan"])
+    if operation == "sweep.run":
         from sweep_jobs import result as sweep_result
         return sweep_result(db, root, summary)
-    if summary["plan"].get("operation") == "build.run":
+    if operation == "build.run":
         from build_jobs import build_result
         return build_result(db, root, summary)
     rows = []
