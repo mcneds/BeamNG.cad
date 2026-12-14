@@ -160,6 +160,12 @@ checks the project and receipt before activating CAD. Earlier member-split copie
 remain readable when their saved snapshot resolves to the same original working
 folder.
 
+Both Project buttons check the [reviewed source and destination](/reference/automation-api/#open-the-source-or-its-selected-companion)
+before switching assemblies. If another window saves the project you have open,
+use **Open saved project** to reload it. For a changed destination, profile or
+companion choice, reopen **Project** and review the paths. You can still open
+the source if the working assembly is missing.
+
 ![Companion update controls showing pending assignment changes](/assets/companion-assembly-controls.png)
 
 An update applies source group names, roles, settings, list order, CAD selections,

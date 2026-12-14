@@ -193,3 +193,61 @@ stale-receipt and unrelated-link refusals must preserve selection, activation
 and saved files. The [managed result](evidence/companion-open-managed.json)
 leaves this native comparison open. Preserve the historical receipt when
 recording a new result.
+
+### Reproduce the pending attachment check
+
+The **Locate existing companion** dialog calls `ReviewAttachment` before
+confirmation and `Attach` afterward. The managed probe used the same two
+methods with the source, current copy and alternate family created by
+`Test-CompanionState.ps1`. At `fd90b9d` the following consecutive cases both
+failed in the disposable fixture (`api-linked-20261214-145849-0ac97a81`).
+
+1. Review the alternate root receipt. Hold the existing source link open with
+   `File.OpenRead` while attaching the alternate. The second write failed.
+   The source kept its old choice, but a new working link and a temporary
+   source link remained.
+2. Review the alternate again. Replace its project and assembly fields with
+   another valid saved pair in the same working folder before confirmation.
+   The owner accepted the replacement assembly without another review.
+
+Repeat with both production dialogs and an independent client when promoting
+this action. Compare the entire fixture tree after each refusal, including
+the previous links, backups and preferences. Opening an existing selection
+does not exercise this write path.
+
+### Workspace source and current companion
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA against a registration-disabled build. Keep the
+`workspace-*` subdirectories. Each accepted case contains independent `api.json`
+and `button.json` receipts. Keep the sibling `workspace-inputs` directory too.
+Each project, saved profile and family or selected receipt is stored there
+under its SHA-256 from the review. Rehash that copy when comparing the
+receipts after the suite finishes. Later recovery cases deliberately replace
+or remove files at the original paths. Check the actual target and saved
+settings as well as receipt equality. The fixture exercises the Project page and header against
+simulated hosts. It checks for changed settings, backups, selections and fixture
+bytes after refusal. A simulated unavailable configuration must restore the
+original document, leave an existing target open and close a newly opened clean
+target. These are managed checks only.
+
+For native acceptance the release owner needs disposable copies of a source,
+family A with a previous revision, and family B for the same source. Keep a
+separate unlinked source. Record the DLL hash, SolidWorks revision, document
+paths, active configurations, selected object references, project and profile
+hashes and both family receipts before each run. Use isolated settings per caller.
+
+1. Select B on the source. From A's earlier revision use the header and then,
+   after resetting the initial state, the Project page's **Open current companion**.
+   From B use **Open source project**. Repeat each with a separate client using
+   `CompanionOpening.ReviewWorkspace` and `OpenWorkspace` on the owning STA.
+2. Compare the logged receipts and the actual active assembly and configuration
+   for each pair. Check that the UI remembers only the reviewed destination.
+   Repeat source opening for an unlinked project and with the working CAD file
+   absent from the isolated fixture.
+3. Between display and click, and between client review and activation, switch
+   the source choice to A. Repeat with a changed target project, a changed
+   profile and a link copied onto an unrelated project. Require an actionable
+   refusal, unchanged active document and selected object references, unchanged
+   remembered choices and no file changes beyond the injected edit. Restore
+   the fixture between runs. Retain receipts and before/after hashes privately.
