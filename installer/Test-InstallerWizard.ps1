@@ -21,6 +21,11 @@ function Assert-FullWizardRunner {
 }
 
 function Assert-WizardAuthoring($packageInfo) {
+    $resume = @(Read-MsiRows $packageInfo.Path 'SELECT `Action`, `Condition` FROM `InstallUISequence`' @('Action','Condition') |
+        Where-Object Action -CEQ 'ResumeDlg')
+    if ($resume.Count -ne 1 -or $resume[0].Condition -cne 'Installed AND (RESUME OR (Preselected AND NOT BeamngDirectRegistrationUi))') {
+        throw 'ResumeDlg must preserve interrupted installs without asking direct Repair or Remove users to install again.'
+    }
     $properties = @{}
     foreach ($row in Read-MsiRows $packageInfo.Path 'SELECT `Property`, `Value` FROM `Property`' @('Property','Value')) {
         $properties[$row.Property] = $row.Value
