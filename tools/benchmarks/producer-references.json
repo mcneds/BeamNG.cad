@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "producers": [
+    {
+      "id": "linux-skylakex",
+      "fingerprint": {
+        "python": "3.12.16",
+        "packages": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "Pillow": "13.0.0",
+          "matplotlib": "3.10.8",
+          "threadpoolctl": "3.6.0"
+        },
+        "platform": {
+          "system": "Linux",
+          "machine": "x86_64",
+          "libc": [
+            "glibc",
+            "2.39"
+          ]
+        },
+        "interpreter": "a9daa2903823e8bc0ce562bcf07be5a9ae27cf5d9d6dccf492438f0a310c0982",
+        "math": "42e90a3b6311807a11a0b490d901b030776d4dea9eb39747109d62ff15200dc3",
+        "numpy": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd",
+        "scipy": "95502d302bd1c2889c1ce7f0583c86baf06a9128e0c9c07640214dde988bbf85",
+        "blas": [
+          {
+            "library": "8fb864c29cac4b25f6e2c139491ea96f2724dde42d51394f84e9c4a622e34790",
+            "architecture": "SkylakeX",
+            "threads": 1,
+            "version": "0.3.30"
+          },
+          {
+            "library": "ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12",
+            "architecture": "SkylakeX",
+            "threads": 1,
+            "version": "0.3.30"
+          }
+        ]
+      },
+      "source": {
+        "artifact": "16495247938",
+        "archive_sha256": "99d630691d315f78a09e0da5bb9f7633a11465dc74048728b5694f131a240121"
+      }
+    },
+    {
+      "id": "linux-haswell",
+      "fingerprint": {
+        "python": "3.12.16",
+        "packages": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "Pillow": "13.0.0",
+          "matplotlib": "3.10.8",
+          "threadpoolctl": "3.6.0"
+        },
+        "platform": {
+          "system": "Linux",
+          "machine": "x86_64",
+          "libc": [
+            "glibc",
+            "2.39"
+          ]
+        },
+        "interpreter": "a9daa2903823e8bc0ce562bcf07be5a9ae27cf5d9d6dccf492438f0a310c0982",
+        "math": "42e90a3b6311807a11a0b490d901b030776d4dea9eb39747109d62ff15200dc3",
+        "numpy": "ba96467ae494babaf7c3458b09cc03c4200c2e10010860d80e452ffb8b01c8cd",
+        "scipy": "95502d302bd1c2889c1ce7f0583c86baf06a9128e0c9c07640214dde988bbf85",
+        "blas": [
+          {
+            "library": "8fb864c29cac4b25f6e2c139491ea96f2724dde42d51394f84e9c4a622e34790",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          },
+          {
+            "library": "ee2039cf13a45e1e89f04d0cea9585657d93ffaa425594e1935161013fdf4e12",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          }
+        ]
+      },
+      "source": {
+        "artifact": "16496181904",
+        "archive_sha256": "a2b4d495fbb53f7c6ce48b833e620d8a15a24f8a8374087086dc74625be650e3"
+      },
+      "outputs": {
+        "physics_sha256": "e31801a48f54f95c54d3861bdae0d57b0f453459be9c58c460d1a7988ca43675",
+        "payload_sha256": "ebd5f9135fb7900581f7a236c0337b26a6ce4f4fbca67d52f60df51104f60a11",
+        "generated_mass_kg": 318.13608310656184,
+        "numerical_support_mass_kg": 90.82105708969824,
+        "jbeam_sha256": "3bf0ddf0ec1742be9ad7b549727721dbad27fe521fb8de69ba5d66d3de27a982",
+        "restored_mass_physics_sha256": "e23344d7251bb37b4a217db3e89b87aea6a2f148965a2d7050aface7282ab57c"
+      }
+    },
+    {
+      "id": "windows-haswell",
+      "fingerprint": {
+        "python": "3.12.16",
+        "packages": {
+          "numpy": "2.3.5",
+          "scipy": "1.17.0",
+          "Pillow": "13.0.0",
+          "matplotlib": "3.10.8",
+          "threadpoolctl": "3.6.0"
+        },
+        "platform": {
+          "system": "Windows",
+          "machine": "AMD64",
+          "libc": []
+        },
+        "interpreter": "114a74946db1d2351f410e01c3651065c213264cdb08d9eacbfc8362c9960126",
+        "math": null,
+        "numpy": "f3864a0c1d52317877a9d5b48262f89360f7d67854ae68c41bce535f6582209e",
+        "scipy": "dc3a58979d7ca4e573a275d78df07e543664ecce2f2a13f1c6462d1463cc3bd5",
+        "blas": [
+          {
+            "library": "64eda39e79589aedb16f58e5547eb599f0b5855505d56b9d40022e2eee354a0b",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          },
+          {
+            "library": "9e3e5a4229c1ca39f10dc82bba9e2b2bf48037790932566f37aff1a7ccf3588f",
+            "architecture": "Haswell",
+            "threads": 1,
+            "version": "0.3.30"
+          }
+        ]
+      },
+      "source": {
+        "commit": "c6f7dbd1b70648be1dba6eedc994cb87b132cf4f",
+        "description": "Windows x64, CPython 3.12.16, source and bundled workers"
+      },
+      "outputs": {
+        "physics_sha256": "9abbc607f853e1cbb6123e758e7dfd0b818fdf2948f0666f0392f3d7c8bf778e",
+        "payload_sha256": "10978bc611f335758ddf0d6cf6aca84026031fbb02098b8b90ba6ee26be7a60f",
+        "generated_mass_kg": 318.1360831065618,
+        "numerical_support_mass_kg": 90.82105708969819,
+        "jbeam_sha256": "e063adb59a4a9f585c6ebd9d661891c3a780c61b68795b33086ffd6938aadfeb",
+        "restored_mass_physics_sha256": "23c6831a19f6f63933562a2ee000e95d598819c1ef0726a864bd610519b088c9"
+      }
+    }
+  ]
+}

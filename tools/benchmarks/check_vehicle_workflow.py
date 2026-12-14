@@ -31,6 +31,65 @@ def require(condition, message):
         raise AssertionError(message)
 
 
+def numerical_environment():
+    """Observe the active libraries in the interpreter used to launch every build."""
+    import math
+    import platform
+    from importlib.metadata import version
+    import numpy as np
+    import scipy.linalg
+    from threadpoolctl import threadpool_info
+
+    def library(path):
+        return dict(file=Path(path).name, sha256=benchmark.digest(Path(path)))
+
+    backends = [item for item in threadpool_info() if item["user_api"] == "blas"]
+    for backend in backends:
+        backend["library"] = library(backend.pop("filepath"))
+    return dict(
+        python=platform.python_version(), platform=dict(system=platform.system(),
+            machine=platform.machine(), libc=list(platform.libc_ver()) if sys.platform == "linux" else []),
+        packages={name: version(name) for name in ("numpy", "scipy", "Pillow", "matplotlib", "threadpoolctl")},
+        native_modules=dict(python_executable=library(Path(sys.base_prefix) / "python312.dll" if sys.platform == "win32" else sys.executable),
+                            python_math=library(math.__file__) if hasattr(math, "__file__") else {},
+                            numpy_umath=library(np._core._multiarray_umath.__file__),
+                            scipy_flapack=library(scipy.linalg._flapack.__file__)),
+        blas=backends)
+
+
+def fingerprint(environment):
+    modules = environment["native_modules"]
+    return dict(python=environment["python"].split()[0], packages=environment["packages"],
+                platform={k: environment["platform"][k] for k in ("system", "machine", "libc")},
+                interpreter=modules["python_executable"]["sha256"], math=modules["python_math"].get("sha256"),
+                numpy=modules["numpy_umath"]["sha256"], scipy=modules["scipy_flapack"]["sha256"],
+                blas=sorted([dict(library=b["library"]["sha256"], architecture=b["architecture"],
+                                  threads=b["num_threads"], version=b["version"])
+                             for b in environment["blas"]], key=lambda b: b["library"]))
+
+
+def select_producer(catalog, observed):
+    matches = [p for p in catalog["producers"] if p["fingerprint"] == observed]
+    require(len(matches) == 1, "Unknown or ambiguous numerical producer. Review receipts/producer.json")
+    return matches[0]
+
+
+def exact_reference(golden, reference, producer):
+    """Change only the reviewed numerical outputs. All other entries come from the original."""
+    if "outputs" not in producer:
+        require(producer["id"] == "linux-skylakex", "Missing exact producer outputs")
+        return golden, reference
+    outputs = producer["outputs"]
+    expected = copy.deepcopy(golden)
+    build = expected["build"]
+    jbeam, = (path for path in build["files"] if path.endswith(".jbeam"))
+    build["files"][jbeam] = outputs["jbeam_sha256"]
+    for key in ("payload_sha256", "generated_mass_kg", "numerical_support_mass_kg"):
+        build[key] = outputs[key]
+    build["physics_sha256"] = outputs["restored_mass_physics_sha256"]
+    return expected, dict(reference, physics_sha256=outputs["physics_sha256"])
+
+
 def physics_digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode()).hexdigest()
@@ -57,10 +116,10 @@ def check_baseline(directory, golden, reference):
     frame = benchmark.read(directory / "manifest.json")["frame_calibration"]
     require(frame["qualification_status"] == "diagnostic" and frame["local_mount_reference_qualified"] is False,
             "The synthetic frame's local physical reference must remain unqualified")
-    require(summary["files"] == golden["build"]["files"], "Historical package entry bytes changed")
+    require(summary["files"] == golden["build"]["files"], "Exact producer package entry bytes changed")
     for field in ("payload_sha256", "explicit_nodes", "explicit_beams", "wheels", "joints",
                   "generated_mass_kg", "numerical_support_mass_kg", "recording_status", "qualification_status"):
-        require(summary[field] == golden["build"][field], "Historical baseline differs: " + field)
+        require(summary[field] == golden["build"][field], "Exact producer baseline differs: " + field)
     snapshot = benchmark.read(directory / "physics.snapshot.json")
     check_physics_transition(snapshot, golden, reference)
     require(summary["physics_sha256"] == snapshot["sha256"], "Package receipt and physical snapshot differ")
@@ -202,6 +261,11 @@ def run(output, pipeline):
             and reference["unchanged_package_entries"] == len(golden["build"]["files"]),
             "Current reference does not identify the original fixture and baseline")
     require(benchmark.digest(benchmark.FIXTURE / "capture.zip") == golden["capture_archive_sha256"], "Capture archive changed")
+    observed = fingerprint(numerical_environment())
+    benchmark.write(work.output / "receipts/producer.json", observed)
+    catalog = benchmark.read(REFERENCE.with_name("producer-references.json"))
+    producer = select_producer(catalog, observed)
+    expected, selected_reference = exact_reference(golden, reference, producer)
     operations = work.command("describe", ["describe"])
     ids = {operation["id"] for operation in operations["operations"]}
     require({"capture.inspect", "capture.validate", "capture.relocate", "capture.derive", "variant.build"} <= ids,
@@ -224,7 +288,7 @@ def run(output, pipeline):
     snapshot = golden["snapshot"]
     require(baseline_result["snapshot"] == snapshot, "Built a different capture")
     for name in ("first", "second"):
-        check_baseline(baseline / name, golden, reference)
+        check_baseline(baseline / name, expected, selected_reference)
 
     original = baseline / "relocated input with spaces/capture"
     manifest = original / "capture.json"
@@ -251,7 +315,7 @@ def run(output, pipeline):
     staged_worker, staged_count = work.stage_runtime()
     staged_denied = [*work.denied, work.pipeline]
     work.build("staged-baseline", manifest, snapshot, worker=staged_worker, denied=staged_denied)
-    check_baseline(work.output / "staged-baseline", golden, reference)
+    check_baseline(work.output / "staged-baseline", expected, selected_reference)
 
     variants = {}
     for ratio in (7., 8., 9.):
@@ -314,8 +378,11 @@ def run(output, pipeline):
             "preflight", "registered-sidecars", "staged-baseline", "three-variants", "repeated-staged-variant",
             "deterministic-derivation", "derived-generation", "invalid-and-foreign-refusals"],
         complete_builds=len(completed_builds), build_outputs=completed_builds,
-        matched_historical_package_entries=len(golden["build"]["files"]),
-        historical_physics_sha256=golden["build"]["physics_sha256"], current_physics_sha256=reference["physics_sha256"],
+        producer=producer["id"], matched_producer_package_entries=len(expected["build"]["files"]),
+        matched_historical_package_entries=sum(expected["build"]["files"][k] == v
+                                               for k, v in golden["build"]["files"].items()),
+        restored_mass_physics_sha256=expected["build"]["physics_sha256"],
+        historical_physics_sha256=golden["build"]["physics_sha256"], current_physics_sha256=selected_reference["physics_sha256"],
         physical_snapshot_difference=reference["physical_snapshot_difference"], staged_files=staged_count,
         source_relocated_staged_physics_and_payload_equal=True, original_input_directories_removed=True,
         variants={ratio: value["receipt"] for ratio, value in variants.items()},
@@ -347,5 +414,5 @@ def main():
 if __name__ == "__main__":
     if os.environ.get("OPENBLAS_NUM_THREADS") != "1" or os.environ.get("PYTHONHASHSEED") != "0":
         environment = dict(os.environ, OPENBLAS_NUM_THREADS="1", PYTHONHASHSEED="0", PYTHONDONTWRITEBYTECODE="1")
-        os.execve(sys.executable, [sys.executable, "-B", *sys.argv], environment)
+        raise SystemExit(subprocess.call([sys.executable, "-B", *sys.argv], env=environment))
     main()

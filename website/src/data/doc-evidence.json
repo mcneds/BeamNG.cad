@@ -334,7 +334,7 @@
         "website/public/assets/licenses/katex.txt"
       ],
       "refresh": "Review runtime versions, build commands and Cloudflare deployment instructions.",
-      "reviewed": "2026-12-08",
+      "reviewed": "2026-12-14",
       "hashes": {
         "tools/Export-HandbookWorkspace.ps1": "899f995c63ec535025f8a1036712a127d2b5995bd19b07ca81e8f91bec138031",
         "tools/HandbookAssemblyFixture.cs": "11f0c8e464cdf47256cb4fcbeac5a354ec01dfd7b7a7f3c90e8645f26ad45c56",
@@ -348,7 +348,7 @@
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
         "website/scripts/deploy.mjs": "fe7b4a8c9a6adc49d52292f85f7d9f545cf8139843073f11e3623adb6b6d2904",
-        "website/scripts/doc-evidence.mjs": "ff9aaa2e9dd96ae0e4f782d5270236db24d06dbafc103f498cd96ad495559641",
+        "website/scripts/doc-evidence.mjs": "c9019bfeb6918ac6ff64dce4e562270cb49003126256f5258abf8f32a5cf0afe",
         "website/scripts/math-rendering.mjs": "f4961192d489f9221bda24839f564b83b4c8e4e1cc40dba2a3d9d479a8cb2b7c",
         "website/scripts/math-rendering.test.mjs": "1d1fcfd198ce4ae82dffd482878d9edb18c8e71071d5590d1ad030e879cab12d",
         "website/scripts/preview-artifact.mjs": "48055a99c48f642e71c65193e017cd5504d0081aee6dee960d2688d1042d3042",
@@ -715,6 +715,7 @@
         "tools/benchmarks/vehicle_benchmark.py",
         "tools/benchmarks/check_vehicle_workflow.py",
         "tools/benchmarks/current-baseline.json",
+        "tools/benchmarks/producer-references.json",
         "tools/benchmarks/requirements.txt",
         "tools/benchmarks/requirements-rebuild.txt",
         "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json",
@@ -735,10 +736,11 @@
         "tests/fixtures/benchmarks/analytic-roadster-v1/golden.json": "57bf30e211917666a3f0ded909c84d32a66f85467f8a0ee4738053179951a502",
         "tests/fixtures/benchmarks/analytic-roadster-v1/preflight.json": "3db7ac5b22cfcd634fa0f4ab6f02a74a3903fc825b3574c0572bcf6ed477974b",
         "tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json": "4ddc09c78caebe70811e49d15281b5ee0ef4ae7d07504d360cc32bdf1dc8ffae",
-        "tools/benchmarks/check_vehicle_workflow.py": "a0e7ab8aae37536b0fc96648b3a17d0a2091a896723710cc14fd61dfbe079a97",
+        "tools/benchmarks/check_vehicle_workflow.py": "c05b518913736b692d82a85b2c5b7a8baead0e02f83e8db6e26a62d2b5328486",
         "tools/benchmarks/current-baseline.json": "c4cd326b333776fdfa069e999751c93106adb12525ac0c5c31bbe78c7690df00",
+        "tools/benchmarks/producer-references.json": "0b17684e4f0cf52eb5868d7b3c73f135035ad0668956a4cbca0baa5689b5c204",
         "tools/benchmarks/requirements-rebuild.txt": "f8bbe47c67f3da2821adaf9d8d94c1facdf62ea1339f0b64b78b99c412ba7bd8",
-        "tools/benchmarks/requirements.txt": "bb8557ba495cf024b4e959e46fb8de8e1d7903c539506c0d478675f9fda0e0b1",
+        "tools/benchmarks/requirements.txt": "cdcb79a7674f2500dbe9db97ca3da5c7cfe690f4bd0209a10fc84b72b3d66ebe",
         "tools/benchmarks/vehicle_benchmark.py": "c471bfca201a5f5f5e8a757ade94f609b98ff6e7c687980902c37bea7c13c871"
       }
     },
@@ -918,7 +920,7 @@
         "tests/test_synthetic_mechanisms.py": "f0aa07d47bc8b5435c83050c84faa4786e79cc2b7f75b29700c3667b5bbc62df",
         "tests/test_tire_resolution.py": "52bbaf8e890cdfc0b7626e101db7111ff055dad4082d4bc1358736fd62637e13",
         "tests/test_translating_rack.py": "c9ae99375d287d93e4235a0051436b142b03c3c96f7da74509571001e08e5971",
-        "tests/test_vehicle_benchmark.py": "38d19aa7ea454218cf1c652f069899941798a9db8af122cd976ac750855bf3cb",
+        "tests/test_vehicle_benchmark.py": "d64cf06ac3eabe346e7a754fcd5ecae4bb5ac2c541727c1aa56d61c6a3f2e485",
         "tests/test_vehicle_template_graph.py": "111321df1e51fb18471a6610febe2ce9bd3a9db082312f66b4e0d4738823b710",
         "tests/test_welded_panels.py": "4451ea8a99f4cdf2e7feeecac7b8c888b049102f90653a34edd1441a2fad14b0",
         "tools/generate-docs-dynamics.py": "d6011f27fef0a7ff3cdebc3faf3aea1b05f0cb4e9adb646d086ee5e39bf6f4f2",

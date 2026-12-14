@@ -60,16 +60,17 @@ handling and physical failure have not been qualified. The saved frame fit
 passes its numerical acceptance checks; its local mount reference remains
 unqualified.
 
-The [current integration receipt](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/current-baseline.json)
-records one ULP of source-mass summation difference from the original physics
-seal. Every other physical field and all 41 package entries remain identical;
-the calibration and physical qualification are unchanged.
+Windows and Linux run the same workflow with CPython 3.12.16. The check
+identifies the numerical libraries and BLAS kernel before building. An unknown
+environment fails. Each approved environment must reproduce its own exact
+package entries and physics checksums on repeated and relocated builds.
 
-The hosted check selects Ubuntu 24.04 and CPython 3.12.16. Compiler, system
-math libraries and CPU features also belong to the numerical producer. The
-[producer and mismatch guide](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks#numerical-producer-and-mismatch-evidence)
-records the passing versioned run, the failed rolling-image run and the exact
-runtime and generated files to retain when reporting a mismatch.
+The [original integration receipt](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/current-baseline.json)
+records a one-ULP change in the source-mass sum. The Linux SkylakeX build
+matches all 41 historical entries. The [producer references](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/producer-references.json)
+for Linux Haswell and Windows Haswell each pin a distinct main JBeam. Their
+other 40 entries retain the original hashes. The [reproduction guide](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks#numerical-producer-and-mismatch-evidence)
+explains the measured numerical differences and the limits of these checks.
 
 When changing the generator, retain the previous receipt and report which
 numerical properties changed. When changing the fixture, create a new
