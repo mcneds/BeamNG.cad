@@ -130,7 +130,10 @@ namespace BeamNG.Cad.UI
             base.OnLoad(e);var host=FindForm();if(host!=null)host.FormClosing+=(s,args)=>{if(!ResolveChanges())args.Cancel=true;};
         }
 
-        private static TextBox AddFolder(TableLayoutPanel parent, string label, string name, string value)
+        private Func<CommonDialog, IWin32Window, DialogResult> showPicker =
+            (dialog, owner) => dialog.ShowDialog(owner);
+
+        private TextBox AddFolder(TableLayoutPanel parent, string label, string name, string value)
         {
             var row = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 2 };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -144,11 +147,11 @@ namespace BeamNG.Cad.UI
             {
                 if (name.EndsWith("Executable")) {
                     using (var picker = new OpenFileDialog { Filter = "Executables|*.exe", FileName = text.Text })
-                        if (picker.ShowDialog(parent) == DialogResult.OK) text.Text = picker.FileName;
+                        if (showPicker(picker, parent) == DialogResult.OK) text.Text = picker.FileName;
                     return;
                 }
                 using (var dialog = new FolderBrowserDialog { Description = label, SelectedPath = text.Text })
-                    if (dialog.ShowDialog(parent) == DialogResult.OK) text.Text = dialog.SelectedPath;
+                    if (showPicker(dialog, parent) == DialogResult.OK) text.Text = dialog.SelectedPath;
             };
             row.Controls.Add(text, 0, 1);
             row.Controls.Add(browse, 1, 1);

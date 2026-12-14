@@ -83,7 +83,11 @@ if($Stage -eq 'Write') {
     try { $invalid.Save(); throw 'Invalid XML character was accepted' }
     catch { if($_.Exception.GetBaseException() -isnot [ArgumentException]){throw} }
     Check ((SavedFiles) -ceq $before) 'failed XML serialization preserves all files and removes the partial output'
-    CheckLockedSave $choices { $p.SelectProject($companion);$p.Save() }
+    foreach($file in $settingsPath,$choices){
+        if(!(Test-Path -LiteralPath ($file+'.bak'))){[IO.File]::WriteAllText($file+'.bak','earlier backup')}
+        CheckLockedSave $file { $p.SelectProject($companion);$p.Save() }
+        CheckLockedSave ($file+'.bak') { $p.SelectProject($companion);$p.Save() }
+    }
     $priorChoices=(Get-FileHash -LiteralPath $choices).Hash
     $priorSettings=(Get-FileHash -LiteralPath $settingsPath).Hash
     $p.SelectProject($companion);$p.Save()

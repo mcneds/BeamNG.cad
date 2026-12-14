@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T17:38:06Z",
-  "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
+  "observed": "2026-12-14T19:22:59Z",
+  "next": "Compare saved sheet thickness and coilover overrides, then profile and delivery edits. Retain the 153 unresolved controls and the live Workspace and Components checks with the release owner.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -330,6 +330,20 @@
       "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
       "evidence": "evidence/companion-attachment.json",
       "evidenceSha256": "1bab88ab86978d7d8e7a0a3e8e232cc3b005ac9ed37f22e55f4764484381c759"
+    },
+    {
+      "id": "control-inventory",
+      "label": "Trace the 167 pending controls and verify editor-only actions",
+      "acceptance": "Every pending ID has an owner, effect and check. Verify eight interface actions without engineering writes and follow both retired links to their replacements.",
+      "evidence": "evidence/control-inventory.json",
+      "evidenceSha256": "359777c78ad8008b132e588305f655d78d78945594fb12cdc38378cba4fb9095"
+    },
+    {
+      "id": "package-select-build",
+      "label": "Select a reviewed build without installing it",
+      "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
+      "evidence": "evidence/package-select-build.json",
+      "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
     },
     {
       "id": "offline-experiments",
