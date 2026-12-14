@@ -425,7 +425,8 @@ namespace BeamNG.Cad.UI
             var context=project==null?"beamng.cad — choose a vehicle project":session.Edition+"\r\n"+stage+" | "+Path.GetFileName(project.FilePath)+"\r\n"+
                 Path.GetFileName(project.SourceDocument)+" | "+configuration+"\r\nPackage: "+session.PackageLabel+"\r\n"+(problem??"CAD context current");
             var compact=stage=="Joints"&&project!=null;
-            header.Text=compact?session.Edition+"\r\nJoints | "+configuration+(problem==null?"":"\r\n"+problem):context;
+            var title=compact?session.Edition+"\r\nJoints | "+configuration+(problem==null?"":"\r\n"+problem):context;
+            header.Text=linkRefusal==null?title:title+"\r\n"+linkRefusal;
             var tooltip=compact?context:"";
             if(headerInfo.GetToolTip(header)!=tooltip)headerInfo.SetToolTip(header,tooltip);
             openCurrent.Visible = session.SourceChoice != null && session.LinkedCopy != null &&
@@ -448,16 +449,15 @@ namespace BeamNG.Cad.UI
             var canStop=(components?.CanStopTask??false)||(frame?.IsBusy??false)||(materialTask!=null&&!materialPickerOpen);
             stop.Visible=canStop;
             var taskLog="";
-            if (busy) linkRefusal = null;
             if(activeEditor!=null&&activeEditor==components)
             {
                 var message=components.TaskMessage;
-                task.Text=linkRefusal ?? (stage=="Joints"&&message.StartsWith("Project package:",StringComparison.Ordinal)?"":message);
+                task.Text=stage=="Joints"&&message.StartsWith("Project package:",StringComparison.Ordinal)?"":message;
                 taskLog=components.TaskLog;
             }
-            else if(activeEditor!=null&&activeEditor==frame){task.Text=linkRefusal??frame.TaskMessage;taskLog=frame.TaskLog;}
-            else if(activeEditor!=null&&activeEditor==delivery){task.Text=linkRefusal??delivery.TaskMessage;taskLog=delivery.TaskLog;}
-            else if(stage=="Materials"){task.Text=linkRefusal??materialTaskMessage;taskLog=materialTaskLog;}
+            else if(activeEditor!=null&&activeEditor==frame){task.Text=frame.TaskMessage;taskLog=frame.TaskLog;}
+            else if(activeEditor!=null&&activeEditor==delivery){task.Text=delivery.TaskMessage;taskLog=delivery.TaskLog;}
+            else if(stage=="Materials"){task.Text=materialTaskMessage;taskLog=materialTaskLog;}
             if((stage=="Project" || stage=="Overview") && creationLog.Length>0) taskLog=creationLog+System.Environment.NewLine+taskLog;
             var hasDetails=!string.IsNullOrWhiteSpace(taskLog);
             if(details.Text!=taskLog)details.Text=taskLog;

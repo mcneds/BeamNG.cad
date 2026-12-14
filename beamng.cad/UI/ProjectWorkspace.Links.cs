@@ -83,7 +83,11 @@ namespace BeamNG.Cad.UI
                 creationLog = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(opened);
                 Navigate("Project");
             }
-            catch (Exception error) { task.Text = linkRefusal = error.Message; }
+            catch (Exception error)
+            {
+                linkRefusal = error.Message;
+                UpdateHeader();
+            }
         }
     }
 

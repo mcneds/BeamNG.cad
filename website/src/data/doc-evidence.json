@@ -292,7 +292,7 @@
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
         "beamng.cad/UI/ExporterSettings.cs": "05d6740307e30c980e6984a0bdf1febcf719b1eeb74ab2af6bc65ace400d2692",
-        "beamng.cad/UI/ProjectWorkspace.cs": "911d50579fe16feb655023b0069ffad8eecdf667e762b8a0bc7575f24d2df62b",
+        "beamng.cad/UI/ProjectWorkspace.cs": "4dd3f0362003c08150c6c3052cb505011d58c47600835656796d84ae6af69579",
         "beamng.cad/UI/RegisteredButton.cs": "cd49512c288d52c96bf572898c1a29e3bf21eecabcc3cb3d663cb9433847df99",
         "beamng.cad/UI/ResponsiveLayout.cs": "847c853f961516693c1f847d4a4c41b79030a146459eee1e5ddc4c54f3a89d58",
         "beamng.cad/UI/SettingsPanel.cs": "e1040295938c19ffae6c24fcd2bfefb06a9b617f568bf2ce436ec26fde6d8778",
@@ -407,7 +407,7 @@
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "c373798b388d4b131fe364c3292f744c909d35e0c7626d8eb3527a847fc28070",
         "beamng.cad/UI/ComponentWorkflow.CompanionBodyRemoval.cs": "fff46f5a3af73810ae0abd46a0db9b7783f44b1d4709bfeeaeb06e8173487093",
         "beamng.cad/UI/ProjectSession.cs": "cc8b058a80332e0c2b54790f94f3d9192446567ab6cf96d97b9cd29821f002d1",
-        "beamng.cad/UI/ProjectWorkspace.Links.cs": "c1e767da415f3e7ed559ac147ff9ad38cc90a3b10c671b01349406a3707e7997"
+        "beamng.cad/UI/ProjectWorkspace.Links.cs": "9ab902778601dcf9e4712883846855e71583d149be16aebcad56141dfaee7ee5"
       }
     },
     "cad-assignments": {

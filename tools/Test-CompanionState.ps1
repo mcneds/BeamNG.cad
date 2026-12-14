@@ -135,7 +135,15 @@ public static class CompanionStateTest {
     Check((bool)type.GetMethod("Navigate",flags).Invoke(view,new object[]{"Delivery"})&&Member(view,"delivery")!=null,
      "workspace tests a stale header away from Project");
    }
+   if(scenario=="editor"){
+    Check((bool)type.GetMethod("Navigate",flags).Invoke(view,new object[]{"Components"})&&Member(view,"components")!=null,
+     "workspace tests later validation on Components");
+   }
    var button=(Button)view.Controls.Find(buttonName,true).Single();
+   var initialSession=Member(view,"session");
+   var initialSelection=initialSession.GetType().GetProperty("Project").GetValue(initialSession,null);
+   Check((string)initialSelection.GetType().GetProperty("FilePath").GetValue(initialSelection,null)==path,
+    "workspace "+scenario+" starts with the requested project after navigation");
    Check(button.Visible&&button.Enabled,"workspace "+scenario+" exposes "+buttonName);
    WorkspaceLinkReview review=null;string failure=null;
    try{review=CompanionOpening.ReviewWorkspace(path,Hash(path),destination,request.ProjectId,request.VehicleNamespace);}
@@ -153,16 +161,28 @@ public static class CompanionStateTest {
     if(refusal!=null){
      if(scenario=="stale"){
       type.GetMethod("UpdateTask",flags).Invoke(view,null);
-      Check(((Control)Member(view,"task")).Text.Contains("reopen the Project page"),"header refusal survives a Delivery timer update");
+      Check(((Control)Member(view,"header")).Text.Contains("reopen the Project page"),"header refusal survives a Delivery timer update");
      }
-     Check(failure!=null&&failure.Contains(refusal)&&((Control)Member(view,"task")).Text.Contains(refusal)&&
-      opened==null&&log==""&&ReferenceEquals(selected,project)&&((ModelDoc2)api.ActiveDoc).GetPathName()==initial&&
-      ((ModelDoc2)ui.ActiveDoc).GetPathName()==initial,"workspace "+scenario+" rejects "+refusal+" without switching");
+     Check(failure!=null&&failure.Contains(refusal)&&((Control)Member(view,"header")).Text.Contains(refusal)&&
+      opened==null&&log==""&&ReferenceEquals(selected,initialSelection)&&((ModelDoc2)api.ActiveDoc).GetPathName()==initial&&
+      ((ModelDoc2)ui.ActiveDoc).GetPathName()==initial,"workspace "+scenario+" rejects "+refusal+" without switching. API "+failure+" UI "+((Control)Member(view,"header")).Text);
      if(unavailable!=null)Check((api.GetOpenDocumentByName(unavailable)!=null)==preloaded&&
       (ui.GetOpenDocumentByName(unavailable)!=null)==preloaded,"workspace failed activation releases only newly opened documents");
      Preserved(folder,before);
+     if(scenario=="editor"){
+      var editor=Member(view,"components");
+      var name=(TextBox)Member(editor,"componentName");
+      var old=name.Text;
+      name.Text="";
+      ((Button)Member(editor,"applyComponentDraft")).PerformClick();
+      type.GetMethod("UpdateTask",flags).Invoke(view,null);
+      Check(((Control)Member(view,"task")).Text.Contains("Name the component.")&&
+       ((Control)Member(view,"header")).Text.Contains("stale_link"),"header refusal leaves later component validation visible");
+      name.Text=old;
+      Preserved(folder,before);
+     }
      if(scenario=="changed-request"){
-      Check(failure.Contains("Open saved project")&&((Control)Member(view,"task")).Text.Contains("Open saved project"),
+      Check(failure.Contains("Open saved project")&&((Control)Member(view,"header")).Text.Contains("Open saved project"),
        "both routes identify the reload action for a changed requesting project");
       var reload=SavedProjectOpening.Open(path);
       type.GetMethod("SelectOpenedProject",flags).Invoke(view,new object[]{reload,ui.ActiveDoc});
@@ -281,6 +301,9 @@ public static class CompanionStateTest {
   var alternatePath=Path.Combine(otherFolder,"working-assembly.json");
   code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)alternatePath,receipt});
   var originalChoice=File.ReadAllBytes(pathOf(source)+".companion.json");
+  WorkspacePair(appFixture,code,folder,pathOf(companion),"OpenCurrentCompanion",null,"editor","stale_link",
+   ()=>link.GetMethod("Attach").Invoke(null,new[]{(object)source,alternatePath}),
+   ()=>File.WriteAllBytes(pathOf(source)+".companion.json",originalChoice));
   WorkspacePair(appFixture,code,folder,pathOf(companion),"OpenCurrentCompanion",null,"stale","stale_link",
    ()=>link.GetMethod("Attach").Invoke(null,new[]{(object)source,alternatePath}),
    ()=>File.WriteAllBytes(pathOf(source)+".companion.json",originalChoice));
