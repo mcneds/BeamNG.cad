@@ -1982,7 +1982,7 @@
     {
       "id": "reset-selected-coilover-groups-to-solidworks-materials",
       "label": "Reset selected coilover groups to SolidWorks materials",
-      "description": "Clear material overrides on the selected coilover groups.",
+      "description": "Clear every override in the selected groups, including old entries for reassigned bodies. Resolve duplicate physical ownership first.",
       "group": "Materials and joints",
       "coverage": "public",
       "operations": [
@@ -2308,10 +2308,10 @@
           "Version 1, saved project path, ID and SHA-256, group IDs mapped to selected body IDs, scope bodies or groups and an override key or null."
         ],
         "acceptedProvenance": [
-          "Use steel or aluminum_6061 for selected bodies on coilover groups using CAD mass. Pass null to reset selected bodies or all bodies of selected groups."
+          "Use steel or aluminum_6061 for selected bodies on coilover groups using CAD mass. Each affected current body needs a single physical owner. Pass null to reset selected bodies or all bodies of selected groups."
         ],
         "outputs": [
-          "Previous and saved override keys per body and the saved project hash. Native materials remain unchanged."
+          "Previous and saved override keys per body and the saved project hash. Whole-group reset flags cleared overrides for former members with RetiredOverride. Other groups and native materials remain unchanged."
         ],
         "direction": {
           "requestFrom": [

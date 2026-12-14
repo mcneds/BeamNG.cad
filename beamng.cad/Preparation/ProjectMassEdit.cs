@@ -14,6 +14,7 @@ namespace BeamNG.Cad.Preparation
         public double? ThicknessM { get; internal set; }
         public string PreviousMaterial { get; internal set; }
         public string Material { get; internal set; }
+        public bool RetiredOverride { get; internal set; }
     }
 
     public sealed class MassEditReceipt
@@ -72,15 +73,23 @@ namespace BeamNG.Cad.Preparation
                         throw new InvalidOperationException("wrong_body: select assigned bodies from a saved coilover group.");
                     if (group.BodyIds.Any(string.IsNullOrWhiteSpace) || group.BodyIds.Distinct().Count() != group.BodyIds.Count)
                         throw new InvalidOperationException("wrong_body: replace the ambiguous body assignment and refresh materials.");
-                    var ids = scope == "groups" ? group.BodyIds.OrderBy(id => id, StringComparer.Ordinal).ToArray() : pair.Value;
+                    var affected = new HashSet<string>(scope == "groups" ? group.BodyIds : (IEnumerable<string>)pair.Value, StringComparer.Ordinal);
+                    if (project.Components.Any(other => other != group && other.BodyIds != null && affected.Overlaps(other.BodyIds)))
+                        throw new InvalidOperationException("wrong_body: resolve duplicate physical ownership across components and refresh materials.");
                     var entries = group.CoiloverMassMaterials ?? new List<CoiloverMassMaterial>();
-                    if (entries.Any(e => e == null || !group.BodyIds.Contains(e.BodyId) || CoiloverMassMaterial.Label(e.Material) == null) ||
+                    if (entries.Any(e => e == null || string.IsNullOrWhiteSpace(e.BodyId) || CoiloverMassMaterial.Label(e.Material) == null) ||
                         entries.Select(e => e.BodyId).Distinct().Count() != entries.Count)
                         throw new InvalidOperationException("invalid_overrides: review the saved coilover assignments and materials.");
-                    var updated = entries.Where(e => !ids.Contains(e.BodyId)).ToList();
-                    foreach (var body in ids)
+                    // Reassignment can leave an override behind on the former group.
+                    // Only a whole-group reset may discard it. Its new owner is untouched.
+                    if (scope == "groups") affected.UnionWith(entries.Select(e => e.BodyId));
+                    else if (entries.Any(e => !group.BodyIds.Contains(e.BodyId)))
+                        throw new InvalidOperationException("invalid_overrides: reset the whole group to clear overrides for reassigned bodies.");
+                    var updated = entries.Where(e => !affected.Contains(e.BodyId)).ToList();
+                    foreach (var body in affected.OrderBy(id => id, StringComparer.Ordinal))
                     {
                         changes.Add(new SavedMassChange { GroupId = pair.Key, BodyId = body, Material = material,
+                            RetiredOverride = !group.BodyIds.Contains(body),
                             PreviousMaterial = entries.SingleOrDefault(e => e.BodyId == body)?.Material });
                         if (material != null) updated.Add(new CoiloverMassMaterial { BodyId = body, Material = material });
                     }

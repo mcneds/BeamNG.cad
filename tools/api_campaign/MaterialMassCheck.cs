@@ -51,12 +51,14 @@ public static class MaterialMassCheck
         return row;
     }
 
+    static bool GroupReset(string action) { return action=="group"||action=="retired"||action=="overlap-group"||action=="overlap-expanded"; }
     static MassEditReceipt Client(string path,string pin,string action)
     {
         var targets=new Dictionary<string,string[]> {{"spring",new[]{"rod"}}};
         if(action=="sheet")return ProjectMassEdit.SetSheetThickness(path,Id,pin,new[]{"right","left"},0.00275,1);
         if(action=="foreign")targets["spring"]=new[]{"unassigned"};
-        return ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,targets,action=="group"?"groups":"bodies",
+        if(action=="retired")targets["spring"]=new[]{"case"};
+        return ProjectMassEdit.SetCoiloverMaterial(path,Id,pin,targets,GroupReset(action)?"groups":"bodies",
             action=="steel"?"steel":action=="alloy"?"aluminum_6061":null,1);
     }
 
@@ -103,7 +105,7 @@ public static class MaterialMassCheck
         button.PerformClick();
         var menu=ToolStripManager.FindToolStrip("CoiloverMaterialChoices") as ContextMenuStrip;
         Check(menu!=null&&menu.Visible,"typed material menu "+action);
-        var index=action=="steel"?1:action=="alloy"?2:action=="group"?4:0;
+        var index=action=="steel"?1:action=="alloy"?2:GroupReset(action)?4:0;
         var item=menu.Items[index];
         Check(item.ToolTipText.Contains("F1"),"menu help "+action);
         // The menu belongs to the original selection, even across a row change.
@@ -118,8 +120,10 @@ public static class MaterialMassCheck
         Check(menu.IsDisposed,"menu released after dispatch "+action);
     }
 
-    static void Fixture(string path,string document,string initial="steel")
+    static void Fixture(string path,string document,string initial="steel",string action="")
     {
+        var moved=action=="retired";
+        var shared=action=="overlap-expanded"?"case":"rod";
         var project=new {
             Version=3,Identity=new {id=Id, @namespace="mass_11223344"}, SourceDocument=document,
             Components=new object[]{
@@ -127,10 +131,12 @@ public static class MaterialMassCheck
                 new {Id="right",Name="Right",Thickness=.002,MassPolicy="cad",SurfaceMassMode="thickness"},
                 new {Id="excluded",Name="Ignored",MassPolicy="cad",SurfaceMassMode="ignore"},
                 new {Id="custom",Name="Custom",MassPolicy="custom",CustomMassKg=15.0},
-                new {Id="spring",Name="Spring",MassPolicy="cad",MvpRole="fl_spring_damper",BodyIds=new[]{"rod","case"},
+                new {Id="spring",Name="Spring",MassPolicy="cad",MvpRole="fl_spring_damper",BodyIds=moved?new[]{"case"}:new[]{"rod","case"},
                     CoiloverMassMaterials=new[]{new {BodyId="rod",Material=initial}, new {BodyId="case",Material="aluminum_6061"}}},
-                new {Id="other",Name="Other",MassPolicy="cad",MvpRole="fr_spring_damper",BodyIds=new[]{"retained"},
-                    CoiloverMassMaterials=new[]{new {BodyId="retained",Material="steel"}}}
+                new {Id="other",Name="Other",MassPolicy="cad",MvpRole="fr_spring_damper",
+                    BodyIds=moved||action.StartsWith("overlap-")?new[]{"retained",shared}:new[]{"retained"},
+                    CoiloverMassMaterials=moved?new[]{new {BodyId="retained",Material="steel"},new {BodyId="rod",Material="aluminum_6061"}}:
+                        new[]{new {BodyId="retained",Material="steel"}}}
             }
         };
         File.WriteAllText(path,Json.Serialize(project));
@@ -143,9 +149,17 @@ public static class MaterialMassCheck
         var document=Path.Combine(fixture,"mass.SLDASM");
         var path=Path.Combine(fixture,"mass.beamng-project.json");
         File.WriteAllText(document,"Managed document fixture");
-        Fixture(path,document,action=="steel"?"aluminum_6061":"steel");
+        Fixture(path,document,action=="steel"?"aluminum_6061":"steel",action);
         var locked=action=="lock-project"||action=="lock-backup";
+        var overlap=action.StartsWith("overlap-");
         File.WriteAllText(path+".tmp","unrelated");
+        if(overlap){
+            File.WriteAllText(path+".bak","existing backup");
+            var state=State(fixture);
+            try{Client(path,Hash(path),action);throw new Exception("Accepted "+action);}
+            catch(InvalidOperationException error){Check(error.Message.StartsWith("wrong_body:")&&state==State(fixture),
+                action+" client refused ambiguous ownership without writes");}
+        }
         if(locked){
             File.WriteAllText(path,File.ReadAllText(path).Replace("\"Version\":3","\"Version\":2"));
             File.WriteAllText(path+".bak","existing backup");
@@ -159,6 +173,7 @@ public static class MaterialMassCheck
         var original=File.ReadAllBytes(path);
         var pin=Hash(path);
         var reject=locked||new[]{"foreign","stale","stamp","cancel","draft","row-owner","sheet-stale","document","configuration"}.Contains(action);
+        reject|=overlap;
         if(!reject){
             var api=Client(path,pin,action);
             File.WriteAllText(Path.Combine(folder,"api.json"),Json.Serialize(api));
@@ -179,8 +194,8 @@ public static class MaterialMassCheck
             var page=(Control)Get(view,"materials");
             var sheet=action=="sheet"||action=="cancel"||action=="sheet-stale";
             var rows=Array.CreateInstance(TypeOf("Preparation.MaterialAuditRow"),2);
-            rows.SetValue(sheet?Row("left","skin",true):Row("spring",action=="foreign"?"unassigned":"rod",false),0);
-            rows.SetValue(sheet?Row("right","panel",true):Row("spring","case",false),1);
+            rows.SetValue(sheet?Row("left","skin",true):Row("spring",action=="foreign"?"unassigned":action=="retired"?"case":"rod",false),0);
+            rows.SetValue(sheet?Row("right","panel",true):action=="retired"?Row("other","rod",false):Row("spring","case",false),1);
             foreach(var row in rows){
                 Prop(row,"Document",action=="document"?Path.Combine(fixture,"other.SLDASM"):document);
                 Prop(row,"AssemblyConfiguration",action=="configuration"?"Another configuration":
@@ -208,7 +223,7 @@ public static class MaterialMassCheck
             var result=(MassEditReceipt)Property(view,"LastMassEdit");
             if(reject){
                 var error=page.Controls.Find("MaterialsFeedback",true).Single().Text;
-                var reason=locked?"mass_write_failed":action=="foreign"?"wrong_body":action=="stale"||action=="sheet-stale"?"stale_project":"stale_audit";
+                var reason=locked?"mass_write_failed":action=="foreign"||overlap?"wrong_body":action=="stale"||action=="sheet-stale"?"stale_project":"stale_audit";
                 if(action!="cancel")Check(error.StartsWith(reason+":"),action+" refusal: "+error);
                 if(action=="draft"){
                     var parts=((IList)Get(Load(path),"Components")).Cast<object>().ToDictionary(g=>(string)Get(g,"Id"));
@@ -231,9 +246,18 @@ public static class MaterialMassCheck
             else {
                 var entries=(IList)Get(components["spring"],"CoiloverMassMaterials");
                 var keys=entries==null?new Dictionary<string,string>():entries.Cast<object>().ToDictionary(e=>(string)Get(e,"BodyId"),e=>(string)Get(e,"Material"));
-                Check((action=="group"?keys.Count==0:keys["case"]=="aluminum_6061"&&
+                Check((GroupReset(action)?keys.Count==0:keys["case"]=="aluminum_6061"&&
                     (action=="bodies"?!keys.ContainsKey("rod"):keys["rod"]==(action=="steel"?"steel":"aluminum_6061")))&&
-                    ((IList)Get(components["other"],"CoiloverMassMaterials")).Count==1,action+" reopened body scope");
+                    ((IList)Get(components["other"],"CoiloverMassMaterials")).Count==(action=="retired"?2:1),action+" reopened body scope");
+                if(action=="retired"){
+                    var retired=result.Changes.Single(c=>c.BodyId=="rod");
+                    var moved=((IList)Get(components["other"],"CoiloverMassMaterials")).Cast<object>().Single(e=>(string)Get(e,"BodyId")=="rod");
+                    Check(retired.GroupId=="spring"&&retired.RetiredOverride&&retired.PreviousMaterial=="steel"&&retired.Material==null&&
+                        (string)Get(moved,"Material")=="aluminum_6061"&&
+                        !result.Changes.Single(c=>c.BodyId=="case").RetiredOverride&&
+                        result.Changes.Single(c=>c.BodyId=="case").PreviousMaterial=="aluminum_6061"&&
+                        ((IList)Get(components["other"],"BodyIds")).Contains("rod"),"retired assignment reported and new owner preserved");
+                }
             }
         }
     }
@@ -241,6 +265,7 @@ public static class MaterialMassCheck
     public static void Run(string root)
     {
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        foreach(var action in new[]{"overlap-body","overlap-group","overlap-expanded","retired"})Pair(root,action);
         foreach(var action in new[]{"sheet","cancel","alloy","steel","bodies","group","foreign","stale","stamp","row-owner","sheet-stale","draft","document","configuration","lock-project","lock-backup"})Pair(root,action);
         var path=Path.Combine(root,"input.json");
         Fixture(path,Path.Combine(root,"managed.SLDASM"));
@@ -269,6 +294,8 @@ public static class MaterialMassCheck
         reject(()=>Client(path,Hash(path),"alloy"),"wrong_body");
         File.WriteAllText(path,original.Replace("\"BodyId\":\"case\"","\"BodyId\":\"rod\""));
         reject(()=>Client(path,Hash(path),"bodies"),"invalid_overrides");
+        File.WriteAllText(path,original.Replace("\"rod\",\"case\"","\"rod\""));
+        reject(()=>Client(path,Hash(path),"alloy"),"invalid_overrides");
         File.WriteAllText(path,original.Replace("\"MassPolicy\":\"cad\",\"MvpRole\"","\"MassPolicy\":\"custom\",\"MvpRole\""));
         reject(()=>Client(path,Hash(path),"bodies"),"mass_policy");
     }

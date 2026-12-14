@@ -285,7 +285,11 @@ native assignment. Each call requires the saved revision it will edit.
 If `CleanupPending` lists retained files, inspect them before refreshing the audit.
 The workspace checks the audit's assembly, configuration and project before
 saving. Refresh the audit after changing documents or applying an earlier
-draft. If a saved coilover repeats a body ID, repair its assignment first.
+draft. If an affected body occurs twice or belongs to two physical groups,
+repair its assignment first. This includes unselected bodies covered by a
+whole-group reset. After moving a body, select a remaining body in its old
+group and reset that group to clear any stranded override. Its change has
+`RetiredOverride` set to `true`. This leaves the new owner's settings intact.
 The one-group thickness shortcut opens the physical editor separately.
 
 ## Edit the physical bodies assigned to a component
