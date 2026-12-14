@@ -113,7 +113,15 @@ namespace BeamNG.Cad.Preparation
         public static void Register(string receiptPath)
         {
             receiptPath=Path.GetFullPath(receiptPath);var receipt=Read(receiptPath);
-            WriteLinks(receiptPath,receipt);
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => { WriteLinks(receiptPath,receipt); return true; });
+        }
+        // Link writers may already hold project locks. Acquire only the two sidecar
+        // locks here, always after project locks and in the same order across processes.
+        internal static T WithLinkLocks<T>(string source, string working, Func<T> action)
+        {
+            var paths = new[] { LinkPath(Path.GetFullPath(source)), LinkPath(Path.GetFullPath(working)) };
+            Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
+            return VehicleProject.WithProjectLock(paths[0], () => VehicleProject.WithProjectLock(paths[1], action));
         }
         private static void WriteLinks(string receiptPath,AssociationAssembly.Receipt receipt)
         {
@@ -122,6 +130,10 @@ namespace BeamNG.Cad.Preparation
             JsonFile.Write(LinkPath(receipt.SourceProject),link);
         }
         internal static void RegisterRevision(string receiptPath, AssociationAssembly.Receipt receipt)
+        {
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => { WriteRevision(receiptPath,receipt); return true; });
+        }
+        private static void WriteRevision(string receiptPath, AssociationAssembly.Receipt receipt)
         {
             // Every revision in this working folder uses the same root receipt. Its
             // source may since have selected a different working folder.
@@ -135,8 +147,11 @@ namespace BeamNG.Cad.Preparation
             receiptPath=Path.GetFullPath(receiptPath);
             // Links point to the still-valid previous receipt until the final
             // atomic replacement succeeds. A link write failure cannot advance it.
-            RegisterRevision(receiptPath,receipt);
-            JsonFile.Write(receiptPath,receipt);
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => {
+                WriteRevision(receiptPath,receipt);
+                JsonFile.Write(receiptPath,receipt);
+                return true;
+            });
         }
         // Each update saves a snapshot beside its revised assembly. Only the receipt in
         // the original working folder advances when another update is completed.

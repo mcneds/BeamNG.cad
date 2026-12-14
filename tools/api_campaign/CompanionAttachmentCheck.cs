@@ -38,6 +38,61 @@ public static partial class CompanionStateTest
         if(previous==null)File.Delete(review.SourceLink+".bak");else File.WriteAllBytes(review.SourceLink+".bak",previous);
     }
 
+    static void CompetingWriters(string folder, CompanionAttachment review)
+    {
+        var instance=BindingFlags.NonPublic|BindingFlags.Instance;
+        var statics=BindingFlags.NonPublic|BindingFlags.Static;
+        var owner=typeof(CompanionAttachment);
+        var change=owner.GetNestedType("Change",BindingFlags.NonPublic);
+        var listType=owner.GetMethod("Cleanup",statics).GetParameters()[0].ParameterType;
+        var saved=System.Text.Encoding.UTF8.GetBytes("our selection");
+        var path=Path.Combine(folder,"late-write.json");
+        var second=Path.Combine(folder,"other-write.json");
+        Func<string,object> stage=dest=>{
+            File.WriteAllText(dest,"reviewed");
+            var item=Activator.CreateInstance(change,instance,null,new object[]{dest,Hash(dest),saved},null);
+            change.GetMethod("Stage",instance).Invoke(item,null);
+            return item;
+        };
+        Action<object,string> run=(item,method)=>change.GetMethod(method,instance).Invoke(item,null);
+
+        var replaced=stage(path);
+        File.WriteAllText(path,"between comparison and replacement");
+        bool refused=false;
+        try { run(replaced,"Replace"); }
+        catch (TargetInvocationException error) { refused=error.InnerException.Message.Contains("stale_link"); }
+        run(replaced,"Restore");
+        run(replaced,"Cleanup");
+        Check(refused&&File.ReadAllText(path)=="between comparison and replacement","restore the actual displaced selection");
+
+        var published=stage(path);
+        run(published,"Publish");
+        File.WriteAllText(path,"newer writer");
+        var changes=(IList)Activator.CreateInstance(listType);
+        changes.Add(published);
+        refused=false;
+        try { owner.GetMethod("Publish",instance).Invoke(review,new object[]{changes,"stale"}); }
+        catch (TargetInvocationException error) { refused=error.InnerException.Message.Contains("link_recovery_required"); }
+        run(published,"Cleanup");
+        var original=(string)Member(published,"original");
+        Check(refused&&File.ReadAllText(path)=="newer writer"&&File.ReadAllText(original)=="reviewed",
+            "rollback preserves another writer's selection and the displaced original for recovery");
+        File.Delete(original);
+
+        var one=stage(path);var two=stage(second);
+        run(one,"Publish");run(two,"Publish");
+        changes.Clear();changes.Add(one);changes.Add(two);
+        var heldPath=(string)Member(one,"original");
+        using (var held=File.OpenRead(heldPath))
+        {
+            var pending=(string[])owner.GetMethod("Cleanup",statics).Invoke(null,new object[]{changes});
+            Check(pending.SequenceEqual(new[]{heldPath})&&!File.Exists((string)Member(two,"original"))&&
+                File.ReadAllBytes(path).SequenceEqual(saved)&&File.ReadAllBytes(second).SequenceEqual(saved),
+                "successful publication reports only the locked original and still cleans subsequent files");
+        }
+        File.Delete(heldPath);File.Delete(path);File.Delete(second);
+    }
+
     static void CheckAttachment(Type fixture, Assembly code, string folder, string path, string working, string receipt, string replacement)
     {
         var source = SavedProjectOpening.Open(path);
@@ -74,6 +129,7 @@ public static partial class CompanionStateTest
         }
         Preserved(folder, before);
         LateWriteFailure(folder,CompanionAttachment.Review(path,Hash(path),receipt));
+        CompetingWriters(output,CompanionAttachment.Review(path,Hash(path),receipt));
         Preserved(folder,before);
         string expected = null;
         foreach (var caller in new[]{"client","workspace","components"})

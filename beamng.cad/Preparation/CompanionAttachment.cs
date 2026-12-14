@@ -14,6 +14,7 @@ namespace BeamNG.Cad.Preparation
         public CompanionAttachment Review { get; }
         public string SourceLinkSha256 { get; }
         public string WorkingLinkSha256 { get; }
+        public string[] CleanupPending { get; internal set; } = Array.Empty<string>();
 
         internal CompanionAttachmentReceipt(CompanionAttachment review)
         {
@@ -94,7 +95,8 @@ namespace BeamNG.Cad.Preparation
             var projects = new[] { Source.ProjectPath, Working.ProjectPath }.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToArray();
             try
             {
-                return VehicleProject.WithProjectLock(projects[0], () => VehicleProject.WithProjectLock(projects[1], Save));
+                return VehicleProject.WithProjectLock(projects[0], () => VehicleProject.WithProjectLock(projects[1],
+                    () => CompanionAssemblyLink.WithLinkLocks(Source.ProjectPath, Working.ProjectPath, Save)));
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
             {
@@ -139,15 +141,37 @@ namespace BeamNG.Cad.Preparation
                 var writes = new List<Change>();
                 Plan(writes, WorkingLink, PreviousWorkingSha256, bytes, digest);
                 Plan(writes, SourceLink, PreviousSourceSha256, bytes, digest);
+                CompanionAttachmentReceipt saved;
                 try
                 {
                     foreach (var write in writes) write.Stage();
                     if (Pin(WorkingLink) != PreviousWorkingSha256 || Pin(SourceLink) != PreviousSourceSha256) throw Changed();
-                    return Publish(writes, digest);
+                    saved = Publish(writes, digest);
                 }
-                finally { foreach (var write in writes) write.Cleanup(); }
+                catch (Exception failure)
+                {
+                    var retained = Cleanup(writes);
+                    if (retained.Length != 0)
+                        throw new AggregateException("link_recovery_required: inspect retained files " + string.Join(", ", retained), failure);
+                    throw;
+                }
+                // A cleanup problem cannot turn a verified commit into a refusal.
+                saved.CleanupPending = Cleanup(writes);
+                return saved;
             }
             finally { foreach (var stream in locks) stream.Dispose(); }
+        }
+
+        private static string[] Cleanup(List<Change> writes)
+        {
+            var retained = new List<string>();
+            foreach (var write in writes)
+                try { write.Cleanup(); }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+                {
+                    retained.Add(write.CleanupPath);
+                }
+            return retained.ToArray();
         }
 
         private CompanionAttachmentReceipt Publish(List<Change> writes, string digest)
@@ -173,7 +197,7 @@ namespace BeamNG.Cad.Preparation
         // Stage beside each destination. Keep each replaced file until both links verify.
         private sealed class Change
         {
-            private readonly string path, expected, stage, original;
+            private readonly string path, expected, stage, original, digest;
             private readonly byte[] bytes;
             private bool published, staged, recovering;
 
@@ -182,6 +206,8 @@ namespace BeamNG.Cad.Preparation
                 this.path = path;
                 this.expected = expected;
                 this.bytes = bytes;
+                using var buffer = new MemoryStream(bytes, false);
+                digest = ModPackage.Hash(buffer);
                 stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 original = stage + ".old";
             }
@@ -202,25 +228,51 @@ namespace BeamNG.Cad.Preparation
             internal void Publish()
             {
                 if (Pin(path) != expected) throw Changed();
+                Replace();
+            }
+
+            private void Replace()
+            {
                 if (expected == null) File.Move(stage, path);
                 else File.Replace(stage, path, original);
                 published = true;
                 staged = false;
+                // The displaced file is authoritative if a non-cooperating editor
+                // wrote between the last comparison and the operating system swap.
+                if (expected != null && Pin(original) != expected) throw Changed();
             }
 
             internal void Restore()
             {
                 if (!published) return;
                 recovering = true;
-                if (expected == null) File.Delete(path);
-                else File.Replace(original, path, null);
+                if (Pin(path) != digest)
+                    throw new IOException("Another editor changed " + path + ". Inspect it before restoring " + original);
+                // Quarantine first. Neither restoration nor recovery may overwrite
+                // an intervening write, even after the ownership check above.
+                var displaced = stage + ".undo";
+                File.Move(path, displaced);
+                try
+                {
+                    if (Pin(displaced) != digest)
+                    {
+                        File.Move(displaced, path);
+                        throw new IOException("Another editor replaced " + path + " during rollback.");
+                    }
+                    if (expected != null) File.Move(original, path);
+                    File.Delete(displaced);
+                }
+                catch (Exception error)
+                {
+                    throw new IOException("Inspect " + path + " and retained files " + displaced + " and " + original, error);
+                }
                 published = false;
             }
 
+            internal string CleanupPath => staged ? stage : original;
             internal void Cleanup()
             {
-                if (staged) File.Delete(stage);
-                if (published && !recovering && expected != null) File.Delete(original);
+                if (staged || (published && !recovering && expected != null)) File.Delete(CleanupPath);
             }
         }
     }

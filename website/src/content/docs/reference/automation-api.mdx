@@ -158,9 +158,12 @@ If a project, receipt or selection changes, reload it and repeat the review.
 For a revision snapshot, select the original working folder named in the error.
 The owner stages replacements beside each file and restores completed writes
 on failure. A changed existing link keeps its previous bytes in `.bak`.
-This recovery covers ordinary write failures. After an interrupted process
-or a `link_recovery_required` error, inspect both link paths and any retained
-originals before retrying.
+The receipt's `CleanupPending` lists retained files when the selection succeeded
+but cleanup could not finish. Inspect those paths after closing other editors.
+This recovery covers ordinary write failures. If another editor replaces a
+published link during rollback, the operation leaves that selection in place.
+After an interrupted process or a `link_recovery_required` error, inspect both
+link paths and retained originals before retrying.
 
 ## Reopen a saved project
 
