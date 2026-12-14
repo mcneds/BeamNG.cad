@@ -19,6 +19,20 @@
     "The changed handbook pages and extract passed the production build over 69 pages. Both desktop and mobile followed the older links. 192 tests passed and two WebGPU tests skipped. The changed-source check passed. Global documentation drift remains in unrelated groups."
   ],
   "limits": "This decision records control discovery and managed interface checks only. The acceptance cases for engineering actions remain separate. The release owner retains live CAD acceptance and native selection checks.",
+  "editorReview": {
+    "revision": "ae503f0b705dd51b6794e775d8848d042f12b304",
+    "run": "api-linked-20261214-172352-149761ae",
+    "addInSha256": "9e64ff47812bc5505248319603dc27257a4a2c47a59f5bc6f0fed2b01195c7e4",
+    "registerSha256": "231aa5bdf94f72588908d859d5212eaa6454e6ea97b83f039d96734019404cc0",
+    "result": "164 driveline checks and 73 coilover checks passed. Opening Name and settings on a device with a shared ID and cancelling preserved the selection, draft, write count and saved project. Keep current values preserved both springs, manual edits and saved bytes. Saving the original CAD reference happens before the review. Neither button saves new dimensions or device settings.",
+    "boundary": "Save settings changes the graph draft. Use measured values copies CAD dimensions into the spring editor. Both remain under engineering review. Standalone Components / mounts resolves a saved project and may persist a first selection.",
+    "coverage": "On this revision, 274 live controls include 49 public, 68 interface and 157 planned. All 167 original IDs remain accounted for, including two retired anchors. The six earlier interface decisions and their historical observations remain intact."
+  },
+  "selectionOwnership": {
+    "revision": "039a79aeba1d6d350b8d4a123cdde6e61efc1fcc",
+    "run": "api-linked-20261214-171305-c11a9951",
+    "result": "A project-bound manager accepted an unowned legacy package and replaced a newer saved choice. The same fixture rejected another vehicle, a changed project ID in the same namespace and missing selector metadata without writes. Keep legacy inspection distinct from project-owned selection."
+  },
   "openSelectionFailure": {
     "revision": "a3c2b9c35d0adb9d7612ad0d7dbdbc0e5b23fee5",
     "run": "api-linked-20261214-163637-a84b6516",

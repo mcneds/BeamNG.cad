@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T16:08:31Z",
+  "observed": "2026-12-14T17:25:17Z",
   "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
   "nativeJob": {
     "status": "verified",
@@ -320,9 +320,9 @@
     {
       "id": "control-inventory",
       "label": "Trace the 167 pending controls and verify editor-only actions",
-      "acceptance": "Every pending ID has an owner, effect and check. Verify six interface actions without engineering writes and follow both retired links to their replacements.",
+      "acceptance": "Every pending ID has an owner, effect and check. Verify eight interface actions without engineering writes and follow both retired links to their replacements.",
       "evidence": "evidence/control-inventory.json",
-      "evidenceSha256": "ba8334c8a0d523c0191c93a7ba4f5358eb15b1b18c72f895c4111d89fac383f2"
+      "evidenceSha256": "9cf2aed50021224d0c26e25276fd875bc3a9df10a6688554bbd4187440dd4c6c"
     },
     {
       "id": "offline-experiments",
