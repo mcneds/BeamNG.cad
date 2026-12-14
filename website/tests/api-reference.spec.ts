@@ -24,6 +24,16 @@ test('older button links explain the current action outside the live inventory',
 });
 
 for (const [anchor, id, label] of [
+  ['load-4wd-sample', 'driveline.prepareDraft', 'Load 4WD sample'],
+  ['new-empty-graph', 'driveline.prepareDraft', 'New empty graph'],
+  ['import-reviewed-graph', 'driveline.prepareDraft', 'Import reviewed graph'],
+  ['fill-missing-4wd-sample-ratios', 'driveline.editDraft', 'Fill missing 4WD sample ratios'],
+  ['add-device', 'driveline.editDraft', 'Add device'],
+  ['save-settings', 'driveline.editDraft', 'Save settings'],
+  ['add-launch-clutch', 'driveline.editDraft', 'Add launch clutch'],
+  ['use-a-wheel-halfshaft', 'driveline.editDraft', 'Use a wheel halfshaft'],
+  ['split-section', 'driveline.editDraft', 'Split section'],
+  ['remove-driveline-selection', 'driveline.editDraft', 'Remove graph selection'],
   ['check-graph', 'driveline.checkGraph', 'Check graph'],
   ['apply-driveline-changes', 'driveline.applyGraph', 'Apply driveline changes'],
   ['set-sheet-thickness', 'material.setSheetThickness', 'Set sheet thickness…'],

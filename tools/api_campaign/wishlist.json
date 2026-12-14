@@ -562,6 +562,20 @@
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local."
     },
     {
+      "id": "driveline-drafts",
+      "title": "Prepare and edit driveline drafts",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Driveline editor and independent project clients",
+      "direction": "Pinned project and draft to in-memory graph",
+      "decision": "Which device, ports and shaft sections should the next draft contain?",
+      "input": "Project identity and hash, reviewed graph or sample parameters, action and typed selection",
+      "output": "Normalized graph JSON, input and output hashes, project identity and selected record",
+      "source": "beamng.cad/Preparation/DrivelineDraft.cs",
+      "milestone": "driveline-drafts",
+      "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation."
+    },
+    {
       "id": "driveline-check-graph",
       "title": "Check the saved driveline torque paths",
       "state": "available",

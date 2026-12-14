@@ -42,7 +42,7 @@ namespace BeamNG.Cad.Preparation
             return ModPackage.Hash(bytes);
         }
 
-        private static Driveline Decode(string json)
+        internal static Driveline Decode(string json)
         {
             try
             {

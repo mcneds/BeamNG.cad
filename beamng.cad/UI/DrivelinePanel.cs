@@ -24,7 +24,7 @@ namespace BeamNG.Cad.UI
         private readonly ToolStripButton applyButton;
         internal string DraftProjectSha256 { get; private set; }
         private readonly ToolStripButton discardButton = new ToolStripButton("Discard");
-        private readonly ToolStripMenuItem sampleRatios = new ToolStripMenuItem("Fill missing 4WD sample ratios");
+        private readonly ToolStripMenuItem sampleRatios;
         private readonly ToolTip hints = new ToolTip();
 
         internal event Action<Driveline> ApplyRequested;
@@ -43,21 +43,14 @@ namespace BeamNG.Cad.UI
             Dock = DockStyle.Fill;
             var toolbar = Strip(DockStyle.Top);
             toolbar.Items.Add(paletteToggle);
-            var sample = toolbar.Items.Add("Load 4WD sample", null, (s,e) => RunEditor(LoadSample));
-            sample.Name = "DrivelineSample";
+            toolbar.Items.Add(RegisteredButton.LoadDrivelineSample(this).AsStripButton());
             toolbar.Items.Add("Fit", null, (s,e) => canvas.FitGraph());
             toolbar.Items.Add(inspectorToggle);
             var menu = new ToolStripDropDownButton("Graph");
-            menu.DropDownItems.Add("New empty graph", null, (s,e) => RunEditor(() => {
-                if (ResolveChanges()) Adopt(new Driveline { Version = Driveline.FixedAxisVersion });
-            }));
-            menu.DropDownItems.Add("Import reviewed graph", null, (s,e) => RunEditor(ImportReviewed));
+            menu.DropDownItems.Add(RegisteredButton.NewDrivelineGraph(this).AsMenuItem());
+            menu.DropDownItems.Add(RegisteredButton.ImportDrivelineGraph(this).AsMenuItem());
+            sampleRatios = RegisteredButton.FillSampleRatios(this).AsMenuItem();
             menu.DropDownItems.Add(sampleRatios);
-            sampleRatios.Click += (s,e) => EditGraph(g => {
-                foreach (var gear in DrivelineTemplates.MissingSampleRatios(g, project.JointWorkspace.Parameters))
-                    gear.Device.Parameters["gearRatio"] = gear.Ratio;
-                return selectedId;
-            });
             toolbar.Items.Add(menu);
             menu.DropDown.Renderer = toolbar.Renderer;
             var footer = Strip(DockStyle.Bottom);
@@ -129,6 +122,7 @@ namespace BeamNG.Cad.UI
                 !string.Equals(project.FilePath,value.FilePath,StringComparison.OrdinalIgnoreCase));
             project = value;
             if (HasChanges && !force && !switched) return;
+            LastDraftReceipt = null;
             DraftProjectSha256 = value?.OpenedRevision;
             draft = value?.Driveline?.Copy();
             graphDirty = layoutDirty = false;
@@ -154,39 +148,13 @@ namespace BeamNG.Cad.UI
         {
             if (project == null) throw new InvalidOperationException("Open a vehicle project first.");
             value.Normalize();
+            LastDraftReceipt = null;
             draft = value.Copy();
             selectedId = null;
             positions.Clear();
             graphDirty = layoutDirty = true;
             RefreshView();
             FitInitialView();
-        }
-
-        private void ImportReviewed()
-        {
-            if (project == null) throw new InvalidOperationException("Open a vehicle project first.");
-            using (var dialog = new OpenFileDialog { Filter = "Graph or reviewed definition (*.json)|*.json" })
-            {
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                var json = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
-                var root = json.DeserializeObject(File.ReadAllText(dialog.FileName)) as Dictionary<string, object>;
-                if (root == null) throw new InvalidDataException("Expected a driveline graph or reviewed definition.");
-                var value = Driveline.FromJson(json.Serialize(root.TryGetValue("driveline",out var graph) ? graph : root));
-                if (ResolveChanges()) Adopt(value);
-            }
-        }
-
-        private void LoadSample()
-        {
-            if (project == null) throw new InvalidOperationException("Open a vehicle project first.");
-            if (!ResolveChanges()) return;
-            var owners = new Dictionary<string,string>();
-            foreach (var slot in DrivelineTemplates.PreAuditOwners())
-            {
-                var groups = project.Components.Where(c => c.MvpRole == slot.Role && c.Representation != "visual_only").Take(2).ToList();
-                owners[slot.Key] = slot.Role != Driveline.ShaftRole && groups.Count == 1 ? groups[0].Id : null;
-            }
-            Adopt(DrivelineTemplates.CreatePreAuditFourWheelDrive(owners,project.JointWorkspace.Parameters));
         }
 
         private void RefreshView()
@@ -258,6 +226,7 @@ namespace BeamNG.Cad.UI
                 if (project == null) throw new InvalidOperationException("Open a vehicle project first.");
                 var next = draft?.Copy() ?? new Driveline { Version = Driveline.FixedAxisVersion };
                 var id = edit(next);
+                LastDraftReceipt = null;
                 draft = next;
                 graphDirty = true;
                 selectedId = id;
@@ -272,27 +241,6 @@ namespace BeamNG.Cad.UI
 
         private void ConvertToDirect(string key) =>
             EditGraph(g => DrivelineViewKey.For(g,"connection",DrivelineEditing.MakeDirect(g,DrivelineViewKey.Raw(key))));
-
-        private void SplitEdge(string key)
-        {
-            EditGraph(g => {
-                string edgeId = DrivelineViewKey.Raw(key);
-                var edge = g.Shafts.Single(s => s.Id == edgeId);
-                var a = canvas.PositionOf(edge.A);
-                var b = canvas.PositionOf(edge.B);
-                var joint = DrivelineEditing.Split(g,edgeId);
-                var jointKey = DrivelineViewKey.For(g,"endpoint",joint);
-                positions[jointKey] = new PointF((a.X+b.X)/2,(a.Y+b.Y)/2);
-                layoutDirty = true;
-                return jointKey;
-            });
-        }
-
-        private void RemoveSelected()
-        {
-            if (selectedId == null) return;
-            EditGraph(g => { DrivelineEditing.Remove(g,RecordKind(selectedId),DrivelineViewKey.Raw(selectedId)); return null; });
-        }
 
         private void Apply()
         {

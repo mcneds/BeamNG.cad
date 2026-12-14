@@ -8,9 +8,9 @@
   "routes": [
     {
       "controls": ["add-device", "save-settings", "add-launch-clutch", "name-and-settings", "use-a-wheel-halfshaft", "split-section", "remove-driveline-selection"],
-      "sites": ["UI/DrivelinePanel:EditGraph", "UI/DrivelinePanel.Inspector:EditInspectorSettings", "UI/DrivelinePanel.Palette:Add device"],
+      "sites": ["UI/DrivelinePanel.Drafts:DrivelineDraft.Edit", "UI/DrivelinePanel.Inspector:EditInspectorSettings", "UI/DrivelinePanel.Palette:AddDrivelineDevice", "Preparation/DrivelineDraft:SetNamesAndParameters"],
       "effect": "Edit devices, clutch, routes and shaft splits in the draft. Name and settings opens the editor. Save settings updates the draft.",
-      "check": "Compare typed device, port and wire IDs and direction before and after Apply. Delete a same-ID shaft without deleting its socket."
+      "check": "Compare ports, direction and shared centres across both drafts. Delete a shaft with the same ID as a device. Check cancellation and saved project bytes before Apply."
     },
     {
       "controls": ["apply"],
@@ -164,7 +164,7 @@
     },
     {
       "controls": ["fill-missing-4wd-sample-ratios", "new-empty-graph", "import-reviewed-graph", "load-4wd-sample"],
-      "sites": ["UI/DrivelinePanel:Adopt", "UI/DrivelinePanel:MissingSampleRatios"],
+      "sites": ["UI/DrivelinePanel.Drafts:DrivelineDraft.Prepare", "UI/DrivelinePanel.Drafts:FillRatios", "Preparation/DrivelineDraft:MissingSampleRatios"],
       "effect": "Replace the draft with an empty, reviewed or sample graph, or fill absent sample ratios.",
       "check": "Compare version and normalized graph for nested and top-level imports. Retain authored ratios and refuse ambiguous physical owners."
     },

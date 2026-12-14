@@ -1023,8 +1023,11 @@
       "id": "fill-missing-4wd-sample-ratios",
       "group": "Driveline and suspension",
       "label": "Fill missing 4WD sample ratios",
-      "description": "Fill only missing reduction ratios with the four-wheel-drive example values.",
-      "coverage": "planned"
+      "description": "Restore only missing ratios in the original 4WD sample. Keep explicit ratios, including 1:1.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "graph",
@@ -1037,36 +1040,53 @@
       "id": "new-empty-graph",
       "group": "Driveline and suspension",
       "label": "New empty graph",
-      "description": "Start a driveline draft with no devices or connections.",
-      "coverage": "planned"
+      "description": "Start an empty version 3 draft. Resolve pending edits before replacing the current draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ]
     },
     {
       "id": "import-reviewed-graph",
       "group": "Driveline and suspension",
       "label": "Import reviewed graph",
-      "description": "Import a reviewed driveline definition into the editor.",
-      "coverage": "planned"
+      "description": "Read a standalone graph or the driveline in a reviewed definition. Check its saved owners before replacing the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ]
     },
     {
       "id": "add-device",
       "group": "Driveline and suspension",
       "label": "Add device",
-      "description": "Add the selected kind of device to the current graph.",
-      "coverage": "planned"
+      "description": "Add a device and its ports to the draft. Use the selected physical CAD group when dropping a group.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "save-settings",
       "group": "Driveline and suspension",
       "label": "Save settings",
-      "description": "Update the selected device and port names and parameters in the draft. Choose Apply driveline changes to save the graph.",
-      "coverage": "planned"
+      "description": "Update device and port names and finite settings in the draft. Clear a setting by leaving its field empty.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineSaveSettings"
     },
     {
       "id": "add-launch-clutch",
       "group": "Driveline and suspension",
       "label": "Add launch clutch…",
-      "description": "Insert a launch clutch in the selected power flow.",
-      "coverage": "planned"
+      "description": "Insert a launch clutch after the engine and retain the downstream connection in the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineRepairLaunchClutch"
     },
     {
       "id": "name-and-settings",
@@ -1121,15 +1141,23 @@
       "id": "use-a-wheel-halfshaft",
       "group": "Driveline and suspension",
       "label": "Use a wheel halfshaft",
-      "description": "Bind the highlighted connection to a wheel halfshaft.",
-      "coverage": "planned"
+      "description": "Replace the selected torque connection to a wheel with an ideal halfshaft in the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineUseHalfshaft"
     },
     {
       "id": "split-section",
       "group": "Driveline and suspension",
       "label": "Split section",
-      "description": "Divide the selected driveline section at a new connection.",
-      "coverage": "planned"
+      "description": "Divide the selected fixed-axis section at a new shared centre. Assign the new section separately.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineSplitSection"
     },
     {
       "id": "inspect-device",
@@ -1852,9 +1880,12 @@
       "id": "remove-driveline-selection",
       "group": "Driveline and suspension",
       "label": "Remove graph selection",
-      "description": "Remove the selected device or connection from the driveline draft.",
+      "description": "Remove the selected graph record. Removing a device also removes its connected routes. Apply to save the draft.",
       "name": "DrivelineRemoveSelected",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "refresh-companion-geometry",
@@ -1868,8 +1899,12 @@
       "id": "load-4wd-sample",
       "group": "Driveline and suspension",
       "label": "Load 4WD sample",
-      "description": "Load the sample four-wheel-drive graph into the driveline editor.",
-      "coverage": "planned"
+      "description": "Load the 4WD draft with project ratios. Leave ambiguous housings and all shaft sections unassigned.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ],
+      "name": "DrivelineSample"
     },
     {
       "id": "fit",
@@ -2292,6 +2327,58 @@
           ],
           "handledBy": "headless",
           "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "driveline.prepareDraft",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256. Choose empty, sample or import. For import supply standalone graph JSON or a reviewed definition with a driveline. For sample supply the full working parameter map or use saved values."
+        ],
+        "acceptedProvenance": [
+          "Use the saved physical groups for the reviewed project. The 4WD sample assigns unique housings and leaves ambiguous groups and shaft sections open."
+        ],
+        "outputs": [
+          "Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."
+        }
+      },
+      {
+        "id": "driveline.editDraft",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256. Supply a version 3 graph with lengths in metres. Choose add with a type and optional group, ratios with optional working parameters, or settings, clutch, halfshaft, split or remove with a record kind and ID. Settings replace names and editable parameter values."
+        ],
+        "acceptedProvenance": [
+          "Use the current graph and saved owners. Identify ports within the selected device. Keep existing record IDs when editing links and sections."
+        ],
+        "outputs": [
+          "Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."
         }
       },
       {
