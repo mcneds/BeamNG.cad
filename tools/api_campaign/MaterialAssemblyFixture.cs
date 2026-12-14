@@ -60,7 +60,7 @@ public sealed class MaterialAssemblyFixture
     public string Configuration = "Default";
     public int Stamp = 12;
     public bool Sheet, MissingOwner;
-    public bool RejectSelection;
+    public bool RejectSelection, ForeignOccurrence, FailRestore;
     public int Writes;
     public bool AllowWrites, FailReadback;
     public readonly List<Body2> Selected = new List<Body2>();
@@ -99,6 +99,7 @@ public sealed class MaterialAssemblyFixture
                     case "GetType": return Sheet && slot == 1 ? 1 : 0;
                     case "GetMaterialPropertyName": return new WithOutput {Value=Materials[slot],Argument=Database};
                     case "Select2":
+                        if (FailRestore && Writes>0 && !editingPart && (bool)call.Args[0]) return false;
                         if (RejectSelection && !(bool)call.Args[0]) return false;
                         var list = editingPart ? partSelection : Selected;
                         if (!(bool)call.Args[0]) list.Clear();
@@ -143,11 +144,14 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
+        // A second occurrence can contain a solid with the very same name.
+        var other = Stub<Body2>(call => call.MethodName == "get_Name" ? (object)"Body 2" : null);
         component = Stub<Component2>(call => {
             switch (call.MethodName)
             {
                 case "GetSuppression2": return 3;
-                case "GetBodies3": return new WithOutput {Value=Bodies.Cast<object>().ToArray(),Argument=null};
+                case "GetBodies3": return new WithOutput {
+                    Value=new object[]{Bodies[0],Bodies[1],ForeignOccurrence ? other : Bodies[2]},Argument=null};
                 case "get_Name2": return "Component-1";
                 case "GetPathName": return partPath;
                 case "get_ReferencedConfiguration": return "Default";
@@ -155,7 +159,7 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2] };
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other };
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {

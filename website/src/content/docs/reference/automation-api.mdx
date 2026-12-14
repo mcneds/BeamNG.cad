@@ -544,14 +544,18 @@ var receipt = await CadMaterialAssignment.ApplyAsync(app, review, option, token)
 
 A surface can change other bodies inheriting the same part configuration in
 every occurrence. A body override takes precedence over the part material.
-The operation resolves the scope and checks the registered entry again before
-writing. If the picker is cancelled, discard the review.
+Review and Apply check that each persistent body belongs to its occurrence.
+A matching name alone cannot establish that link. Apply checks the registered
+entry again and rechecks saved revisions before each write. If a revision
+changes between targets, review the remaining bodies again. If the picker is
+cancelled, discard the review.
 
 Read `Assigned`, `AlreadyAssigned`, `Unconfirmed`, `Cancelled` and `Error`.
 Cancellation during a batch can leave changes. When `MayHaveWritten` is true,
 inspect the parts even after a failed readback. For a project scope, check
-`InvalidatedGroups` and use `SavedProjectSha256` on the next request. If a
-concurrent edit prevented invalidation, reload and re-export the affected
+`InvalidatedGroups` for committed changes and use `SavedProjectSha256` on the next request.
+If you see a restoration error, check the active document and selection before
+continuing. If a save failed or a concurrent edit prevented invalidation, reload and re-export the affected
 geometry before building. The frame editor also checks its prepared preview.
 Use **Save All** in SolidWorks to persist the part changes, then refresh the
 audit and tagged CAD.

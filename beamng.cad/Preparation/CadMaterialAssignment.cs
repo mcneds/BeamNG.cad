@@ -72,7 +72,7 @@ namespace BeamNG.Cad.Preparation
             Result = result;
             AffectedBodyIds = Array.AsReadOnly(selected.Where(item => result.AffectedKeys.Contains(item.Key))
                 .Select(item => item.Id).Distinct().OrderBy(id => id, StringComparer.Ordinal).ToArray());
-            SavedProjectSha256 = review.ProjectSha256;
+            SavedProjectSha256 = result.Error?.StartsWith("stale_project:", StringComparison.Ordinal) == true ? null : review.ProjectSha256;
         }
 
         internal BulkMaterialResult Result { get; }
@@ -128,6 +128,7 @@ namespace BeamNG.Cad.Preparation
                     throw new ArgumentException("duplicate_target: select each audited row once.");
             }
             var targets = Resolve(app, context, scope, groupId, rows);
+            context.Selection.RequireBodyOwners(targets);
             var ids = Ids(context, targets);
             using var plan = new BulkMaterialAssignment(app, context.Model, targets, AllowSurfaces(scope));
             var receipt = new CadMaterialReview(context, scope, groupId, rows, ids, plan, MaterialDatabaseCatalog.Capture(app));
@@ -169,6 +170,7 @@ namespace BeamNG.Cad.Preparation
             var context = review.Context;
             context.VerifyHost(app, token);
             var targets = Resolve(app, context, review.Scope, review.GroupId, review.Rows);
+            context.Selection.RequireBodyOwners(targets);
             if (!review.BodyIds.SequenceEqual(Ids(context, targets)))
                 throw new InvalidOperationException("stale_selection: review the changed CAD selection again.");
             var selected = targets.Select(pair => (Id: context.Selection.BodyId(pair.Item1, pair.Item2),
@@ -177,6 +179,7 @@ namespace BeamNG.Cad.Preparation
             assignment.RequireReviewedScope(context.Model, context.Configuration, review.Fingerprint);
             context.Verify(token);
             assignment.Status = status;
+            assignment.VerifySavedOwners = context.VerifySavedOwners;
             var result = await assignment.ApplyAsync(material.Choice, progress, token);
             var receipt = new CadMaterialAssignmentReceipt(review, material, result, selected);
             CadMaterialInvalidation.Save(receipt);

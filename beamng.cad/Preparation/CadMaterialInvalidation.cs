@@ -22,6 +22,7 @@ namespace BeamNG.Cad.Preparation
             {
                 VehicleProject.WithProjectLock(path, () => {
                     var files = new SavedFileBatch(Stale, "material_recovery_required");
+                    string[] pending;
                     using (var input = File.OpenRead(path))
                     {
                         if (ModPackage.Hash(input) != review.ProjectSha256) throw Stale();
@@ -30,7 +31,7 @@ namespace BeamNG.Cad.Preparation
                         var direct = new HashSet<string>(receipt.AffectedBodyIds, StringComparer.Ordinal);
                         var affected = Invalidate(project, review.Document, component, receipt.Result.Warnings.Add,
                             direct, receipt.Result.AffectedKeys);
-                        receipt.InvalidatedGroups = Array.AsReadOnly(affected.OrderBy(id => id, StringComparer.Ordinal).ToArray());
+                        pending = affected.OrderBy(id => id, StringComparer.Ordinal).ToArray();
                         if (affected.Count == 0) return false;
                         project.PlanSave(files);
                     }
@@ -40,6 +41,7 @@ namespace BeamNG.Cad.Preparation
                             throw Stale();
                         receipt.SavedProjectSha256 = saved.OpenedRevision;
                     });
+                    receipt.InvalidatedGroups = Array.AsReadOnly(pending);
                     return true;
                 });
             }

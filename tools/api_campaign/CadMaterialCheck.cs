@@ -434,6 +434,15 @@ public static class CadMaterialCheck
         var app=cad.App;
         Func<string,CadMaterialReview> review=scope=>CadMaterialAssignment.Review(app,cad.Document,
             "Default",12,scope,token,path,Owner,pin,scope=="component"?"spring":null);
+        Func<CadMaterialReview> frameReview=()=>CadMaterialAssignment.Review(app,cad.Document,
+            "Default",12,"frame",token,null,null,null,"frame");
+        var before=frameReview();
+        cad.ForeignOccurrence=true;
+        Reject(()=>CadMaterialAudit.ReadGroup(app,cad.Document,"Default",12,"frame","frame",token),"foreign_body");
+        Reject(()=>frameReview(),"foreign_body");
+        Reject(()=>Apply(cad,before,"Aluminium"),"foreign_body");
+        cad.ForeignOccurrence=false;
+        Require(cad.Writes==0 && Digest(path)==pin,"Foreign occurrence changed a material");
         var selected = review("selection");
         var option = selected.Choices.Single(item=>item.Name=="Steel");
         var saved = review("component");
@@ -497,6 +506,56 @@ public static class CadMaterialCheck
                 partial.Assigned.Count==1 && cad.Writes==1 && cad.Materials[1]==null,"Partial cancellation lost outcome");
         }
         Reset(cad);
+        foreach(var name in new[]{"Steel","Aluminium"})
+        {
+            var batch=review("component");
+            var task=CadMaterialAssignment.ApplyAsync(app,batch,batch.Choices.Single(item=>item.Name==name),token,
+                (done,total,label)=>{if(done==1)File.AppendAllText(path," ");});
+            Pump(()=>task.IsCompleted);
+            var partial=task.GetAwaiter().GetResult();
+            var changed=name=="Aluminium";
+            Require(partial.Error!=null && partial.Error.Contains("stale_project") &&
+                partial.MayHaveWritten==changed && partial.SavedProjectSha256==null && partial.InvalidatedGroups.Count==0 &&
+                partial.AlreadyAssigned.Count==(changed?0:1) && partial.Unconfirmed.Count==1 &&
+                partial.Assigned.Count==(changed?1:0) && cad.Writes==partial.Assigned.Count && cad.Materials[1]==null &&
+                File.ReadAllBytes(path).SequenceEqual(initial.Concat(new byte[]{32})),"Changed batch project "+partial.Error);
+            Reset(cad);
+        }
+        var prep=cad.Document+".truemesh-prep.json";
+        var source=File.ReadAllBytes(prep);
+        try
+        {
+            File.WriteAllText(prep,File.ReadAllText(prep).Replace(Json.Serialize(Pick("Aw==")),
+                Json.Serialize(Pick("AQ=="))+","+Json.Serialize(Pick("Aw=="))));
+            var batch=frameReview();
+            Require(batch.BodyIds.Count==2,"Expected a pair of frame bodies");
+            var task=CadMaterialAssignment.ApplyAsync(app,batch,batch.Choices.Single(item=>item.Name=="Aluminium"),token,
+                (done,total,label)=>{if(done==1)File.AppendAllText(prep," ");});
+            Pump(()=>task.IsCompleted);
+            var partial=task.GetAwaiter().GetResult();
+            Require(partial.Error!=null && partial.Error.Contains("stale_frame") && partial.MayHaveWritten &&
+                partial.Assigned.Count==1 && partial.Unconfirmed.Count==1 && cad.Writes==1,"Changed batch frame");
+        }
+        finally { File.WriteAllBytes(prep,source); Reset(cad); }
+        cad.FailRestore=true;
+        var restored=Apply(cad,review("selection"),"Steel");
+        Require(restored.MayHaveWritten && restored.Assigned.Count==1 && restored.Error!=null &&
+            restored.Error.Contains("Restore failed") && cad.Writes==1,"Lost result on restore failure");
+        cad.FailRestore=false;
+        Reset(cad);
+        var backup=Digest(path+".bak");
+        using(File.OpenRead(path))
+        {
+            var batch=review("selection");
+            var task=CadMaterialAssignment.ApplyAsync(app,batch,batch.Choices.Single(item=>item.Name=="Steel"),token);
+            Pump(()=>task.IsCompleted);
+            var blocked=task.GetAwaiter().GetResult();
+            Require(blocked.MayHaveWritten && blocked.Assigned.Count==1 && blocked.SavedProjectSha256==null &&
+                blocked.InvalidatedGroups.Count==0 && blocked.Error!=null && blocked.Error.Contains("material_cache_pending") &&
+                Digest(path)==pin && Digest(path+".bak")==backup,"Incorrect failed publication "+blocked.Error);
+        }
+        Reset(cad);
+        Console.WriteLine("PASS occurrence, stale batch owners, persistent restore failure and locked project publication");
         var single=review("selection");
         var write=CadMaterialAssignment.ApplyAsync(app,single,single.Choices.Single(item=>item.Name=="Steel"),
             token,(done,total,label)=>File.AppendAllText(path," "));

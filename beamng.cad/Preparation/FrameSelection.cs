@@ -334,7 +334,9 @@ namespace BeamNG.Cad.Preparation
         {
             var reader = new SolidWorksMaterials(app);
             var snapshot = new MaterialSnapshot();
-            foreach (var pair in ExpandAvailable(frame, false))
+            var bodies = ExpandAvailable(frame, false);
+            RequireBodyOwners(bodies);
+            foreach (var pair in bodies)
             {
                 var id = BodyId(pair.Item1, pair.Item2);
                 if (surfaces != null && pair.Item2.GetType() == (int)swBodyType_e.swSheetBody)
@@ -345,7 +347,11 @@ namespace BeamNG.Cad.Preparation
         }
 
         internal Dictionary<string,Tuple<Component2,Body2>> MaterialAuditBodies(FrameAssignment assignment)
-            => ExpandAvailable(assignment,false).ToDictionary(pair=>BodyId(pair.Item1,pair.Item2));
+        {
+            var bodies = ExpandAvailable(assignment,false);
+            RequireBodyOwners(bodies);
+            return bodies.ToDictionary(pair=>BodyId(pair.Item1,pair.Item2));
+        }
 
         internal static (string Document,string Configuration,string Body) MaterialBodyKey(string document,string configuration,string body)
             => (document?.ToUpperInvariant(),configuration,body);
@@ -370,6 +376,26 @@ namespace BeamNG.Cad.Preparation
 
         internal static bool HasMaterialBodyKey((string Document,string Configuration,string Body) key)
             => !string.IsNullOrWhiteSpace(key.Document)&&!string.IsNullOrWhiteSpace(key.Configuration)&&!string.IsNullOrWhiteSpace(key.Body);
+
+        // A body name is local to a part. Establish the occurrence before resolving
+        // that name on the source part, even when both references still resolve.
+        internal void RequireBodyOwners(IEnumerable<Tuple<Component2, Body2>> pairs)
+        {
+            var occurrences = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            foreach (var pair in pairs)
+            {
+                var owner = Reference(pair.Item1);
+                if (!occurrences.TryGetValue(owner, out var bodies))
+                {
+                    var available = pair.Item1.GetBodies3((int)swBodyType_e.swAllBodies, out _) as object[];
+                    bodies = new HashSet<string>((available ?? Array.Empty<object>()).Select(Reference), StringComparer.Ordinal);
+                    occurrences.Add(owner, bodies);
+                }
+                if (!bodies.Contains(Reference(pair.Item2)))
+                    throw new InvalidOperationException("foreign_body: reselect " + pair.Item2.Name +
+                        " in its owning occurrence and save the assignment again.");
+            }
+        }
 
         public List<Tuple<Component2, Body2>> MaterialBodies(FrameAssignment savedFrame)
         {

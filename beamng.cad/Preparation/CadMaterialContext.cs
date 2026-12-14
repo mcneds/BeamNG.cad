@@ -81,7 +81,14 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidOperationException("wrong_configuration: activate " + Configuration + " and refresh materials.");
             if (Model.GetUpdateStamp() != Stamp)
                 throw new InvalidOperationException("stale_document: CAD changed. Refresh the material targets.");
-            if (Project != null && ModPackage.Hash(Project.FilePath) != ProjectSha256)
+            VerifySavedOwners();
+        }
+
+        // The source part can be active while a bulk edit is in progress.
+        // The saved inputs must still match the engineer's review.
+        internal void VerifySavedOwners()
+        {
+            if (Project != null && (!File.Exists(Project.FilePath) || ModPackage.Hash(Project.FilePath) != ProjectSha256))
                 throw new InvalidOperationException("stale_project: reload the project and refresh materials.");
             if (framePath != null && FrameHash() != FrameSha256)
                 throw new InvalidOperationException("stale_frame: reload the frame and refresh materials.");
