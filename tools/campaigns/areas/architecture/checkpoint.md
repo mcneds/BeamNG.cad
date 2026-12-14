@@ -2,6 +2,40 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## SolidWorks authoring passed, Drive held — December 14, 2026
+
+Keep [#58](https://github.com/mcneds/BeamNG.cad/issues/58) open. The 303-test result below covers the earlier offline integration. The native checks here assess `a43a3d244cfb45d0d7c5e5e7d29484cce9b4f354` on shared main `351f0ae`. Paths below are relative to the private development runs directory.
+
+**SolidWorks 33.5.0.0053 passed.** The four owned sessions used isolated assemblies and the same registration-disabled Debug bundle in `arch58-current-20261214-231405-9899f372/bundle`. The host logs identify the branch assembly on the SolidWorks STA. Each corresponding `solidworks-slot-*.json` records DLL SHA-256 `38a270ac0624e92dc96f63c7626668a75c1be36b57f9f01283efee9bbfef9af5`. The adjacent `sidecars.sha256` indexes 182 pipeline files and hashes to `9a193706ff794db6cffe1bb3146ac86169720285477bbda74e8257112c61a815`. The installed add-in was left in place.
+
+| Live check | Decision and evidence |
+| --- | --- |
+| Datum ownership, selection and mount persistence | **Pass.** The Capture button and `component.captureMountPoints` saved the same four points. False occurrence, wrong document, wrong configuration and stale project were refused. The datum refusal preserved the selection, geometry, status and saved bytes. Locked offset and repair saves preserved the original assignments. Both retries persisted the resolved points on reload. See `arch58-newmount-20261214-231422-773014ce/fixture/` for `fixture.log`, `mount-capture-receipt.json` and `capture-host.log`. |
+| Occurrence ownership and strap edits | **Pass.** Two instances of the same part resolved to distinct pins. Add, edit, removal and reopen succeeded. Foreign occurrence, wrong owner, stale references and stale saves preserved the prior state. Seat camera and brake button results agreed with their API calls. See `arch58-newstrap-20261214-231509-562bfb56/check.log` and `strap-solo-native-20261214-231509-526f12ee/` for `vehicle-configuration-result.json`, `capture-host.log` and `owned-process.txt`. The process exited despite a COM cleanup warning. |
+| Companion rebind and reference refresh | **Pass.** Open and Update preserved the source and previous revision, rebound the component vertex and retained the assembly datum and coilover settings on reopen. Unsaved edits and cancellation blocked promotion. Forced geometry refresh identified invalidated references for repair. See `arch58-newsync-20261214-231623-b2447de7/native.log` and `fixture/{fixture.log,sync-result.txt,capture-host.log}` in that run. |
+| Coilover housing and seat | **Pass.** A real planar seat resolved on its original occurrence after rebuild and reload. A foreign seat and missing replacement preserved the saved pick, assignment and project. A valid replacement published one refreshed housing. See `arch58-newseat-20261214-231817-d30f3d57/fixture/{fixture.log,sync-result.txt,capture-host.log}`. |
+
+The runs used focused copies of the workspace and working assembly fixtures with the native capture host. Calling the panel from an external process returned `wrong_thread`. The in-process fixtures exercised the production actions and owners. These results cover the listed checks only. The full native Joints fixture stopped during unrelated sketch setup.
+
+Two production failures reproduced before the final runs.
+
+- On `dd10020` the first valid strap store returned `unchecked_strap`. Compare `strap-solo-native-20261214-225503-67249a25/native-error.txt` and `strap-solo-native-20261214-225840-0021a472/{before,after}.json`. Reflection order changed while the values stayed equal. The validation binding now orders all eight strap fields explicitly.
+- With the strap fix applied, the first offset retry after Capture returned `stale_project` in `arch58-mountsta-20261214-230929-5ef185a3/fixture/capture-error.txt`. The panel had replaced only its anchors. It now reloads the same saved project, including its revision. The workspace fixture checks that revision immediately after Capture.
+
+Supporting checks passed in `check.log` under `arch58-currentrevision-20261214-231512-cd22a483` (31), `arch58-currentcontact-20261214-231512-1662ebb8` (11), `arch58-currentworkspace-20261214-231512-d68b0d80` (211 managed assertions), `arch58-net8-20261214-231645-0c0572ba` (24 tests), `arch58-currentaudit-20261214-231512-44c1b422` (75 operations) and `arch58-currentmap-20261214-231512-a44ac833` (182 sidecars).
+
+### Drive handoff
+
+**Blocked.** The release owner retained the [#130](https://github.com/mcneds/BeamNG.cad/issues/130) hold on all BeamNG starts. No Drive session was launched. The installed Drive version was 0.40.6.0.312033. The archived `architecture-drive-job-20261204-101957-8174c19d/result.json` is a completed, failed, unqualified no-UI acceleration on an older implementation. Peak uncommanded lateral displacement was 49.220513 m against 0.5 m and uncommanded yaw was 24.017776 degrees against 5 degrees. The December 14 spring smoke in `native-background-desktop-20261214-195131-cf895572/native.log` does not cover the current fixture callers or publication.
+
+**Planning passed.** The final bundle reproduced all six plans in `arch58-replan-20261214-231555-4db0421a`. Isolated packages and inputs are in `arch58-ready-20261214-225423-8fe8af9a`. The two pins are `93a1b74d26f62184fea2befd6b75a08d07a6d003b7cf71983468e66761690438` (ratio 7) and `812bde6d1368cab4ae0c92bc7a30477883f1b530453f942ea6488010cc44a660` (ratio 9). Plans use implementation `974b1f5f6d223ad2d5e198338f65e2e07a930237c2b21de293c65aea0f75f027`.
+
+After the release owner clears the hold and confirms a background desktop slot, the architecture owner should revalidate the pins and plans with the selected bundle. Use fresh job stores and explicit isolated profiles.
+
+1. **Blocked — identity and recovery.** Start with `noui-7.json`. Interrupt after the first acceleration repeat, resume the same request, and inspect `test.result` for dispatch UUID, instance, spawned revision and repeat credit.
+2. **Blocked — modes and revisions.** Complete `rendered-7.json`, `noui-9.json` and `rendered-9.json`. Retain original recordings and score each against the pinned limits. Keep failed scores visible.
+3. **Blocked — fixtures and publication.** Run the spring, flex and torsion callers with `spring.json` and `fixtures.json` using the copied `inputs` and `study/solidworks-assigned` calibration and report. Verify full frame publication and retain the recordings, scores, rendered review and package receipts before closing the queue.
+
 ## Direct Python worker registration — December 14, 2026
 
 At `3aeceae`, the combined offline run after #126 passed 303 tests across 26 modules. This includes the [earlier integration modules](offline-evidence.json), the worker tests and the score and package checks. The same registration-disabled DLL passed 31 project revision, 11 brake contact and 141 managed companion checks. These checks leave the [native queue](#remaining-native-acceptance-queue) open.
@@ -144,9 +178,11 @@ No capture schema change or production validation relaxation was required. The e
 
 ## Remaining native acceptance queue
 
+The [December 14 native decision](#solidworks-authoring-passed-drive-held--december-14-2026) closes item 1 on the tested revision. Item 2 remains blocked. The original criteria follow.
+
 1. **Owned SolidWorks authoring:** verify real COM datum/occurrence ownership and selection restoration; exercise mount offset/repair persistence refusal, companion rebind, coilover replacement and live seat/reference refresh. Preserve the previous project and assignments on refusal and retain the actual loaded DLL/bundle identity with the result.
 2. **Owned Drive recordings:** verify dispatched UUID and instance/revision identity, interruption/recovery, rendered and no-UI modes, and two pinned vehicle revisions. Exercise the current spring/flex/torsion fixture callers and full frame publication with the required rendered review. Retain the complete recording, scorer, review and package receipts before claiming native parity.
 
-No SolidWorks or BeamNG run was performed for this integration. Historical native receipts, measurement dates and assets remain unchanged. Physical material/rupture and strap qualification retain their separate acceptance scopes.
+The earlier offline integration used neither SolidWorks nor BeamNG. Historical native receipts, measurement dates and assets remain unchanged. Physical material/rupture and strap qualification retain their separate acceptance scopes.
 
 PR #80 and the offline telemetry/experiment integration in [PR #100](https://github.com/mcneds/BeamNG.cad/pull/100) have landed through protected integration. Public main `42632268ace848558b4cf2edd91a000f00ab98fa` matches the approved #100 tree; its [exact-base/head approval](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505831841) and [hosted checks](https://github.com/mcneds/BeamNG.cad/actions/runs/47983054401) retain the failed producer attempt and successful unchanged-head retry in the [numerical evidence record](https://github.com/mcneds/BeamNG.cad/pull/100#issuecomment-7505335897). Issue #58 remains open for the native queue. [The existing #60 integration record](https://github.com/mcneds/BeamNG.cad/issues/60#issuecomment-7504827097) retains the combined public revision, subsequent landings, final workflow and installer receipts. At #100 the inventory counted 62 operations, 21 executable workers and 182 sidecars. See the [audit](audit.md) for current coverage.
