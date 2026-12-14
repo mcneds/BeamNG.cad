@@ -112,6 +112,10 @@ var previous = saved.PreviousReceiptPath;
 var savedProjectHash = saved.ProjectSha256;
 ```
 
+The selector in `info.json` must include a nonblank `Name`. A brand alone
+cannot identify a vehicle in the selector. The manager uses the current mods
+folder when comparing the installed ZIP, even if another window changed it.
+
 The receipt retains the inspection in `Review`. Reopen with `Latest` to check
 the saved selection. The installed ZIP can still be a different revision.
 Only the manager updates recent paths in application preferences.

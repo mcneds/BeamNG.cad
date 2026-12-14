@@ -121,7 +121,7 @@ namespace BeamNG.Cad.UI
         private void SaveProfile()=>new ModProfile {Name=name.Text.Trim(),Brand=brand.Text.Trim(),Author=author.Text.Trim(),Description=description.Text.Trim(),Configuration=configuration.Text.Trim(),PreviewImage=imagePath}.Save(profilePath);
         private async Task Apply()
         {
-            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
+            if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             SaveProfile();
             receipt.Text=await ModPackage.CustomizeForProjectAsync(settings.PythonExecutable,receipt.Text,profilePath,new Progress<string>(WriteLog),CancellationToken.None,string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput,project?.FilePath);
             unappliedEdits=false;metadataDirty=false;
@@ -129,7 +129,7 @@ namespace BeamNG.Cad.UI
         }
         private async Task Install()
         {
-            if(!InspectDelivery(!explicitBuild))throw new InvalidOperationException(status.Text);
+            if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             if(unappliedEdits)throw new InvalidOperationException("Apply the edited name/image to the selected build before installing it.");
             await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,receipt.Text,settings.GameDirectory,settings.ModsDirectory,new Progress<string>(WriteLog),reinstall.Checked);
             RememberBuild();RefreshStatus();
@@ -168,14 +168,16 @@ namespace BeamNG.Cad.UI
         }
         private void ChooseBuild(string path)
         {
-            var selected=InspectBuild(path);
+            var mods=settings.SelectionModsDirectory(settings.Reload());
+            var selected=PackageDeliveryInspection.Open(path,mods,project?.FilePath,expectedProjectId:project?.Identity.Id);
             if(project!=null && selected.Project.Identity.Namespace!=project.Identity.Namespace)
                 throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
             if(project!=null && selected.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
                 throw new InvalidDataException("stale_project: refresh the manager before choosing a build.");
+            Action accept=null;
             LastSelection=PackageBuildSelection.CommitWithPreferences(selected,1,
-                files=>settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath));
-            settings.AcceptBuildSelection(selected.ReceiptPath,selected.ProjectPath);
+                files=>accept=settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath,mods));
+            accept();
             DisplayDelivery(selected,false,LastSelection.SavedProject);
             if(LastSelection.CleanupPending.Length>0)
                 WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
@@ -185,7 +187,7 @@ namespace BeamNG.Cad.UI
             PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
         private void RefreshStatus()=>InspectDelivery(!explicitBuild);
         // Report validity independently of the input panel's temporary busy state.
-        private bool InspectDelivery(bool followLatest)
+        private bool InspectDelivery(bool followLatest,bool recoverMissing=true)
         {
             applyButton.Enabled=installButton.Enabled=false;
             PackageDeliveryInspection result;
@@ -197,6 +199,11 @@ namespace BeamNG.Cad.UI
             }
             catch(FileNotFoundException error) when(error.Message.StartsWith("missing_build:",StringComparison.Ordinal))
             {
+                if(recoverMissing && project!=null)
+                {
+                    project=project.ReloadSameProject();
+                    if(followLatest){receipt.Text=project.LastBuildReceipt??"";explicitBuild=false;}
+                }
                 status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
                 return false;
             }

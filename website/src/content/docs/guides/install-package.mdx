@@ -11,7 +11,9 @@ A package is a reproducible artifact with an identity and receipt. Installing it
 
 <CapturedPanel id="install-selected-build" guide />
 
-Use **Choose build** to remember a specific build receipt. The manager checks the archive hash and vehicle selector metadata. For an open project, both the build's project ID and vehicle namespace must match. You can inspect an older package without a recorded owner separately. If the project changed, refresh the manager and review the selection again. If selector metadata is missing, choose a complete build or package the vehicle again.
+Use **Choose build** to remember a specific build receipt. The manager checks the archive hash and requires a vehicle name in the selector metadata. For an open project, both the build's project ID and vehicle namespace must match. You can inspect an older package without a recorded owner separately.
+
+If another window changed the project, select **Refresh status**. Even if the latest receipt was cleared or moved, you can now use **Choose build** to review a complete package. If another window changed the mods folder, check the installation status in the new location before installing.
 
 **Refresh status** shows the generated ZIP's SHA-256 and compares its bytes with the ZIP in the configured mods folder. **Follow latest package** reads the latest receipt from the saved project. If revision A is installed while the project points to B, the manager displays B and reports that a different build is installed. An offline .NET caller can inspect the same files with `PackageDeliveryInspection.Open` or `PackageDeliveryInspection.Latest`. The result includes both hashes, the vehicle namespace and the selector title read from the archive.
 

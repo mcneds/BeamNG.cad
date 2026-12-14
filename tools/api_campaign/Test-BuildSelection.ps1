@@ -43,10 +43,10 @@ function Get-State {
     }
     return $state
 }
-function Find-Choice($panel){
+function Find-Choice($panel,$caption='Choose build...'){
     foreach($control in $panel.Controls){
-        if($control -is [Windows.Forms.Button] -and $control.Text -eq 'Choose build...'){return $control}
-        if($control.HasChildren){$found=Find-Choice $control;if($found){return $found}}
+        if($control -is [Windows.Forms.Button] -and $control.Text -eq $caption){return $control}
+        if($control.HasChildren){$found=Find-Choice $control $caption;if($found){return $found}}
     }
 }
 function Read-Review([string]$path){
@@ -57,13 +57,32 @@ function Require-Condition([bool]$condition,[string]$description){
 }
 
 $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]$prefs))
-$settings.ModsDirectory=$mods
+$settings.ModsDirectory=Join-Path $work 'old-mods'
+$null=New-Item -Type Directory -Path $settings.ModsDirectory
 $settings.LastBuildReceipt=$first
 $settings.Save()
 # Preserve an unrelated preference saved by a second window.
 $other=$settings.Reload()
 $other.VerificationMode='detailed'
+$other.ModsDirectory=$mods
 $other.Save()
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$invalid=@{'empty'='{}';'brand'='{"Brand":"Fixture"}';'blank'='{"Name":"  "}'}
+foreach($sample in $invalid.Keys){
+    $zip=Join-Path "$work/$sample" $relative
+    $null=New-Item -Type Directory -Path (Split-Path $zip)
+    Copy-Item -LiteralPath $archive -Destination $zip
+    $package=[IO.Compression.ZipFile]::Open($zip,'Update')
+    try{
+        $entry="vehicles/$($identity.namespace)/info.json"
+        $package.GetEntry($entry).Delete()
+        $writer=[IO.StreamWriter]::new($package.CreateEntry($entry).Open())
+        try{$writer.Write($invalid[$sample])}finally{$writer.Dispose()}
+    }finally{$package.Dispose()}
+    $record=Get-Content $next -Raw|ConvertFrom-Json
+    $record.zip_sha256=Get-Digest $zip
+    [IO.File]::WriteAllText("$work/$sample/static_frame_build.json",($record|ConvertTo-Json -Depth 20))
+}
 foreach($path in ($active+'.tmp'),($prefs+'.tmp'),($active+'.bak')){
     [IO.File]::WriteAllText($path,'existing file')
 }
@@ -92,6 +111,9 @@ foreach($actor in 'client','button'){
             'wrong-namespace'='wrong_identity'
             'legacy'='wrong_identity'
             'missing-selector'='missing_selector'
+            'empty'='missing_selector'
+            'brand'='missing_selector'
+            'blank'='missing_selector'
             'project'='selection_write_failed'
             'backup'='selection_write_failed'
             'stale-project'='stale_project'
@@ -114,6 +136,7 @@ foreach($actor in 'client','button'){
                 'wrong-namespace' {Join-Path $work 'foreign.json'}
                 'legacy' {Join-Path $root 'legacy/static_frame_build.json'}
                 'missing-selector' {Join-Path $root 'missing-selector/static_frame_build.json'}
+                { $invalid.ContainsKey($_) } {Join-Path $work "$case/static_frame_build.json"}
                 default {$next}
             }
             $held=$changed=$review=$result=$null
@@ -170,7 +193,11 @@ foreach($actor in 'client','button'){
                         $allowed+=@('selection\settings.xml','selection\settings.xml.bak')
                         $saved=$settings.Reload()
                         Require-Condition ($saved.LastBuildReceipt -eq $next -and $saved.LastProjectPath -eq $active -and
-                            $saved.VerificationMode -eq 'detailed') 'merged preferences'
+                            $saved.VerificationMode -eq 'detailed' -and $settings.VerificationMode -eq 'detailed' -and
+                            $saved.ModsDirectory -eq $mods -and $settings.ModsDirectory -eq $mods -and
+                            $result.Review.InstalledPath -eq (Join-Path $mods (Split-Path $archive -Leaf))) 'merged preferences'
+                        (Find-Choice $form 'Refresh status').PerformClick()
+                        Require-Condition ($form.Controls.Find('ModStatus',$true)[0].Text -eq $result.Review.Description) 'refreshed installation target'
                     }
                     $reopened=$inspect::Latest($active,$mods,(Get-Digest $next),$identity.id)
                     Require-Condition ($result.Version -eq 1 -and $result.Operation -eq 'package.selectBuild' -and
@@ -200,6 +227,46 @@ foreach($actor in 'client','button'){
 foreach($suffix in '.json','.project.json'){
     Require-Condition ((Get-Digest "$proof/button$suffix") -eq (Get-Digest "$proof/client$suffix")) "caller equality $suffix"
 }
-[ordered]@{version=1;assembly=Get-Digest $lib;receipt=Get-Digest "$proof/button.json";cases=$rows} |
+$recovery=@()
+foreach($caption in 'Refresh status','Follow latest package'){
+    $folder=(New-Item -Type Directory -Path "$work/$caption").FullName
+    $path=Join-Path $folder 'project.json'
+    [IO.File]::WriteAllBytes($path,$initial)
+    $project=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$path))
+    $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]"$folder/settings.xml"))
+    $settings.ModsDirectory=$mods
+    $settings.LastBuildReceipt=$first
+    $settings.Save()
+    $form=$manager.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
+        [object[]]@($settings.PSObject.BaseObject,[string]($path+'.profile.json'),$project.PSObject.BaseObject))
+    try{
+        $form.StartPosition='Manual'
+        $form.Location=New-Object Drawing.Point(-30000,-30000)
+        $form.Show()
+        [Windows.Forms.Application]::DoEvents()
+        $manager.GetProperty('BuildPicker',$flags).SetValue($form,[Func[string]]{return $next})
+        $button=Find-Choice $form
+        $saved=Get-Content $path -Raw|ConvertFrom-Json
+        $saved.LastBuildReceipt=if($caption -eq 'Refresh status'){$null}else{"$folder/missing.json"}
+        [IO.File]::WriteAllText($path,($saved|ConvertTo-Json -Depth 20))
+        $before=Get-State
+        $status=$form.Controls.Find('ModStatus',$true)[0]
+        $button.PerformClick()
+        Require-Condition ($status.Text.StartsWith('stale_project:')) 'stale project requires recovery'
+        (Find-Choice $form $caption).PerformClick()
+        Require-Condition ($status.Text.StartsWith('No package available') -and
+            ($before|ConvertTo-Json -Compress) -ceq ((Get-State)|ConvertTo-Json -Compress)) "read-only $caption"
+        $stale=Get-Digest $path
+        $button.PerformClick()
+        [DeliveryInspectionUi]::RequireHealthy()
+        $chosen=$manager.GetProperty('LastSelection',$flags).GetValue($form)
+        Require-Condition ($chosen.Review.ProjectSha256 -eq $stale -and (Get-Digest ($path+'.bak')) -eq $stale -and
+            $chosen.ProjectSha256 -eq (Get-Digest $path) -and $settings.Reload().LastBuildReceipt -eq $next -and
+            $inspect::Latest($path,$mods).ReceiptPath -eq $next) "successful selection after $caption"
+        $recovery+=[ordered]@{action=$caption;previous=$stale;saved=$chosen.ProjectSha256}
+        Write-Output "PASS recovery after $caption"
+    }finally{$form.Dispose()}
+}
+[ordered]@{version=1;assembly=Get-Digest $lib;receipt=Get-Digest "$proof/button.json";cases=$rows;recovery=$recovery} |
     ConvertTo-Json -Depth 6|Set-Content -Encoding UTF8 "$proof/comparison.json"
 Write-Output 'PASS matching saved project and receipt bytes'

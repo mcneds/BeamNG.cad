@@ -365,7 +365,7 @@ namespace BeamNG.Cad.Preparation
             return disk;
         }
 
-        private VehicleProject ReloadSameProject()
+        internal VehicleProject ReloadSameProject()
         {
             var current=Load(FilePath);
             if (current.Identity.Id!=Identity.Id || current.Identity.Namespace!=Identity.Namespace) throw Stale();
