@@ -143,6 +143,22 @@ expected hashes. Keep the original fixture and golden data unchanged while
 investigating; agreement between two builds still requires agreement with the
 published exact seals.
 
+### Windows reproduction
+
+The portable capture reader checks the original ZIP member names. A Windows
+reader can translate a backslash into a slash before exposing the filename.
+The regression writes the same raw member name on each host and requires a
+refusal before the destination is created.
+
+On Windows x64 with CPython 3.12.16, the recorded packages and Haswell OpenBLAS
+dispatch, the XML writer previously added a carriage return after the declaration
+in 32 component meshes. Writing COLLADA through a binary stream preserves the
+historical LF. The source and compiled add-in workers then agreed on all 41
+entries. Against the historical reference, 40 entries matched exactly. Only
+the main JBeam differed, with 4,098 numeric differences across nodes, beams,
+torsion bars and pressure wheels. The exact comparison still fails. The Linux
+measurements above belong to a different numerical environment.
+
 ## Reproduce the historical pinned result
 
 The original receipt uses the public capture implementation introduced for
