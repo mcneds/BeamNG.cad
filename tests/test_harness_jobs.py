@@ -59,7 +59,7 @@ class HarnessJobs(unittest.TestCase):
     def package(self):
         keys = ("snapshot", "revision", "deviceId", "runtimeDevice", "effectiveRatio")
         variant = {key: self.plan[key] for key in keys}
-        manifest = dict(api_variant=variant, model="fixture", expected_dry_mass_kg=10)
+        manifest = dict(api_variant=variant, model="fixture", config="base.pc", expected_dry_mass_kg=10)
         return {"zip_sha256": self.plan["zipSha256"]}, None, json.dumps(manifest).encode(), variant
 
     def recording(self, output, attempt_id=None):
@@ -71,12 +71,17 @@ class HarnessJobs(unittest.TestCase):
         receipt["spawned"]["job_id"] = attempt_id or output.name
         receipt["spawned"]["model"] = "fixture"
         completion = dict(status="completed", samples=26, api_observed=receipt["observed"], **receipt["spawned"])
+        manifest = json.loads(self.package()[2])
+        job = dict(id=completion["job_id"], session_id=completion["session_id"], model=manifest["model"],
+                   config=manifest["config"], scenario="acceleration", duration=25, manifest=manifest)
+        (output / "job.json").write_text(json.dumps(job))
+        (output / "build_manifest.json").write_text(json.dumps(manifest))
         (output / "spawn.json").write_text(json.dumps(receipt["spawned"]))
         (output / "completion.json").write_text(json.dumps(completion))
         (output / "compiled.json").write_text(json.dumps({"mass_kg": 10}))
         launch = dict(session_id=receipt["spawned"]["session_id"], argv=["BeamNG.drive.x64.exe"])
         (output / "session.json").write_text(json.dumps(launch))
-        original = analyze(output, json.loads(self.package()[2]), self.plan["scenario"], completion)
+        original = analyze(output, manifest, self.plan["scenario"], completion)
         checks = original["checks"]
         receipt.update(checks=checks, metrics=original["metrics"], runtime=jobs.recorded_runtime(output),
                        telemetrySha256=original["telemetry_sha256"],

@@ -250,7 +250,7 @@ def _matches_score(receipt, scored):
 
 
 def _replay_score(path, receipt, request):
-    from frame_harness.vehicle import analyze
+    from frame_harness.vehicle import SCENARIOS, analyze
     plan = request["plan"]
     build, _, raw, _ = inspect_revision(request["package"], plan["revision"])
     if build["zip_sha256"] != plan["zipSha256"]:
@@ -258,7 +258,7 @@ def _replay_score(path, receipt, request):
     trace = (path.parent / receipt["telemetry"]).resolve()
     if trace.name != "vehicle.csv":
         raise ValueError("Expected the original vehicle.csv recording")
-    inputs = ("vehicle.csv", "completion.json", "spawn.json", "compiled.json", "job.json", "final.png",
+    inputs = ("vehicle.csv", "completion.json", "spawn.json", "compiled.json", "job.json", "build_manifest.json", "final.png",
               "render_meshes.json", "diagnostic-ballast.json", "motion_diagnostics.json")
     with tempfile.TemporaryDirectory(prefix="vehicle-score-") as scratch:
         folder = Path(scratch)
@@ -269,11 +269,22 @@ def _replay_score(path, receipt, request):
                 data = source.read_bytes()
                 (folder / name).write_bytes(data)
                 pins[source] = hashlib.sha256(data).hexdigest()
+        manifest = json.loads(raw)
+        recorded = json.loads((folder / "build_manifest.json").read_bytes())
+        job = json.loads((folder / "job.json").read_bytes())
+        if canonical(recorded) != canonical(manifest) or canonical(job.get("manifest")) != canonical(manifest):
+            raise ValueError("Recording replay requires the selected manifest in both archived records")
+        spawn = receipt["spawned"]
+        if (job.get("id") != spawn["job_id"] or job.get("session_id") != spawn["session_id"]
+                or job.get("model") != manifest["model"] or job.get("config") != manifest["config"]
+                or job.get("scenario") != plan["scenario"] or job.get("duration") != SCENARIOS[plan["scenario"]]
+                or job.get("no_ui", False) is not (plan.get("runtimeMode") == "no_ui")):
+            raise ValueError("Recording replay found a different archived job")
         completion = json.loads((folder / "completion.json").read_bytes())
         if "vehicleId" in completion and (type(completion["vehicleId"]) is not int or
                                           completion["vehicleId"] != receipt["spawned"]["vehicleId"]):
             raise ValueError("Recording replay found a different completed vehicle")
-        replay = analyze(folder, json.loads(raw), plan["scenario"], completion)
+        replay = analyze(folder, manifest, plan["scenario"], completion)
         if not _matches_score(receipt, replay):
             raise ValueError("Recording differs from replay of the original vehicle evidence")
         if any((digest(source) if source.is_file() else None) != pins.get(source)

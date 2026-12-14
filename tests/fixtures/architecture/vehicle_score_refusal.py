@@ -32,7 +32,7 @@ def package(root):
     hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}
     manifest = root / "manifest.json"
     write(manifest, dict(version=1, kind="exported_vehicle", physics_snapshot_version=2, capabilities=["vehicle"],
-                         model="mochi", expected_dry_mass_kg=10, files=hashes, api_variant=variant))
+                         model="mochi", config="base.pc", expected_dry_mass_kg=10, files=hashes, api_variant=variant))
     archive = root / "work/dist/ak1di_mochi.zip"
     archive.parent.mkdir(parents=True)
     with zipfile.ZipFile(archive, "w") as stream:
@@ -58,6 +58,9 @@ def recording(folder, plan, manifest, attempt):
     completion = dict(status="completed", samples=31, api_observed=observation,
                       job_id=attempt, session_id=spawn["session_id"])
     write(folder / "spawn.json", spawn)
+    write(folder / "build_manifest.json", manifest)
+    write(folder / "job.json", dict(id=attempt, session_id=spawn["session_id"], scenario=plan["scenario"],
+                                    duration=30, model=manifest["model"], config=manifest["config"], manifest=manifest))
     write(folder / "compiled.json", dict(mass_kg=10))
     write(folder / "completion.json", completion)
     write(folder / "session.json", dict(argv=["BeamNG.drive.x64.exe"], session_id=spawn["session_id"]))
@@ -167,6 +170,25 @@ def exercise(repository, root):
             original.update(vehicleId=3)
             write(source, original)
         run("changed-spawn", different_spawn)
+
+        def change_job(folder, **updates):
+            source = folder / "job.json"
+            write(source, dict(json.loads(source.read_bytes()), **updates))
+
+        def changed_manifests(row, folder):
+            changed = dict(manifest, expected_dry_mass_kg=100)
+            write(folder / "build_manifest.json", changed)
+            change_job(folder, manifest=changed)
+        run("changed-manifests", changed_manifests)
+        run("wrong-job-manifest", lambda _, folder: change_job(folder, manifest={}))
+        run("wrong-build-manifest", lambda _, folder: write(folder / "build_manifest.json", {}))
+        run("wrong-job-attempt", lambda _, folder: change_job(folder, id="other"))
+        run("wrong-job-session", lambda _, folder: change_job(folder, session_id="other"))
+        run("wrong-job-scenario", lambda _, folder: change_job(folder, scenario="braking"))
+        run("wrong-job-model", lambda _, folder: change_job(folder, model="other"))
+        run("wrong-job-config", lambda _, folder: change_job(folder, config="other.pc"))
+        run("wrong-job-duration", lambda _, folder: change_job(folder, duration=1))
+        run("wrong-job-mode", lambda _, folder: change_job(folder, no_ui=True))
 
         def truncated_score(row, folder):
             checks = {"capture_saved": True}

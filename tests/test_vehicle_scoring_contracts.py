@@ -87,7 +87,10 @@ class VehicleScoringContracts(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         report = json.loads(result.stdout)
         self.assertTrue(report["passed"])
-        self.assertEqual(len(report["refusals"]), 14)
+        self.assertEqual(len(report["refusals"]), 24)
+        for case, row in report["refusals"].items():
+            if case.startswith("wrong-job-") or case in ("changed-manifests", "wrong-build-manifest"):
+                self.assertIn("replay", row["reason"], case)
         for case in ("matched-false-score", "changed-spawn", "changed-completion", "changed-completed-vehicle"):
             self.assertIn("replay", report["refusals"][case]["reason"])
         self.assertEqual(report["recording"]["score"], "failed")
