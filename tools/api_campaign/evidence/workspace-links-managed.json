@@ -5,8 +5,16 @@
   "base": "599287d41930871cf6775b3a5b8bde86ae8a0382",
   "priorLandings": [
     {"pr": 114, "sha": "b0d538d71ee36f5d2f17714d43538339458cdfba"},
-    {"pr": 120, "sha": "599287d41930871cf6775b3a5b8bde86ae8a0382"}
+    {"pr": 120, "sha": "599287d41930871cf6775b3a5b8bde86ae8a0382"},
+    {"pr": 123, "sha": "782c7fac5577ac1789ccdef383621fd8c9345d91"}
   ],
+  "integratedFixture": {
+    "revision": "9078325ce5110edc1f7d7958cb01048ec06b89c4",
+    "run": "api-linked-20261214-150644-c4892bbb",
+    "addInSha256": "d1a4e10219d18d75e70d2ff4993ff7cb54fe3cf3f1fdff7712c4d55d9474c06b",
+    "receiptMapSha256": "f1ff4c7b18d8dd7d65aab7fa5622004072d97feae3c64edb2ee1ba45ef5055d6",
+    "result": "With the merged companion button fixture, all 207 managed assertions passed, six complete receipt pairs matched, and all 57 button factories passed help and dispatch checks."
+  },
   "operations": ["companion.reviewWorkspace", "companion.openWorkspace"],
   "controls": ["open-source-project", "open-current-companion"],
   "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",

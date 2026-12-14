@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T14:59:14Z",
+  "observed": "2026-12-14T15:07:22Z",
   "next": "Verify Locate existing companion against a replaced receipt and a blocked source link write. Then review template continuation, settings drafts and explicit package selection. The release owner retains live Workspace source and current selection checks and the separate Components source-button, previous-button and api comparison.",
   "nativeJob": {
     "status": "verified",
@@ -322,7 +322,7 @@
       "label": "Workspace source and current companion on simulated CAD hosts",
       "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes. Restore the original document when the configuration is unavailable.",
       "evidence": "evidence/workspace-links-managed.json",
-      "evidenceSha256": "e2aa17302af8e6b224c7d3a6c47d9be0c3636865f38cc9ffccac9cf2be61376d"
+      "evidenceSha256": "4a53f93658bc12eb1079b7650e883e3c0152fc7d4e8312b4a32305b1f3b9627e"
     },
     {
       "id": "companion-attachment",
