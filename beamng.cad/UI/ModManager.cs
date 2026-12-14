@@ -65,7 +65,10 @@ namespace BeamNG.Cad.UI
             AddField(fields,"Selected build",receipt);AddField(fields,"Vehicle name",name);AddField(fields,"Brand (optional)",brand);
             AddField(fields,"Author",author);AddField(fields,"Description",description);AddField(fields,"Configuration",configuration);
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
-            Button(actions,"Choose build...",()=> {using(var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput})if(picker.ShowDialog(this)==DialogResult.OK){ValidateProjectBuild(picker.FileName);receipt.Text=picker.FileName;explicitBuild=true;RememberBuild();RefreshStatus();}});
+            Button(actions,"Choose build...",()=> {
+                using var picker=new OpenFileDialog {Filter="Build receipt|static_frame_build.json",InitialDirectory=settings.FrameOutput};
+                if(picker.ShowDialog(this)==DialogResult.OK)ChooseBuild(picker.FileName);
+            });
             Button(actions,"Follow latest package",()=>InspectDelivery(true));
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
@@ -146,13 +149,16 @@ namespace BeamNG.Cad.UI
             if(project!=null)settings.LastProjectPath=project.FilePath;
             settings.Save();ProjectChanged?.Invoke();
         }
-        private void ValidateProjectBuild(string path)
+        private void ChooseBuild(string path)
         {
-            ModPackage.ArchivePath(path);
-            var record=JsonFile.Read<ModBuildRecord>(path);
-            if(project!=null && record.identity!=null && (record.identity.Id!=project.Identity.Id || record.identity.Namespace!=project.Identity.Namespace))
-                throw new InvalidDataException("This build belongs to a different vehicle project.");
+            var selected=InspectBuild(path);
+            if(project!=null && selected.Project.Identity.Namespace!=project.Identity.Namespace)
+                throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
+            DisplayDelivery(selected,false);
+            RememberBuild();
         }
+        private PackageDeliveryInspection InspectBuild(string path)=>
+            PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
         private void RefreshStatus()=>InspectDelivery(!explicitBuild);
         // Report validity independently of the input panel's temporary busy state.
         private bool InspectDelivery(bool followLatest)
@@ -163,18 +169,22 @@ namespace BeamNG.Cad.UI
             {
                 result=followLatest && project!=null
                     ? PackageDeliveryInspection.Latest(project.FilePath,settings.ModsDirectory,expectedProjectId:project.Identity.Id)
-                    : PackageDeliveryInspection.Open(receipt.Text,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
+                    : InspectBuild(receipt.Text);
             }
             catch(FileNotFoundException error) when(error.Message.StartsWith("missing_build:",StringComparison.Ordinal))
             {
                 status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
                 return false;
             }
+            DisplayDelivery(result,followLatest);
+            return true;
+        }
+        private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest)
+        {
             if(result.Project!=null)project=result.Project;
             receipt.Text=result.ReceiptPath;explicitBuild=!followLatest;
             status.Text=result.Description;
             applyButton.Enabled=installButton.Enabled=true;
-            return true;
         }
         private void WriteLog(string message)=>log.AppendText(message+Environment.NewLine);
         private void Guard(Action action){try{action();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}}
