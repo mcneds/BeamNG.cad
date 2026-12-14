@@ -11,6 +11,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -240,6 +241,46 @@ def checked_receipt(path, expected):
     return checked_record(path, expected)[0]
 
 
+def _matches_score(receipt, scored):
+    fields = {"scenario": "scenario", "scenarioStatus": "status", "qualificationStatus": "qualification_status",
+              "recordingStatus": "recording_status", "observed": "api_observed", "spawned": "api_spawn",
+              "metrics": "metrics", "checks": "checks", "telemetrySha256": "telemetry_sha256"}
+    return all(key in receipt and source in scored and canonical(receipt[key]) == canonical(scored[source])
+               for key, source in fields.items())
+
+
+def _replay_score(path, receipt, request):
+    from frame_harness.vehicle import analyze
+    plan = request["plan"]
+    build, _, raw, _ = inspect_revision(request["package"], plan["revision"])
+    if build["zip_sha256"] != plan["zipSha256"]:
+        raise ValueError("Vehicle package changed before scoring")
+    trace = (path.parent / receipt["telemetry"]).resolve()
+    if trace.name != "vehicle.csv":
+        raise ValueError("Expected the original vehicle.csv recording")
+    inputs = ("vehicle.csv", "completion.json", "spawn.json", "compiled.json", "job.json", "final.png",
+              "render_meshes.json", "diagnostic-ballast.json", "motion_diagnostics.json")
+    with tempfile.TemporaryDirectory(prefix="vehicle-score-") as scratch:
+        folder = Path(scratch)
+        pins = {}
+        for name in inputs:
+            source = trace.parent / name
+            if source.is_file():
+                data = source.read_bytes()
+                (folder / name).write_bytes(data)
+                pins[source] = hashlib.sha256(data).hexdigest()
+        completion = json.loads((folder / "completion.json").read_bytes())
+        if "vehicleId" in completion and (type(completion["vehicleId"]) is not int or
+                                          completion["vehicleId"] != receipt["spawned"]["vehicleId"]):
+            raise ValueError("Recording replay found a different completed vehicle")
+        replay = analyze(folder, json.loads(raw), plan["scenario"], completion)
+        if not _matches_score(receipt, replay):
+            raise ValueError("Recording differs from replay of the original vehicle evidence")
+        if any((digest(source) if source.is_file() else None) != pins.get(source)
+               for source in (trace.parent / name for name in inputs)):
+            raise ValueError("Recording evidence changed during scoring")
+
+
 def checked_record(path, expected, *, pinned=None, admitting=False):
     data = path.read_bytes()
     receipt_hash = hashlib.sha256(data).hexdigest()
@@ -297,11 +338,7 @@ def checked_record(path, expected, *, pinned=None, admitting=False):
         scored = json.loads(result_path.read_bytes())
         if scored.get("telemetry_sha256") != receipt["telemetrySha256"]:
             raise ValueError("Recording differs from the trace scored by the harness")
-        fields = {"scenario": "scenario", "scenarioStatus": "status", "qualificationStatus": "qualification_status",
-                  "recordingStatus": "recording_status", "observed": "api_observed", "spawned": "api_spawn",
-                  "metrics": "metrics", "checks": "checks"}
-        if any(key not in receipt or source not in scored or canonical(receipt[key]) != canonical(scored[source])
-               for key, source in fields.items()):
+        if not _matches_score(receipt, scored):
             raise ValueError("Recording disagrees with the original harness result")
         runtime = recorded_runtime(telemetry.parent)
         if runtime["mode"] != expected.get("runtimeMode", "rendered"):
@@ -335,11 +372,14 @@ def _credit_recording(db, root, job, number, verified):
     if type(verified) is not VerifiedVehicleRecording:
         raise TypeError("Credit a VerifiedVehicleRecording checked by the vehicle job owner")
     root = Path(root).resolve()
-    expected = json.loads(db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()[0])["plan"]
+    request = json.loads(db.execute("SELECT request FROM jobs WHERE id=?", (job,)).fetchone()[0])
+    expected = request["plan"]
     attempt = db.execute("SELECT spawn_job FROM vehicle_attempts WHERE job=? AND number=?", (job, number)).fetchone()
     if (verified._plan != canonical(expected) or not attempt or verified.attempt_id != attempt[0]
             or verified.path != (root / job / f"repeat-{number}" / "run-receipt.json").resolve()):
         raise ValueError("Recording belongs to a different planned repeat")
+    receipt, _ = checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
+    _replay_score(verified.path, receipt, request)
     checked_record(verified.path, expected, pinned=verified.sha256, admitting=True)
     with db:
         db.execute("INSERT INTO repeats VALUES(?,?,?,?)",

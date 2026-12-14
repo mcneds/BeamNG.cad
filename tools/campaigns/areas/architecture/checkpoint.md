@@ -2,6 +2,12 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Repeat score replay — December 14, 2026
+
+The [independent client](../../../../tests/fixtures/architecture/vehicle_score_refusal.py) on the earlier job branch received one credit each for a substituted completion job, a different spawned vehicle and a failed settle trace relabelled as passing in both summaries. The [credit owner](../../../../beamng.cad/FramePipeline/harness_jobs.py) now compares both summaries with an isolated replay using the original production scorer. A fourth case changes only the completed vehicle ID.
+
+Based on `7f3838b` (#118). The registration-disabled build, DLL audit and 182-sidecar inventory passed. The independent source and bundle reports matched across 14 refusals with zero native launches and preserved evidence. A failed completed run received credit as failed and unqualified. A separate passing synthetic run retained scenario-only verification and supported a pinned read without replay. The 111 focused offline tests passed. See [scope and exceptions](audit.md#scope-and-exceptions) for the replay assumptions. Preserve the historical evidence manifest and native queue below.
+
 ## Public command registration, December 14, 2026
 
 Against `35ff25c`, the [reviewed inventory](commands.json) covers 49 public anchors for 33 operations through 54 factories at 58 sites. Two additional states navigate without a public operation. The 15 command-bar items retain their stable numbers. The 167 planned and 60 interface entries are outside public registration. Operations with no existing public control remain with the API campaign.

@@ -139,6 +139,35 @@ def exercise(repository, root):
             row["numericalAcceptance"].update(status="passed", checks={name: True for name in row["numericalAcceptance"]["checks"]})
         run("changed-original-score", coherent_false_score)
 
+        def replaced_score(row, folder):
+            coherent_false_score(row, folder)
+            source = folder / "result.json"
+            original = json.loads(source.read_bytes())
+            original.update(checks=row["checks"], status="passed", qualification_status="scenario_verified")
+            write(source, original)
+        run("matched-false-score", replaced_score)
+
+        def different_completion(row, folder):
+            source = folder / "completion.json"
+            original = json.loads(source.read_bytes())
+            original.update(job_id="another-run")
+            write(source, original)
+        run("changed-completion", different_completion)
+
+        def different_vehicle(row, folder):
+            source = folder / "completion.json"
+            original = json.loads(source.read_bytes())
+            original.update(vehicleId=3)
+            write(source, original)
+        run("changed-completed-vehicle", different_vehicle)
+
+        def different_spawn(row, folder):
+            source = folder / "spawn.json"
+            original = json.loads(source.read_bytes())
+            original.update(vehicleId=3)
+            write(source, original)
+        run("changed-spawn", different_spawn)
+
         def truncated_score(row, folder):
             checks = {"capture_saved": True}
             row.update(checks=checks, scenarioStatus="passed", qualificationStatus="scenario_verified")

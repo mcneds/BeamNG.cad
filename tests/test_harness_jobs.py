@@ -56,25 +56,37 @@ class HarnessJobs(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different inputs"):
                 jobs.submit_saved_vehicle(self.db, "first", "other-package", self.plan, **self.options)
 
+    def package(self):
+        keys = ("snapshot", "revision", "deviceId", "runtimeDevice", "effectiveRatio")
+        variant = {key: self.plan[key] for key in keys}
+        manifest = dict(api_variant=variant, model="fixture", expected_dry_mass_kg=10)
+        return {"zip_sha256": self.plan["zipSha256"]}, None, json.dumps(manifest).encode(), variant
+
     def recording(self, output, attempt_id=None):
+        from frame_harness.vehicle import analyze
         output.mkdir()
-        (output/"vehicle.csv").write_bytes(b"t\n0\n")
+        (output/"vehicle.csv").write_text("t,speed,relative_node_speed,broken,up_z,forward_speed\n" +
+                                          "".join(f"{second},0,0,0,1,0\n" for second in range(26)))
         receipt = json.loads((self.fixture/"run-receipt.json").read_bytes())
         receipt["spawned"]["job_id"] = attempt_id or output.name
+        receipt["spawned"]["model"] = "fixture"
+        completion = dict(status="completed", samples=26, api_observed=receipt["observed"], **receipt["spawned"])
+        (output / "spawn.json").write_text(json.dumps(receipt["spawned"]))
+        (output / "completion.json").write_text(json.dumps(completion))
+        (output / "compiled.json").write_text(json.dumps({"mass_kg": 10}))
         launch = dict(session_id=receipt["spawned"]["session_id"], argv=["BeamNG.drive.x64.exe"])
         (output / "session.json").write_text(json.dumps(launch))
-        checks = {name: False for name in self.plan["scoreLimits"]}
-        receipt.update(checks=checks, metrics={}, runtime=jobs.recorded_runtime(output),
+        original = analyze(output, json.loads(self.package()[2]), self.plan["scenario"], completion)
+        checks = original["checks"]
+        receipt.update(checks=checks, metrics=original["metrics"], runtime=jobs.recorded_runtime(output),
+                       telemetrySha256=original["telemetry_sha256"],
                        numericalAcceptance=jobs.numerical_acceptance(checks, self.plan["scoreLimits"], True))
-        original = dict(scenario=receipt["scenario"], status=receipt["scenarioStatus"],
-                        qualification_status=receipt["qualificationStatus"], recording_status=receipt["recordingStatus"],
-                        api_spawn=receipt["spawned"], api_observed=receipt["observed"], checks=checks, metrics={},
-                        telemetry_sha256=receipt["telemetrySha256"], directory=str(output))
         (output / "result.json").write_text(json.dumps(original))
         (output/"run-receipt.json").write_text(json.dumps(receipt))
 
     def execute(self, runner):
         with patch.object(jobs,"plan",return_value=self.plan), patch.object(jobs,"record",side_effect=runner), \
+                patch.object(jobs,"inspect_revision",return_value=self.package()), \
                 patch.object(jobs,"protocol_digest",return_value=self.plan["implementation"]):
             return jobs.execute(self.db,self.root,self.job)
 
@@ -129,9 +141,7 @@ class HarnessJobs(unittest.TestCase):
         self.assertIn("implementation changed",state["reason"])
 
     def test_scorer_environment_is_pinned_before_launch(self):
-        variant = {key: self.plan[key] for key in ("snapshot", "deviceId", "runtimeDevice", "effectiveRatio")}
-        build = {"zip_sha256": self.plan["zipSha256"]}
-        with patch.object(jobs, "inspect_revision", return_value=(build, None, None, variant)), \
+        with patch.object(jobs, "inspect_revision", return_value=self.package()), \
                 patch.object(jobs, "protocol_digest", return_value=self.plan["implementation"]):
             from calibration_worker import HARNESS  # Initialize the shipped harness import path.
             legacy = jobs.plan("package", self.plan["revision"], repeats=self.plan["repeats"], version=1)
@@ -261,7 +271,7 @@ class HarnessJobs(unittest.TestCase):
         self.recording(output)
         path = output / "run-receipt.json"
         receipt = json.loads(path.read_bytes())
-        checks = {name: True for name in receipt["checks"]}
+        checks = {name: True for name in receipt["checks"].keys() | self.plan["scoreLimits"].keys()}
         receipt.update(checks=checks, scenarioStatus="passed", qualificationStatus="scenario_verified",
                        numericalAcceptance=jobs.numerical_acceptance(checks, self.plan["scoreLimits"], True))
         path.write_text(json.dumps(receipt))
