@@ -62,6 +62,7 @@ namespace BeamNG.Cad.UI
             materialsModel = null;
             materialAuditProject = null;
             materialAuditRows = null;
+            LastMassEdit = null;
             materialTaskMessage = materialTaskLog = "";
         }
 
@@ -199,10 +200,17 @@ namespace BeamNG.Cad.UI
             foreach (var group in groups) components?.InvalidatePhysicalProperties(group);
             if (groups.Any(group => group.WeldedToFrame)) frame?.OnWeldedPhysicalPropertiesChanged();
             session.Refresh();
+            if(result.CleanupPending.Length!=0)
+            {
+                var message="Mass inputs saved. Inspect retained files before refreshing: "+string.Join(", ",result.CleanupPending);
+                AppendMaterialLog(message);
+                materials.SetFeedback(message,true);
+            }
         }
 
         private void SaveCoiloverMassMaterials(IReadOnlyList<MaterialAuditRow> rows,string material,bool resetGroup)
         {
+            LastMassEdit=null;
             if(IsBusy || rows.Count==0 || !materials.ResolvePropertiesDraft())return;
             try
             {
@@ -211,13 +219,15 @@ namespace BeamNG.Cad.UI
                     group => group.Select(row => row.BodyId).Distinct().ToArray());
                 ShowMassChange(ProjectMassEdit.SetCoiloverMaterial(materialAuditProject.FilePath,
                     materialAuditProject.Identity.Id, pin, targets, resetGroup ? "groups" : "bodies", material));
-                RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
+                if(LastMassEdit.CleanupPending.Length==0)
+                    RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
             }
             catch(Exception error){materials.SetFeedback(error.Message,true);}
         }
 
         private bool SaveSheetThickness(IReadOnlyList<MaterialAuditRow> rows,double thickness)
         {
+            LastMassEdit=null;
             if(IsBusy)return false;
             try
             {

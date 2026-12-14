@@ -479,7 +479,7 @@
         "beamng.cad/UI/MaterialPicker.cs": "0c0f3461df29ce5daf843c806234e7f6f3410bb4333212be8f5e53d943bf39aa",
         "beamng.cad/UI/MaterialsPage.PhysicalProperties.cs": "ff407d2b71e1b1780ec0d8e519a4871b218920bc7a3c6fee7f8085d9d7e43528",
         "beamng.cad/UI/MaterialsPage.cs": "5294c082c5870ee8cf633b1d2c6400e1a83a15d491a0d6812519e97a812c7e60",
-        "beamng.cad/UI/ProjectWorkspace.Materials.cs": "6c5f2f854ef426cc46b482786b3d28525908b6f2c565d3121c5d897404b52c5f"
+        "beamng.cad/UI/ProjectWorkspace.Materials.cs": "aa081f0f27bc9a85395f074d8fe2c1bd7d3660372ef6578977dc456dcf31a166"
       }
     },
     "frame-preparation": {

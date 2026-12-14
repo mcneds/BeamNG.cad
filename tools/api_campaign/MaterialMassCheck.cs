@@ -193,6 +193,8 @@ public static class MaterialMassCheck
             var list=(ListView)page.Controls.Find("MaterialsRows",true).Single();
             foreach(ListViewItem row in list.Items)row.Selected=sheet||row.Tag==rows.GetValue(0);
             if(action=="stale"||action=="sheet-stale")File.AppendAllText(path," ");
+            if(action=="stale"||action=="sheet-stale")
+                view.GetType().GetProperty("LastMassEdit",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(view,new MassEditReceipt(),null);
             if(action=="draft"){
                 var group=((IList)Get(project,"Components")).Cast<object>().Single(g=>(string)Get(g,"Id")=="left");
                 Call(page,"LoadPhysicalGroup",group);
