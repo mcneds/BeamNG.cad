@@ -131,28 +131,39 @@ export async function buildRegistry(revision, files, read) {
 }
 
 export async function refreshRegistry(env, observed, upstream = fetch) {
-  async function read(url) {
-    const response = await upstream(url, {headers:{"User-Agent":"BeamNG-cad-campaign-dashboard"},
-      redirect:"manual", signal:AbortSignal.timeout(10000)});
-    if (!response.ok) throw new Error("Campaign registry source returned " + response.status);
+  const token = env.CAMPAIGN_GITHUB_READ_TOKEN?.trim();
+  async function read(url, stage, accept = "application/vnd.github+json") {
+    const headers = {"User-Agent":"BeamNG-cad-campaign-dashboard"};
+    if (url.startsWith(api + "/")) {
+      headers.Accept = accept;
+      if (token) headers.Authorization = "Bearer " + token;
+    }
+    const response = await upstream(url, {headers, redirect:"manual", signal:AbortSignal.timeout(10000)});
+    if (!response.ok) {
+      const limited = response.headers.get("X-RateLimit-Remaining") === "0" ? ", rate limit exhausted" : "";
+      throw new Error("Campaign registry source returned " + response.status + " (" + stage + limited + ")");
+    }
     return response;
   }
   const store = env.CAMPAIGN.getByName("campaign-registry");
   const response = await store.fetch("https://store/latest");
   if (!response.ok) throw new Error("Campaign registry store unavailable");
   const current = await response.json();
-  const ref = await (await read(api + "/git/ref/heads/main")).json();
+  const ref = await (await read(api + "/git/ref/heads/main", "main ref")).json();
   const revision = ref?.object?.sha;
   if (ref?.ref !== "refs/heads/main" || ref.object?.type !== "commit" ||
       typeof revision !== "string" || !revisionPattern.test(revision)) throw new Error("Invalid shared main revision");
   let snapshot;
   if (current?.digest !== revision || !validRegistry(current.snapshot)) {
-    const index = await (await read(api + "/git/trees/" + revision + "?recursive=1")).json();
+    const index = await (await read(api + "/git/trees/" + revision + "?recursive=1", "pinned tree")).json();
     if (index?.truncated !== false || !Array.isArray(index.tree)) throw new Error("Incomplete repository file index");
     const files = new Set(index.tree.filter(entry => entry?.type === "blob" && /^100(644|755)$/.test(entry.mode))
       .map(entry => entry.path));
-    snapshot = await buildRegistry(revision, files, async path =>
-      (await read("https://raw.githubusercontent.com/" + repository + "/" + revision + "/" + encoded(path))).text());
+    snapshot = await buildRegistry(revision, files, async path => {
+      const url = token ? api + "/contents/" + encoded(path) + "?ref=" + revision :
+        "https://raw.githubusercontent.com/" + repository + "/" + revision + "/" + encoded(path);
+      return (await read(url, "pinned file", "application/vnd.github.raw+json")).text();
+    });
   }
   const result = await store.fetch("https://store/registry", {method:"POST",
     body:JSON.stringify({digest:revision, observed, snapshot})});

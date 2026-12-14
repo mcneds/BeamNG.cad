@@ -40,6 +40,7 @@ function registrySource(revision, files, treeChanges = {}) {
     if (url.endsWith("/git/trees/" + revision + "?recursive=1")) {
       return Response.json({truncated:false, tree:[...files.keys()].map(path => ({path, type:"blob", mode:"100644"})), ...treeChanges});
     }
+    assert.equal(new Headers(options.headers).has("Authorization"), false);
     assert.equal(new URL(url).hostname, "raw.githubusercontent.com");
     const prefix = "/mcneds/BeamNG.cad/" + revision + "/";
     assert.ok(new URL(url).pathname.startsWith(prefix));
@@ -123,6 +124,36 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   });
   await assert.rejects(refreshRegistry(bound, initial, registrySource(revision, files)), /update refused/);
   assert.equal((await (await get(directory)).json()).revision, badRevision);
+
+  const authenticated = {...bound, CAMPAIGN:isolatedStores(), CAMPAIGN_GITHUB_READ_TOKEN:"test-github-read"};
+  const repoApi = "/repos/mcneds/BeamNG.cad/";
+  let fileReads = 0;
+  await refreshRegistry(authenticated, initial, async (url, options) => {
+    const request = new URL(url);
+    const headers = new Headers(options.headers);
+    assert.equal(request.origin, "https://api.github.com");
+    assert.ok(request.pathname.startsWith(repoApi));
+    assert.equal(headers.get("Authorization"), "Bearer test-github-read");
+    assert.equal(options.redirect, "manual");
+    if (!request.pathname.startsWith(repoApi + "contents/")) return registrySource(revision, files)(url, options);
+    assert.equal(request.searchParams.get("ref"), revision);
+    assert.equal(headers.get("Accept"), "application/vnd.github.raw+json");
+    const path = decodeURIComponent(request.pathname.slice((repoApi + "contents/").length));
+    assert.ok(files.has(path));
+    const content = files.get(path);
+    fileReads++;
+    return new Response(typeof content === "string" ? content : JSON.stringify(content));
+  });
+  assert.ok(fileReads > 0);
+  const storedRegistry = () => authenticated.CAMPAIGN.getByName("campaign-registry").fetch("https://store/latest");
+  const saved = await (await storedRegistry()).json();
+  assert.deepEqual(saved.snapshot, previous);
+  await assert.rejects(refreshRegistry(authenticated, newer, async (url, options) => {
+    assert.match(url, /\/git\/ref\/heads\/main$/);
+    assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-github-read");
+    return new Response(null, {status:403, headers:{"X-RateLimit-Remaining":"0"}});
+  }), /403 \(main ref, rate limit exhausted\)/);
+  assert.deepEqual(await (await storedRegistry()).json(), saved);
 });
 
 test("an API roadmap upgrade preserves accepted evidence and refuses inconsistent or opaque updates", async () => {
