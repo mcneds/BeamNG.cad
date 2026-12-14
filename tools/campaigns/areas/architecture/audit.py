@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 AREA = Path(__file__).resolve().parent
 ROOT = AREA.parents[3]
@@ -103,6 +104,16 @@ def module_code(node):
         yield from module_code(child)
 
 
+def main_guard(test):
+    if isinstance(test, ast.BoolOp):
+        return any(main_guard(term) for term in test.values)
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not isinstance(test.ops[0], ast.Eq):
+        return False
+    pair = (test.left, test.comparators[0])
+    return (any(isinstance(n, ast.Name) and n.id == "__name__" for n in pair)
+            and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in pair))
+
+
 def launches_worker(tree):
     systems = {"sys"}
     arguments = set()
@@ -116,14 +127,11 @@ def launches_worker(tree):
         elif isinstance(node, ast.Attribute) and node.attr == "argv" and isinstance(node.value, ast.Name):
             if node.value.id in systems:
                 return True
-        elif isinstance(node, ast.Compare):
-            if (any(isinstance(n, ast.Name) and n.id == "__name__" for n in ast.walk(node))
-                    and any(isinstance(n, ast.Constant) and n.value == "__main__" for n in ast.walk(node))):
-                return True
-        elif isinstance(node, ast.Call):
-            target = node.func
-            if ((isinstance(target, ast.Name) and target.id in {"main", "cli", "parse_args"})
-                    or (isinstance(target, ast.Attribute) and target.attr in {"main", "parse_args"})):
+        elif isinstance(node, ast.If) and main_guard(node.test):
+            return True
+        elif isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
+            target = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            if target in {"main", "cli", "parse_args", "parse_known_args"}:
                 return True
     return False
 
@@ -138,6 +146,25 @@ def executable_workers(directory):
         if path.name == "__main__.py" or launches_worker(tree):
             workers.add(path.relative_to(directory).as_posix())
     return workers
+
+
+def check_entry_point(op, workers, runtime, root):
+    target = op["entryPoint"]
+    if re.fullmatch(r"BeamNG\.Cad\.(?:\w+\.)+\w+", target):
+        return
+    tokens = target.split()
+    script = tokens[0]
+    if not script.endswith((".py", ".lua")) or len(tokens) > 2:
+        raise ValueError(f"{op['id']}: expected a direct script target or a managed method")
+    if op.get("location") == "repository":
+        ref = Path(script)
+        if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
+            raise ValueError(f"{op['id']}: missing repository script {script}")
+        return
+    if script.endswith(".py") and script not in workers:
+        raise ValueError(f"{op['id']}: unregistered worker {script}")
+    if f"FramePipeline/{script}" not in runtime or not (root / "beamng.cad/FramePipeline" / script).is_file():
+        raise ValueError(f"{op['id']}: missing runtime script {script}")
 
 
 def check_sources(families, catalog, guide, root):
@@ -176,18 +203,13 @@ def check_sources(families, catalog, guide, root):
             ref = Path(row[key])
             if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
                 raise ValueError(f"{row['id']}: cannot resolve {key} {ref}")
+    props = ET.parse(root / "beamng.cad/RuntimeFiles.props")
+    runtime = {node.attrib["Include"].replace("\\", "/") for node in props.iter("CadRuntimeFile")}
     for op in operations.values():
         for key in ("host", "entryPoint"):
             if not isinstance(op.get(key), str) or not op[key].strip():
                 raise ValueError(f"{op['id']}: missing {key}")
-        script = op["entryPoint"].split()[0]
-        if script.endswith(".py"):
-            if op.get("location") == "repository":
-                ref = Path(script)
-                if ref.is_absolute() or ".." in ref.parts or not (root / ref).is_file():
-                    raise ValueError(f"{op['id']}: missing repository script {script}")
-            elif script not in workers:
-                raise ValueError(f"{op['id']}: unregistered worker {script}")
+        check_entry_point(op, workers, runtime, root)
         for key in ("dependencies", "liveContext", "inputs", "outputs", "acceptedProvenance"):
             values = op.get(key)
             if (not isinstance(values, list) or not all(isinstance(s, str) and s.strip() for s in values)

@@ -4,6 +4,8 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Direct Python worker registration — December 14, 2026
 
+[Review of #127](https://github.com/mcneds/BeamNG.cad/pull/127#issuecomment-7703133029) caught an import-only condition and a stored predicate being mistaken for workers, two more direct CLI launch forms and a source-only worker accepted as a runtime target. The audit now checks direct script syntax and the runtime inventory. The test-only synthetic vehicle worker remains registered for source use.
+
 On `2f13e4d` the inventory missed [alpha_worker.py](../../../../beamng.cad/FramePipeline/alpha_worker.py), which runs at module scope in Blender. [Preparation](../../../../beamng.cad/FramePipeline/prepare_frame.py) and [preview search](../../../../beamng.cad/FramePipeline/preview_search_worker.py) both invoke it. The previous check also admitted a nonexistent Python target when the operation catalog and scenario agreed on its name.
 
 The current [audit](audit.md) registers 22 workers. Seven additional launch examples were recognized alongside the existing reversed guard. Import-only helpers remained outside the inventory. Dropping the real adapter or referring to missing shipped or repository scripts now fails. This changes discovery only. The historical counts and evidence below retain their original scope.

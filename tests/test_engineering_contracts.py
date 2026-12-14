@@ -94,6 +94,8 @@ class EngineeringContracts(unittest.TestCase):
                 "nested.py": "if ready:\n    if '__main__' == __name__:\n        run()",
                 "adapter.py": "wrap.main()",
                 "cli.py": "from argparse import ArgumentParser\nargs = ArgumentParser().parse_args()",
+                "partial.py": "from argparse import ArgumentParser\nargs, rest = ArgumentParser().parse_known_args()\nrun(args)",
+                "imported.py": "import engine\nengine.cli()",
                 "sys_alias.py": "import sys as system\nrun(system.argv[1:])",
                 "arg_alias.py": "from sys import argv as args\nrun(args)",
                 "direct.py": "import sys\njob = load(sys.argv[-1])",
@@ -104,6 +106,8 @@ class EngineeringContracts(unittest.TestCase):
             (pipe / "library.py").write_text(
                 "import sys\ndef main():\n    return sys.argv[1:]\n"
                 "def delegate():\n    wrap.main()\n"
+                "if __name__ != '__main__':\n    from . import engine\n"
+                "IS_SCRIPT = (__name__ == '__main__')\n"
                 "description = \"if __name__ == '__main__': main()\"\n")
             self.assertEqual(audit["executable_workers"](pipe), set(launches))
 
@@ -115,6 +119,10 @@ class EngineeringContracts(unittest.TestCase):
 
     def test_catalog_agreement_does_not_register_a_missing_script(self):
         for operation, script, reason in (("test.run", "missing.py", "unregistered worker"),
+                                          ("test.run", "synthetic_vehicle.py", "missing runtime script"),
+                                          ("test.run", "python missing.py", "direct script"),
+                                          ("test.run", "MISSING.PY", "direct script"),
+                                          ("recording.compare", "python tools/missing.py", "direct script"),
                                           ("recording.compare", "tools/missing.py", "missing repository script")):
             with self.subTest(operation=operation):
                 rows = copy.deepcopy(self.families)
