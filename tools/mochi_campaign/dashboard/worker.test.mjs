@@ -32,13 +32,15 @@ async function ownerCookie() {
 }
 
 function registrySource(revision, files, treeChanges = {}) {
-  return async url => {
+  return async (url, options) => {
+    assert.equal(options.redirect, "manual");
     if (url.endsWith("/git/ref/heads/main")) {
       return Response.json({ref:"refs/heads/main", object:{type:"commit", sha:revision}});
     }
     if (url.endsWith("/git/trees/" + revision + "?recursive=1")) {
       return Response.json({truncated:false, tree:[...files.keys()].map(path => ({path, type:"blob", mode:"100644"})), ...treeChanges});
     }
+    assert.equal(new Headers(options.headers).has("Authorization"), false);
     assert.equal(new URL(url).hostname, "raw.githubusercontent.com");
     const prefix = "/mcneds/BeamNG.cad/" + revision + "/";
     assert.ok(new URL(url).pathname.startsWith(prefix));
@@ -85,6 +87,15 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   assert.equal((await get("/campaigns/areas/unknown/")).status, 404);
   assert.match(await (await get("/campaigns/")).text(), /href="\/campaigns\/areas\/handbook\/"/);
   const badRevision = "b".repeat(40);
+  const source = registrySource(badRevision, files);
+  await assert.rejects(refreshRegistry(bound, newer, (url, options) => {
+    if (url.endsWith("/" + checkpoint)) {
+      assert.equal(options.redirect, "manual");
+      return Response.redirect("https://example.invalid/checkpoint", 302);
+    }
+    return source(url, options);
+  }), /source returned 302/);
+  assert.deepEqual(await (await get(directory)).json(), previous);
   for (const sections of [null, {}, "heading", [null], [{heading:"Heading"}], [{heading:"  ", text:"Body"}]]) {
     const broken = new Map(files).set(page, {title:"Handbook", summary:"Read the handbook", sections});
     await assert.rejects(refreshRegistry(bound, newer, registrySource(badRevision, broken)), /Invalid campaign registry/);
@@ -113,6 +124,44 @@ test("pinned registration keeps the complete snapshot after every rejected refre
   });
   await assert.rejects(refreshRegistry(bound, initial, registrySource(revision, files)), /update refused/);
   assert.equal((await (await get(directory)).json()).revision, badRevision);
+
+  const authenticated = {...bound, CAMPAIGN:isolatedStores(), CAMPAIGN_GITHUB_READ_TOKEN:"test-github-read"};
+  const repoApi = "/repos/mcneds/BeamNG.cad";
+  const contents = repoApi + "/contents/";
+  const publicRepository = {full_name:"mcneds/BeamNG.cad", private:false, visibility:"public"};
+  let fileReads = 0;
+  await refreshRegistry(authenticated, initial, async (url, options) => {
+    const request = new URL(url);
+    const headers = new Headers(options.headers);
+    assert.equal(request.origin, "https://api.github.com");
+    assert.ok(request.pathname === repoApi || request.pathname.startsWith(repoApi + "/"));
+    assert.equal(headers.get("Authorization"), "Bearer test-github-read");
+    assert.equal(options.redirect, "manual");
+    if (request.pathname === repoApi) return Response.json(publicRepository);
+    if (!request.pathname.startsWith(contents)) return registrySource(revision, files)(url, options);
+    assert.equal(request.searchParams.get("ref"), revision);
+    assert.equal(headers.get("Accept"), "application/vnd.github.raw+json");
+    const path = decodeURIComponent(request.pathname.slice(contents.length));
+    assert.ok(files.has(path));
+    const content = files.get(path);
+    fileReads++;
+    return new Response(typeof content === "string" ? content : JSON.stringify(content));
+  });
+  assert.ok(fileReads > 0);
+  const storedRegistry = () => authenticated.CAMPAIGN.getByName("campaign-registry").fetch("https://store/latest");
+  const saved = await (await storedRegistry()).json();
+  assert.deepEqual(saved.snapshot, previous);
+  await assert.rejects(refreshRegistry(authenticated, newer, async (url, options) => {
+    if (new URL(url).pathname === repoApi) return Response.json(publicRepository);
+    assert.match(url, /\/git\/ref\/heads\/main$/);
+    assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-github-read");
+    return new Response(null, {status:403, headers:{"X-RateLimit-Remaining":"0"}});
+  }), /403 \(main ref, rate limit exhausted\)/);
+  await assert.rejects(refreshRegistry(authenticated, newer, async url => {
+    assert.equal(new URL(url).pathname, repoApi);
+    return Response.json({...publicRepository, private:true, visibility:"private"});
+  }), /requires its configured public repository/);
+  assert.deepEqual(await (await storedRegistry()).json(), saved);
 });
 
 test("an API roadmap upgrade preserves accepted evidence and refuses inconsistent or opaque updates", async () => {
