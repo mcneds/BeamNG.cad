@@ -151,7 +151,9 @@
     "rule": "Hardpoints, mates, shafts and ports carry stable owners through native editing and compilation.",
     "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
     "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
-    "operations": {},
+    "operations": {
+      "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
+    },
     "records": [
       "Preparation.JointWorkspace",
       "Preparation.RackMotionSettings",

@@ -150,6 +150,9 @@ namespace BeamNG.Cad.Preparation
         public static string PathFor(string document)=>document+".beamng-project.json";
         public static VehicleProject Load(string path) => ReadRevision(path,File.ReadAllBytes(path));
 
+        internal string OpenedRevision => openedBytes == null ? null :
+            BitConverter.ToString(OpenedSha256()).Replace("-", "").ToLowerInvariant();
+
         internal byte[] OpenedSha256()
         {
             using var hash=System.Security.Cryptography.SHA256.Create();

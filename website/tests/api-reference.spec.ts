@@ -24,6 +24,7 @@ test('older button links explain the current action outside the live inventory',
 });
 
 for (const [anchor, id, label] of [
+  ['apply-driveline-changes', 'driveline.applyGraph', 'Apply driveline changes'],
   ['set-sheet-thickness', 'material.setSheetThickness', 'Set sheet thickness…'],
   ['apply-thickness', 'material.setSheetThickness', 'Apply thickness'],
   ['coilover-mass-material', 'material.setCoiloverMaterial', 'Coilover mass material…'],

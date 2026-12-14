@@ -178,7 +178,8 @@ namespace BeamNG.Cad.UI
         internal static void BindStrip(ToolStrip strip)
         {
             Entry HelpFor(ToolStripItem item) => item is RegisteredButton.MenuCommand command
-                ? command.Help : Find(item.Name, item.Text);
+                ? command.Help : item is RegisteredButton.StripCommand stripCommand
+                    ? stripCommand.Help : Find(item.Name, item.Text);
             if (Strips.TryGetValue(strip, out _)) return;
             Strips.Add(strip, new object());
             void BindItem(ToolStripItem item)
