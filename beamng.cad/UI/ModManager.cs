@@ -189,6 +189,7 @@ namespace BeamNG.Cad.UI
         private PackageDeliveryInspection InspectBuild(string path)=>
             PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
         private void RefreshStatus()=>InspectDelivery(!explicitBuild);
+        private PackageDeliveryInspection displayedBuild;
         // Report validity independently of the input panel's temporary busy state.
         private bool InspectDelivery(bool followLatest,bool recoverMissing=true)
         {
@@ -210,11 +211,22 @@ namespace BeamNG.Cad.UI
                 status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
                 return false;
             }
+            if(!recoverMissing)
+            {
+                if(displayedBuild==null||result.ReceiptPath!=displayedBuild.ReceiptPath||
+                    result.ReceiptSha256!=displayedBuild.ReceiptSha256||result.ArchiveSha256!=displayedBuild.ArchiveSha256)
+                    throw new InvalidDataException("stale_receipt: refresh the selected package and review the revision again.");
+                if(project!=null&&result.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
+                    throw new InvalidDataException("stale_project: reopen the saved project before changing its package.");
+                if(result.InstalledPath!=displayedBuild.InstalledPath||result.InstalledSha256!=displayedBuild.InstalledSha256)
+                    throw new InvalidDataException("stale_installation: refresh the mods directory before continuing.");
+            }
             DisplayDelivery(result,followLatest);
             return true;
         }
         private void DisplayDelivery(PackageDeliveryInspection result,bool followLatest,VehicleProject saved=null)
         {
+            displayedBuild=result;
             if(result.Project!=null)project=saved??result.Project;
             receipt.Text=result.ReceiptPath;explicitBuild=!followLatest;
             status.Text=result.Description;

@@ -187,6 +187,29 @@ if($Mode -eq 'api'){
         ShowManager $actionForm
         $applyAction=Button $actionForm 'Apply to selected build'
         $installAction=Button $actionForm 'Install selected build'
+        # The build behind the displayed path may change without changing its
+        # identity or archive. Neither command may silently accept that revision.
+        $actionProbe=New-Object DeliveryInspectionUi($inputs,$applyAction,$installAction)
+        $oldReceipt=[IO.File]::ReadAllBytes($b)
+        foreach($caption in 'Install selected build','Apply to selected build'){
+            if($caption.StartsWith('Apply')){$actionForm.Controls.Find('ModName',$true)[0].Text='Unreviewed draft'}
+            try{
+                [IO.File]::AppendAllText($b,' ')
+                $changedPin=HashFile $b
+                $before=@(ActionFingerprints)
+                $refusal=ClickAction $caption
+                $after=@(ActionFingerprints)
+                if(!$refusal.text.StartsWith('stale_receipt:') -or $refusal.selected -ne $b -or
+                    $changedPin -ne (HashFile $b) -or $before.Count -ne $after.Count -or
+                    (Compare-Object $before $after -SyncWindow 0)){
+                    throw "$caption accepted an unreviewed parent or changed files. $($refusal.text)"
+                }
+                Trace "$caption preserved the selection and all $($after.Count) files on stale receipt."
+            }finally{[IO.File]::WriteAllBytes($b,$oldReceipt)}
+            (Button $actionForm 'Refresh status').PerformClick()
+            [DeliveryInspectionUi]::RequireHealthy()
+        }
+        $actionProbe.Dispose()
         $actionProbe=New-Object DeliveryInspectionUi($inputs,$applyAction,$installAction)
         $actionForm.Controls.Find('ModName',$true)[0].Text='Applied while inputs disabled'
         $applied=ClickAction 'Apply to selected build'
