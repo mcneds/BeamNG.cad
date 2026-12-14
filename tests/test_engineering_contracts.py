@@ -122,8 +122,8 @@ class EngineeringContracts(unittest.TestCase):
         audit["check_assembly"](surface, operations, records, factories)
         for variant, member in (("EXTRA", "Unchecked"), ("OVERLOAD", "Begin"),
                                 ("INTERNAL", "Unchecked"), ("RAW", "OpenAssembly"), ("WRITE", "SaveUnchecked"),
-                                ("PROPERTY", "Unchecked"), ("NESTED", "Unchecked"),
-                                ("CACHED", "Unchecked"),
+                                ("PROPERTY", "Unchecked"), ("NESTED", "Factory"), ("HELPER", "Helper"),
+                                ("CACHED", "Unchecked"), ("TASK", "Unchecked"),
                                 ("REFERENCE", "Offset"), ("EXPLICIT", "Dispose")):
             with self.subTest(variant=variant), self.assertRaisesRegex(ValueError, member):
                 audit["check_assembly"](self.compile_surface(variant), operations, records, factories)

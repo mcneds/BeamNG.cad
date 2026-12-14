@@ -22,7 +22,7 @@ The factory generator checks the registered adapter and requires its placement i
 
 ## Scope and exceptions
 
-On session owners and their accessible nested types, the inspector rejects extra fields or accessors issuing that session, by-reference returns and explicit interface implementations. The fixture uses the installed .NET SDK compiler with Windows Framework references to exercise C# 8 syntax. Ordinary value getters remain available. Wrappers other than `Task<T>`, mutable collections and indirect side effects still require behavioral review.
+Session owners keep nested helpers private because those types can access the owner's private state. The inspector rejects extra fields or accessors issuing that session, including generic and array results, by-reference returns and explicit interface implementations. The fixture uses the installed .NET SDK compiler with Windows Framework references to exercise C# 8 syntax. Ordinary value getters remain available. Type erasure, mutable collections and indirect side effects still require behavioral review.
 
 For saved projects, [companion state](../../../../tools/Test-CompanionState.ps1) tests pinned project and receipt identity and preserved bytes on refusal. [Configuration capture](../../../../tests/test_configuration_capture.py) covers older saved settings. [Project revision](Test-ProjectRevision.ps1) exercises concurrent edits. The public linked operation requires its owning STA before it acquires the saved link. The private activation helper consumes that link.
 

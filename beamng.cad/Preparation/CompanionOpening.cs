@@ -54,7 +54,7 @@ namespace BeamNG.Cad.Preparation
 
         // Keep the reviewed inputs read-locked through activation. This saved-input
         // boundary can also be exercised without creating a native CAD session.
-        internal sealed class PinnedLink : IDisposable
+        private sealed class PinnedLink : IDisposable
         {
             private readonly List<IDisposable> pins = new List<IDisposable>();
             internal readonly SavedProjectOpening Request, Working;

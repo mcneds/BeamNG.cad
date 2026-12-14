@@ -20,25 +20,34 @@ function Get-ResultType([Reflection.MethodInfo]$Method) {
     return $result
 }
 
-function Get-UnregisteredMembers([Type]$Owner, [Type]$Current) {
-    foreach ($field in $Current.GetFields('Public,NonPublic,Static,Instance,DeclaredOnly')) {
-        if (!$field.IsPrivate -and $field.FieldType -eq $Owner) { "$($Current.FullName).$($field.Name)" }
+function Test-ContainsSession([Type]$ValueType, [Type]$Owner) {
+    if ($ValueType -eq $Owner) { return $true }
+    if ($ValueType.HasElementType) { return Test-ContainsSession $ValueType.GetElementType() $Owner }
+    foreach ($argument in $ValueType.GetGenericArguments()) {
+        if (Test-ContainsSession $argument $Owner) { return $true }
     }
-    foreach ($contract in $Current.GetInterfaces()) {
-        foreach ($target in $Current.GetInterfaceMap($contract).TargetMethods) {
-            if ($target.IsPrivate) { "$($Current.FullName).$($target.Name)" }
+    return $false
+}
+
+function Get-UnregisteredMembers([Type]$Owner) {
+    foreach ($nested in $Owner.GetNestedTypes('Public,NonPublic')) {
+        if (!$nested.IsNestedPrivate) { $nested.FullName }
+    }
+    foreach ($field in $Owner.GetFields('Public,NonPublic,Static,Instance,DeclaredOnly')) {
+        if (!$field.IsPrivate -and (Test-ContainsSession $field.FieldType $Owner)) { "$($Owner.FullName).$($field.Name)" }
+    }
+    foreach ($contract in $Owner.GetInterfaces()) {
+        foreach ($target in $Owner.GetInterfaceMap($contract).TargetMethods) {
+            if ($target.IsPrivate) { "$($Owner.FullName).$($target.Name)" }
         }
     }
-    foreach ($method in $Current.GetMethods('Public,NonPublic,Static,Instance,DeclaredOnly')) {
+    foreach ($method in $Owner.GetMethods('Public,NonPublic,Static,Instance,DeclaredOnly')) {
         if ($method.IsPrivate) { continue }
-        $factory = $Current -eq $Owner -and $method.IsPublic -and $method.IsStatic
-        $helper = $Current -eq $Owner -and !$method.IsPublic -and !$method.IsSpecialName
-        if ($helper -or $method.ReturnType.IsByRef -or (!$factory -and (Get-ResultType $method) -eq $Owner)) {
-            "$($Current.FullName).$($method.Name)"
+        $factory = $method.IsPublic -and $method.IsStatic
+        $helper = !$method.IsPublic -and !$method.IsSpecialName
+        if ($helper -or $method.ReturnType.IsByRef -or (!$factory -and (Test-ContainsSession $method.ReturnType $Owner))) {
+            "$($Owner.FullName).$($method.Name)"
         }
-    }
-    foreach ($nested in $Current.GetNestedTypes('Public,NonPublic')) {
-        if (!$nested.IsNestedPrivate) { Get-UnregisteredMembers $Owner $nested }
     }
 }
 
@@ -61,7 +70,7 @@ foreach ($type in $types) {
         $factories += [ordered]@{
             entry = $entry
             issued = $issued.FullName
-            unregisteredMembers = @(Get-UnregisteredMembers $issued $issued)
+            unregisteredMembers = @(Get-UnregisteredMembers $issued)
             sealed = $issued.IsClass -and $issued.IsSealed
             openConstructors = @($issued.GetConstructors('Public,NonPublic,Instance') | Where-Object { !$_.IsPrivate }).Count
             writableFields = @($issued.GetFields('Public,NonPublic,Instance') | Where-Object { !$_.IsPrivate -and !$_.IsInitOnly }).Count

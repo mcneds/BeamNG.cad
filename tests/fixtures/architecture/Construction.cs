@@ -44,6 +44,14 @@ namespace BeamNG.Cad.ConstructionFixture
         }
 #elif CACHED
         internal static readonly OwnedEdit Unchecked = new OwnedEdit();
+#elif TASK
+        internal static readonly Task<OwnedEdit> Unchecked = Task.FromResult(new OwnedEdit());
+#elif HELPER
+        public bool Changed { get; private set; }
+        internal static class Helper
+        {
+            internal static void SaveUnchecked(OwnedEdit edit) { edit.Changed = true; }
+        }
 #elif REFERENCE
         private int offset;
         public ref int Offset { get { return ref offset; } }
