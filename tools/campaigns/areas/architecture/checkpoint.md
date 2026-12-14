@@ -4,6 +4,8 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Project save admission — December 14, 2026
 
+[Re-review](https://github.com/mcneds/BeamNG.cad/pull/124#issuecomment-7702103876) confirmed the staged merge and selection checks but found that a mount could still lose its occurrence or store undecodable references. The binding check now requires nonempty decoded occurrence and point references. A datum may still have a null body reference. The compiled fixture also retains a malformed historical occurrence during an unrelated edit.
+
 Review of [#124](https://github.com/mcneds/BeamNG.cad/pull/124) found three further gaps on `7f08c68`. A concurrent mass change survived a refused seat edit in the pending draft and could overwrite a newer value on retry. The merge now runs first on isolated component records. A changed owner selection also invalidates the strap check. Blank or excess mount references and malformed offsets now fail before saving a changed binding. The compiled refusal and retry cases and the source-linked owner-selection test passed after integrating #118 at `7f3838b`.
 
 On `d5ef932` the compiled save path accepted seven independent changes to a loaded draft. A strap could have negative length, lose its mount or acquire the same owner twice. A seat could have negative height or lose its component. A brake could have an unknown type or a negative measured area. A separate snapshot check exposed silent loss of the pending seat height during merge.

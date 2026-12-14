@@ -71,7 +71,7 @@ if ((Get-FileHash $path).Hash -ne $pin -or $draft.Components.Count -ne 0 -or $nu
 }
 Write-Output 'PASS stale component deletion preserves a newly saved seat camera and the pending draft'
 
-$bindingSeed='{"Version":3,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Components":[{"Id":"ownerA","Name":"Left"},{"Id":"ownerB","Name":"Right"}],"Anchors":[{"Id":"pinA","ComponentId":"ownerA","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0,0,0],"References":["AQ=="],"BodyReferences":["body-a"]},{"Id":"pinB","ComponentId":"ownerB","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0.4,0,0],"References":["Ag=="],"BodyReferences":["body-b"]}],"LimitStraps":[],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
+$bindingSeed='{"Version":3,"Identity":{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","namespace":"car_aaaaaaaa"},"SourceDocument":"car.SLDASM","Components":[{"Id":"ownerA","Name":"Left"},{"Id":"ownerB","Name":"Right"}],"Anchors":[{"Id":"pinA","ComponentId":"ownerA","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0,0,0],"ComponentReference":"Aw==","References":["AQ=="],"BodyReferences":["BQ=="]},{"Id":"pinB","ComponentId":"ownerB","CoordinateSpace":"component","Offset":[0,0,0],"Position":[0.4,0,0],"ComponentReference":"BA==","References":["Ag=="],"BodyReferences":["Bg=="]}],"LimitStraps":[],"Connections":[],"JointWorkspace":{"Mode":"legacy"}}'
 function BindingFixture($name) {
     $file=Join-Path $root "$name.json"
     [IO.File]::WriteAllText($file,$bindingSeed)
@@ -123,7 +123,8 @@ $snapshot.Invoke($fork,@()).Save()
 if ($projectType::Load($fork.FilePath).SeatCamera.HeightM -ne 0.8) { throw 'Snapshot discarded the seat edit' }
 foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-mount','short-span','duplicate',
     'visual-owner','bad-seat','orphan-seat','bad-snapshot','duplicate-component',
-    'blank-reference','three-references','short-offset','infinite-offset') {
+    'blank-reference','three-references','short-offset','infinite-offset',
+    'missing-occurrence','invalid-occurrence','invalid-point','invalid-body') {
     $draft=$projectType::Load($path)
     $strap=$draft.LimitStraps[0]
     $expected=switch ($case) {
@@ -132,10 +133,14 @@ foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-moun
         same-owner { $strap.OwnerA='ownerB'; 'two different physical owners' }
         orphan-mount { $draft.Anchors.RemoveAt(0); 'CAD mount' }
         blank-reference { $draft.Anchors[0].References[0]=' '; 'CAD mount' }
+        missing-occurrence { $draft.Anchors[0].ComponentReference=$null; 'CAD mount' }
+        invalid-occurrence { $draft.Anchors[0].ComponentReference='!'; 'CAD mount' }
+        invalid-point { $draft.Anchors[0].References[0]='!'; 'CAD mount' }
+        invalid-body { $draft.Anchors[0].BodyReferences[0]='!'; 'CAD mount' }
         three-references {
             foreach ($reference in 'Aw==','BA==') {
                 $draft.Anchors[0].References.Add($reference)
-                $draft.Anchors[0].BodyReferences.Add('body-a')
+                $draft.Anchors[0].BodyReferences.Add('BQ==')
             }
             'CAD mount'
         }
@@ -161,6 +166,20 @@ foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-moun
     }
     Write-Output "PASS $case refused at save"
 }
+$datum=$projectType::Load($path)
+$bodies=$datum.Anchors[0].BodyReferences
+$bodies.GetType().GetProperty('Item').SetValue($bodies,$null,@(0))
+$datum.Save()
+if ($null -ne $projectType::Load($path).Anchors[0].BodyReferences[0]) { throw 'Lost the datum body reference' }
+$legacy=Join-Path $root 'unresolved-strap.json'
+[IO.File]::WriteAllText($legacy,[IO.File]::ReadAllText($path).Replace('Aw==','!'))
+$draft=$projectType::Load($legacy)
+if ($draft.Anchors[0].ComponentReference -ne '!') { throw 'Expected malformed historical occurrence' }
+$draft.Components[0].Name='Awaiting repair'
+$draft.Save()
+if ($projectType::Load($legacy).Anchors[0].ComponentReference -ne '!') { throw 'Modified an unchanged historical binding' }
+Write-Output 'PASS datum and unchanged historical occurrence retained'
+
 $path=Fixture 'invalid-before-backup'
 $draft=$projectType::Load($path)
 $draft.SeatCamera=$result.SeatCamera

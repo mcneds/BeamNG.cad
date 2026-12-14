@@ -59,6 +59,13 @@ namespace BeamNG.Cad.Preparation
             });
         }
 
+        private static bool ValidReference(string reference)
+        {
+            if (string.IsNullOrWhiteSpace(reference)) return false;
+            try { return Convert.FromBase64String(reference).Length>0; }
+            catch (FormatException) { return false; }
+        }
+
         private void Check(VehicleProject project, IEnumerable<LimitStrap> otherStraps,
             Func<MountAnchor, ComponentDefinition, MountAnchor> resolve)
         {
@@ -69,8 +76,9 @@ namespace BeamNG.Cad.Preparation
                 if (owner == null || owner.Representation == "visual_only" || anchor == null ||
                     anchor.ComponentId != ownerId || anchor.CoordinateSpace != "component" ||
                     !string.IsNullOrEmpty(anchor.GeneratedSource) || anchor.References==null ||
-                    anchor.References.Count<1 || anchor.References.Count>2 || anchor.References.Any(string.IsNullOrWhiteSpace) ||
-                    anchor.BodyReferences == null || anchor.BodyReferences.Count != anchor.References.Count)
+                    !ValidReference(anchor.ComponentReference) || anchor.References.Count<1 || anchor.References.Count>2 ||
+                    anchor.References.Any(r=>!ValidReference(r)) || anchor.BodyReferences == null ||
+                    anchor.BodyReferences.Count != anchor.References.Count || anchor.BodyReferences.Any(r=>r!=null && !ValidReference(r)))
                     throw new InvalidOperationException("Choose a CAD mount on its assigned physical component.");
                 if (anchor.Offset?.Length!=3 || anchor.Offset.Any(v=>double.IsNaN(v) || double.IsInfinity(v)))
                     throw new InvalidOperationException("Mount offsets require three finite coordinates.");
