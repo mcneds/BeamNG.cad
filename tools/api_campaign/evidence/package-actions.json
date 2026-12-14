@@ -125,5 +125,59 @@
         "ui": "b3723ac73577677686167ed8464101acdd7ef47d2b2c18cf7ac7970f5c56cff6"
       }
     }
+  },
+  "recoveryReview": {
+    "comparisonRevision": "fbb5d52e94076678028e3041fea9131261dd7e23",
+    "base": "0a7f57f36b052772c6dd954c0f91091b91c4a619",
+    "buildRun": "api-linked-20261214-212957-ea5ad849",
+    "addInSha256": "245d19f0b7b7b7248b6ace58ecd1bde155c906cd1798139b92da3a398ab48dff",
+    "workerSha256": "4530e6fef8d27646dfd9270ec2200e1d36b7b9c5788e324c26fcaaf4b42dd96d",
+    "checks": "Both callers started from identical B profiles and saved through package.saveProfile. In normal and blocked selection cases the reducer checked all profile values, the previous profile backup and every profile receipt against disk. Both callers applied and installed the same child content. The repeat with the fixed-graph selector confirmed that default.jpg and base.jpg in both child ZIPs matched the earlier rendered JPEG byte for byte. Without a preview both entries were absent.",
+    "withPreview": {
+      "run": "api-linked-20261214-213018-39feb7fd",
+      "raw": {
+        "api": "0f26bba3cbd7bdcf4e9b2aeeea16c3d512431385e418521d144f469da825a8c2",
+        "ui": "430cfe43b9a7aa07467ed3435ea38dc4772e361bb75024932a77bde699a014a2"
+      },
+      "profile": "50a898f718d3856722856d16f93b2c9d732905515718b14ed7e2e93aac387787",
+      "preview": "704253e4829b607dc6b947295e44bd314b7991eedcaf4b7c2a97bdf02ab2f27c",
+      "archiveWithoutTimestamps": "b0cc99a903add6257dbdb0fe62c83b3666415199d5b61476d825163e2c2f2137",
+      "childReceipts": {
+        "api": "5168eb325134b283a8faad6273068ba95941f5a81ab5b68ed78d4c5f22f92305",
+        "ui": "a4269529b359f0656aa80e0a5df49c361697173f2c91a73a2281a2d4e67fd2b6"
+      },
+      "installationReceipts": {
+        "api": "7bbd54c8b39914187d38db2c71d196bd11d6833f95bf0b807700c5d441ff39c6",
+        "ui": "723686fd782ddc961f03a57695605655d0b53a1596de51613979c6ef23e3eac5"
+      },
+      "recovery": {
+        "api": "9611ae111efcb27ebec17961722ef8c08c3040ed6d8b10a79e2acfbebc28549e",
+        "ui": "5f1135cf2569be11a795c4981d04b9ebf16dec704877d2d2753cedd57b4bde67"
+      }
+    },
+    "withoutPreview": {
+      "run": "api-linked-20261214-212957-ea5ad849",
+      "raw": {
+        "api": "e1129ef843d8f99ca66d1b4b59924f375fb8cdb27396f28d05459bde261eb2c9",
+        "ui": "b5247209d80bddaf55cd35fffc37066bf6fc3985c491dc13a8ad8cae3f83ad9f"
+      },
+      "profile": "fadfa9f7882267b5ac38c242d89e2445f3e0c68602df7148b68d39398cbc8733",
+      "preview": null,
+      "archiveWithoutTimestamps": "1657511da4c3a37603aadba7ced1fc8a47c4645ecf3daa67aa09fe042302ba20",
+      "childReceipts": {
+        "api": "c741ff67bd8f435d2028205dd36c8e091848dfd8b263432ddd1dfdfb2d41a24b",
+        "ui": "eab1ea9008b8f0befe3a541c156602120b34a538c60bb5d9bd7e22d899bdda36"
+      },
+      "installationReceipts": {
+        "api": "c50e64cc155f3e1130ac57d2802972146cdd8c5acc56f3e24a0da814adcdc38a",
+        "ui": "9e53cd61d299dde04a279c4fbad9be9c581ad9ce63a2725f49311503d85d5435"
+      },
+      "recovery": {
+        "api": "3e4f20f0ae04172fef5c4969afb719a291ef81ca002be0b527c898bb3594afe8",
+        "ui": "58fc25ae4b206c816f1e58b28de267173b13c176040b0a14048bc314261ecf63"
+      }
+    },
+    "junctionProof": "559542baa27ea5569ad5b9ce71f0ad9bb694b102a5fbba213cbcd14e13c0049c",
+    "recoveryCheck": "The earlier manager at d41eda1 refused to install the recovered child in api-linked-20261214-212741-6a349cc1. Both callers now install the recovered child without reapplying. The same manager refused installation of the parent before recovery and refused a subsequent edit. Four junctions exercised the build, child output, game and mods directories, including the physical backup. Nine altered observations were rejected in api-linked-20261214-213037-5137cfe0."
   }
 }
