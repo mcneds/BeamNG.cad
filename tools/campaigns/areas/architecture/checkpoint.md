@@ -4,6 +4,8 @@ Enforce engineering invariants in production boundaries, verify them independent
 
 ## Compiled admission and dispatch review — December 14, 2026
 
+[Independent review of #115](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700132046) exposed a self-issuing getter, a nested issuer, a writable reference return and an explicit interface method on `624ab8b`. All four compiled cases passed the earlier checker and now fail admission. An additional fixture covers a shared session field. The positive control retains an ordinary inspection getter.
+
 Base `35ff25c5d4201183dcfe86794456b03e7c70b3ae` includes #97, #99, #80 and #100. [The latest #58 integration evidence](https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7505215027) supersedes the recovery hold. Keep the five offline repairs and their original evidence. The [native queue](#remaining-native-acceptance-queue) remains with the release owner. The API and typed-command campaigns own button coverage and UI migration respectively.
 
 The old audit accepted an extra factory, a same-name overload, an internal issuer, an extra public write and two pairs of swapped catalog targets. The new inspector also refused the original add-in's internal `CompanionOpening.OpenAssembly`. It accepted a path without the thread and link checks performed by `Open`. Only `Open` called it in production. The helper is now private and consumes the pinned link. [Independent builds](../../../../tests/test_engineering_contracts.py) isolate these routes, writable fields, setters and extra constructors. The [inventory](audit.md) covers 11 factory methods on nine types, including both existing alternate selectors. The public catalog, saved formats and runtime sidecars are unchanged.

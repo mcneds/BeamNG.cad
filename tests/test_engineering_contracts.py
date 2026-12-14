@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 import runpy
@@ -94,14 +95,14 @@ class EngineeringContracts(unittest.TestCase):
     def compile_surface(self, variant):
         with tempfile.TemporaryDirectory() as tmp:
             assembly = Path(tmp) / "fixture.dll"
-            env = dict(os.environ, CONTRACT_SOURCE=str(ROOT / "tests/fixtures/architecture/Construction.cs"),
-                       CONTRACT_OUTPUT=str(assembly), CONTRACT_VARIANT=variant)
-            subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-                            "$ErrorActionPreference='Stop'; $source = '#define ' + $env:CONTRACT_VARIANT + "
-                            "[Environment]::NewLine + [IO.File]::ReadAllText($env:CONTRACT_SOURCE); "
-                            "Add-Type -TypeDefinition $source "
-                            "-ReferencedAssemblies System.Runtime.Serialization -OutputAssembly $env:CONTRACT_OUTPUT"],
-                           env=env, check=True)
+            sdks = subprocess.check_output(["dotnet", "--list-sdks"], text=True)
+            version, directory = re.findall(r"^(\S+) \[(.+)\]$", sdks, re.MULTILINE)[-1]
+            compiler = Path(directory) / version / "Roslyn/bincore/csc.dll"
+            framework = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319"
+            subprocess.run(["dotnet", str(compiler), "-nologo", "-target:library", "-langversion:8",
+                            f"-define:{variant}", f"-out:{assembly}", f"-reference:{framework / 'mscorlib.dll'}",
+                            f"-reference:{framework / 'System.Runtime.Serialization.dll'}",
+                            str(ROOT / "tests/fixtures/architecture/Construction.cs")], check=True)
             data = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
                                             "Bypass", "-File", str(AREA / "inspect-assembly.ps1"), str(assembly)])
         return json.loads(data)
@@ -120,7 +121,10 @@ class EngineeringContracts(unittest.TestCase):
         factories = {"ConstructionFixture.OwnedEdit.Begin": "Commit"}
         audit["check_assembly"](surface, operations, records, factories)
         for variant, member in (("EXTRA", "Unchecked"), ("OVERLOAD", "Begin"),
-                                ("INTERNAL", "Unchecked"), ("RAW", "OpenAssembly"), ("WRITE", "SaveUnchecked")):
+                                ("INTERNAL", "Unchecked"), ("RAW", "OpenAssembly"), ("WRITE", "SaveUnchecked"),
+                                ("PROPERTY", "Unchecked"), ("NESTED", "Unchecked"),
+                                ("CACHED", "Unchecked"),
+                                ("REFERENCE", "Offset"), ("EXPLICIT", "Dispose")):
             with self.subTest(variant=variant), self.assertRaisesRegex(ValueError, member):
                 audit["check_assembly"](self.compile_surface(variant), operations, records, factories)
         for variant in ("CONSTRUCTOR", "SETTER", "FIELD"):
@@ -137,9 +141,10 @@ class EngineeringContracts(unittest.TestCase):
         factory = "BeamNG.Cad.Preparation.Capture.Begin"
         methods = {"capture": {"entryPoint": factory}}
         owner = "BeamNG.Cad.Preparation.Capture"
-        item = dict(entry=factory, issued=owner, sealed=True, openConstructors=0, writableFields=0, writableProperties=0)
+        item = dict(entry=factory, issued=owner, sealed=True, openConstructors=0, writableFields=0,
+                    writableProperties=0, unregisteredMembers=[])
         compiled = dict(methods=[factory], records=["BeamNG.Cad.Preparation.LegacyRecord"], factories=[item],
-                        instanceMethods=[owner + ".Commit"], internalMethods=[])
+                        instanceMethods=[owner + ".Commit"])
         check = audit["check_assembly"]
         expected = ["Preparation.LegacyRecord"]
         factories = {"Preparation.Capture.Begin": "Commit"}

@@ -200,9 +200,8 @@ def check_assembly(assembly, operations, records, factories):
         owner = item["issued"]
         if owner != item["entry"].rsplit(".", 1)[0]:
             raise ValueError(f"{item['entry']}: expected the declaring owner's session, received {owner}")
-        for method in assembly["internalMethods"]:
-            if method.rsplit(".", 1)[0] == owner:
-                raise ValueError(f"{method}: make session helpers private or register a public operation")
+        if item["unregisteredMembers"]:
+            raise ValueError(f"{owner}: unregistered session members {item['unregisteredMembers']}")
         action = factories[item["entry"].removeprefix(PREFIX)]
         if action:
             expected[f"{owner}.{action}"] = 1

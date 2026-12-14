@@ -22,6 +22,8 @@ The factory generator checks the registered adapter and requires its placement i
 
 ## Scope and exceptions
 
+On session owners and their accessible nested types, the inspector rejects extra fields or accessors issuing that session, by-reference returns and explicit interface implementations. The fixture uses the installed .NET SDK compiler with Windows Framework references to exercise C# 8 syntax. Ordinary value getters remain available. Wrappers other than `Task<T>`, mutable collections and indirect side effects still require behavioral review.
+
 For saved projects, [companion state](../../../../tools/Test-CompanionState.ps1) tests pinned project and receipt identity and preserved bytes on refusal. [Configuration capture](../../../../tests/test_configuration_capture.py) covers older saved settings. [Project revision](Test-ProjectRevision.ps1) exercises concurrent edits. The public linked operation requires its owning STA before it acquires the saved link. The private activation helper consumes that link.
 
 The compiled check compares declared public static methods and ordinary public instance methods on visible types. It permits the two existing `SolidWorksCaptureApi.PublishAsync` overloads for callers with and without progress reporting. The add-in host owns `MainSwAddIn.OnConnect` and `OnDisconnect`. The fixture editor serializes an editable `GenerationReview` through `Load` and `Save`. These four named helpers have no public operation ID. Loading the draft grants no frame qualification. Session property accessors still support inspection, including the workspace's internal project getters.
