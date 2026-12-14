@@ -47,5 +47,12 @@
     "registerSha256": "4d268a71957956b3c28649489d1c0ac43b39972ec8d7624f2a7edb0da9be620f",
     "coverage": "Compared the baseline ID set to 165 live entries in 85 contexts plus two retired anchors. No omissions or extras. Three companion controls now have public routes. Eight editor actions are interface-only. The 154 remaining planned IDs each have an owner, effect and acceptance check. The live catalog has 274 controls, including 52 public across 36 routes and 68 interface actions, with 65 operations in all.",
     "result": "The registration-disabled Debug build passed the compiled architecture audit and 59 factories. STA checks passed 335 companion, 187 workspace, 164 driveline, 73 coilover and 12 template assertions. A single sheet group focused the saved 2 mm thickness. Multiple groups use the separate bulk handler. The 109 focused Python tests include references to both branches. Bulk save and native material readback remain open."
+  },
+  "pendingMaterialDrafts": {
+    "revision": "fd2a6469e02dd2f8f23b38dcce686ee295aba96b",
+    "run": "api-linked-20261214-180527-e6b311a1",
+    "registerSha256": "cccc9cd84de9c7eb81e5d28a843ab49de99cc3d7343697e5e741cd2e14af395c",
+    "result": "211 workspace assertions passed with the same compiled add-in. The six cases used the real editor, pending prompt, sheet action and project storage. A fixture callback replaced the live workspace CAD context. Apply changed only the prior group from 0.002 to 0.004 m, including when the later bulk dialog was cancelled. Discard and Cancel preserved the saved bytes. Cancel also retained the draft and stopped navigation.",
+    "limits": "33 button reference tests include a source-order regression for the separate coilover path. Applying pending properties saves the edit and clears the audit stamp before override validation. The override can then refuse. Live CAD readback and the override comparison remain open."
   }
 }
