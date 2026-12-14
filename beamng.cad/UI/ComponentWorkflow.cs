@@ -224,6 +224,9 @@ namespace BeamNG.Cad.UI
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
             Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
             Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false));
+            // Leave room for wrapped preview feedback in the narrow task pane.
+            foreach(Control command in connectionButtons.Controls)
+                command.Margin=new Padding(3,1,3,1);
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
             connections.FormattingEnabled=true;
             connections.Format+=(s,e)=>{

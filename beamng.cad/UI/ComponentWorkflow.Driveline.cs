@@ -153,27 +153,34 @@ namespace BeamNG.Cad.UI
             if(shaftProbeQueued||!IsHandleCreated||IsDisposed||(!drivelinePanel.ProbingShaftSelection&&!drivelinePanel.PortSelectionProbes.Any()))return 0;
             shaftProbeQueued=true;
             BeginInvoke((Action)(()=>{
-                shaftProbeQueued=false;
-                if(IsDisposed)return;
-                ProbeDrivelinePorts();
-                if(!drivelinePanel.ProbingShaftSelection||measuringShaftPicks==null)return;
-                string issue=null;
-                try
-                {
-                    selection.ValidateDocument();
-                    if(selection.Configuration!=measuringShaftConfiguration||model.GetUpdateStamp()!=measuringShaftStamp)
-                        throw new InvalidOperationException("The CAD changed. Start the measurement again.");
-                    var owner=project.Components.Single(c=>c.Id==measuringShaftOwner);
-                    var step=Array.FindIndex(measuringShaftPicks,p=>p==null);
-                    if(step<0)return;
-                    var candidate=shaftPicker.CaptureShaftDatum(owner,"Preview",step==0);
-                    if(step>0)DriveShaftMeasurement.CheckCap(measuringShaftPicks[0],candidate);
-                    if(step==2)DriveShaftMeasurement.Direction(measuringShaftPicks[0],measuringShaftPicks[1],candidate);
-                }
-                catch(Exception e){issue=e.Message;}
-                drivelinePanel.SetShaftSelectionStatus(issue);
+                // Reading a persistent reference can synchronously notify SolidWorks
+                // selection observers. Keep those notifications inside this probe.
+                try { ProbeShaftSelection(); }
+                finally { shaftProbeQueued=false; }
             }));
             return 0;
+        }
+
+        private void ProbeShaftSelection()
+        {
+            if(IsDisposed)return;
+            ProbeDrivelinePorts();
+            if(!drivelinePanel.ProbingShaftSelection||measuringShaftPicks==null)return;
+            string issue=null;
+            try
+            {
+                selection.ValidateDocument();
+                if(selection.Configuration!=measuringShaftConfiguration||model.GetUpdateStamp()!=measuringShaftStamp)
+                    throw new InvalidOperationException("The CAD changed. Start the measurement again.");
+                var owner=project.Components.Single(c=>c.Id==measuringShaftOwner);
+                var step=Array.FindIndex(measuringShaftPicks,p=>p==null);
+                if(step<0)return;
+                var candidate=shaftPicker.CaptureShaftDatum(owner,"Preview",step==0);
+                if(step>0)DriveShaftMeasurement.CheckCap(measuringShaftPicks[0],candidate);
+                if(step==2)DriveShaftMeasurement.Direction(measuringShaftPicks[0],measuringShaftPicks[1],candidate);
+            }
+            catch(Exception e){issue=e.Message;}
+            drivelinePanel.SetShaftSelectionStatus(issue);
         }
 
         private void ProbeDrivelinePorts()
