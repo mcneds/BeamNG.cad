@@ -70,6 +70,8 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public List<string> AttachmentFallbackApprovals;
         [DataMember(EmitDefaultValue=false)] public VehicleCalibrationSelection VehicleCalibration;
         private byte[] openedBytes;
+        private object saveAttempt;
+        internal object SaveAttempt => saveAttempt ??= new object();
         [DataMember(EmitDefaultValue=false)] public SeatCameraSettings SeatCamera;
         private (string, double) savedSeatCamera;
         private string savedStraps;
@@ -87,7 +89,11 @@ namespace BeamNG.Cad.Preparation
                 var snapshot=(VehicleProject)serializer.ReadObject(stream);
                 snapshot.FilePath=FilePath;
                 snapshot.openedBytes=openedBytes;
-                snapshot.RememberPhysicalInputs();
+                snapshot.savedVehicleCalibration=savedVehicleCalibration;
+                snapshot.savedSeatCamera=savedSeatCamera;
+                snapshot.savedStraps=savedStraps;
+                snapshot.savedBrakeSettings=savedBrakeSettings;
+                snapshot.savedPhysicalInputs=savedPhysicalInputs;
                 return snapshot;
             }
         }
@@ -315,7 +321,10 @@ namespace BeamNG.Cad.Preparation
 
         public void Save()
         {
-            WithProjectLock(FilePath, () => { SaveUnderLock(); return true; });
+            WithProjectLock(FilePath, () => {
+                try { SaveUnderLock(); return true; }
+                finally { saveAttempt=null; }
+            });
         }
 
         private static byte[] StateBytes(VehicleProject project)
@@ -363,12 +372,22 @@ namespace BeamNG.Cad.Preparation
             return current;
         }
 
-        private void SaveUnderLock()
+        private void SaveUnderLock(VehicleProject forkSource=null)
         {
             Identity.Validate();
             // Back up the on-disk version, even after an in-memory clone/migration.
             var previous=ReadBeforeSave();
-            MergePhysicalInputs(previous);
+            if (Components.Any(c=>string.IsNullOrWhiteSpace(c?.Id)) || Components.Select(c=>c.Id).Distinct().Count()!=Components.Count)
+                throw new InvalidOperationException("Each saved component needs a unique ID.");
+            if (previous!=null && !previous.openedBytes.SequenceEqual(openedBytes))
+            {
+                var merged=(VehicleProject)MemberwiseClone();
+                merged.Components=Components.Select(c=>c.CopyForMerge()).ToList();
+                merged.MergePhysicalInputs(previous);
+                VehicleConfiguration.ValidateSave(merged,previous);
+                MergePhysicalInputs(previous);
+            }
+            else VehicleConfiguration.ValidateSave(this,previous ?? forkSource);
             if(previous?.Version==2 && !File.Exists(FilePath+".v2.bak"))
                 File.Copy(FilePath,FilePath+".v2.bak");
             if(Driveline!=null&&previous!=null)
@@ -400,7 +419,7 @@ namespace BeamNG.Cad.Preparation
             var current=ReloadSameProject();current.FrameBuildReceipt=receipt;current.LastBuildReceipt=receipt;current.Save();
             FrameBuildReceipt=receipt;LastBuildReceipt=receipt;
         }
-        private static VehicleProject SaveFreshPair(VehicleProject fresh,ModProfile profile,CancellationToken token)
+        private static VehicleProject SaveFreshPair(VehicleProject fresh,ModProfile profile,CancellationToken token,VehicleProject forkSource=null)
         {
             var destination=fresh.FilePath;
             return WithProjectLock(destination,() => {
@@ -415,7 +434,7 @@ namespace BeamNG.Cad.Preparation
                 try
                 {
                     fresh.FilePath=Path.Combine(staging,"project.json");
-                    fresh.Save();
+                    fresh.SaveUnderLock(forkSource);
                     profile.Save(fresh.ProfilePath);
                     // The project filename is published last so readers see a complete pair.
                     token.ThrowIfCancellationRequested();
@@ -437,9 +456,10 @@ namespace BeamNG.Cad.Preparation
         public VehicleProject Fork(string path)
         {
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename and profile location.");
-            var copy=ReloadSameProject();copy.FilePath=Path.GetFullPath(path);copy.openedBytes=null;
+            var source=ReloadSameProject();
+            var copy=source.Snapshot();copy.FilePath=Path.GetFullPath(path);copy.openedBytes=null;
             var profile=ModProfile.Load(ProfilePath);copy.Identity=ProjectIdentity.Create(profile.Name);
-            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";return SaveFreshPair(copy,profile,CancellationToken.None);
+            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";return SaveFreshPair(copy,profile,CancellationToken.None,source);
         }
         private void InitializeNativeLayout()
         {
@@ -463,6 +483,7 @@ namespace BeamNG.Cad.Preparation
 
     [DataContract] internal sealed class ComponentDefinition : IExtensibleDataObject
     {
+        internal ComponentDefinition CopyForMerge() => (ComponentDefinition)MemberwiseClone();
         public ExtensionDataObject ExtensionData { get; set; }
         internal const string WeldReviewRequired = "review-required";
         public string Label=>Name+" ["+(string.IsNullOrEmpty(MvpRole)?Template:MvpRole)+"] | "+RepresentationLabel;

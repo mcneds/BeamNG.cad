@@ -161,6 +161,15 @@ refused open retains the selected identity without notifying the docked owner
 to reload a replaced path. The same fixture retains its existing promotion,
 replacement, missing-destination and companion-control checks.
 
+The managed caller check uses separate simulated CAD hosts on the test window's
+owning thread. The worker selects **Vehicle setup → Companion** before clicking
+**Open companion**. For the source and previous revision, compare the working
+project remembered by the button and its complete receipt with the public
+client's result. The fixture retains both JSON files under `managed-source` and
+`managed-previous`. A copied link on an unrelated project must leave the active
+document, remembered project and fixture files unchanged. The simulated host
+cannot verify SolidWorks document activation or persistent selections.
+
 For actual CAD activation parity, coordinate the SolidWorks slot with the release
 owner. Stage a small completed companion with a saved working profile and a
 previous revision using `prepare_companion_open.py RECEIPT NEW_FOLDER`. Use the

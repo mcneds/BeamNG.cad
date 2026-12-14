@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
+
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)
 - The owner selected physical 2 mm 4130 for the archived nose sheet (1.884 kg). The archive supplies no physical nose attachment, so its successful zero-mass control cannot qualify relocation. [Control decision](evidence/archived-control.json)
 - A 68-component CAD vehicle rebuilt with all 77 asset hashes matching while the generator and all 21 CGAL workers were denied reads from 89 original locations. Pin solver thread count and hash seed when comparing independent builds. [Relocation decision](evidence/vehicle-inputs.json)

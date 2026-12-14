@@ -17,6 +17,26 @@ function Submit {
 WriteFixture
 $valid=Submit
 if ($valid.FaceCount -ne 1 -or $valid.ContactAreaM2 -ne 0.01) {throw 'Expected the saved positive face measurement.'}
+$projectType=[BeamNG.Cad.Preparation.VehicleConfiguration].Assembly.GetType('BeamNG.Cad.Preparation.VehicleProject',$true)
+foreach ($case in 'negative-area','fabricated','wrong-type','wrong-mount','wrong-station','moved') {
+    $draft=$projectType::Load($path)
+    $settings=$draft.Components[0].Brake
+    $expected=switch ($case) {
+        negative-area { $settings.Contact.AreaM2=-1; 'invalid_contact' }
+        fabricated { $settings.Contact.AreaM2=0.02; $settings.Contact.Faces[0].AreaM2=0.02; 'unmeasured_contact' }
+        wrong-type { $settings.Type='shoe'; 'Choose rotor or caliper' }
+        wrong-mount { $settings.Mount='wheel'; 'Choose hub or axle' }
+        wrong-station { $settings.Station='front'; 'Choose a corner' }
+        moved { $settings.Station='FR'; 'unmeasured_contact' }
+    }
+    $before=(Get-FileHash $path).Hash
+    try { $draft.Save(); throw "Accepted $case" }
+    catch { if ($_.Exception.GetBaseException().Message -notlike "$expected*") {throw} }
+    if ((Get-FileHash $path).Hash -ne $before) {throw "Saved bytes changed after $case"}
+    Write-Output "PASS $case refused at save"
+}
+$changed=[BeamNG.Cad.Preparation.VehicleConfiguration]::SetBrakeComponent($path,$valid.SavedProjectSha256,'pad','rotor','axle','front')
+if ($changed.FaceCount -ne 0 -or $null -ne $projectType::Load($path).Components[0].Brake.Contact) { throw 'Rotor kept a contact' }
 foreach ($case in 'negative','inconsistent','duplicate','missing-faces','missing-owner') {
     $patch.Faces=@($face); $patch.AreaM2=0.01; $face.BodyId='pad'
     switch ($case) {
@@ -32,4 +52,8 @@ foreach ($case in 'negative','inconsistent','duplicate','missing-faces','missing
     catch { if ($_.Exception.GetBaseException().Message -notlike 'invalid_contact:*') {throw} }
     if ((Get-FileHash $path).Hash -ne $before) {throw "Saved bytes changed after $case"}
     Write-Output "PASS $case refused before save"
+    $draft=$projectType::Load($path)
+    $draft.Components[0].Name='Awaiting repair'
+    $draft.Save()
+    if ($projectType::Load($path).Components[0].Name -ne 'Awaiting repair') {throw 'Could not edit unrelated field'}
 }
