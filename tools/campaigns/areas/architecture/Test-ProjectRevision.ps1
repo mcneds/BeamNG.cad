@@ -77,19 +77,17 @@ function BindingFixture($name) {
     [IO.File]::WriteAllText($file,$bindingSeed)
     $file
 }
-function AddFixtureStrap($project) {
-    $strap=[Activator]::CreateInstance($assembly.GetType('BeamNG.Cad.Preparation.LimitStrap',$true),$true)
-    $strap.Id='stale-save-strap'; $strap.AnchorA='pinA'; $strap.AnchorB='pinB'
-    $strap.OwnerA='ownerA'; $strap.OwnerB='ownerB'
-    $strap.TautLengthM=0.5; $strap.StiffnessNPerM=20000; $strap.ExtensionDampingNsPerM=10
-    $project.LimitStraps.Add($strap)
+function WriteFixtureStrap($path) {
+    $strap='{"Id":"stale-save-strap","AnchorA":"pinA","AnchorB":"pinB","OwnerA":"ownerA","OwnerB":"ownerB","TautLengthM":0.5,"StiffnessNPerM":20000,"ExtensionDampingNsPerM":10}'
+    [IO.File]::WriteAllText($path,$bindingSeed.Replace('"LimitStraps":[]','"LimitStraps":['+$strap+']'))
+    $writer=$projectType::Load($path)
+    if ($writer.LimitStraps.Count -ne 1) { throw 'Fixture strap is missing' }
+    $writer.Save()
 }
 foreach ($kind in 'mount','component') {
     $path=BindingFixture "strap-$kind-delete"
     $draft=$projectType::Load($path)
-    $writer=$projectType::Load($path)
-    AddFixtureStrap $writer
-    $writer.Save()
+    WriteFixtureStrap $path
     $pin=(Get-FileHash $path).Hash
     $draft.Anchors.RemoveAt(0)
     if ($kind -eq 'component') { $draft.Components.RemoveAt(0) }
@@ -103,9 +101,7 @@ foreach ($kind in 'mount','component') {
 }
 
 $path=BindingFixture 'physical-merge-with-bindings'
-$initial=$projectType::Load($path)
-AddFixtureStrap $initial
-$initial.Save()
+WriteFixtureStrap $path
 $receipt=$configurationType::SetSeatCamera($path,(Get-FileHash $path).Hash.ToLowerInvariant(),'ownerA',0.65)
 $first=$projectType::Load($path); $second=$projectType::Load($path)
 $first.Components[0].CustomMassKg=12; $first.Save()
@@ -118,3 +114,44 @@ if ($result.Components[0].CustomMassKg -ne 12 -or $result.Components[1].Name -ne
     throw 'Lost independent physical edit or unchanged camera/strap bindings'
 }
 Write-Output 'PASS independent physical inputs merge with unchanged camera and strap bindings'
+
+$fork=$result.Fork((Join-Path $root 'bound-fork.json'))
+if ($fork.LimitStraps.Count -ne 1 -or $fork.SeatCamera.ComponentId -ne 'ownerA') { throw 'Lost fork bindings' }
+$snapshot=$projectType.GetMethod('Snapshot',[Reflection.BindingFlags]'Instance,NonPublic')
+$fork.SeatCamera.HeightM=0.8
+$snapshot.Invoke($fork,@()).Save()
+if ($projectType::Load($fork.FilePath).SeatCamera.HeightM -ne 0.8) { throw 'Snapshot discarded the seat edit' }
+foreach ($case in 'negative-length','unchecked-length','same-owner','orphan-mount','short-span','duplicate',
+    'visual-owner','bad-seat','orphan-seat','bad-snapshot','duplicate-component') {
+    $draft=$projectType::Load($path)
+    $strap=$draft.LimitStraps[0]
+    $expected=switch ($case) {
+        negative-length { $strap.TautLengthM=-1; 'positive taut length' }
+        unchecked-length { $strap.TautLengthM=0.6; 'unchecked_strap' }
+        same-owner { $strap.OwnerA='ownerB'; 'two different physical owners' }
+        orphan-mount { $draft.Anchors.RemoveAt(0); 'CAD mount' }
+        short-span { $draft.Anchors[1].Position[0]=0.8; 'positive taut length' }
+        duplicate { $draft.LimitStraps.Add($strap); 'Duplicate' }
+        duplicate-component { $draft.Components.Add($draft.Components[0]); 'unique ID' }
+        visual-owner { $draft.Components[1].Representation='visual_only'; 'CAD mount' }
+        bad-seat { $draft.SeatCamera.HeightM=-1; 'Seat height' }
+        orphan-seat { $draft.Components.RemoveAt(0); 'missing_component' }
+        bad-snapshot {
+            $draft.SeatCamera.HeightM=4
+            $draft=$snapshot.Invoke($draft,@())
+            'Seat height'
+        }
+    }
+    $pin=(Get-FileHash $path).Hash
+    $pending=$draft | ConvertTo-Json -Depth 12 -Compress
+    Refuses $expected { $draft.Save() }
+    if ((Get-FileHash $path).Hash -ne $pin -or ($draft | ConvertTo-Json -Depth 12 -Compress) -cne $pending) {
+        throw "Refusal changed file or pending draft for $case"
+    }
+    Write-Output "PASS $case refused at save"
+}
+$path=Fixture 'invalid-before-backup'
+$draft=$projectType::Load($path)
+$draft.SeatCamera=$result.SeatCamera
+Refuses 'missing_component' { $draft.Save() }
+if (Test-Path "$path.v2.bak") { throw 'Invalid edit created a migration backup' }

@@ -2,6 +2,14 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Project save admission — December 14, 2026
+
+On `d5ef932` the compiled save path accepted seven independent changes to a loaded draft. A strap could have negative length, lose its mount or acquire the same owner twice. A seat could have negative height or lose its component. A brake could have an unknown type or a negative measured area. A separate snapshot check exposed silent loss of the pending seat height during merge.
+
+Save now compares edited settings to the locked disk revision before migration backups. Snapshots keep the original merge baseline. [Configuration](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) and [strap](../../../../beamng.cad/Preparation/LimitStrap.cs) owners bind measured contacts and edited straps to one save attempt. The [audit](audit.md#scope-and-exceptions) records the historical data exceptions. The live acceptance queue below remains open, including the two-occurrence strap and contact checks in SolidWorks.
+
+The registration-disabled Windows build passed with 55 warnings. The DLL audit retained 79 records, 11 factories and 182 sidecars. [Project revision](Test-ProjectRevision.ps1), [saved contact](Test-SavedBrakeContact.ps1), saved opening, workspace and companion checks passed without native applications. The existing browser and managed checks remain separate from native acceptance.
+
 ## Compiled admission and dispatch review — December 14, 2026
 
 [Follow-up review](https://github.com/mcneds/BeamNG.cad/pull/115#issuecomment-7700236964) confirmed the four fixes and exposed a task-wrapped session field and an accessible nested write helper. The inspector now follows generic and array types and requires nested helpers to remain private. `PinnedLink` retains its existing disposal and saved-link checks.

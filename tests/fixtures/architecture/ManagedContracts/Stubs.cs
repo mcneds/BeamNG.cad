@@ -190,8 +190,26 @@ namespace BeamNG.Cad.Preparation
         public List<SelectionReference> Selections = new List<SelectionReference>();
     }
     internal sealed class CoiloverNativeSpringState { }
+    internal static class VehicleConfiguration
+    {
+        internal static string State(object value) => value==null ? null :
+            JsonSerializer.Serialize(value,new JsonSerializerOptions { IncludeFields=true });
+    }
+    internal sealed class VehicleProject
+    {
+        internal List<ComponentDefinition> Components=new List<ComponentDefinition>();
+        internal List<MountAnchor> Anchors=new List<MountAnchor>();
+        internal List<LimitStrap> LimitStraps;
+        internal object SaveAttempt=new object();
+        internal void Save()
+        {
+            try { LimitStrap.ValidateSave(this,null); }
+            finally { SaveAttempt=new object(); }
+        }
+    }
     internal sealed class ComponentDefinition
     {
+        public string Representation="physical";
         public string Id="owner",Name="fixture",MvpRole="fl_spring_damper",CadSourceDocument,Configuration;
         public string GeometryDirectory,AppearancePackageState="ready",AppearancePackageError="old diagnostic";
         public List<SelectionReference> Selections = new List<SelectionReference>();

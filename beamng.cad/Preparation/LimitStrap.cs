@@ -11,6 +11,36 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public string AnchorA, AnchorB, OwnerA, OwnerB;
         [DataMember] public double TautLengthM, StiffnessNPerM, ExtensionDampingNsPerM;
 
+        private object checkedAttempt;
+        private string checkedState;
+
+        private string Binding(VehicleProject project) => VehicleConfiguration.State(new {
+            Strap=this,
+            Mounts=project.Anchors.Where(a=>a.Id==AnchorA || a.Id==AnchorB).OrderBy(a=>a.Id)
+                .Select(a=>new { a.Id, a.ComponentId, a.CoordinateSpace, a.GeneratedSource, a.References,
+                    a.BodyReferences, a.ComponentReference, a.Offset, a.LocalPosition, a.Position }),
+            Owners=project.Components.Where(c=>c.Id==OwnerA || c.Id==OwnerB).OrderBy(c=>c.Id)
+                .Select(c=>new { c.Id, c.Representation, c.BodyIds, c.Configuration, c.CadSourceDocument })
+        });
+
+        internal static void ValidateSave(VehicleProject project, VehicleProject previous)
+        {
+            var straps=project.LimitStraps;
+            if (straps==null) return;
+            if (straps.Any(s=>s==null) || straps.Select(s=>s.Id).Distinct().Count()!=straps.Count)
+                throw new InvalidOperationException("Duplicate or missing strap ID.");
+            foreach (var strap in straps)
+            {
+                var saved=previous?.LimitStraps?.SingleOrDefault(s=>s?.Id==strap.Id);
+                var state=strap.Binding(project);
+                if (saved!=null && state==saved.Binding(previous)) continue;
+                strap.Check(project,straps.Where(s=>s!=strap),(anchor,owner)=>anchor);
+                if (VehicleConfiguration.State(saved)!=VehicleConfiguration.State(strap) &&
+                    (strap.checkedAttempt!=project.SaveAttempt || strap.checkedState!=state))
+                    throw new InvalidOperationException("unchecked_strap: resolve both CAD mounts before editing the strap.");
+            }
+        }
+
         internal void Validate(VehicleProject project, MountAnchors mounts)
         {
             CheckMounts(project, mounts, project.LimitStraps?.Where(other => !ReferenceEquals(other, this)), null);
@@ -18,6 +48,18 @@ namespace BeamNG.Cad.Preparation
 
         private void CheckMounts(VehicleProject project, MountAnchors mounts, IEnumerable<LimitStrap> otherStraps,
             Dictionary<MountAnchor, MountAnchor> staged)
+        {
+            Check(project,otherStraps,(anchor,owner) => {
+                var current = staged == null ? anchor : anchor.CopyForResolution();
+                mounts.Update(current);
+                mounts.ValidateOwner(owner, current);
+                if (staged != null) staged.Add(anchor, current);
+                return current;
+            });
+        }
+
+        private void Check(VehicleProject project, IEnumerable<LimitStrap> otherStraps,
+            Func<MountAnchor, ComponentDefinition, MountAnchor> resolve)
         {
             MountAnchor Resolve(string id, string ownerId)
             {
@@ -28,16 +70,14 @@ namespace BeamNG.Cad.Preparation
                     !string.IsNullOrEmpty(anchor.GeneratedSource) || anchor.References?.Count < 1 ||
                     anchor.BodyReferences == null || anchor.BodyReferences.Count != anchor.References?.Count)
                     throw new InvalidOperationException("Choose a CAD mount on its assigned physical component.");
-                var current = staged == null ? anchor : anchor.CopyForResolution();
-                mounts.Update(current);
-                mounts.ValidateOwner(owner, current);
-                if (staged != null) staged.Add(anchor, current);
-                return current;
+                return resolve(anchor,owner);
             }
             if (string.IsNullOrWhiteSpace(Id) || OwnerA == OwnerB)
                 throw new InvalidOperationException("A strap needs an ID and two different physical owners.");
             var a = Resolve(AnchorA, OwnerA);
             var b = Resolve(AnchorB, OwnerB);
+            if (a.Position?.Length!=3 || b.Position?.Length!=3)
+                throw new InvalidOperationException("Each strap mount needs three coordinates.");
             var span = Math.Sqrt(a.Position.Zip(b.Position, (x,y) => (x-y)*(x-y)).Sum());
             if (new[]{span,TautLengthM,StiffnessNPerM,ExtensionDampingNsPerM}.Any(v => double.IsNaN(v) || double.IsInfinity(v)) ||
                 span <= 0 || TautLengthM <= 0 || TautLengthM + 1e-12 < span || StiffnessNPerM <= 0 || ExtensionDampingNsPerM < 0)
@@ -67,16 +107,18 @@ namespace BeamNG.Cad.Preparation
             var originalStraps = project.LimitStraps;
             var originalAnchors = project.Anchors;
             project.LimitStraps = revised.Count == 0 ? null : revised;
-            if (save)
+            try
             {
-                try
+                project.Anchors = originalAnchors.Select(a => resolved.TryGetValue(a, out var updated) ? updated : a).ToList();
+                if (next!=null)
                 {
-                    project.Anchors = originalAnchors.Select(a => resolved.TryGetValue(a, out var updated) ? updated : a).ToList();
-                    project.Save();
+                    next.checkedAttempt=project.SaveAttempt;
+                    next.checkedState=next.Binding(project);
                 }
-                catch { project.LimitStraps = originalStraps; throw; }
-                finally { project.Anchors = originalAnchors; }
+                if (save) project.Save();
             }
+            catch { project.LimitStraps = originalStraps; throw; }
+            finally { project.Anchors = originalAnchors; }
             foreach (var pair in resolved) pair.Key.StoreResolvedGeometry(pair.Value);
         }
     }
