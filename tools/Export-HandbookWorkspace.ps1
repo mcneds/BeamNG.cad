@@ -118,7 +118,7 @@ try {
     $hostForm.ShowInTaskbar = $false
     $document = Join-Path $fixture 'Example.sldasm'
     [IO.File]::WriteAllText($document, '')
-    $app = [HandbookAssemblyFixture]::Create($document)
+    $app = [HandbookAssemblyFixture]::CreateWithFrame($document, $hostForm.Handle)
     $settings = $assembly.GetType('BeamNG.Cad.UI.ExporterSettings').GetConstructor(@([string])).Invoke(@([string](Join-Path $fixture 'settings.xml')))
     $pane = [Activator]::CreateInstance($type, $flags, $null, @($app, $settings), $null)
     $catalog = $assembly.GetType('BeamNG.Cad.Preparation.MvpCatalog').GetMethod('Load').Invoke($null, @())
@@ -213,13 +213,15 @@ try {
     (Find-Button $pane 'open-current-companion').PerformClick()
     [Windows.Forms.Application]::DoEvents()
     if ($app.ActiveDoc.GetPathName() -ne $workingDocument -or $settings.Reload().ProjectForDocument($workingDocument).FilePath -ne $working.FilePath) {
-        throw 'Open current companion failed to select the working assembly and project.'
+        $reason = $type.GetField('linkRefusal', $flags).GetValue($pane)
+        throw "Open current companion failed to select the working assembly and project. $reason"
     }
     Save-Menu 'Project · Source' 'open-source-project'
     (Find-Button $pane 'open-source-project').PerformClick()
     [Windows.Forms.Application]::DoEvents()
     if ($app.ActiveDoc.GetPathName() -ne $document -or $settings.Reload().ProjectForDocument($document).FilePath -ne $project.FilePath) {
-        throw 'Open source project failed to return to the source assembly and project.'
+        $reason = $type.GetField('linkRefusal', $flags).GetValue($pane)
+        throw "Open source project failed to return to the source assembly and project. $reason"
     }
     foreach ($sidecar in ($project.FilePath + '.companion.json'), ($working.FilePath + '.companion.json'), $receiptPath) {
         Remove-Item -LiteralPath $sidecar

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T13:11:16Z",
-  "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
+  "observed": "2026-12-14T17:38:06Z",
+  "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -316,6 +316,20 @@
       "acceptance": "Exercise source, current and previous links, saved identity and legacy history through the compiled managed fixtures. Preserve saved bytes and selected identity on refusal. Reject synthetic activation mismatches independently of live CAD.",
       "evidence": "evidence/companion-open-managed.json",
       "evidenceSha256": "db399f12bd1a72528b5de684af10a4fec00f9f77890c69a0c8a36a6d82be1714"
+    },
+    {
+      "id": "workspace-links-managed",
+      "label": "Workspace source and current companion on simulated CAD hosts",
+      "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes. Restore the original document when the configuration is unavailable.",
+      "evidence": "evidence/workspace-links-managed.json",
+      "evidenceSha256": "a0a02c66fe2662f9308ef4874ab86dd130dc56a9d45968d1b67ebb5c3f14b1c8"
+    },
+    {
+      "id": "companion-attachment",
+      "label": "Save the reviewed source and working companion links",
+      "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
+      "evidence": "evidence/companion-attachment.json",
+      "evidenceSha256": "1bab88ab86978d7d8e7a0a3e8e232cc3b005ac9ed37f22e55f4764484381c759"
     },
     {
       "id": "offline-experiments",
