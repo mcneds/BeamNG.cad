@@ -1,0 +1,39 @@
+{
+  "gate": "companion-attachment",
+  "decision": "passed",
+  "applicationRevision": "49a5b8727b536365f5927e8b3906a03c3f8a5d2e",
+  "base": "4fb1a2f5b1f93edd5624cfc8272e666f63e925a8",
+  "operation": "companion.attach",
+  "button": "locate-existing-companion",
+  "version": 1,
+  "priorLandings": [
+    {
+      "pr": 114,
+      "sha": "b0d538d71ee36f5d2f17714d43538339458cdfba"
+    },
+    {
+      "pr": 120,
+      "sha": "599287d41930871cf6775b3a5b8bde86ae8a0382"
+    },
+    {
+      "pr": 123,
+      "sha": "782c7fac5577ac1789ccdef383621fd8c9345d91"
+    }
+  ],
+  "fixture": "Test-CompanionState.ps1 and CompanionAttachmentCheck.cs with a saved source, original and alternate working families and a valid replacement pair. The picker and confirmation are simulated on real managed forms.",
+  "before": "In api-linked-20261214-145849-0ac97a81, attachment after review accepted a different working pair. Blocking the source link write left a working link and a temporary source file.",
+  "run": "api-linked-20261214-153048-04a071f0",
+  "runtime": "Windows PowerShell STA, .NET Framework 4.7.2 target, Debug, SDK 10.0.405, XCadRegDll=false",
+  "addInSha256": "01e85dfa1fabf1c1f4926c7a4a13efcc788da69b60c9384ad922ca38ae2148dd",
+  "matchingReceiptSha256": "0c9f4b5333628d8968ef56bd47355fe09cc727b46bdea22fbb39e2c4baadbac3",
+  "previousSourceLinkSha256": "9497935fe5867af3aee6940a182c3817ede2fc479f3fb07995f4ccfd8ced8669",
+  "previousWorkingLinkSha256": null,
+  "matchingLinkSha256": "2ad119d8d263b992c92591248e58da532bd7a54134ff792d7b2eb0220ce2e386",
+  "checks": [
+    "219 managed assertions. Both Locate buttons and a direct client returned byte-identical version 1 receipts and links. Only the two links and the expected source backup changed.",
+    "Changed selection, new working link, replaced receipt with valid alternate pair, unrelated source and locked source link refused on all three routes. The file tree after intervention retained all settings, projects, profiles, backups and link bytes. Both dialogs also cancelled cleanly.",
+    "The owner refused invalid version, missing or stale project hash, wrong namespace and revision snapshots. Locking the final destination after staging forced rollback of the earlier working link and backup.",
+    "Compiled contract validation checked 28 routes and 63 operations. Help and dispatch passed for 56 registered factories."
+  ],
+  "limits": "Offline saved-file operation. No native picker, live SolidWorks activation, crash recovery, or CAD selection qualification was exercised."
+}

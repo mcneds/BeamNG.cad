@@ -191,3 +191,29 @@ stale-receipt and unrelated-link refusals must preserve selection, activation
 and saved files. The [managed result](evidence/companion-open-managed.json)
 leaves this native comparison open. Preserve the historical receipt when
 recording a new result.
+
+### Verify a saved companion choice
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA with the registration-disabled add-in. The
+[attachment evidence](evidence/companion-attachment.json) records the assessed
+revision. The `attachment` folder holds `workspace.json`, `components.json` and
+`client.json`. Compare their exact bytes. Reusing the same absolute project paths
+after restoring the prior link files keeps the three requests comparable.
+
+The two production controls invoke the same dialog. The managed fixture supplies
+the filename and confirmation, then exercises the actual click handlers. Check
+the original source link in the backup, the matching new links, project and
+profile hashes and the source and working assembly paths. No engineering values
+are converted. Repeat with a replacement receipt for a different valid pair, an
+unrelated project, an edited selection, a new working link, cancellation and a
+locked source link. The file list and hashes must match the state immediately
+after each intervention. The separate late lock case forces a failure between
+staging and final replacement. It must restore the working link and prior backup.
+
+This operation saves links without opening CAD. For a native UI check, the
+release owner should use a disposable saved pair, open each Locate dialog and
+cancel both the picker and confirmation before accepting the same reviewed
+choice. Retain the two task logs and compare the saved links with the independent
+client. Confirm the active assembly, configuration and selected references never
+change. Keep this separate from activating a linked companion.
