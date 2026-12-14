@@ -39,6 +39,8 @@
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
     "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+      "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
       "component.measureCaliperFaces": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",
@@ -294,6 +296,8 @@
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
       "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
       "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
       "package.applyProfile": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync"
@@ -304,6 +308,9 @@
     "records": [
       "FramePipeline.InstallationRecord",
       "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModCalibrationInputs",
+      "FramePipeline.ModIdentityExport",
+      "FramePipeline.ModParentPins",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"
     ],

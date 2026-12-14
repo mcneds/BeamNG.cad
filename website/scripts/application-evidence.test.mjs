@@ -11,6 +11,7 @@ test('workflow ownership covers shared pages, partial classes and new UI files',
   for (const [file, group] of Object.entries({
     'Preparation/AssociationAssembly.Update.cs':'project-companions',
     'Preparation/AssociationAssembly.Appearances.cs':'materials-appearance',
+    'Preparation/ProjectMassEdit.cs':'materials-appearance',
     'Preparation/AssociationAssembly.CoiloverReplacement.cs':'vehicle-connections',
     'UI/PreviewShaders/view.frag':'frame-preparation',
     'UI/ComponentAssignmentList.cs':'cad-assignments',

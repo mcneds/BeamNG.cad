@@ -47,7 +47,8 @@ namespace BeamNG.Cad.UI
             var answer=MessageBox.Show(this,"Save these metadata edits for future builds before continuing?\r\nThis does not change a generated package. Use Apply to selected build to create a metadata revision.","Pending vehicle metadata",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
             if(answer==DialogResult.Cancel)return false;
             if(answer==DialogResult.Yes){try{SaveProfile();metadataDirty=false;return true;}catch(Exception error){status.Text=error.Message;return false;}}
-            var profile=ModProfile.Load(profilePath);name.Text=profile.Name;brand.Text=profile.Brand;author.Text=profile.Author;description.Text=profile.Description;configuration.Text=profile.Configuration;SetImage(profile.PreviewImage??"");metadataDirty=false;return true;
+            LoadProfile();
+            return true;
         }
         public ISldWorks SolidWorksApplication { get; set; }
         public ModManager(ExporterSettings settings,string profilePath)
@@ -70,16 +71,16 @@ namespace BeamNG.Cad.UI
             Button(actions,"Create independent mod copy...",()=>{
                 if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName="vehicle-copy.beamng-project.json"})
-                    if(picker.ShowDialog(this)==DialogResult.OK){SaveProfile();this.project=this.project.Fork(picker.FileName);this.profilePath=this.project.ProfilePath;settings.SelectProject(this.project);settings.Save();receipt.Clear();explicitBuild=false;RefreshStatus();ProjectChanged?.Invoke();}
+                    if(picker.ShowDialog(this)==DialogResult.OK){SaveProfile();this.project=this.project.Fork(picker.FileName);this.profilePath=this.project.ProfilePath;LoadProfile();settings.SelectProject(this.project);settings.Save();receipt.Clear();explicitBuild=false;RefreshStatus();ProjectChanged?.Invoke();}
             });
-            Button(actions,"Choose image...",()=> {using(var picker=new OpenFileDialog {Filter="Images|*.jpg;*.jpeg;*.png;*.bmp"})if(picker.ShowDialog(this)==DialogResult.OK)SetImage(ModPackage.ImportImage(picker.FileName,this.profilePath));});
-            Button(actions,"Use hull image",()=>SetImage(ModPackage.HullImage(receipt.Text,this.profilePath)));
+            actions.Controls.Add(RegisteredButton.ChooseImage(this));
+            actions.Controls.Add(RegisteredButton.UseHullImage(this));
             Button(actions,"Capture SolidWorks viewport",CaptureViewport);
             Button(actions,"Remove image",()=>SetImage(""));
             var edit=new TableLayoutPanel {Dock=DockStyle.Top,AutoSize=true,ColumnCount=1};edit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             edit.Controls.Add(fields);edit.Controls.Add(selector);edit.Controls.Add(picture);edit.Controls.Add(actions);
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
-            Button(buttons,"Save for future builds",()=> {SaveProfile();metadataDirty=false;status.Text="Name and image saved for future builds. Apply to update the selected build.";});
+            buttons.Controls.Add(RegisteredButton.SaveModProfile(this));
             applyButton=RegisteredButton.ApplySelectedBuild(this);
             buttons.Controls.Add(applyButton);
             installButton=RegisteredButton.InstallSelectedBuild(this);
@@ -91,9 +92,8 @@ namespace BeamNG.Cad.UI
             edit.Controls.Add(reinstall);edit.Controls.Add(buttons);inputs.Controls.Add(edit);layout.Controls.Add(inputs,0,0);
             layout.Controls.Add(new Label {AutoSize=true,Text="Package the generated mod before applying edits. Apply creates a new revision; Install replaces only this project's package.\r\nDisplay names can change. The package identity stays stable across rebuilds. Installation checks compare files on disk."},0,1);
             layout.Controls.Add(status,0,2);layout.Controls.Add(log,0,3);
-            var profile=ModProfile.Load(this.profilePath);name.Text=profile.Name;brand.Text=profile.Brand;author.Text=profile.Author;
-            description.Text=profile.Description;configuration.Text=profile.Configuration;receipt.Text=project?.LastBuildReceipt??settings.LastBuildReceipt;
-            try {SetImage(profile.PreviewImage??"");}catch(Exception e){WriteLog("Saved preview unavailable: "+e.Message);}
+            receipt.Text=project?.LastBuildReceipt??settings.LastBuildReceipt;
+            LoadProfile();
             unappliedEdits=false;metadataDirty=false;
             foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
@@ -116,13 +116,108 @@ namespace BeamNG.Cad.UI
             }
             finally { Show(); Activate(); }
         }
+        internal Func<string> ImagePicker { get; set; }
+        internal PackagePreviewReceipt LastPreview { get; private set; }
+
+        private void ChooseImage()
+        {
+            LastPreview=null;
+            string path;
+            if(ImagePicker!=null)path=ImagePicker();
+            else
+            {
+                using var picker=new OpenFileDialog {Filter="Images|*.jpg;*.jpeg;*.png;*.bmp"};
+                path=picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
+            }
+            if(path!=null)CreatePreview(path,null);
+        }
+
+        private void UseHullImage()
+        {
+            LastPreview=null;
+            if(displayedBuild==null||displayedBuild.ReceiptPath!=receipt.Text)
+                throw new InvalidOperationException("missing_build: refresh the selected package before rendering.");
+            var build=PackageDeliveryInspection.Open(receipt.Text,null,project?.FilePath,displayedBuild.ReceiptSha256,project?.Identity.Id);
+            using var lineage=new HullLineage();
+            CreatePreview(lineage.Resolve(build),build);
+        }
+
+        private void CreatePreview(string file,PackageDeliveryInspection build)
+        {
+            if(!File.Exists(file))throw new FileNotFoundException("missing_preview: choose an available image.",file);
+            string hash=ModPackage.Hash(file);
+            var result=project==null
+                ? PackagePreview.Render(null,profilePath,file,hash,build)
+                : PackagePreview.Create(ReviewProfile(),file,hash,build);
+            using var image=File.OpenRead(result.PreviewImage);
+            if(ModPackage.Hash(image)!=result.PreviewSha256)
+                throw new InvalidDataException("stale_preview: the generated preview changed. Create it again.");
+            SetImage(result.PreviewImage);
+            LastPreview=result;
+            status.Text="Preview prepared. Save the profile to keep it for future builds.";
+        }
+
         private void SetImage(string file)
         {
+            using var input=string.IsNullOrEmpty(file)?null:File.OpenRead(file);
+            var pin=input==null?null:ModPackage.Hash(input);
             Image next=null;
-            if(!string.IsNullOrEmpty(file))using(var original=Image.FromFile(file))next=new Bitmap(original);
+            if(input!=null){input.Position=0;using var original=Image.FromStream(input);next=new Bitmap(original);}
+            imagePin=pin;
             var previous=picture.Image;picture.Image=next;previous?.Dispose();imagePath=file;unappliedEdits=true;metadataDirty=true;
         }
-        private void SaveProfile()=>new ModProfile {Name=name.Text.Trim(),Brand=brand.Text.Trim(),Author=author.Text.Trim(),Description=description.Text.Trim(),Configuration=configuration.Text.Trim(),PreviewImage=imagePath}.Save(profilePath);
+        private string profilePin, imagePin;
+        internal PackageProfileReceipt LastProfileSave { get; private set; }
+
+        private void LoadProfile()
+        {
+            using var pin=File.Exists(profilePath)?File.OpenRead(profilePath):null;
+            var profile=ModProfile.Load(profilePath);
+            profilePin=pin==null?null:ModPackage.Hash(pin);
+            name.Text=profile.Name;brand.Text=profile.Brand;author.Text=profile.Author;
+            description.Text=profile.Description;configuration.Text=profile.Configuration;
+            try { SetImage(profile.PreviewImage??""); }
+            catch(Exception error)
+            {
+                SetImage("");
+                imagePath=profile.PreviewImage;
+                WriteLog("Saved preview unavailable. Choose or remove the image before saving. "+error.Message);
+            }
+            metadataDirty=false;
+        }
+
+        private void SaveForFutureBuilds()
+        {
+            SaveProfile();
+            metadataDirty=false;
+            status.Text="Name and image saved for future builds. Apply to update the selected build.";
+        }
+
+        private SavedProjectOpening ReviewProfile()
+        {
+            var review=SavedProjectOpening.Open(project.FilePath,project.Identity.Id,
+                BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant(),
+                profilePin,project.SourceDocument,project.Identity.Namespace);
+            if(review.ProfileSha256!=profilePin)throw PackageProfile.Stale();
+            return review;
+        }
+
+        private void SaveProfile()
+        {
+            LastProfileSave=null;
+            if(project==null)
+                LastProfileSave=PackageProfile.Commit(null,profilePath,profilePin,name.Text,brand.Text,
+                    author.Text,description.Text,configuration.Text,imagePath,imagePin);
+            else
+            {
+                var review=ReviewProfile();
+                LastProfileSave=PackageProfile.Save(review,name.Text,brand.Text,author.Text,
+                    description.Text,configuration.Text,imagePath,imagePin);
+            }
+            profilePin=LastProfileSave.ProfileSha256;
+            if(LastProfileSave.CleanupPending.Length!=0)
+                WriteLog("Profile saved. Inspect retained files "+string.Join(", ",LastProfileSave.CleanupPending));
+        }
         internal PackageRevisionReceipt LastRevision { get; private set; }
         private async Task Apply()
         {
@@ -138,8 +233,8 @@ namespace BeamNG.Cad.UI
             {
                 SaveProfile();
                 metadataDirty=false;
-                var saved=ModPackage.Hash(profilePath);
-                var preview=string.IsNullOrEmpty(imagePath)?null:ModPackage.Hash(imagePath);
+                var saved=LastProfileSave.ProfileSha256;
+                var preview=LastProfileSave.PreviewSha256;
                 LastRevision=project!=null
                     ? await PackageRevision.ApplyAsync(parent,settings.PythonExecutable,output,saved,preview,progress)
                     : await PackageRevision.CreateAsync(parent,settings.PythonExecutable,output,profilePath,saved,preview,
@@ -225,6 +320,7 @@ namespace BeamNG.Cad.UI
         // Report validity independently of the input panel's temporary busy state.
         private bool InspectDelivery(bool followLatest,bool recoverMissing=true)
         {
+            if(recoverMissing)displayedBuild=null;
             applyButton.Enabled=installButton.Enabled=false;
             PackageDeliveryInspection result;
             try
@@ -271,7 +367,8 @@ namespace BeamNG.Cad.UI
             try { action(); }
             catch(Exception error)
             {
-                if(action==(Action)PickBuild)commandRefusal=error.Message;
+                if(action==(Action)PickBuild||action==(Action)SaveForFutureBuilds||
+                    action==(Action)ChooseImage||action==(Action)UseHullImage)commandRefusal=error.Message;
                 status.Text=error.Message;
                 WriteLog(error.Message);
             }

@@ -154,6 +154,28 @@
       }
     },
     {
+      "id": "material.setSheetThickness",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, ID and SHA-256, distinct group IDs and thickness in metres (0.00001 to 1)."],
+      "acceptedProvenance": ["Groups using CAD mass with sheet mass enabled. The bulk dialog converts millimetres to metres."],
+      "outputs": ["Previous and saved thickness in metres per group and the saved project hash."],
+      "direction": {"requestFrom": ["Materials page", "offline automation"], "handledBy": "headless", "reply": "Return the saved mass inputs or identify a stale or invalid selection"}
+    },
+    {
+      "id": "material.setCoiloverMaterial",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, saved project path, ID and SHA-256, group IDs mapped to selected body IDs, scope bodies or groups and an override key or null."],
+      "acceptedProvenance": ["Use steel or aluminum_6061 for selected bodies on coilover groups using CAD mass. Each affected current body needs a single physical owner. Pass null to reset selected bodies or all bodies of selected groups."],
+      "outputs": ["Previous and saved override keys per body and the saved project hash. Whole-group reset flags cleared overrides for former members with RetiredOverride. Other groups and native materials remain unchanged."],
+      "direction": {"requestFrom": ["Materials page", "offline automation"], "handledBy": "headless", "reply": "Return the saved mass inputs or identify a stale or invalid selection"}
+    },
+    {
       "id": "project.setSeatCamera",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
@@ -750,6 +772,28 @@
       "acceptedProvenance": ["Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."],
       "outputs": ["Selection mode, saved project and receipt hashes, build identity and namespace, selector title and preview, archive and installed ZIP hashes, install state, and separate generation, recording and qualification states"],
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
+    },
+    {
+      "id": "package.createPreview",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."],
+      "acceptedProvenance": ["A chosen image or work/mochi_hull.off from the selected build's frame. Verify parent receipt pins, project ownership, archives, exported JBeam source for legacy parents and any recorded calibration hull hash. Fixed-graph refits can contain beam pairs."],
+      "outputs": ["Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return a new selector image or identify the source to review again"}
+    },
+    {
+      "id": "package.saveProfile",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."],
+      "acceptedProvenance": ["The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."],
+      "outputs": ["Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return the saved profile or identify the input to review again"}
     },
     {
       "id": "package.selectBuild",

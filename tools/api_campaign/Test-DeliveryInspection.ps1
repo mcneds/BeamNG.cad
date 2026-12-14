@@ -223,6 +223,7 @@ if($Mode -eq 'api'){
         $actionInstalled=Join-Path $actionMods ($appliedRecord.identity.namespace+'.zip')
         $installed=ClickAction 'Install selected build'
         $result.revision=@{
+            profile=$managerType.GetProperty('LastProfileSave',$flags).GetValue($actionForm)
             revision=$managerType.GetProperty('LastRevision',$flags).GetValue($actionForm)
             selection=$managerType.GetProperty('LastSelection',$flags).GetValue($actionForm)
             installation=$managerType.GetProperty('LastInstallation',$flags).GetValue($actionForm)

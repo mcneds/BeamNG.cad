@@ -1,5 +1,12 @@
 # Called in the headless client process. Start from the same project and installed
 # revision as the manager, then exercise only the public assembly operations.
+function Save-RevisionProfile($review) {
+    $opened=[BeamNG.Cad.Preparation.SavedProjectOpening]::Open($review.ProjectPath,$review.ProjectId,$review.ProjectSha256)
+    $metadata=Get-Content -LiteralPath $opened.ProfilePath -Raw|ConvertFrom-Json
+    return [BeamNG.Cad.FramePipeline.PackageProfile]::Save($opened,'Applied while inputs disabled',
+        $metadata.Brand,$metadata.Author,$metadata.Description,$metadata.Configuration,'',[NullString]::Value,1)
+}
+
 function Test-DeliveryRevision([string]$folder) {
     $project=Join-Path $folder 'project.json'
     $profile=$project+'.profile.json'
@@ -11,7 +18,8 @@ function Test-DeliveryRevision([string]$folder) {
     $select=[BeamNG.Cad.FramePipeline.PackageBuildSelection]
     $install=[BeamNG.Cad.FramePipeline.PackageInstallation]
     $review=$inspect::Latest($project,$mods)
-    $pin=HashFile $profile
+    $profileSave=Save-RevisionProfile $review
+    $pin=$profileSave.ProfileSha256
     $token=[Threading.CancellationToken]::None
     $refusals=@()
     function RevisionFiles {
@@ -68,7 +76,7 @@ function Test-DeliveryRevision([string]$folder) {
     $selection=$select::Commit($child.Child,1)
     $next=$inspect::Latest($project,$mods,$child.Child.ReceiptSha256,$review.ProjectId)
     $installed=$install::InstallAsync($next,$PythonExecutable,$game).GetAwaiter().GetResult()
-    return @{revision=$child;selection=$selection;installation=$installed;refusals=$refusals}
+    return @{profile=$profileSave;revision=$child;selection=$selection;installation=$installed;refusals=$refusals}
 }
 
 # Both callers must be able to select a completed child after a blocked
@@ -109,6 +117,7 @@ function Test-RevisionRecovery([string]$folder) {
         try {
             if($form){
                 $probe.Click($form,$apply,$managerType.GetProperty('IsBusy',$flags),'Apply to selected build')
+                $profileSave=$managerType.GetProperty('LastProfileSave',$flags).GetValue($form)
                 $child=$managerType.GetProperty('LastRevision',$flags).GetValue($form).Child
                 $failure=$form.Controls.Find('ModStatus',$true)[0].Text
                 if(!$failure.StartsWith('revision_unselected:') -or !$failure.Contains($child.ReceiptPath) -or
@@ -116,8 +125,9 @@ function Test-RevisionRecovery([string]$folder) {
                     throw "Blocked selection lost the recoverable receipt or changed the display. $failure"
                 }
             }else{
+                $profileSave=Save-RevisionProfile $review
                 $child=[BeamNG.Cad.FramePipeline.PackageRevision]::ApplyAsync($review,$PythonExecutable,$output,
-                    (HashFile $profile),[NullString]::Value).GetAwaiter().GetResult().Child
+                    $profileSave.ProfileSha256,[NullString]::Value).GetAwaiter().GetResult().Child
                 $failure=''
                 try {$null=[BeamNG.Cad.FramePipeline.PackageBuildSelection]::Commit($child)}
                 catch {$failure=$_.Exception.Message}
@@ -143,7 +153,7 @@ function Test-RevisionRecovery([string]$folder) {
            (HashFile $backup) -ne $pin -or @(Get-ChildItem -LiteralPath $output -Directory -Filter 'mod-*').Count -ne 1){
             throw 'Retry changed the installed file, lost the prior project or regenerated the child.'
         }
-        return @{selected=$choice;receipt=$child.ReceiptSha256;previous=$pin;installed=$saved.InstalledSha256}
+        return @{profile=$profileSave;selected=$choice;receipt=$child.ReceiptSha256;previous=$pin;installed=$saved.InstalledSha256}
     }finally{
         if($probe){$probe.Dispose()}
         if($form){$form.Dispose()}

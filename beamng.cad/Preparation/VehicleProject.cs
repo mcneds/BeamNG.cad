@@ -375,8 +375,10 @@ namespace BeamNG.Cad.Preparation
         internal void PlanBuildSelection(SavedFileBatch files, string receipt)
         {
             LastBuildReceipt=receipt;
-            SaveUnderLock(files:files);
+            PlanSave(files);
         }
+
+        internal void PlanSave(SavedFileBatch files) => SaveUnderLock(files:files);
 
         private void SaveUnderLock(VehicleProject forkSource=null, SavedFileBatch files=null)
         {

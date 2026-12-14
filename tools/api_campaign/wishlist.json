@@ -494,30 +494,30 @@
     {
       "id": "material-sheet-thickness",
       "title": "Set the thickness of selected sheet groups",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Materials editor and saved project automation",
       "direction": "Selected component IDs to project mass inputs",
       "decision": "Which groups should use this thickness for CAD sheet mass?",
       "input": "Versioned project path, identity, revision, group IDs and thickness in metres",
       "output": "Saved revision and prior and new thickness in metres for each affected group",
-      "source": "beamng.cad/UI/ProjectWorkspace.Materials.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/ProjectMassEdit.cs",
+      "milestone": "material-mass",
       "acceptance": "Compare millimetres entered in the dialog to metres after reopening. Reject missing groups, ignored sheets, non-CAD mass policy and stale project revisions without a partial save."
     },
     {
       "id": "material-coilover-mass",
       "title": "Override or restore coilover mass materials",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Materials audit and saved project automation",
       "direction": "Owned coilover body IDs to project mass overrides",
       "decision": "Which selected bodies use an override and which return to their CAD material?",
       "input": "Versioned project revision and identity, group and body IDs, set or reset scope, supported material key",
       "output": "Prior and saved per-body overrides, affected groups and saved project revision",
-      "source": "beamng.cad/UI/ProjectWorkspace.Materials.cs",
-      "milestone": null,
-      "acceptance": "Compare per-body edits, selected resets and full group reset. Preserve unselected groups. Refuse foreign bodies, stale audit and non-CAD mass policy without changing the project or CAD materials."
+      "source": "beamng.cad/Preparation/ProjectMassEdit.cs",
+      "milestone": "material-mass",
+      "acceptance": "Compare per-body edits, selected resets and full group reset after reassignment. Preserve unselected groups. Refuse foreign or multiply owned bodies, stale audit and non-CAD mass policy without changing the project or CAD materials."
     },
     {
       "id": "joint-bind-reviewed",
@@ -616,6 +616,34 @@
       "source": "beamng.cad/FramePipeline/PackageBuildSelection.cs",
       "milestone": "package-select-build",
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
+    },
+    {
+      "id": "package-save-profile",
+      "title": "Save a reviewed selector profile",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline project editors",
+      "direction": "Reviewed saved project to adjacent selector profile",
+      "decision": "Which selector fields and preview should future builds use?",
+      "input": "Version, saved project and profile pins, selector fields, image reference and digest",
+      "output": "Project identity, saved fields, previous and new profile hashes, preview hash and cleanup paths",
+      "source": "beamng.cad/FramePipeline/PackageProfile.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare Save for future builds with a separate client. Clear a draft preview and save it without deleting the image. Reject changed inputs and locked saves without changing the project, profile or packages."
+    },
+    {
+      "id": "package-create-preview",
+      "title": "Prepare a selector JPEG",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline package editors",
+      "direction": "Chosen image or reviewed build hull to managed JPEG",
+      "decision": "Which image should I use for this package?",
+      "input": "Version, reviewed project, source path and digest, package inspection for a hull",
+      "output": "Owner, source and receipt hashes, managed image path and digest, dimensions in pixels",
+      "source": "beamng.cad/FramePipeline/PackagePreview.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare the manager and an independent client on a square input and a hull reached through an older package. Refuse changed sources and unrelated parents without creating assets."
     },
     {
       "id": "companion-open-linked",

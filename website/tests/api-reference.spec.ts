@@ -24,6 +24,13 @@ test('older button links explain the current action outside the live inventory',
 });
 
 for (const [anchor, id, label] of [
+  ['set-sheet-thickness', 'material.setSheetThickness', 'Set sheet thickness…'],
+  ['apply-thickness', 'material.setSheetThickness', 'Apply thickness'],
+  ['coilover-mass-material', 'material.setCoiloverMaterial', 'Coilover mass material…'],
+  ['use-solidworks-material-for-selected-bodies', 'material.setCoiloverMaterial', 'Use SolidWorks material for selected bodies'],
+  ['reset-selected-coilover-groups-to-solidworks-materials', 'material.setCoiloverMaterial', 'Reset selected coilover groups to SolidWorks materials'],
+  ['steel-7-850-kg-m', 'material.setCoiloverMaterial', 'Steel (7,850 kg/m³)'],
+  ['6061-aluminum-2-700-kg-m', 'material.setCoiloverMaterial', '6061 aluminum (2,700 kg/m³)'],
   ['seat-camera', 'project.setSeatCamera', 'Seat camera...'],
   ['open-companion', 'companion.openLinked', 'Open companion'],
   ['locate-existing-companion', 'companion.attach', 'Locate existing companion...'],
@@ -39,6 +46,9 @@ for (const [anchor, id, label] of [
   ['install-selected-build', 'package.install', 'Install selected build'],
   ['apply-to-selected-build', 'package.applyProfile', 'Apply to selected build'],
   ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
+  ['choose-image', 'package.createPreview', 'Choose image...'],
+  ['use-hull-image', 'package.createPreview', 'Use hull image'],
+  ['save-for-future-builds', 'package.saveProfile', 'Save for future builds'],
   ['refresh-status', 'package.inspectDelivery', 'Refresh status'],
   ['open-saved-project', 'project.openSaved', 'Open saved project…'],
   ['open-saved-project-from-template', 'project.openSaved', 'Open saved project'],
@@ -73,7 +83,7 @@ for (const [anchor, id, label] of [
 ]) {
   test(`${label} links to ${id} and back`, async ({ page }) => {
     await page.goto('/reference/add-in-buttons/#' + anchor);
-    await page.locator('#' + anchor).getByRole('link', { name: id }).click();
+    await page.locator('[id="' + anchor + '"]').getByRole('link', { name: id }).click();
     const operation = page.locator('[id="' + id.replace('.', '-') + '"]');
     await expect(operation).toBeInViewport();
     const buttonLink = operation.locator('a[href="../add-in-buttons/#' + anchor + '"]');

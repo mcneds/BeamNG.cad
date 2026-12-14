@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T20:40:30Z",
-  "next": "Integrate the selector profile and delivery controls, then verify authored driveline saves and separate canvas retry. This branch has 151 planned controls. Keep native workspace, companion and Drive checks separate.",
+  "observed": "2026-12-14T21:14:52Z",
+  "next": "Compare a saved driveline graph through Apply and the public client. Trace the remaining 140 planned controls. Retain the native companion, viewport, workspace and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -344,6 +344,20 @@
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
       "evidenceSha256": "36e5a396f9c706cad60b93f8c09879d1e5d491f3a8fd668cf1b5f495364d0e04"
+    },
+    {
+      "id": "material-mass",
+      "label": "Save sheet thickness and coilover mass materials",
+      "acceptance": "Match six edits by body and group across the manager and client. Reopen thickness in metres. Clear retired overrides without changing a new owner. Reject ambiguous ownership, stale audits and blocked saves without collateral writes.",
+      "evidence": "evidence/material-mass.json",
+      "evidenceSha256": "48811fcfff5e3c42f126dc8b08e641e68d35eead270f6118a75943ae68ae0c5d"
+    },
+    {
+      "id": "package-profile",
+      "label": "Save a project profile and prepare selector images",
+      "acceptance": "Compare the saved profile, generated JPEGs, source pins and receipts through Mod Manager and a separate client. Refuse stale owners, changed archives, invalid images and locked saves without unintended writes.",
+      "evidence": "evidence/package-profile.json",
+      "evidenceSha256": "47b8ea815344c4b62e891dcaafe2168d94fcedecaf507a0e9145f6fad5eeb2a5"
     },
     {
       "id": "package-actions",

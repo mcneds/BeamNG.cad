@@ -68,12 +68,9 @@ def prepare(folder):
     (actions / "game").mkdir()
     (actions / "game/BeamNG.drive.exe").write_bytes(b"Inert game marker")
     shutil.copyfile(folder / "B.selection.json", actions / "project.json")
-    profile = dict(read(folder / "B.profile.json"), Name="Applied while inputs disabled", PreviewImage="")
-    (actions / "project.json.profile.json").write_text(
-        json.dumps(profile, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    shutil.copyfile(folder / "B.profile.json", actions / "project.json.profile.json")
     for caller in ("api", "ui"):
         shutil.copytree(actions, folder / (caller + "-recovery"))
-    shutil.copyfile(folder / "B.profile.json", folder / "ui-recovery/project.json.profile.json")
 
 
 def check_actions(folder, ui):
@@ -205,6 +202,17 @@ def check_revisions(folder, api, ui):
                           digest(profile), revision_archive(archive))
         recovery = folder / (caller + "-recovery")
         retry = observation["recovery"]
+        for directory, row in ((root, flow["profile"]), (recovery, retry["profile"])):
+            saved = directory / "project.json.profile.json"
+            previous_profile = digest(folder / "B.profile.json")
+            if (row["Operation"] != "package.saveProfile" or row["Version"] != 1 or row["ProjectId"] != owner["id"]
+                    or row["VehicleNamespace"] != owner["namespace"] or row["ProjectSha256"] != project_pin
+                    or Path(row["ProfilePath"]) != saved or row["PreviousProfileSha256"] != previous_profile
+                    or digest(Path(str(saved) + ".bak")) != previous_profile or digest(saved) != digest(profile)
+                    or row["ProfileSha256"] != digest(saved) or row["PreviewSha256"] is not None or row["CleanupPending"]
+                    or any(row[key] != value for key, value in read(saved).items())):
+                raise ValueError("Unexpected profile save for " + caller)
+        results[caller]["profile"] = digest(profile)
         recovered = Path(retry["selected"]).resolve()
         if (list((recovery / "builds").rglob(RECEIPT)) != [recovered]
                 or Path(read(recovery / "project.json")["LastBuildReceipt"]) != recovered

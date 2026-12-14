@@ -102,8 +102,19 @@ class ButtonReferenceTests(unittest.TestCase):
         invalidate = workspace.split("private void MarkMaterialsStale(", 1)[1].split("}", 1)[0]
         self.assertIn("materialsStamp = null", invalidate)
         override = workspace.split("private void SaveCoiloverMassMaterials(", 1)[1].split("private bool SaveSheetThickness(", 1)[0]
-        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("materialsStamp!="))
-        self.assertLess(override.index("materialsStamp!="), override.index("context.Project.Save()"))
+        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("RequireMaterialAudit(rows)"))
+        self.assertLess(override.index("RequireMaterialAudit(rows)"), override.index("ProjectMassEdit.SetCoiloverMaterial("))
+        audit = workspace.split("private string RequireMaterialAudit(", 1)[1].split("private void ShowMassChange(", 1)[0]
+        for guard in ("materialsStamp != session.Model.GetUpdateStamp()", "row.AssemblyConfiguration != session.Configuration",
+                      "SameDocument(row.Document, session.Project.SourceDocument)", "materialAuditRows.Contains(row)",
+                      "row.ProjectId != materialAuditProject.Identity.Id", "materialAuditProject.OpenedSha256()"):
+            self.assertIn(guard, audit)
+        sheet = workspace.split("private bool SaveSheetThickness(", 1)[1].split("catch(", 1)[0]
+        self.assertLess(sheet.index("RequireMaterialAudit(rows)"), sheet.index("ProjectMassEdit.SetSheetThickness("))
+        self.assertNotIn("context.Project.Save()", sheet + override)
+        editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
+        self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
 
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
@@ -252,7 +263,7 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertLess(install.index("InspectDelivery("), install.index("PackageInstallation.InstallAsync(displayedBuild"))
         self.assertNotIn("RememberBuild()", install)
         self.assertNotIn("StaticFrameBuilder.InstallAsync(", manager)
-        self.assertEqual(entries["apply-to-selected-build"]["operations"], ["package.applyProfile", "package.selectBuild"])
+        self.assertEqual(entries["apply-to-selected-build"]["operations"], ["package.saveProfile", "package.applyProfile", "package.selectBuild"])
         self.assertIn("RegisteredButton.ApplySelectedBuild(this)", manager)
         self.assertIn("ApplySelectedBuild() => Run(Apply)", ADAPTERS)
         apply = manager.split("private async Task Apply()", 1)[1].split("private async Task Install()", 1)[0]
@@ -264,6 +275,30 @@ class ButtonReferenceTests(unittest.TestCase):
         for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)
+
+    def test_manager_saves_reviewed_profiles_and_keeps_preview_removal_local(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["remove-image"]["coverage"], "interface")
+        self.assertEqual(buttons["save-for-future-builds"]["operations"], ["package.saveProfile"])
+        manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('Button(actions,"Remove image",()=>SetImage(""));', manager)
+        self.assertIn("RegisteredButton.SaveModProfile(this)", manager)
+        self.assertIn("SaveModProfile() => Guard(SaveForFutureBuilds)", ADAPTERS)
+        route = manager.split("private SavedProjectOpening ReviewProfile()", 1)[1].split("private async Task Apply()", 1)[0]
+        self.assertIn("var review=ReviewProfile()", route)
+        for key in ("choose-image", "use-hull-image"):
+            self.assertEqual(buttons[key]["operations"], ["package.createPreview"])
+        self.assertIn("PackagePreview.Create(ReviewProfile(),file,hash,build)", manager)
+        self.assertIn("lineage.Resolve(build)", manager)
+        self.assertIn("displayedBuild.ReceiptSha256", manager)
+        self.assertNotIn("ModPackage.HullImage(", manager)
+        self.assertNotIn("ModPackage.ImportImage(", manager)
+        self.assertIn("SavedProjectOpening.Open(project.FilePath,project.Identity.Id,", route)
+        self.assertIn("project.OpenedSha256()", route)
+        self.assertIn("profilePin,project.SourceDocument,project.Identity.Namespace", route)
+        self.assertIn("PackageProfile.Save(review,", route)
+        self.assertIn("imagePath,imagePin", route)
+        self.assertNotIn(".Save(profilePath)", manager)
 
     def test_open_companion_uses_the_lineage_checked_public_operation(self):
         entry = next(item for item in self.buttons if item["id"] == "open-companion")
@@ -414,6 +449,11 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_reject_bypasses_and_inconsistent_dispatch(self):
         buttons, ops, inventory, sources = GENERATOR["inputs"]()
         for file, before, after in [
+            ("MaterialsPage", "RegisteredButton.SteelCoiloverBodies(this)", "RegisteredButton.ResetCoiloverGroups(this)"),
+            ("RegisteredButton", 'Choose("steel",false)', 'Choose("aluminum_6061",false)'),
+            ("MaterialsPage", "", 'menu.Items.Add("Use SolidWorks material for selected bodies", null, Wrong);'),
+            ("MaterialsPage.PhysicalProperties", "RegisteredButton.ApplyThickness()", 'new Button {Text="Apply thickness"}'),
+            ("ProjectWorkspace.Materials", "materials.CoiloverMassRequested += SaveCoiloverMassMaterials;", ""),
             ("ComponentWorkflow", "RegisteredButton.CaptureMountPoints(this)", "/*RegisteredButton.CaptureMountPoints(this)*/"),
             ("ComponentWorkflow", "RegisteredButton.VerifyPackage(this)", "RegisteredButton.VerifyScenarios(this)"),
             ("ComponentWorkflow", "", 'Button(panel, "Renamed preview", () => Run(Preview));'),

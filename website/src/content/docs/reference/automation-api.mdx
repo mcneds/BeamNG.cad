@@ -125,6 +125,70 @@ build without a project identity can be inspected on its own. Choose a build
 with matching ownership to save it against a project. If `CleanupPending`
 lists retained files, verify the saved selection before removing those files.
 
+## Prepare a selector JPEG
+
+Use `package.createPreview` to make a new image in the project's
+`mod-images` directory. **Choose image** fits the picture into a
+1024 × 576 pixel JPEG. It centers the picture and pads the unused space.
+**Use hull image** draws the selected package's saved mesh. Both actions
+leave the profile and package unchanged until you save or apply edits.
+
+```csharp
+var project = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var image = PackagePreview.Create(project, imagePath, imageSha256);
+var build = PackageDeliveryInspection.Open(receiptPath, modsDirectory,
+    projectPath, expectedReceiptSha256: receiptHash, expectedProjectId: projectId);
+var hull = PackagePreview.Create(project, hullPath, hullSha256, build, version: 1);
+```
+
+For either call, use the full path and lowercase SHA-256 of the source file.
+For a rendering, locate `work/mochi_hull.off` beside the selected receipt
+or follow its `parent_receipt` links to the first saved hull. The operation
+checks the project owner and each archive hash. A component or vehicle
+revision pins the frame or baseline receipt. Selector edits carry those
+pins forward. For an export from an older package without an owner,
+the original JBeam must match the source digest in the export.
+
+The renderer accepts polygon outlines and the beam pairs saved by a
+fixed-graph refit. When calibration recorded a hull digest, the OFF file
+must still match it. Restore the recorded hull if the file has changed.
+Older records without that digest only verify the supplied hull hash
+against the current file.
+
+The receipt identifies the source, ordered receipt hashes, image dimensions
+and output digest. Use its `PreviewImage` and `PreviewSha256` in the profile
+save below. If the source or build changed, inspect it again. If a parent is
+missing or unrelated, restore the matching build or choose an image. A hull
+preview describes appearance only.
+
+## Save the selector profile for future builds
+
+Use `package.saveProfile` to change the profile next to a saved project. The
+same operation backs **Save for future builds** in the project manager. Open
+the project before editing so the review pins both the project and the earlier
+profile, including the case where no profile existed.
+
+```csharp
+var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var saved = PackageProfile.Save(review, "Frame", "Example", "Workshop",
+    "Reviewed selector entry", "CAD frame", jpegPath, jpegSha256, version: 1);
+```
+
+Use a full path and the lowercase SHA-256 of a complete JPEG up to 10 MiB.
+Pass an empty path and a null hash to remove the reference. In Windows
+PowerShell use `[NullString]::Value` for a null string. The image stays on
+disk. Supply a vehicle name and configuration. Each text field accepts up
+to 2000 characters after trimming.
+
+Compare `ProjectSha256`, `PreviousProfileSha256`, `ProfileSha256` and
+`PreviewSha256` with the reviewed files. The receipt also identifies the
+owner and saved fields. Inspect any paths in `CleanupPending`. If another
+editor changed a file, reopen the project and review the current profile
+before retrying. Use **Apply to selected build** separately to create a
+package revision. Existing and installed ZIPs stay unchanged during Save.
+
 ### Apply the saved selector profile
 
 Use **Apply to selected build** to save the edits, create a revision and select
@@ -319,6 +383,35 @@ requires reviewing the selected inputs before retrying.
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
+
+## Save project mass inputs
+
+Inspect the saved project and keep its ID, SHA-256 and component IDs. These
+operations edit the project's mass inputs without writing to CAD. For example,
+the audit's 2.75 mm bulk thickness becomes 0.00275 m in the client.
+
+```csharp
+var sheets = ProjectMassEdit.SetSheetThickness(
+    path, projectId, projectSha256, new[] { leftId, rightId }, 0.00275, version: 1);
+var targets = new Dictionary<string, string[]> { [coiloverId] = new[] { bodyId } };
+var saved = ProjectMassEdit.SetCoiloverMaterial(
+    path, projectId, sheets.SavedProjectSha256, targets, "bodies", "steel", version: 1);
+```
+
+Use `steel` or `aluminum_6061` for selected bodies. To remove overrides, pass
+`null` for the material with scope `bodies` or `groups`. The latter resets every
+body in each named group. Supply an assigned body ID for each selected group.
+Inspect `Changes` for the previous and saved values. A null material uses the
+native assignment. Each call requires the saved revision it will edit.
+If `CleanupPending` lists retained files, inspect them before refreshing the audit.
+The workspace checks the audit's assembly, configuration and project before
+saving. Refresh the audit after changing documents or applying an earlier
+draft. If an affected body occurs twice or belongs to two physical groups,
+repair its assignment first. This includes unselected bodies covered by a
+whole-group reset. After moving a body, select a remaining body in its old
+group and reset that group to clear any stranded override. Its change has
+`RetiredOverride` set to `true`. This leaves the new owner's settings intact.
+The one-group thickness shortcut opens the physical editor separately.
 
 ## Edit the physical bodies assigned to a component
 
