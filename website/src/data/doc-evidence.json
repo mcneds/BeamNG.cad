@@ -569,7 +569,7 @@
         "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs": "eb2a6b08968e21723199069c2ee6968018b27e8f93d025217e70882d8e28cc8a",
         "beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs": "5252b4fe36a9881a85a37255ff6dec58a901080663882634d97ab238786425b5",
         "beamng.cad/Preparation/MountAnchor.cs": "09d164d750e836215b312296825a11ef6500efca2e24722d96eec2d5d7ebc283",
-        "beamng.cad/Preparation/DrivelineEdit.cs": "bdbaaeeb783b6940f272961d95773e6c9cbbc7f183a458f27e6ba5d524a987a5",
+        "beamng.cad/Preparation/DrivelineEdit.cs": "5b35830a93a51803080e1582412528bed217f6a351cfb75db84a620d8807cbb0",
         "beamng.cad/Preparation/DrivelineEditing.cs": "4f78d8ba7886cd086236e79fd4d3655e8f291940c7384f092eb56e130e1043df",
         "beamng.cad/UI/DrivelinePanel.cs": "156a1e0713110492e2c8766ae6372570d5de5769fc22946f17ef1728ffa96442"
       }
@@ -715,7 +715,7 @@
         "beamng.cad/FramePipeline/api_operations.json": "9528dd01948effe01839bfa1b302398080fec07aedadd969eca8041ff1d6cde1",
         "beamng.cad/Preparation/CompanionAttachment.cs": "845f411406e85a7c43d8982af4c872bb8708927a1c2e4a3ea8fa12b0feeebba5",
         "beamng.cad/Preparation/CompanionOpening.cs": "bcdea356c084dfcbec71b5852f870685551a9cd445471d14bdda47acd9812e63",
-        "beamng.cad/Preparation/DrivelineEdit.cs": "bdbaaeeb783b6940f272961d95773e6c9cbbc7f183a458f27e6ba5d524a987a5",
+        "beamng.cad/Preparation/DrivelineEdit.cs": "5b35830a93a51803080e1582412528bed217f6a351cfb75db84a620d8807cbb0",
         "beamng.cad/Preparation/ProjectMassEdit.cs": "83f458db38290eabb035cfe44751ed9066dd07e5428a305b0ca8cbbb6b16d853",
         "beamng.cad/Preparation/SavedFileBatch.cs": "3f1ac893d15202aa9f0cd88de58fa42347e78571f9b2c03d6cfcb893b50fa25b",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",

@@ -188,6 +188,13 @@ namespace BeamNG.Cad.Preparation
                     project.JointWorkspace.Members.Count(m => m.Id == member) != 1 ||
                     !project.JointWorkspace.Members.Any(m => m.Id == member && m.ComponentId == component)))
                     throw Invalid(id, "select a moving member belonging to this group.");
+                if (member != null)
+                {
+                    var selected = project.JointWorkspace.Members.Single(m => m.Id == member);
+                    if (selected.BodyIds == null || matches[0].BodyIds == null ||
+                        selected.BodyIds.Except(matches[0].BodyIds).Any())
+                        throw Invalid(id, "reclassify moving pieces to match the current CAD assignment.");
+                }
                 return matches[0];
             }
 
@@ -197,10 +204,15 @@ namespace BeamNG.Cad.Preparation
                 if (owner == null || anchor == null || anchor.ComponentId != owner.Id || anchor.Status != "resolved" ||
                     (kind != null && anchor.Kind != kind))
                     throw Invalid(id, "recapture " + (kind ?? "the datum") + " on the assigned CAD group.");
-                var bodies = member == null ? owner.BodyIds : project.JointWorkspace.Members.Single(m => m.Id == member).BodyIds;
+                var memberBodies = member == null ? null : project.JointWorkspace.Members.Single(m => m.Id == member).BodyIds;
+                bool Owns(string reference)
+                {
+                    var body = FrameSelection.BodyIdFromReferenceKey(anchor.ComponentReference + "|" + reference);
+                    return owner.BodyIds?.Contains(body) == true && (member == null || memberBodies?.Contains(body) == true);
+                }
                 var references = (anchor.BodyReferences ?? new List<string>()).Where(r => !string.IsNullOrEmpty(r)).ToArray();
                 if (kind != null && references.Length == 0 ||
-                    references.Any(r => bodies?.Contains(FrameSelection.BodyIdFromReferenceKey(anchor.ComponentReference + "|" + r)) != true))
+                    references.Any(r => !Owns(r)))
                     throw Invalid(id, "recapture the datum on an assigned body of the group or member.");
                 return anchor;
             }
@@ -252,10 +264,10 @@ namespace BeamNG.Cad.Preparation
                 if (m == null) continue;
                 if (m.HasNativeReferences)
                 {
-                    var previous = project.Driveline?.Shafts.FirstOrDefault(old => old.Component == s.Component &&
-                        old.Member == s.Member && old.Measurement?.HasNativeReferences == true &&
-                        old.Measurement.References.Intersect(m.References).Any());
-                    if (previous != null && !previous.Measurement.References.SequenceEqual(m.References))
+                    // Moving the same capture between a group and a member cannot reverse its cap order.
+                    if (project.Driveline?.Shafts.Any(old => old.Measurement?.HasNativeReferences == true &&
+                        old.Measurement.References.Intersect(m.References).Any() &&
+                        !old.Measurement.References.SequenceEqual(m.References)) == true)
                         throw Invalid(s.Id, "keep the recorded cylinder and cap order together or measure the shaft again.");
                     var axis = Anchor(s.Id, m.ShaftAxis, owner, s.Member, "shaft_axis");
                     var input = Anchor(s.Id, m.InputCap, owner, s.Member, "shaft_cap");
