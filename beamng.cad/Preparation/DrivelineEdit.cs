@@ -36,13 +36,13 @@ namespace BeamNG.Cad.Preparation
             return Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        private static string Digest(Driveline graph)
+        internal static string Digest(Driveline graph)
         {
             using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(Encode(graph)));
             return ModPackage.Hash(bytes);
         }
 
-        private static Driveline Decode(string json)
+        internal static Driveline Decode(string json)
         {
             try
             {
@@ -152,7 +152,7 @@ namespace BeamNG.Cad.Preparation
             return removed.OrderBy(id => id, StringComparer.Ordinal).ToArray();
         }
 
-        private static void Validate(VehicleProject project, Driveline graph)
+        internal static void Validate(VehicleProject project, Driveline graph)
         {
             InvalidOperationException Invalid(string key, string correction) =>
                 new InvalidOperationException("invalid_graph: " + key + " — " + correction);

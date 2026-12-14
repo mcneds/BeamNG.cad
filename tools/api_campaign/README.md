@@ -125,6 +125,23 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare graph drafts
+
+From a development run, build with registration disabled and substitute the output directory for BIN. Use an unused directory under the run for CASE. Run each caller in its own Windows PowerShell STA process on a separate, inactive Windows desktop. Use a window station that supports Windows Forms dialogs. A noninteractive station blocks the pending-changes prompt.
+
+```powershell
+python -B tools/api_campaign/check_driveline_draft.py prepare CASE
+foreach ($caller in 'Client','Panel') {
+    powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DrivelineDraft.ps1 -BuildDirectory BIN -Destination CASE -Caller $caller
+    if ($LASTEXITCODE) { throw $caller }
+    python -B tools/api_campaign/check_driveline_draft.py preserve CASE
+    if ($LASTEXITCODE) { throw 'Unexpected input write' }
+}
+python -B tools/api_campaign/check_driveline_draft.py compare CASE
+```
+
+The editor opens real dialogs on the fixture thread. Leave that thread's dialogs to the fixture. The client uses only the public assembly. Compare the complete draft receipts, selected records, graph digests, metre values and hashes of every input file. Only newly allocated IDs may differ. Require a one-to-one mapping and the same references on every port, shaft and connection. Retain the separate Apply, live CAD resolution and runtime checks.
+
 ### Compare driveline Apply
 
 Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.

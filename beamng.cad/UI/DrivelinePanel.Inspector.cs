@@ -118,11 +118,7 @@ namespace BeamNG.Cad.UI
                 var clutchPreview = DrivelineEditing.LaunchClutchPreview(draft, device.Id, project);
                 if (clutchPreview != null) {
                     InspectorRow(table, InspectorLabel(clutchPreview));
-                    InspectorButton(InspectorActions(table), "DrivelineRepairLaunchClutch", "Add launch clutch…", () => {
-                        if (MessageBox.Show(this, clutchPreview, "Add launch clutch", MessageBoxButtons.OKCancel,
-                            MessageBoxIcon.Question) != DialogResult.OK) return;
-                        EditGraph(g => RecordKey("device", DrivelineEditing.InsertLaunchClutch(g, device.Id, project)));
-                    });
+                    InspectorActions(table).Controls.Add(RegisteredButton.AddLaunchClutch(this));
                 }
                 InspectorPick(table, "DrivelineDeviceType", "Type", device.Type,
                     Driveline.DeviceTypes.Select(t => new InspectorChoice(t, DeviceLabel(t))),
@@ -190,12 +186,11 @@ namespace BeamNG.Cad.UI
                 InspectorRow(table, feedback);
                 var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
                 var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-                var save = new Button { Text = "Save settings", AutoSize = true, Name = "DrivelineSaveSettings" };
-                save.Click += (s,e) => {
-                    if (string.IsNullOrWhiteSpace(name.Text) || portFields.Values.Any(t => string.IsNullOrWhiteSpace(t.Text))) {
-                        feedback.Text = "Enter a name for the device and each port."; return;
-                    }
-                    var settings = new Dictionary<string,double>(device.Parameters);
+                var save = RegisteredButton.SaveDrivelineSettings();
+                form.FormClosing += (s,e) => {
+                    if (form.DialogResult != DialogResult.OK) return;
+                    e.Cancel = true;
+                    var settings = new Dictionary<string,double>();
                     foreach (var item in parameters) {
                         if (string.IsNullOrWhiteSpace(item.Value.Text)) { settings.Remove(item.Key); continue; }
                         if (!double.TryParse(item.Value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
@@ -204,13 +199,12 @@ namespace BeamNG.Cad.UI
                         }
                         settings[item.Key] = value;
                     }
-                    EditGraph(g => {
-                        var edited = g.Devices.Single(d => d.Id == device.Id);
-                        edited.Name = name.Text.Trim(); edited.Parameters = settings;
-                        foreach (var port in edited.Ports) port.Name = portFields[port.Id].Text.Trim();
-                        return DrivelineViewKey.For(g, "device", edited.Id);
-                    });
-                    form.DialogResult = DialogResult.OK;
+                    try {
+                        Stage("settings", RecordKey("device", device.Id), name: name.Text,
+                            ports: portFields.ToDictionary(item => item.Key, item => item.Value.Text), parameters: settings);
+                        e.Cancel = false;
+                    }
+                    catch (Exception error) { feedback.Text = error.Message; }
                 };
                 buttons.Controls.Add(cancel); buttons.Controls.Add(save);
                 form.Controls.Add(body); form.Controls.Add(buttons);
@@ -227,8 +221,12 @@ namespace BeamNG.Cad.UI
             InspectorRow(table, link, caption);
         }
 
-        private void InspectorDelete(TableLayoutPanel table, string caption) =>
-            InspectorButton(InspectorActions(table), "DrivelineRemoveSelected", caption, RemoveSelected);
+        private void InspectorDelete(TableLayoutPanel table, string caption)
+        {
+            var remove = RegisteredButton.RemoveDrivelineSelection(this);
+            remove.Text = caption;
+            InspectorActions(table).Controls.Add(remove);
+        }
 
         private bool HasEndpointCad(DriveEndpoint end) => end != null && project.Components.Any(c =>
             c.Id == end.Component && ComponentAssignments.State(project, c, false) == "saved");
@@ -463,14 +461,14 @@ namespace BeamNG.Cad.UI
                 InspectorEndpointLink(table, b, "End B");
             }
             if (wheel && torqueOnly)
-                InspectorButton(InspectorActions(table), "DrivelineUseHalfshaft", "Use a wheel halfshaft", () => AssignShaft(wireKey, null));
+                InspectorActions(table).Controls.Add(RegisteredButton.UseWheelHalfshaft(this));
             if (!clutchInput && shaft != null) {
                 var groups = PhysicalGroups().Where(c => c.MvpRole == Driveline.ShaftRole && !draft.Devices.Any(d => d.Component == c.Id)
                     && !draft.Shafts.Any(s => s != shaft && s.Component == c.Id));
                 InspectorPick(table, "DrivelineShaftOwner", "Driveshaft", shaft?.Component, groups.Select(GroupChoice),
                     value => AssignShaft(wireKey, value), "Unassigned");
                 if (kind == "fixed_axis")
-                    InspectorButton(InspectorActions(table), "DrivelineSplitSection", "Split section", () => SplitEdge(wireKey));
+                    InspectorActions(table).Controls.Add(RegisteredButton.SplitDrivelineSection(this));
             }
             InspectorDelete(table, "Remove wire");
         }

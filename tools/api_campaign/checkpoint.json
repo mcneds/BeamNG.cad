@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:13:49Z",
-  "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
+  "observed": "2026-12-14T22:43:47Z",
+  "next": "Compare Check graph through the saved assembly workflow and a client. Trace the 129 remaining planned controls. Keep live CAD, companion and Drive checks open.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -372,6 +372,13 @@
       "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
       "evidence": "evidence/driveline-apply-graph.json",
       "evidenceSha256": "49d443dbcec296d472ffb2498bf540a412ab9fbcc62a3abe8dec472685230c58"
+    },
+    {
+      "id": "driveline-drafts",
+      "label": "Prepare and edit driveline drafts",
+      "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation.",
+      "evidence": "evidence/driveline-drafts.json",
+      "evidenceSha256": "4ee900d0a6548874c97c1c1f33689b78087a5a65904c0a98bf46890edcc99a21"
     },
     {
       "id": "offline-experiments",
