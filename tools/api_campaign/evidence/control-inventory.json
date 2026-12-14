@@ -6,17 +6,23 @@
   "fixture": "Isolated settings XML, material audit, same-ID driveline records, imported template and linked companion controls. Windows PowerShell STA, Debug net472, XCadRegDll=false.",
   "run": "api-linked-20261214-160633-d3949187",
   "addInSha256": "cf8eeb2e87655582f6b8c2068e0de4b9846c9966a5365cd80e3f9083c6d811f3",
-  "registerSha256": "90d27ef21442727e7b467161264cbbc177ab85ada1f610f79ff7141d7ef32fa6",
+  "registerSha256": "daeb2b59441fcc1d380b0fcf35e2b39ce629a0529f0f49bf6fbeb69bfacde9ea",
   "catalogRun": "api-linked-20261214-160640-96d4d68a",
-  "contextReviewRun": "api-linked-20261214-162848-cb36adad",
-  "contextReview": "Split immediate spring reference saves from proposed dimensions. Check the separate pre-review property save in Materials and retain mount, connection, authored and imported joint checks and standalone cancellation sites. These are source checks. The engineering comparisons remain open. The second review covers preparation saves before export, automatic and manual fixture approval, direct frame cancellation and separate proxy and search tokens. Standalone Stop can be enabled during search while only cancelling the frame token. This remains an engineering issue.",
+  "contextReviewRun": "api-linked-20261214-163739-b51661c4",
+  "contextReview": "Split immediate spring reference saves from proposed dimensions. Check the separate pre-review property save in Materials and retain mount, connection, authored and imported joint checks and standalone cancellation sites. These are source checks. The engineering comparisons remain open. The second review covers preparation saves before export, automatic and manual fixture approval, direct frame cancellation and separate proxy and search tokens. Standalone Stop can be enabled during search while only cancelling the frame token. This remains an engineering issue. With Quick selected, Verify requests quick and Diagnostics requests full with the diagnostic flag. Welded inputs still use the worker's quick path.",
   "handbookRun": "api-linked-20261214-160158-8a6015e3",
   "checks": [
     "Compared the initial 167 planned entries with 165 active IDs across 85 contexts plus two historical anchors. Joint binding has two owners. Six controls affect only the editor or selection. Of 274 remaining controls, 49 map to 33 public operations, 66 have interface behavior and 159 remain planned. The catalog described 62 operations.",
     "177 workspace assertions covered both Browse picker kinds with simulated responses, cancellation and Discard. Saved settings bytes survived, no chosen folder was created and selecting missing material rows emitted no assignment or CAD selection requests.",
     "163 driveline assertions included inspecting a socket owner with a colliding device ID and no draft changes or graph writes. 12 import panel checks included two continuations without reimport. 142 companion checks included toggling geometry without opening, locating or updating a revision.",
-    "29 reference tests checked owner sites, historic anchors and both registered capture confirmations. Compiled routing audit and 54 command factories passed, including direct help on the geometry checkbox and dynamic template action.",
+    "30 reference tests checked owner sites, historic anchors and both registered capture confirmations. Compiled routing audit and 54 command factories passed, including direct help on the geometry checkbox and dynamic template action.",
     "The changed handbook pages and extract passed the production build over 69 pages. Both desktop and mobile followed the older links. 192 tests passed and two WebGPU tests skipped. The changed-source check passed. Global documentation drift remains in unrelated groups."
   ],
-  "limits": "This decision records control discovery and managed interface checks only. The acceptance cases for engineering actions remain separate. The release owner retains live CAD acceptance and native selection checks."
+  "limits": "This decision records control discovery and managed interface checks only. The acceptance cases for engineering actions remain separate. The release owner retains live CAD acceptance and native selection checks.",
+  "openSelectionFailure": {
+    "revision": "a3c2b9c35d0adb9d7612ad0d7dbdbc0e5b23fee5",
+    "run": "api-linked-20261214-163637-a84b6516",
+    "fixture": "Synthetic delivery A selected, B requested through ModManager.ChooseBuild with File.OpenRead held on the project or preferences.",
+    "result": "Both attempts threw IOException. With the project locked B was displayed and A persisted. With preferences locked B was displayed and saved to the project while preferences still held A. Keep package selection pending."
+  }
 }

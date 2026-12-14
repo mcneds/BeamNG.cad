@@ -83,6 +83,14 @@ class ButtonReferenceTests(unittest.TestCase):
         materials = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
         self.assertIn("if (physicalOwner != null && ApplyPhysicalChanges()) ReviewVisualMassRequested?.Invoke", materials)
 
+    def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('"Verify in BeamNG",()=>RunCalibration(true)', workflow)
+        self.assertIn('"Run diagnostics in BeamNG",()=>RunCalibration(true,true)', workflow)
+        self.assertIn('diagnostic?"full":verificationMode.SelectedIndex==0?"quick":"full"', workflow)
+        builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
+
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
         for anchor in ("inspect-device", "select-shown-missing-materials", "browse",

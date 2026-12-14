@@ -106,7 +106,7 @@
       "controls": ["choose-build"],
       "sites": ["UI/ModManager:ChooseBuild", "UI/ModManager:InspectBuild", "UI/ModManager:RememberBuild"],
       "effect": "Inspect the selected archive against its project before remembering the build in project and settings.",
-      "check": "Select B from A and compare both saved selections. Refuse changed archives, wrong identity and missing selectors without writes."
+      "check": "Select B from A and compare both saved selections. Refuse changed archives, wrong identity and missing selectors without writes. Lock project and preferences separately and check displayed, remembered and persisted choices after failure."
     },
     {
       "controls": ["choose-build-directory"],
@@ -279,8 +279,8 @@
     {
       "controls": ["verify-in-beamng", "run-diagnostics-in-beamng"],
       "sites": ["UI/FrameWorkflow:VerifyModeAsync"],
-      "effect": "Request verification or diagnostics for the selected mode.",
-      "check": "Compare generation, mode and diagnostic flag. Separate numerical verdict from recording success."
+      "effect": "Verify requests the selected Quick or Full mode. Diagnostics always requests Full with the diagnostic flag. The worker runs the quick path for welded inputs.",
+      "check": "With Quick selected, compare the ordinary quick request against full with diagnostics. Record worker mode independently for welded inputs. Separate recording, numerical verdict and qualification."
     },
     {
       "controls": ["save"],
