@@ -8,7 +8,8 @@ LegacyPackage accepts only the pinned original v0.1.0 release MSI, which predate
 Registration failure fixtures exercise rollback after Apply and immediately after legacy removal.
 Native MSI Basic UI callbacks exercise consent. FullWizard also drives the actual WiX setup and
 maintenance pages on an elevated disposable desktop runner. Alternate-account UAC remains a separate
-interactive check. No developer DLL or native CAD application is loaded.
+interactive check. With PreviousPackage, FullWizard also verifies the current-user registration
+script on a private copy of the installed build. No COM activation or CAD application is required.
 #>
 param(
     [Parameter(Mandatory)][string]$Package,
@@ -455,6 +456,51 @@ function Assert-NoInstalledPayload {
     if (@(Get-RegisteredProducts).Count -or (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $shortcut)) {
         throw 'Expected no installed product, payload or handbook shortcut.'
     }
+}
+function Test-CurrentUserRegistrationRestore($previous, $candidate) {
+    if (!$InstallOnCleanMachine -or !$registrationFixtureOwned -or !$previous) {
+        throw 'Registration round trip requires a clean disposable lifecycle runner and an earlier package.'
+    }
+    Clear-RegistrationFixture
+    Invoke-Msi 'checkout-install' "/i `"$($previous.Path)`""
+    Assert-Installed $previous $false
+
+    # Register the real add-in under a different path. The checkout must remain usable after MSI removal.
+    $checkout = Join-Path $work 'developer checkout'
+    Copy-Item -LiteralPath $install -Destination $checkout -Recurse
+    $checkoutDll = Join-Path $checkout 'beamng.cad.dll'
+    $digest = (Get-FileHash -LiteralPath $checkoutDll).Hash
+    $register = Join-Path $PSScriptRoot '..\tools\Register-CurrentUser.ps1'
+    $client = Start-Process -FilePath "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -WindowStyle Hidden -Wait -PassThru `
+        -ArgumentList "-NoProfile -NonInteractive -File `"$register`" -OutputDirectory `"$checkout`"" `
+        -RedirectStandardOutput (Join-Path $work 'checkout-registration.log') -RedirectStandardError (Join-Path $work 'checkout-registration.err')
+    try {
+        if ($client.ExitCode -ne 0) { throw "Current-user registration failed ($($client.ExitCode)). See checkout-registration.log and .err." }
+    } finally { $client.Dispose() }
+    $effective = "Registry::HKEY_CLASSES_ROOT\CLSID\$guid\InprocServer32"
+    if (([uri](Get-ItemProperty -LiteralPath $effective).CodeBase).LocalPath -ne $checkoutDll -or
+        !(Test-Path -LiteralPath $userProgId) -or !(Test-Path -LiteralPath $userCom)) {
+        throw 'The developer checkout did not become the effective current-user registration.'
+    }
+    $original = @(Get-RegistrationSnapshot)
+    $userOnly = @(foreach ($root in $registrationRoots) {
+        if ($root.Hive -eq [Microsoft.Win32.RegistryHive]::CurrentUser) { Get-RegistryTreeSnapshot $root.Hive $root.Path }
+    })
+    if (!$userOnly.Count) { throw 'Missing current-user registration snapshot.' }
+    Invoke-Msi 'checkout-refuse' "/i `"$($candidate.Path)`"" -expectedDiagnostic $migrationConsentMessage
+    Assert-Installed $previous $false -AllowDeveloperRegistration
+    Assert-RegistrationSnapshot $original 'checkout-refused-unchanged'
+    Invoke-Msi 'checkout-migrate' "/i `"$($candidate.Path)`" MIGRATE_DEV_REGISTRATION=1"
+    Assert-Installed $candidate $false
+    $archives = @(Get-RegistrationArchiveSnapshot)
+    if (!$archives.Count) { throw 'Missing archive after current-user migration.' }
+    Invoke-Msi 'checkout-restore' "/x $($candidate.ProductCode) RESTORE_DEV_REGISTRATION=1"
+    Assert-NoInstalledPayload
+    Assert-RegistrationSnapshot $userOnly 'checkout-restore-exact'
+    Assert-RegistrationArchives $archives 'checkout-preserved'
+    if (([uri](Get-ItemProperty -LiteralPath $effective).CodeBase).LocalPath -ne $checkoutDll -or
+        (Get-FileHash -LiteralPath $checkoutDll).Hash -ne $digest) { throw 'Restored registration lost its checkout DLL.' }
+    Write-Output 'PASS Register-CurrentUser.ps1 with real DLL, upgrade consent, exact user-only restore and unchanged developer DLL'
 }
 function Read-MsiRows([string]$path, [string]$query, [string[]]$columns) {
     $installer = $database = $view = $record = $null
@@ -929,7 +975,8 @@ try {
         Write-Output 'PASS development rerun upgraded to one ProductCode and rejected its earlier attempt'
     }
 
-    # All registration data below is synthetic and begins only after the clean-runner guard.
+    if ($FullWizard -and $previous) { Test-CurrentUserRegistrationRestore $previous $candidate }
+    # The remaining registration fixtures use synthetic paths.
     Clear-RegistrationFixture
     New-DeveloperRegistration 'original migration'
     $originalRegistration = @(Get-RegistrationSnapshot)
