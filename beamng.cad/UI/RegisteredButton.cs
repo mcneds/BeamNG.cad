@@ -37,6 +37,9 @@ namespace BeamNG.Cad.UI
         void IProjectWorkspaceCommands.SeatCamera() => WithProjectGuard(EditSeatCamera);
         void IProjectWorkspaceCommands.NewFromCad() => WithProjectGuard(NewProject);
         void IProjectWorkspaceCommands.OpenSavedProject() => WithProjectGuard(OpenProject);
+        void IProjectWorkspaceCommands.OpenSourceProject() => OpenLinkedPair(true);
+        void IProjectWorkspaceCommands.OpenCurrentCompanion() => OpenLinkedPair(false);
+        void IProjectWorkspaceCommands.OpenSelectedCompanion() => OpenLinkedPair(false);
         void IProjectWorkspaceCommands.ResumeCurrentAssembly() => WithProjectGuard(() => { if (ResumeActive()) Navigate("Overview"); });
         void IProjectWorkspaceCommands.ResumeProject() => WithProjectGuard(() => { if (ResumeActive()) Navigate("Project"); });
     }

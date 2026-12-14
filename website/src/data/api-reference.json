@@ -4,8 +4,12 @@
       "id": "open-source-project",
       "group": "Workspace",
       "label": "Open source project",
-      "description": "Open the source assembly and project linked to the selected companion.",
-      "coverage": "planned"
+      "description": "Open the reviewed source assembly and saved project, even if the companion assembly is missing.",
+      "coverage": "public",
+      "operations": [
+        "companion.reviewWorkspace",
+        "companion.openWorkspace"
+      ]
     },
     {
       "id": "save-seat-camera",
@@ -2069,8 +2073,12 @@
       "id": "open-current-companion",
       "group": "Workspace",
       "label": "Open current companion",
-      "description": "Activate the companion assembly and project currently selected by the source project.",
-      "coverage": "planned"
+      "description": "Open the companion selected by the source project. If the link changes, reopen Project and review the destination.",
+      "coverage": "public",
+      "operations": [
+        "companion.reviewWorkspace",
+        "companion.openWorkspace"
+      ]
     },
     {
       "id": "show-project-file-in-folder",
@@ -2724,6 +2732,61 @@
           ],
           "handledBy": "solidworks",
           "reply": "Activate the linked current assembly and return the saved working project that belongs to it"
+        }
+      },
+      {
+        "id": "companion.reviewWorkspace",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionOpening.ReviewWorkspace",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, requesting saved project path and SHA-256, destination source or current",
+          "Optional expected project ID and namespace"
+        ],
+        "acceptedProvenance": [
+          "Unlinked source or a verified member of the linked family. Current follows the source project's selected family, which can differ from the requesting copy's family."
+        ],
+        "outputs": [
+          "Version 1 review with request, source and target saved identities, profile revisions, family and selected receipt hashes"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Project workspace",
+            "managed automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the destination before activating it. Pass the returned review to companion.openWorkspace."
+        }
+      },
+      {
+        "id": "companion.openWorkspace",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionOpening.OpenWorkspace",
+        "dependencies": [
+          "Shipped .NET assembly and SolidWorks"
+        ],
+        "liveContext": [
+          "SolidWorks session on its owning STA"
+        ],
+        "inputs": [
+          "Version 1 review returned by companion.reviewWorkspace"
+        ],
+        "acceptedProvenance": [
+          "The requesting project, verified source association, selected destination and saved revisions must still match the review."
+        ],
+        "outputs": [
+          "Version 1 receipt with the verified review, activated assembly and active CAD configuration"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Project workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Activate the reviewed project assembly or identify the link or saved revision to review again."
         }
       },
       {
