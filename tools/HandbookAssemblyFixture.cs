@@ -43,17 +43,19 @@ public sealed class HandbookAssemblyFixture : RealProxy
         return CreateHost(assemblyPath, handle, null);
     }
 
-    public static ISldWorks CreateHost(string assemblyPath, IntPtr handle, string unavailableConfigurationPath)
+    public static ISldWorks CreateHost(string assemblyPath, IntPtr handle, string unavailableConfigurationPath, bool loading=false)
     {
         var config = Stub<Configuration>(call => call.MethodName == "get_Name" ? "Default" : null);
         var manager = Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? config : null);
+        var pending = Stub<Configuration>(call => call.MethodName == "get_Name" ? "??Config??" : null);
+        var unavailable = loading ? Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? pending : null) : null;
         Func<string,ModelDoc2> document = path => Stub<ModelDoc2>(call => {
             switch (call.MethodName)
             {
                 case "GetPathName": return path;
                 case "GetTitle": return Path.GetFileName(path);
                 case "GetType": return 2; // swDocASSEMBLY
-                case "get_ConfigurationManager": return path == unavailableConfigurationPath ? null : manager;
+                case "get_ConfigurationManager": return path == unavailableConfigurationPath ? unavailable : manager;
                 default: return null;
             }
         });

@@ -61,10 +61,10 @@ public static class CompanionStateTest {
   var before=Snapshot(folder);
   var request=SavedProjectOpening.Open(path);var expected=SavedProjectOpening.Open(target);
   var button=fixture.Assembly.GetType("CompanionOpeningCheck").GetMethod("Button",BindingFlags.NonPublic|BindingFlags.Static);
-  var refusal=role=="unrelated"?"unrelated_link":role=="configuration"?"missing_configuration":null;
+  var refusal=role=="unrelated"?"unrelated_link":role=="configuration"||role=="loading"?"missing_configuration":null;
   using(var host=new Control()){
    Func<ISldWorks> start=()=>(ISldWorks)fixture.GetMethod("CreateHost").Invoke(null,new object[]{request.SourceDocument,host.Handle,
-    role=="configuration"?expected.SourceDocument:null});
+    refusal=="missing_configuration"?expected.SourceDocument:null,role=="loading"});
    var client=start();var ui=start();CompanionOpening opened=null;
    try{opened=CompanionOpening.Open(client,path,Hash(path),Hash(receipt));}
    catch(InvalidDataException error){if(refusal==null||!error.Message.Contains(refusal))throw;}
@@ -119,7 +119,7 @@ public static class CompanionStateTest {
   using(var form=new Form {Width=800,Height=720}){
    var initial=scenario=="unlinked"?Path.Combine(folder,"other.SLDASM"):request.SourceDocument;
    var unavailable=refusal=="missing_configuration"?SavedProjectOpening.Open(target).SourceDocument:null;
-   Func<ISldWorks> start=()=>(ISldWorks)fixture.GetMethod("CreateHost").Invoke(null,new object[]{initial,form.Handle,unavailable});
+   Func<ISldWorks> start=()=>(ISldWorks)fixture.GetMethod("CreateHost").Invoke(null,new object[]{initial,form.Handle,unavailable,scenario=="loading"});
    var ui=start();var api=start();
    var preloaded=scenario=="preloaded";
    if(preloaded)foreach(var host in new[]{ui,api}){
@@ -131,6 +131,10 @@ public static class CompanionStateTest {
    var project=code.GetType("BeamNG.Cad.Preparation.VehicleProject").GetMethod("Load").Invoke(null,new object[]{path});
    type.GetMethod("SelectProject",flags).Invoke(view,new object[]{project,scenario=="unlinked"?null:ui.ActiveDoc});
    type.GetMethod("Navigate",flags).Invoke(view,new object[]{"Project"});Application.DoEvents();
+   if(scenario=="stale"){
+    Check((bool)type.GetMethod("Navigate",flags).Invoke(view,new object[]{"Delivery"})&&Member(view,"delivery")!=null,
+     "workspace tests a stale header away from Project");
+   }
    var button=(Button)view.Controls.Find(buttonName,true).Single();
    Check(button.Visible&&button.Enabled,"workspace "+scenario+" exposes "+buttonName);
    WorkspaceLinkReview review=null;string failure=null;
@@ -147,12 +151,30 @@ public static class CompanionStateTest {
     var selected=session.GetType().GetProperty("Project").GetValue(session,null);
     var log=(string)Member(view,"creationLog");
     if(refusal!=null){
+     if(scenario=="stale"){
+      type.GetMethod("UpdateTask",flags).Invoke(view,null);
+      Check(((Control)Member(view,"task")).Text.Contains("reopen the Project page"),"header refusal survives a Delivery timer update");
+     }
      Check(failure!=null&&failure.Contains(refusal)&&((Control)Member(view,"task")).Text.Contains(refusal)&&
       opened==null&&log==""&&ReferenceEquals(selected,project)&&((ModelDoc2)api.ActiveDoc).GetPathName()==initial&&
       ((ModelDoc2)ui.ActiveDoc).GetPathName()==initial,"workspace "+scenario+" rejects "+refusal+" without switching");
      if(unavailable!=null)Check((api.GetOpenDocumentByName(unavailable)!=null)==preloaded&&
       (ui.GetOpenDocumentByName(unavailable)!=null)==preloaded,"workspace failed activation releases only newly opened documents");
      Preserved(folder,before);
+     if(scenario=="changed-request"){
+      Check(failure.Contains("Open saved project")&&((Control)Member(view,"task")).Text.Contains("Open saved project"),
+       "both routes identify the reload action for a changed requesting project");
+      var reload=SavedProjectOpening.Open(path);
+      type.GetMethod("SelectOpenedProject",flags).Invoke(view,new object[]{reload,ui.ActiveDoc});
+      type.GetMethod("Navigate",flags).Invoke(view,new object[]{"Project"});
+      var fresh=CompanionOpening.ReviewWorkspace(path,reload.ProjectSha256,destination,reload.ProjectId,reload.VehicleNamespace);
+      var recovered=CompanionOpening.OpenWorkspace(api,fresh);
+      ((Button)view.Controls.Find(buttonName,true).Single()).PerformClick();Application.DoEvents();
+      var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+      Check(recovered.Review.Target.ProjectPath==target&&recovered.Review.Request.ProjectSha256==Hash(path)&&
+       SameValue(serializer.DeserializeObject((string)Member(view,"creationLog")),serializer.DeserializeObject(serializer.Serialize(recovered))),
+       "Open saved project refreshes the pin and both routes open the reviewed target");
+     }
     }else{
      var expected=SavedProjectOpening.Open(target);
      var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
@@ -249,6 +271,7 @@ public static class CompanionStateTest {
   CheckCallers(appFixture,folder,pathOf(source),receiptPath,pathOf(next),"source");
   CheckCallers(appFixture,folder,pathOf(companion),receiptPath,pathOf(next),"previous");
   CheckCallers(appFixture,folder,pathOf(source),receiptPath,pathOf(next),"configuration");
+  CheckCallers(appFixture,folder,pathOf(source),receiptPath,pathOf(next),"loading");
   File.Copy(pathOf(source)+".companion.json",pathOf(older)+".companion.json");
   CheckCallers(appFixture,folder,pathOf(older),receiptPath,pathOf(next),"unrelated");
   File.Delete(pathOf(older)+".companion.json");
@@ -266,6 +289,16 @@ public static class CompanionStateTest {
   WorkspacePair(appFixture,code,folder,pathOf(next),"OpenSelectedCompanion",pathOf(alternate),"alternate");
   WorkspacePair(appFixture,code,folder,pathOf(source),"OpenSelectedCompanion",pathOf(alternate),"source");
   WorkspacePair(appFixture,code,folder,pathOf(source),"OpenSelectedCompanion",pathOf(alternate),"configuration","missing_configuration");
+  WorkspacePair(appFixture,code,folder,pathOf(source),"OpenSelectedCompanion",pathOf(alternate),"loading","missing_configuration");
+  var requestBytes=File.ReadAllBytes(pathOf(next));
+  WorkspacePair(appFixture,code,folder,pathOf(next),"OpenSelectedCompanion",pathOf(alternate),"changed-request","stale_project",
+   ()=>File.AppendAllText(pathOf(next)," "),()=>File.WriteAllBytes(pathOf(next),requestBytes));
+  var recordedSource=Get(receipt,"SourceDocument");var intactReceipt=File.ReadAllBytes(alternatePath);
+  try{
+   Set(receipt,"SourceDocument",null);
+   code.GetType("BeamNG.Cad.Preparation.JsonFile").GetMethod("Write").MakeGenericMethod(receipt.GetType()).Invoke(null,new[]{(object)alternatePath,receipt});
+   WorkspacePair(appFixture,code,folder,pathOf(alternate),"OpenSourceProject",null,"missing-association","missing_association");
+  }finally{Set(receipt,"SourceDocument",recordedSource);File.WriteAllBytes(alternatePath,intactReceipt);}
   WorkspacePair(appFixture,code,folder,pathOf(source),"OpenSelectedCompanion",pathOf(alternate),"preloaded","missing_configuration");
   var targetBytes=File.ReadAllBytes(pathOf(alternate));
   WorkspacePair(appFixture,code,folder,pathOf(next),"OpenSelectedCompanion",null,"changed-target","stale_link",

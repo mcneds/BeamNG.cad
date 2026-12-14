@@ -66,6 +66,8 @@ namespace BeamNG.Cad.Preparation
 
         private static string AssociationFor(VehicleProject requested, AssociationAssembly.Receipt latest, string receiptPath)
         {
+            if (string.IsNullOrWhiteSpace(latest.SourceDocument))
+                throw new InvalidDataException("missing_association: locate a companion receipt that records the source assembly.");
             if (ComponentAssignments.SameDocument(requested.FilePath, latest.SourceProject) &&
                 ComponentAssignments.SameDocument(requested.SourceDocument, latest.SourceDocument)) return "source";
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -148,7 +150,11 @@ namespace BeamNG.Cad.Preparation
                     throw new InvalidDataException("missing_project_pin: supply the reviewed project SHA-256.");
                 try
                 {
-                    Request=Project(projectPath,null,projectHash,id,space);
+                    try { Request=Project(projectPath,null,projectHash,id,space); }
+                    catch (InvalidDataException error) when (error.Message.StartsWith("stale_project:", StringComparison.Ordinal))
+                    {
+                        throw new InvalidDataException("stale_project: use Open saved project to reload the changed project before reviewing its links.", error);
+                    }
                     Pin(Request.ProjectPath+".companion.json");
                     Path=CompanionAssemblyLink.Find(Request.Project);
                     SavedProjectOpening source=Request;
@@ -212,7 +218,7 @@ namespace BeamNG.Cad.Preparation
                 if (!ComponentAssignments.SameDocument(activePath, path))
                     throw new InvalidDataException("wrong_document: reopen the reviewed assembly " + path + ".");
                 configuration = document.ConfigurationManager?.ActiveConfiguration?.Name;
-                if (string.IsNullOrWhiteSpace(configuration))
+                if (string.IsNullOrWhiteSpace(configuration) || configuration == "??Config??")
                     throw new InvalidDataException("missing_configuration: wait for the assembly configuration to load and retry.");
                 return document;
             }

@@ -9,6 +9,7 @@ namespace BeamNG.Cad.UI
     internal sealed partial class ProjectWorkspace
     {
         private readonly RegisteredButton openCurrent;
+        private string linkRefusal;
 
         private void ShowProjectLinks(Control panel)
         {
@@ -82,7 +83,7 @@ namespace BeamNG.Cad.UI
                 creationLog = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(opened);
                 Navigate("Project");
             }
-            catch (Exception error) { task.Text = error.Message; }
+            catch (Exception error) { task.Text = linkRefusal = error.Message; }
         }
     }
 

@@ -156,9 +156,12 @@ receipt. The activation receipt includes that verified review, the actual assemb
 path and the active CAD configuration. The workspace also remembers the selected
 project in its local settings. The automation call leaves that preference alone.
 
-If a saved revision changes, reopen **Project** and review the paths again.
+If the requesting project changes, use **Open saved project** to reload it.
+If the destination or its profile changes, reopen **Project** and review the paths again.
 For an unrelated link, locate the original working folder. Both checks happen
-before activation. If SolidWorks cannot report the active configuration, both
+before activation. A linked receipt must record its source assembly even if that
+CAD file is absent. If SolidWorks cannot report the active configuration or
+reports its loading value `??Config??`, both
 opening operations return `missing_configuration` and attempt to reactivate the
 previous document. Wait for the assembly to finish loading before retrying.
 The managed acceptance fixture uses simulated CAD hosts.

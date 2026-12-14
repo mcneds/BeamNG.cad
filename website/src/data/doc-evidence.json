@@ -292,7 +292,7 @@
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
         "beamng.cad/UI/ExporterSettings.cs": "05d6740307e30c980e6984a0bdf1febcf719b1eeb74ab2af6bc65ace400d2692",
-        "beamng.cad/UI/ProjectWorkspace.cs": "0df39ada2cfe59bd1126388456b307b93fcba5b1b67f84ec4fa67ee85325834a",
+        "beamng.cad/UI/ProjectWorkspace.cs": "911d50579fe16feb655023b0069ffad8eecdf667e762b8a0bc7575f24d2df62b",
         "beamng.cad/UI/RegisteredButton.cs": "cd49512c288d52c96bf572898c1a29e3bf21eecabcc3cb3d663cb9433847df99",
         "beamng.cad/UI/ResponsiveLayout.cs": "847c853f961516693c1f847d4a4c41b79030a146459eee1e5ddc4c54f3a89d58",
         "beamng.cad/UI/SettingsPanel.cs": "e1040295938c19ffae6c24fcd2bfefb06a9b617f568bf2ce436ec26fde6d8778",
@@ -340,7 +340,7 @@
       "reviewed": "2026-12-14",
       "hashes": {
         "tools/Export-HandbookWorkspace.ps1": "e27b8a94d30b02738fe205d3ba8d466cc3ddd8f6e52c93ad2ee330ee3bfe3967",
-        "tools/HandbookAssemblyFixture.cs": "44c9993823f4e3859e5b4c589c60f529efd1c630e70c1bc329827fd84e168da6",
+        "tools/HandbookAssemblyFixture.cs": "fc4a83e86a6c60c970c60bff89765c0440dd1bf42b4dfd3ee27f24fd2700198d",
         "website/astro.config.mjs": "21af17904fd420bea75a8dfafc7de78d2371895a53f4cb8174f54c9c0efd198b",
         "website/package-lock.json": "b719a815e2bfd5361010272382912baa09d518aa7c85899aab9a0f58073d844e",
         "website/package.json": "1bcb5b167ea799c37e94247f39144b0ce4e7b80fd0416b9c0c1a2d4f9013af41",
@@ -399,7 +399,7 @@
         "beamng.cad/Preparation/AssociationAssembly.cs": "a6c68417985b14cff0288779c78c0fd68819788001ba601bc98a7cac7f477e67",
         "beamng.cad/Preparation/CompanionAssemblyLink.cs": "5bf39e0c8bf8dad4e443aed5f0bc1f5dbb43c552df6394a594b10e137e37df5c",
         "beamng.cad/Preparation/CompanionBodyExclusion.cs": "02c24538bdfce14d7f4d7439fc40f897e4013e68beffee020b14431ebea5d252",
-        "beamng.cad/Preparation/CompanionOpening.cs": "266961aa9488d05f2ae0fea7a9b088cf0afbb95b02045766862d8712adb97fe0",
+        "beamng.cad/Preparation/CompanionOpening.cs": "bcdea356c084dfcbec71b5852f870685551a9cd445471d14bdda47acd9812e63",
         "beamng.cad/Preparation/FreshProjectCreation.cs": "2af53534f5c2620b61c4f49a0264e175ad3b31b54e9f74bc8b5d04c9d454e0fc",
         "beamng.cad/Preparation/PinnedCadProject.cs": "b843b1f303485800f40a156265c0172e1aa7479bbb2204c9084ccd399e991892",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
@@ -407,7 +407,7 @@
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "c373798b388d4b131fe364c3292f744c909d35e0c7626d8eb3527a847fc28070",
         "beamng.cad/UI/ComponentWorkflow.CompanionBodyRemoval.cs": "fff46f5a3af73810ae0abd46a0db9b7783f44b1d4709bfeeaeb06e8173487093",
         "beamng.cad/UI/ProjectSession.cs": "cc8b058a80332e0c2b54790f94f3d9192446567ab6cf96d97b9cd29821f002d1",
-        "beamng.cad/UI/ProjectWorkspace.Links.cs": "ee67b37756a893b062b1bb3f582086a1211c45d33a9c8e5cafb40c91304cabf3"
+        "beamng.cad/UI/ProjectWorkspace.Links.cs": "c1e767da415f3e7ed559ac147ff9ad38cc90a3b10c671b01349406a3707e7997"
       }
     },
     "cad-assignments": {
@@ -677,7 +677,7 @@
         "beamng.cad/FramePipeline/ModPackage.cs": "1adb8fc75ba0bf974463dee7f188ac5b19d9efb616060fcb550b5a43fb2114bb",
         "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "3cf8bb8fec913524118c8ab5f562bca484aa9b70a566dade1893c8e566e1c0ff",
         "beamng.cad/FramePipeline/api_operations.json": "2e280fb424031602949ac39c92a543c8621484217db0c2c9a478a50e918968fe",
-        "beamng.cad/Preparation/CompanionOpening.cs": "266961aa9488d05f2ae0fea7a9b088cf0afbb95b02045766862d8712adb97fe0",
+        "beamng.cad/Preparation/CompanionOpening.cs": "bcdea356c084dfcbec71b5852f870685551a9cd445471d14bdda47acd9812e63",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
         "beamng.cad/UI/ButtonHandbook.cs": "c383aeea0a9996d9b4edf04136403df62e92157334c3454ecec6c780f80a6352",
         "beamng.cad/UI/button_help.json": "cdd03a48e0abf9e3d1c0eb9c0d8f7fd7ae3d447550ae01cdba5fe856f4bd4145",
