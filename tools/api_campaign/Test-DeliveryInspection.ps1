@@ -44,6 +44,9 @@ function RequireSame($before,[switch]$IncludeIncomplete){
     if($IncludeIncomplete){$result.selectionPreserved=$after.Count}
     else {$result.preserved=$after.Count}
 }
+if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
+$PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
+. (Join-Path $PSScriptRoot 'DeliveryRevision.ps1')
 SelectFixture A
 if($Mode -eq 'api'){
     $op=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
@@ -69,6 +72,7 @@ if($Mode -eq 'api'){
         RequireSame $before
         $result.guards+=@($code)
     }
+    $result.revision=Test-DeliveryRevision (Join-Path $root 'api-actions')
 }else{
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -Path (Join-Path $PSScriptRoot 'DeliveryInspectionUi.cs') -ReferencedAssemblies System.Windows.Forms,System.Drawing
@@ -144,8 +148,6 @@ if($Mode -eq 'api'){
     # These actions use the shipped worker and a separate project, profile and
     # mods folder. The game marker is checked by the installer, never executed.
     Trace 'Preparing the isolated Apply and Install actions'
-    if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
-    $PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
     Trace ('Worker interpreter: '+$PythonExecutable)
     $actionRoot=Join-Path $root 'actions'
     $actionMods=Join-Path $actionRoot 'mods'
@@ -187,6 +189,29 @@ if($Mode -eq 'api'){
         ShowManager $actionForm
         $applyAction=Button $actionForm 'Apply to selected build'
         $installAction=Button $actionForm 'Install selected build'
+        # The build behind the displayed path may change without changing its
+        # identity or archive. Neither command may silently accept that revision.
+        $actionProbe=New-Object DeliveryInspectionUi($inputs,$applyAction,$installAction)
+        $oldReceipt=[IO.File]::ReadAllBytes($b)
+        foreach($caption in 'Install selected build','Apply to selected build'){
+            if($caption.StartsWith('Apply')){$actionForm.Controls.Find('ModName',$true)[0].Text='Unreviewed draft'}
+            try{
+                [IO.File]::AppendAllText($b,' ')
+                $changedPin=HashFile $b
+                $before=@(ActionFingerprints)
+                $refusal=ClickAction $caption
+                $after=@(ActionFingerprints)
+                if(!$refusal.text.StartsWith('stale_receipt:') -or $refusal.selected -ne $b -or
+                    $changedPin -ne (HashFile $b) -or $before.Count -ne $after.Count -or
+                    (Compare-Object $before $after -SyncWindow 0)){
+                    throw "$caption accepted an unreviewed parent or changed files. $($refusal.text)"
+                }
+                Trace "$caption preserved the selection and all $($after.Count) files on stale receipt."
+            }finally{[IO.File]::WriteAllBytes($b,$oldReceipt)}
+            (Button $actionForm 'Refresh status').PerformClick()
+            [DeliveryInspectionUi]::RequireHealthy()
+        }
+        $actionProbe.Dispose()
         $actionProbe=New-Object DeliveryInspectionUi($inputs,$applyAction,$installAction)
         $actionForm.Controls.Find('ModName',$true)[0].Text='Applied while inputs disabled'
         $applied=ClickAction 'Apply to selected build'
@@ -197,6 +222,12 @@ if($Mode -eq 'api'){
         $actionArchive=Join-Path (Split-Path $applied.selected) $appliedRecord.zip_file
         $actionInstalled=Join-Path $actionMods ($appliedRecord.identity.namespace+'.zip')
         $installed=ClickAction 'Install selected build'
+        $result.revision=@{
+            profile=$managerType.GetProperty('LastProfileSave',$flags).GetValue($actionForm)
+            revision=$managerType.GetProperty('LastRevision',$flags).GetValue($actionForm)
+            selection=$managerType.GetProperty('LastSelection',$flags).GetValue($actionForm)
+            installation=$managerType.GetProperty('LastInstallation',$flags).GetValue($actionForm)
+        }
         if ($installed.selected -ne $applied.selected -or !(Test-Path -LiteralPath $actionInstalled) -or
             (HashFile $actionInstalled) -ne (HashFile $actionArchive)) {
             throw "Install did not preserve the selection and install its bytes: $($installed.text)"
@@ -229,6 +260,10 @@ if($Mode -eq 'api'){
         $actionForm.Dispose()
     }
 }
+Trace 'Checking replacement, replay and reinstall against an isolated copy of B'
+. (Join-Path $PSScriptRoot 'DeliveryInstallation.ps1')
+$result.installation=Test-DeliveryInstallation (Join-Path $root "$Mode-install")
+$result.recovery=Test-RevisionRecovery (Join-Path $root "$Mode-recovery")
 Trace 'Writing the verified client observations'
 $result | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $root "$Mode.json")
 Write-Output "$Mode inspected both revisions and preserved $($result.preserved) files on rejection."

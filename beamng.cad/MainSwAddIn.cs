@@ -123,7 +123,6 @@ namespace BeamNG.Cad
         }
         private ISwTaskPane<DockedProjectHost> projectPane;
         private ProjectWorkspace workspace;
-        private bool installing;
 
         private static EnumCommandGroupSpec CreateWorkspaceCommandSpec(IXCommandManager commandManager)
         {
@@ -198,24 +197,6 @@ namespace BeamNG.Cad
         {
             try { workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null; }
             finally { DiagnosticLog.Stop(); }
-        }
-        private async void Install()
-        {
-            if(installing) return;
-            installing=true;
-            var form=new Form { Text="beamng.cad - Install Mod", Width=750, Height=350, ShowInTaskbar=false };
-            var log=new TextBox { Multiline=true, ReadOnly=true, Dock=DockStyle.Fill, ScrollBars=ScrollBars.Vertical };
-            form.Controls.Add(log);
-            FormClosingEventHandler preventClose=(s,e)=>e.Cancel=installing;
-            form.FormClosing+=preventClose;
-            CreatePopupWindow(form).Show();
-            try {
-                var settings=new ExporterSettings(null);
-                var installed=await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,settings.LastBuildReceipt,
-                    settings.GameDirectory,settings.ModsDirectory,new Progress<string>(line=>log.AppendText(line+System.Environment.NewLine)));
-                log.AppendText("Installed: "+installed+System.Environment.NewLine);
-            } catch(Exception e) { log.AppendText(e.Message); }
-            finally { installing=false;form.FormClosing-=preventClose; }
         }
     }
 }
