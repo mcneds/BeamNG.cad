@@ -129,6 +129,11 @@ def _body_ids(anchor):
             for body in (anchor.get('BodyReferences') or []) if body]
 
 
+def _approved_joint(joint, owner):
+    return (joint and joint.get('Status') == 'approved' and not joint.get('Issue')
+            and owner in (joint.get('Parent'), joint.get('Child')))
+
+
 def _check_generated_anchors(spec, project, anchors, components):
     referenced = {e.get(key) for e in spec.get('endpoints', []) for key in ('anchor', 'axis_anchor')}
     for shaft in spec.get('shafts', []):
@@ -159,8 +164,7 @@ def _check_generated_anchors(spec, project, anchors, components):
                 matches = [j for j in workspace.get('Joints', []) if j.get('Id') == binding.get('JointId')]
                 if (binding.get('GeneratedSource') == source and binding.get('Status') == 'resolved'
                         and binding.get('Point') == 'anchor' and binding.get('ComponentId') == owner
-                        and binding.get('JointId') and len(matches) == 1 and matches[0].get('Status') == 'approved'
-                        and owner in (matches[0].get('Parent'), matches[0].get('Child'))
+                        and binding.get('JointId') and len(matches) == 1 and _approved_joint(matches[0], owner)
                         and expected and expected == matches[0].get('SourceHash')):
                     continue
             raise ValueError(f'{key}: review the inferred point and its approved source joint.')
@@ -231,7 +235,7 @@ def resolve(project):
             if e.get('axis') is not None or spec['version']==1:e['axis']=vector(e.get('axis'),e['id'],True)
         elif e.get('joint'):
             j = joints.get(e['joint'])
-            if not j or j.get('Status') != 'approved' or j.get('Issue') or owner['Id'] not in (j['Parent'], j['Child']):
+            if not _approved_joint(j, owner['Id']):
                 raise ValueError(e['id'] + ': review the endpoint joint')
             e['position'] = vector(j.get('Center'), e['id'])
             if e.get('member') and e['member'] not in (j.get('ParentMember'),j.get('ChildMember')):raise ValueError(e['id']+': joint does not belong to the declared moving member')

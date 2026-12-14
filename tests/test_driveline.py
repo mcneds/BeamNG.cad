@@ -97,13 +97,14 @@ class DrivelineTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'geometry changed'):
                 d.resolve(project)
         point.update(GeneratedSource='joint_inference', GeometryHash='current')
-        joint = dict(Id='joint', Status='approved', Parent='final', Child='wheel', SourceHash='current')
+        joint = dict(Id='joint', Status='approved', Issue='', Parent='final', Child='wheel', SourceHash='current')
         binding = dict(GeneratedSource='joint_inference', Status='resolved', AnchorId=point['Id'],
                        ComponentId='final', Point='anchor', JointId='joint')
         project['JointWorkspace'] = dict(Joints=[joint], Bindings=[binding])
         d.resolve(project)
         for item, field, changed in ((joint, 'Parent', 'other'), (joint, 'Status', 'review'),
-                                     (joint, 'SourceHash', 'changed'), (binding, 'ComponentId', 'other'),
+                                     (joint, 'Issue', 'unresolved geometry'), (joint, 'SourceHash', 'changed'),
+                                     (binding, 'ComponentId', 'other'),
                                      (binding, 'Status', 'stale'), (binding, 'JointId', 'missing')):
             with self.subTest(field=field):
                 saved = item[field]

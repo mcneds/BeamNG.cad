@@ -449,7 +449,8 @@ The operation resolves referenced CAD points, validates the graph and
 runs the configured component worker. Native references must still belong
 to the saved physical assignment. Auto-connect sites require the current
 geometry digest. Inferred sites require a resolved binding to an approved
-joint on that component with the same source hash. A mismatch stops the
+joint on that component with no open issue and the same source hash.
+A mismatch stops the
 check before it publishes a project or route report. Compare `GraphSha256` with the graph
 you saved. Inspect `ReportPath` and verify its bytes against `ReportSha256`.
 Each route identifies its source, output port, target and ordered shaft IDs.

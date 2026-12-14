@@ -203,7 +203,7 @@
         "beamng.cad/FramePipeline/PackageDeliveryInspection.cs": "9ef79238cc0decb6d31d1a9405bc951763722d39b8cd092556509affaf9f0ad9",
         "beamng.cad/FramePipeline/PackageInstallation.cs": "d5145325a32a732612fea587729f3dff24ba9a8541772e90b67588e6f62bf7a9",
         "beamng.cad/FramePipeline/PackageRevision.cs": "968cbbd8f7caaf965e52923538d7c4a8daa33ff5a124fbfc5e16241805e9e4c2",
-        "beamng.cad/FramePipeline/driveline.py": "f8faf347ad325065f82816c04f67818197125e47c2f07f7e0b05a2d08964c229"
+        "beamng.cad/FramePipeline/driveline.py": "ca83f8aa57e72b0edd5b88551aaa6608bafa07b0f8101e2bd9350ad7a0759ccc"
       }
     },
     "verification": {
@@ -920,7 +920,7 @@
         "beamng.cad/FramePipeline/brake_reaction.py": "610e3cdb1177cd05d4db5277b009d4ab06de639a6ca97987045491bc1586a667",
         "beamng.cad/FramePipeline/calibration_worker.py": "9f728fe5dc68445beb4de785ad88a784f10c55b3d5565bf99b5a7925525d1246",
         "beamng.cad/FramePipeline/components.py": "c87f572dffadcedaed57b4f77da347739b8b3705e38fd2d379bd041066e20b39",
-        "beamng.cad/FramePipeline/driveline.py": "f8faf347ad325065f82816c04f67818197125e47c2f07f7e0b05a2d08964c229",
+        "beamng.cad/FramePipeline/driveline.py": "ca83f8aa57e72b0edd5b88551aaa6608bafa07b0f8101e2bd9350ad7a0759ccc",
         "beamng.cad/FramePipeline/driveline_physics.py": "4ede658374f250b963ba7a06a48c922f213442898981a7313958ec372eb2b011",
         "beamng.cad/FramePipeline/frame_reference.py": "098d90bb24a64df93fc838519ff7ab2a473e8db1c84f063f6375cb747d39640e",
         "beamng.cad/FramePipeline/generation/AlphaWrap.py": "6632fcd62d82e2c482e6817ecea5fac4c43cc18f63ab33b7a7eb076bf03e562e",
@@ -961,7 +961,7 @@
         "tests/test_brake_reaction.py": "9f717cebc14425cca8770c54e85e754980ecbd7363a3c83b04deab16ec820b13",
         "tests/test_calibration_seed.py": "90087d05431937417300b26037cf443905059149a7c56771c0cbd9f6c20ecef8",
         "tests/test_docs_structural.py": "3cd4f61679941935a584cdc6545b95aa0cd69deb0c146a7534d5abcfb462a220",
-        "tests/test_driveline.py": "67b0a0bcb230f22ef8a6945f34521919e98bfda36f1c3c015a914eaf816d921e",
+        "tests/test_driveline.py": "2242119af5588d9c43fe933171a12508e90dc8418d90da87c74e7839e9b9b7d2",
         "tests/test_frame_reference.py": "cacad045726ae88c80fdcc4070bc444c762254d8f4a61e358f0754fdb2477bce",
         "tests/test_joint_authoring.py": "57bbd36cf17897c050e2ba1ce652722f722dbd361ffb0a8219a26cac7c0b3b0b",
         "tests/test_mass_motion.py": "ffe84e8030c19899e7005995af92edbaadcfdde244c14b8a5d4c354fb7a06719",
@@ -1078,7 +1078,7 @@
       "reviewed": "2026-12-08",
       "hashes": {
         "beamng.cad/FramePipeline/brake_reaction.py": "610e3cdb1177cd05d4db5277b009d4ab06de639a6ca97987045491bc1586a667",
-        "beamng.cad/FramePipeline/driveline.py": "f8faf347ad325065f82816c04f67818197125e47c2f07f7e0b05a2d08964c229",
+        "beamng.cad/FramePipeline/driveline.py": "ca83f8aa57e72b0edd5b88551aaa6608bafa07b0f8101e2bd9350ad7a0759ccc",
         "beamng.cad/FramePipeline/driveline_physics.py": "4ede658374f250b963ba7a06a48c922f213442898981a7313958ec372eb2b011",
         "beamng.cad/FramePipeline/mass_motion.py": "6a649855cc4845772dba04f02b55547473c4ac057a4aa50ba81e38d08491a5cb",
         "beamng.cad/FramePipeline/suspension_inertia.py": "0da388e20c51e303098d4d9fac6e97965620750df9ccc108cbac579c7d9e1ae7",
@@ -1090,7 +1090,7 @@
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_motion.py": "169541fe043b9fec3693de814cff8db399e4252d70300453da334cf04fd50774",
         "dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/kinematics.py": "c56fcd0c7df057ebebb7b0a63f40582eadbd49f43427882cc3925957ef3b2879",
         "tests/test_brake_reaction.py": "9f717cebc14425cca8770c54e85e754980ecbd7363a3c83b04deab16ec820b13",
-        "tests/test_driveline.py": "67b0a0bcb230f22ef8a6945f34521919e98bfda36f1c3c015a914eaf816d921e",
+        "tests/test_driveline.py": "2242119af5588d9c43fe933171a12508e90dc8418d90da87c74e7839e9b9b7d2",
         "tests/test_mass_motion.py": "ffe84e8030c19899e7005995af92edbaadcfdde244c14b8a5d4c354fb7a06719",
         "tests/test_physical_suspension_settings.py": "069de51df56e54507e8ddb48631e273f743de45b3ebf292f4d317482cf3d7d7f",
         "tests/test_suspension_inertia.py": "fece6fc2dd3ee22984367bd77c75167a34cc7ea50be203e86243ddb82e845363",

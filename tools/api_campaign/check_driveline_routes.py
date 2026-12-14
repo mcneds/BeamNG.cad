@@ -27,14 +27,14 @@ def prepare(root):
                            CgalPythonExecutable=sys.executable).items():
         ET.SubElement(profile, key).text = str(value)
     ET.ElementTree(profile).write(root / "settings.xml", encoding="utf-8")
-    for case in ("explicit", "generated", "disconnected", "invalid", "missing", "wrongconfiguration", "foreign", "reassigned", "unassigned", "stalecad", "stalejoint", "clutch"):
+    for case in ("explicit", "generated", "disconnected", "invalid", "missing", "wrongconfiguration", "foreign", "reassigned", "unassigned", "stalecad", "stalejoint", "jointissue", "clutch"):
         graph = fixed_axis_graph("rwd", with_clutch=case != "clutch")
         for device in graph["devices"]:
             device["parameters"] = [{"Key": k, "Value": v} for k, v in device["parameters"].items()]
         owners = {e["component"]: e["component"] for e in graph["endpoints"]}
         owners.update({s["component"]: "drive_shaft" for s in graph["shafts"]})
         anchors = []
-        if case in ("generated", "disconnected", "invalid", "reassigned", "unassigned", "stalecad", "stalejoint"):
+        if case in ("generated", "disconnected", "invalid", "reassigned", "unassigned", "stalecad", "stalejoint", "jointissue"):
             for name, x in (("centre", .25), ("axis", .75)):
                 anchors.append(dict(Id=name, ComponentId="motor", GeneratedSource="joint_inference", GeometryHash="1"*64,
                                     Offset=[0, 0, 0], LocalPosition=[x, 0, 0], Position=[0, 0, 0], Status="resolved"))
@@ -67,6 +67,8 @@ def prepare(root):
             export.mkdir()
             (export / "geometry.json").write_text(json.dumps(dict(SourceDocument=str(source), Meshes=[])))
             motor.update(CadSourceDocument=str(source), GeometryDirectory=str(export))
+        if case == "jointissue":
+            workspace["Joints"][0]["Issue"] = "Native mate contains no resolved owned geometry"
         if case == "stalejoint":
             workspace["Joints"][0]["SourceHash"] = "2"*64
         project = dict(Version=4, SourceDocument=str(source), Components=groups, Anchors=anchors,
