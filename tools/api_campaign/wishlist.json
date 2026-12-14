@@ -590,6 +590,34 @@
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
     },
     {
+      "id": "package-save-profile",
+      "title": "Save a reviewed selector profile",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline project editors",
+      "direction": "Reviewed saved project to adjacent selector profile",
+      "decision": "Which selector fields and preview should future builds use?",
+      "input": "Version, saved project and profile pins, selector fields, image reference and digest",
+      "output": "Project identity, saved fields, previous and new profile hashes, preview hash and cleanup paths",
+      "source": "beamng.cad/FramePipeline/PackageProfile.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare Save for future builds with a separate client. Clear a draft preview and save it without deleting the image. Reject changed inputs and locked saves without changing the project, profile or packages."
+    },
+    {
+      "id": "package-create-preview",
+      "title": "Prepare a selector JPEG",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Mod Manager and offline package editors",
+      "direction": "Chosen image or reviewed build hull to managed JPEG",
+      "decision": "Which image should I use for this package?",
+      "input": "Version, reviewed project, source path and digest, package inspection for a hull",
+      "output": "Owner, source and receipt hashes, managed image path and digest, dimensions in pixels",
+      "source": "beamng.cad/FramePipeline/PackagePreview.cs",
+      "milestone": "package-profile",
+      "acceptance": "Compare the manager and an independent client on a square input and a hull reached through an older package. Refuse changed sources and unrelated parents without creating assets."
+    },
+    {
       "id": "companion-open-linked",
       "title": "Open the linked companion revision",
       "state": "available",

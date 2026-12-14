@@ -774,6 +774,28 @@
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
     },
     {
+      "id": "package.createPreview",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."],
+      "acceptedProvenance": ["A chosen image or work/mochi_hull.off from the selected build's frame. Verify parent receipt pins, project ownership, archives, exported JBeam source for legacy parents and any recorded calibration hull hash. Fixed-graph refits can contain beam pairs."],
+      "outputs": ["Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return a new selector image or identify the source to review again"}
+    },
+    {
+      "id": "package.saveProfile",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."],
+      "acceptedProvenance": ["The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."],
+      "outputs": ["Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."],
+      "direction": {"requestFrom": ["Mod Manager", "offline automation"], "handledBy": "headless", "reply": "Return the saved profile or identify the input to review again"}
+    },
+    {
       "id": "package.selectBuild",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",

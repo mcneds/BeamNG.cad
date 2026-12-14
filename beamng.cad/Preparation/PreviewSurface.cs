@@ -33,14 +33,40 @@ namespace BeamNG.Cad.Preparation
         }
         internal static PreviewSurface ReadOff(string file,Point3D center,double scale,CancellationToken token)
         {
+            var mesh=ReadIndices(file,center,scale,token,false);
+            return new PreviewSurface(mesh.Vertices,mesh.Indices);
+        }
+
+        // Fixed-graph refits store beams as pairs. Only a wire drawing can consume
+        // these records. Shell and surface callers still require polygon faces.
+        internal static (Point3D[] Vertices,int[] Indices) ReadWireframe(string file)
+            => ReadIndices(file,default,1,CancellationToken.None,true);
+
+        private static (Point3D[] Vertices,int[] Indices) ReadIndices(string file,Point3D center,double scale,CancellationToken token,bool edges)
+        {
             using(var reader=new StreamReader(file))
             {
                 Func<string[]> line=()=>{while(true){token.ThrowIfCancellationRequested();var s=reader.ReadLine();if(s==null)throw new InvalidDataException("Truncated OFF mesh.");s=s.Split('#')[0].Trim();if(s.Length>0)return s.Split((char[])null,StringSplitOptions.RemoveEmptyEntries);}};
                 if(line()[0]!="OFF")throw new InvalidDataException("Expected OFF mesh.");var counts=line();int nv=int.Parse(counts[0]),nf=int.Parse(counts[1]);
                 if(nv<1||nv>1000000||nf<1||nf>2000000)throw new InvalidDataException("OFF mesh exceeds preview limits.");
                 var vertices=new Point3D[nv];for(int i=0;i<nv;i++){var p=line();vertices[i]=new Point3D((double.Parse(p[0],CultureInfo.InvariantCulture)-center.X)/scale,(double.Parse(p[1],CultureInfo.InvariantCulture)-center.Y)/scale,(double.Parse(p[2],CultureInfo.InvariantCulture)-center.Z)/scale);}
-                var triangles=new List<int>();for(int f=0;f<nf;f++){var p=line();int n=int.Parse(p[0]);if(n<3||n>10000||p.Length!=n+1)throw new InvalidDataException("Invalid OFF face.");var face=p.Skip(1).Select(int.Parse).ToArray();for(int k=1;k<n-1;k++)triangles.AddRange(new[]{face[0],face[k],face[k+1]});}
-                return new PreviewSurface(vertices,triangles.ToArray());
+                if(vertices.Any(p=>!Finite(p.X)||!Finite(p.Y)||!Finite(p.Z)))throw new InvalidDataException("Non-finite preview mesh.");
+                var indices=new List<int>();
+                for(int f=0;f<nf;f++)
+                {
+                    var p=line();
+                    int n=int.Parse(p[0]);
+                    if(n<(edges?2:3)||n>10000||p.Length!=n+1)throw new InvalidDataException("Invalid OFF face.");
+                    var face=p.Skip(1).Select(int.Parse).ToArray();
+                    if(face.Any(id=>id<0||id>=nv)||n==2&&face[0]==face[1])throw new InvalidDataException("Invalid OFF index.");
+                    if(edges)
+                    {
+                        for(int k=0;k<n-1;k++){indices.Add(face[k]);indices.Add(face[k+1]);}
+                        if(n>2){indices.Add(face[n-1]);indices.Add(face[0]);}
+                    }
+                    else for(int k=1;k<n-1;k++)indices.AddRange(new[]{face[0],face[k],face[k+1]});
+                }
+                return (vertices,indices.ToArray());
             }
         }
         internal string ValidateShell(CancellationToken token)

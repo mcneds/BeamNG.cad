@@ -260,6 +260,30 @@ class ButtonReferenceTests(unittest.TestCase):
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)
 
+    def test_manager_saves_reviewed_profiles_and_keeps_preview_removal_local(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["remove-image"]["coverage"], "interface")
+        self.assertEqual(buttons["save-for-future-builds"]["operations"], ["package.saveProfile"])
+        manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('Button(actions,"Remove image",()=>SetImage(""));', manager)
+        self.assertIn("RegisteredButton.SaveModProfile(this)", manager)
+        self.assertIn("SaveModProfile() => Guard(SaveForFutureBuilds)", ADAPTERS)
+        route = manager.split("private SavedProjectOpening ReviewProfile()", 1)[1].split("private async Task Apply()", 1)[0]
+        self.assertIn("var review=ReviewProfile()", route)
+        for key in ("choose-image", "use-hull-image"):
+            self.assertEqual(buttons[key]["operations"], ["package.createPreview"])
+        self.assertIn("PackagePreview.Create(ReviewProfile(),file,hash,build)", manager)
+        self.assertIn("lineage.Resolve(build)", manager)
+        self.assertIn("displayedBuild.ReceiptSha256", manager)
+        self.assertNotIn("ModPackage.HullImage(", manager)
+        self.assertNotIn("ModPackage.ImportImage(", manager)
+        self.assertIn("SavedProjectOpening.Open(project.FilePath,project.Identity.Id,", route)
+        self.assertIn("project.OpenedSha256()", route)
+        self.assertIn("profilePin,project.SourceDocument,project.Identity.Namespace", route)
+        self.assertIn("PackageProfile.Save(review,", route)
+        self.assertIn("imagePath,imagePin", route)
+        self.assertNotIn(".Save(profilePath)", manager)
+
     def test_open_companion_uses_the_lineage_checked_public_operation(self):
         entry = next(item for item in self.buttons if item["id"] == "open-companion")
         self.assertEqual(entry["operations"], ["companion.openLinked"])
