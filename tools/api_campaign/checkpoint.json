@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:13:49Z",
-  "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
+  "observed": "2026-12-14T22:37:40Z",
+  "next": "Compare exact material assignment scopes through the picker and a SolidWorks client. Trace the remaining planned controls. Retain native graph, companion and Drive acceptance.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -372,6 +372,13 @@
       "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
       "evidence": "evidence/driveline-apply-graph.json",
       "evidenceSha256": "49d443dbcec296d472ffb2498bf540a412ab9fbcc62a3abe8dec472685230c58"
+    },
+    {
+      "id": "driveline-check-graph",
+      "label": "Check the saved driveline torque paths",
+      "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report.",
+      "evidence": "evidence/driveline-check-graph.json",
+      "evidenceSha256": "de0484bcc9d833a7c6db8587c5a2fd25caf442a1f45565fe1dbf876a535322dd"
     },
     {
       "id": "offline-experiments",

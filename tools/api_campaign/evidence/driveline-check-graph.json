@@ -1,0 +1,36 @@
+{
+  "gate": "driveline-check-graph",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "63b831daeba5049d8150ed219a2f2f6ff22827ce",
+  "base": "dd10020706bd92f09a45be77b0fa2ec3dfd53aa3",
+  "run": "api-linked-20261214-223636-19cad014",
+  "addInSha256": "ca332e1cc4ba3edcd4bebac75d107991de764ce616e38c7f74a4d1a27d8b4fc5",
+  "operations": {
+    "driveline.checkGraph": [
+      "check-graph"
+    ]
+  },
+  "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+  "sha256": {
+    "explicit": {
+      "InputProjectSha256": "2bd0317543c7c7db91ea1f6c869d119baa9ab2f7ea574c20e3ae4a2fb12a603e",
+      "SavedProjectSha256": "2bd0317543c7c7db91ea1f6c869d119baa9ab2f7ea574c20e3ae4a2fb12a603e",
+      "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+      "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+    },
+    "generated": {
+      "InputProjectSha256": "26b19a1cb194d14e50bcc01739665e719f4e1162289fe38baf47b8be5574c8a2",
+      "SavedProjectSha256": "5da83b6ea4de76d79dd24143061bdb90e4f4ffc4eb591b025c2eb20ccb4451ec",
+      "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+      "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+    }
+  },
+  "checks": [
+    "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+    "Both refused a locked project, disconnected route, unresolved reference, missing graph, changed component configuration and stale project without publishing files. The client refused wrong configuration, document, ID, version, update stamp and cancellation. Cancelling pending edits or offering a clutch repair stopped before checking.",
+    "Exchanging wheel targets while retaining all device IDs passed the earlier report reader in api-linked-20261214-222239-eb0fd879. The corrected reader rejected exchanged targets, output ports and shaft lists.",
+    "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 28 Python driveline tests passed including omitted and null optional body lists."
+  ],
+  "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+}
