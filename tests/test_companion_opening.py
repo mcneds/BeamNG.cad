@@ -105,6 +105,76 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                          pin(Path(read(Path(self.fixture["target"]))["SourceDocument"])))
         self.assertEqual(self.before, {path: pin(path) for path in self.archive.rglob("*") if path.is_file()})
 
+    def test_duplicate_observation_names_cannot_hide_conflicting_values(self):
+        path = self.runs[2] / "opened-companion.json"
+        raw = path.read_text(encoding="utf-8")
+        for name in ("guards", "native", "ActiveAssembly"):
+            with self.subTest(field=name):
+                key = json.dumps(name) + ":"
+                self.assertIn(key, raw)
+                path.write_text(raw.replace(key, key + "false," + key, 1), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate"):
+                    check(*self.runs)
+
+    def test_run_names_must_identify_three_distinct_receipts(self):
+        runs = []
+        for run in self.runs:
+            destination = self.root / (run.name + "-parent") / "run"
+            destination.parent.mkdir()
+            runs.append(run.rename(destination))
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            check(*runs)
+
+    def test_guard_observations_belong_to_the_api_and_must_each_pass_once(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            original = path.read_bytes()
+            required = ["stale_receipt", "unrelated_link"]
+            invalid = [None, dict.fromkeys(required, False), required + required, required[:1]]
+            invalid.append([] if run == self.runs[-1] else required)
+            for guards in invalid:
+                with self.subTest(run=run.name, guards=guards):
+                    save(path, dict(json.loads(original), guards=guards))
+                    with self.assertRaisesRegex(ValueError, "rejection"):
+                        check(*self.runs)
+            path.write_bytes(original)
+
+    def test_both_receipt_versions_require_integer_one(self):
+        path = self.runs[-1] / "opened-companion.json"
+        original = path.read_bytes()
+        for nested in (False, True):
+            for version in (True, 1.0, "1", 2, None):
+                with self.subTest(nested=nested, version=version):
+                    data = json.loads(original)
+                    row = data["results"]["source"]
+                    receipt = row["WorkingProject"] if nested else row
+                    receipt["Version"] = version
+                    save(path, data)
+                    with self.assertRaisesRegex(ValueError, "version"):
+                        check(*self.runs)
+
+    def test_runtime_must_be_a_nonblank_string_even_when_all_callers_agree(self):
+        for runtime in (" ", True, 31.2):
+            with self.subTest(runtime=runtime):
+                for run in self.runs:
+                    path = run / "opened-companion.json"
+                    save(path, dict(read(path), runtime=runtime))
+                with self.assertRaisesRegex(ValueError, "runtime"):
+                    check(*self.runs)
+
+    def test_observation_maps_have_exactly_the_requested_roles(self):
+        path = self.runs[0] / "opened-companion.json"
+        original = path.read_bytes()
+        for field in ("results", "native", "configurations"):
+            observed = json.loads(original)[field]["source"]
+            for value in (None, ["source"], {}, {"source": observed, "previous": observed}):
+                with self.subTest(field=field, value=value):
+                    data = json.loads(original)
+                    data[field] = value
+                    save(path, data)
+                    with self.assertRaisesRegex(ValueError, "roles"):
+                        check(*self.runs)
+
     def test_previous_button_cannot_report_its_old_assembly_as_current(self):
         path = self.runs[1] / "opened-companion.json"
         data = read(path)
@@ -125,6 +195,16 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "activated CAD"):
             check(*self.runs)
 
+    def test_matching_loading_placeholders_are_not_active_configurations(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            data = read(path)
+            for role, row in data["results"].items():
+                row["ActiveConfiguration"] = data["configurations"][role] = "??Config??"
+            save(path, data)
+        with self.assertRaisesRegex(ValueError, "activated CAD"):
+            check(*self.runs)
+
     def test_both_routes_must_activate_the_same_configuration(self):
         for run in self.runs[1:]:
             path = run / "opened-companion.json"
@@ -138,7 +218,7 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
     def test_nested_saved_project_receipt_must_match_the_actual_working_copy(self):
         path = self.runs[2] / "opened-companion.json"
         original = path.read_bytes()
-        for field, value in (("VehicleNamespace", "other"), ("Version", 2), ("ProfileConfiguration", "Default"),
+        for field, value in (("VehicleNamespace", "other"), ("ProfileConfiguration", "Default"),
                              ("ProfilePath", self.fixture["source"] + ".profile.json"), ("ProfileSource", "defaults")):
             with self.subTest(field=field):
                 data = json.loads(original)
@@ -159,6 +239,19 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "saved inputs differ"):
                         check(*self.runs)
             path.write_bytes(original)
+
+    def test_input_count_and_paths_cannot_be_coerced(self):
+        path = self.runs[-1] / "opened-companion.json"
+        original = read(path)
+        inputs = original["inputs"]
+        first = Path(next(iter(inputs)))
+        alias = str(first.parent) + "/./" + first.name
+        for change in (dict(preserved=10.0), dict(inputs=None),
+                       dict(inputs={**inputs, alias: inputs[str(first)]})):
+            with self.subTest(field=next(iter(change))):
+                save(path, dict(original, **change))
+                with self.assertRaisesRegex(ValueError, "saved inputs differ"):
+                    check(*self.runs)
 
     def test_invalid_history_is_rejected_before_comparing_hashes(self):
         current = read(Path(self.fixture["receipt"]))
