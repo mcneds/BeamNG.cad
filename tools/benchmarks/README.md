@@ -9,6 +9,39 @@ contains the procedural recipe, analytic expectations, portable capture,
 generated baseline and numerical receipt. The [input audit](AUDIT.md) records
 which existing assets were reused and their distribution terms.
 
+## Prepare a separate straight-line design study
+
+[prepare_balanced_roadster.py](prepare_balanced_roadster.py) keeps the v1
+capture, golden hashes and production defaults intact. The v1 engine sits on
+the centerline while the CVT and its shaft sit to one side. The study offsets
+the housing by the negative lateral first moment of the assembly divided by
+engine mass. The 320 mm wide housing keeps its volume and contains the three
+original mounting points. Its inertia changes. The tool checks the analytical
+mass, lateral center and frame mounting plan before publishing a new local
+capture. The loaded node floor is 1.5 kg and the wheel support floor is 2 kg.
+These are numerical support settings, separate from the CAD mass. The
+simulated center of mass can still differ from the analytic center.
+
+Use the benchmark environment below and a fresh output directory. On a
+configured Windows workstation, run these commands together from the root.
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-study
+$run = $env:BEAMNG_CAD_RUN_ROOT
+python -B tools/benchmarks/prepare_balanced_roadster.py "$run/design"
+if ($LASTEXITCODE) { throw "Design preparation failed" }
+$capture = "$run/design/capture/capture.json"
+$snapshot = (Get-FileHash $capture -Algorithm SHA256).Hash.ToLowerInvariant()
+python -B beamng.cad/FramePipeline/vehicle_capture.py build $capture --snapshot $snapshot --device rearReduction --ratio 8 --output "$run/vehicle"
+```
+
+Keep the capture and its machine-specific paths local. Use the revision from
+`vehicle/capture-build.json` for separate settle, acceleration and braking
+recordings in owned Drive profiles. Compare against the unchanged v1 vehicle
+on the same runtime with the same 0.50 m acceleration drift limit. Record
+the result against the design that was driven. A passing run here cannot
+qualify v1, another vehicle or a real assembly.
+
 ## Verify a fresh checkout
 
 Use CPython 3.12.16 and the versions in [requirements.txt](requirements.txt).
