@@ -98,9 +98,9 @@
     },
     {
       "controls": ["check-graph"],
-      "sites": ["UI/ComponentWorkflow.Driveline:CheckRequested", "UI/DrivelinePanel:Check graph"],
-      "effect": "Resolve pending changes and possible clutch repair before checking the graph against refreshed references.",
-      "check": "Compare graph issues by endpoint and distinguish a repair offer from an applied edit. Cancel without running the check."
+      "sites": ["UI/ComponentWorkflow.Driveline:CheckRequested", "UI/DrivelinePanel:RequestGraphCheck", "Preparation/DrivelineCheck:CheckReport"],
+      "effect": "Resolve pending edits and possible clutch repair. Run driveline.checkGraph on the saved project. Publish the checked torque routes and any refreshed anchor positions together.",
+      "check": "Compare endpoint errors, directed routes, refreshed points and hashes. Stop on cancellation or a clutch offer. Reject exchanged routes, stale owners and blocked writes."
     },
     {
       "controls": ["choose-build"],

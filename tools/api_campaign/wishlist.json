@@ -562,6 +562,20 @@
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local."
     },
     {
+      "id": "driveline-check-graph",
+      "title": "Check the saved driveline torque paths",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Driveline editor and SolidWorks automation clients",
+      "direction": "Pinned assembly and graph to refreshed anchors and torque routes",
+      "decision": "Does the saved graph have a valid route from every output to the intended input?",
+      "input": "Project ID and hash, document, configuration, update stamp, cancellation token and worker settings",
+      "output": "Saved project and graph digests, refreshed anchors, device and shaft counts, route report and digest",
+      "source": "beamng.cad/Preparation/DrivelineCheck.cs",
+      "milestone": "driveline-check-graph",
+      "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report."
+    },
+    {
       "id": "driveline-apply-graph",
       "title": "Commit an authored driveline graph",
       "state": "available",

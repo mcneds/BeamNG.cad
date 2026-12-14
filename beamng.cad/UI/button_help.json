@@ -239,7 +239,7 @@
   {"id":"refresh-companion-geometry","group":"Components","label":"Refresh assigned geometry too","description":"Include assigned geometry when you next choose Update companion assembly. Checking this box leaves the current revision unchanged.","name":"RefreshCompanionGeometry","coverage":"interface"},
   {"id":"load-4wd-sample","group":"Driveline and suspension","label":"Load 4WD sample","description":"Load the sample four-wheel-drive graph into the driveline editor.","coverage":"planned"},
   {"id":"fit","group":"Driveline and suspension","label":"Fit","description":"Fit the entire device graph in the driveline canvas.","coverage":"interface"},
-  {"id":"check-graph","group":"Driveline and suspension","label":"Check graph","description":"Resolve pending graph edits and check the driveline for invalid connections.","coverage":"planned"},
+  {"id":"check-graph","group":"Driveline and suspension","label":"Check graph","description":"Resolve pending edits and refresh referenced CAD points. Check torque paths for invalid connections before saving the refreshed points and route report.","coverage":"public","operations":["driveline.checkGraph"]},
   {"id":"delete-weld","group":"Materials and joints","label":"Delete","description":"Remove the selected weld from the draft. Approve the welds to commit the reviewed set.","coverage":"planned"},
   {"id":"define-frame-command","group":"SolidWorks command bar","label":"Define Frame","description":"Open the Frame page to define the frame selection.","coverage":"interface"},
   {"id":"show-frame-selection-command","group":"SolidWorks command bar","label":"Show Frame Selection","description":"Highlight the saved frame selection in the active assembly configuration.","coverage":"planned"},

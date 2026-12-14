@@ -30,6 +30,21 @@ saved draft can still have unassigned sockets.
 See [saving a driveline graph](../../reference/automation-api/#save-a-driveline-graph)
 for the automation inputs and receipt.
 
+## Check the torque paths
+
+**Check graph** first asks how to handle pending edits. Cancel to keep
+working. If the editor offers a launch clutch, review the proposed change,
+apply the graph and run the check again.
+
+Keep the saved assembly and configuration active. The check refreshes
+referenced points and follows each output through its shaft sections.
+On success, the project and route report record the same check. Inspect
+the logged routes and correct any unexpected destination before building.
+A connectivity pass leaves shaft measurements and motion tests open.
+
+See [checking torque paths](../../reference/automation-api/#check-the-saved-torque-paths)
+for automation and report details.
+
 ## Prepare a two-section shaft
 
 For a two-section front propshaft:

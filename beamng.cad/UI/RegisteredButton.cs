@@ -73,6 +73,7 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class DrivelinePanel
     {
+        void IDrivelinePanelCommands.CheckDrivelineGraph() => RunEditor(RequestGraphCheck);
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
     }
 
