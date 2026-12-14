@@ -76,7 +76,8 @@ class ApiProgressTests(unittest.TestCase):
         checkpoint = self.root / "checkpoint.json"
         state = json.loads(checkpoint.read_bytes())
         gate = next(row for row in state["milestones"] if row["id"] == gate_id)
-        for case in ("duplicate", "boolean", "false guards", "repeated guard", "extra role", "blank configuration"):
+        for case in ("duplicate", "boolean", "false guards", "repeated guard", "extra role",
+                     "blank configuration", "loading configuration"):
             with self.subTest(case=case):
                 receipt = json.loads(original)
                 if case == "boolean":
@@ -87,10 +88,10 @@ class ApiProgressTests(unittest.TestCase):
                     receipt["guards"].append("stale_receipt")
                 elif case == "extra role":
                     receipt["observations"]["source-button"]["previous"] = {}
-                elif case == "blank configuration":
+                elif case in ("blank configuration", "loading configuration"):
                     for roles in receipt["observations"].values():
                         for observed in roles.values():
-                            observed["configuration"] = " "
+                            observed["configuration"] = " " if case == "blank configuration" else "??Config??"
                 raw = json.dumps(receipt).encode()
                 if case == "duplicate":
                     raw = b'{"guards":false,' + raw[1:]

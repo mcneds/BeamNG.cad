@@ -5,9 +5,9 @@ import math
 import re
 
 if __package__:
-    from .check_companion_open import unique_fields
+    from .check_companion_open import resolved_configuration, unique_fields
 else:
-    from check_companion_open import unique_fields
+    from check_companion_open import resolved_configuration, unique_fields
 
 
 def same_fields(actual, expected, fields):
@@ -709,7 +709,7 @@ def companion_opening(evidence, receipt):
         if not (results[role + "-button"][role] == observed and observed["association"] == role
                 and all(digest(observed[key]) for key in ("input", "working", "profile", "assembly"))
                 and observed["identity"] == evidence["workingProjectId"]
-                and isinstance(observed["configuration"], str) and observed["configuration"].strip()):
+                and resolved_configuration(observed["configuration"])):
             return False
     return (results["api"]["source"]["input"] != results["api"]["previous"]["input"] and
             same_fields(results["api"]["source"], results["api"]["previous"], ("working", "profile", "identity", "assembly", "configuration")))

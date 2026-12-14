@@ -195,6 +195,16 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "activated CAD"):
             check(*self.runs)
 
+    def test_matching_loading_placeholders_are_not_active_configurations(self):
+        for run in self.runs:
+            path = run / "opened-companion.json"
+            data = read(path)
+            for role, row in data["results"].items():
+                row["ActiveConfiguration"] = data["configurations"][role] = "??Config??"
+            save(path, data)
+        with self.assertRaisesRegex(ValueError, "activated CAD"):
+            check(*self.runs)
+
     def test_both_routes_must_activate_the_same_configuration(self):
         for run in self.runs[1:]:
             path = run / "opened-companion.json"

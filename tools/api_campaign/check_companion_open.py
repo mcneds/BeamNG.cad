@@ -14,6 +14,10 @@ def unique_fields(pairs):
     return fields
 
 
+def resolved_configuration(value):
+    return isinstance(value, str) and value.strip() not in ("", "??Config??")
+
+
 def read(path):
     return json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
 
@@ -97,7 +101,7 @@ def check(source_button, previous_button, api):
                     or Path(row["ReceiptPath"]) != receipt or row["ReceiptSha256"] != pin(receipt)
                     or row["SourceProject"] != current["SourceProject"] or row["SourceDocument"] != current["SourceDocument"]
                     or row["ActiveAssembly"] != data["native"][role] or row["ActiveAssembly"] != saved["SourceDocument"]
-                    or not isinstance(row.get("ActiveConfiguration"), str) or not row["ActiveConfiguration"].strip()
+                    or not resolved_configuration(row.get("ActiveConfiguration"))
                     or row["ActiveConfiguration"] != data["configurations"][role]
                     or working["Operation"] != "project.openSaved" or working["Selection"] != "explicit"
                     or working["VehicleNamespace"] != saved["Identity"]["namespace"]
