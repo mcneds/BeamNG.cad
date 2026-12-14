@@ -42,5 +42,11 @@
     "addInSha256": "c7b2f642884d48985df4ef672f412b7ae68ef7ccd17c73428c7f456338f15971",
     "matchingReceiptSha256": "3fe25f6ee885398a8c04aeb41a0da2ad0903c9baa1885b41ba91e5ac3ccf89f1",
     "result": "222 assertions passed. A late replacement restored the actual displaced selection. A second writer during rollback kept its selection and the retained original. Locked cleanup identified only the retained file and continued processing the other files. Both buttons and the independent client returned matching receipts with no pending cleanup on success."
+  },
+  "retainedLinks": {
+    "compiledRevision": "a89af946dca7fd9935c81351c9e87c14d3d399ce",
+    "run": "api-linked-20261214-163332-022d2136",
+    "matchingReceiptSha256": "af09ed2430c4e533ae7881296e4a63e711c4617db2a1eaf9bf03089cd79feede",
+    "result": "225 managed companion assertions passed. Before each reset, the fixture retained both published links and the previous source link. A separate reader matched all nine file hashes to their respective receipts after the suite finished. The client and both controls returned identical bytes."
   }
 }

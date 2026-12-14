@@ -200,8 +200,11 @@ Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
 in Windows PowerShell STA with the registration-disabled add-in. The
 [attachment evidence](evidence/companion-attachment.json) records the assessed
 revision. The `attachment` folder holds `workspace.json`, `components.json` and
-`client.json`. Compare their exact bytes. Reusing the same absolute project paths
-after restoring the prior link files keeps the three requests comparable.
+`client.json`. Compare their exact bytes. For each caller, hash the retained
+`-source.json`, `-working.json` and `-previous.json` files and compare them with
+`SourceLinkSha256`, `WorkingLinkSha256` and `Review.PreviousSourceSha256`.
+The fixture copies these files before restoring the original links, so each
+caller starts with the same project paths and previous choice.
 
 The two production controls invoke the same dialog. The managed fixture supplies
 the filename and confirmation, then exercises the actual click handlers. Check

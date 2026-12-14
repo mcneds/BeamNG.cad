@@ -322,7 +322,7 @@
       "label": "Save the reviewed source and working companion links",
       "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
       "evidence": "evidence/companion-attachment.json",
-      "evidenceSha256": "7491e5948ce4cf0da652deb37ff734e11de003539efc8621d66347d0d7888d39"
+      "evidenceSha256": "920e3dd9517ccdb4aeaf707b11ed3f332ac1af759bdb8bd4fce7275d3e504a94"
     },
     {
       "id": "offline-experiments",

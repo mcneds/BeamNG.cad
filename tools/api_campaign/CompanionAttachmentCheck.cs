@@ -132,6 +132,7 @@ public static partial class CompanionStateTest
         CompetingWriters(output,CompanionAttachment.Review(path,Hash(path),receipt));
         Preserved(folder,before);
         string expected = null;
+        byte[] expectedLink = null;
         foreach (var caller in new[]{"client","workspace","components"})
         {
             var settingsPath = Path.Combine(output, caller + ".xml");
@@ -234,7 +235,11 @@ public static partial class CompanionStateTest
                             }
                             else
                             {
-                                if (caller=="client") expected=result;
+                                if (caller=="client")
+                                {
+                                    expected=result;
+                                    expectedLink=File.ReadAllBytes(sourceLink);
+                                }
                                 Check(!string.IsNullOrEmpty(result)&&result==expected,caller+" complete attachment receipt matches client");
                                 var links=code.GetType("BeamNG.Cad.Preparation.CompanionAssemblyLink");
                                 foreach(var file in new[]{path,working})
@@ -244,6 +249,12 @@ public static partial class CompanionStateTest
                                 Check(original.SequenceEqual(File.ReadAllBytes(backup))&&Hash(sourceLink)==Hash(workingLink)&&
                                     before.All(row=>row.Key==sourceLink||row.Key==backup||after[row.Key]==row.Value)&&
                                     after.Keys.All(file=>file==workingLink||file==backup||before.ContainsKey(file)),caller+" only writes links and expected backup");
+                                Check(expectedLink!=null&&expectedLink.SequenceEqual(File.ReadAllBytes(sourceLink))&&
+                                    expectedLink.SequenceEqual(File.ReadAllBytes(workingLink)),
+                                    caller+" saved both links with the exact client bytes");
+                                File.Copy(sourceLink,Path.Combine(output,caller+"-source.json"));
+                                File.Copy(workingLink,Path.Combine(output,caller+"-working.json"));
+                                File.Copy(backup,Path.Combine(output,caller+"-previous.json"));
                                 File.WriteAllText(Path.Combine(output,caller+".json"),result);
                             }
                         }
