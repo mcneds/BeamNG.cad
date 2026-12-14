@@ -305,7 +305,9 @@
     },
     "records": [
       "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModCalibrationInputs",
       "FramePipeline.ModIdentityExport",
+      "FramePipeline.ModParentPins",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"
     ],

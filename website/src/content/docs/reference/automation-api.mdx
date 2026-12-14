@@ -145,9 +145,16 @@ var hull = PackagePreview.Create(project, hullPath, hullSha256, build, version: 
 For either call, use the full path and lowercase SHA-256 of the source file.
 For a rendering, locate `work/mochi_hull.off` beside the selected receipt
 or follow its `parent_receipt` links to the first saved hull. The operation
-checks the chain, including archive hashes and the project owner. When the
-chain reaches an older build without an owner, its JBeam must match the
-original source digest in the selected export.
+checks the project owner and each archive hash. A component or vehicle
+revision pins the frame or baseline receipt. Selector edits carry those
+pins forward. For an export from an older package without an owner,
+the original JBeam must match the source digest in the export.
+
+The renderer accepts polygon outlines and the beam pairs saved by a
+fixed-graph refit. When calibration recorded a hull digest, the OFF file
+must still match it. Restore the recorded hull if the file has changed.
+Older records without that digest only verify the supplied hull hash
+against the current file.
 
 The receipt identifies the source, ordered receipt hashes, image dimensions
 and output digest. Use its `PreviewImage` and `PreviewSha256` in the profile

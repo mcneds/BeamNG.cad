@@ -3337,7 +3337,7 @@
           "Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."
         ],
         "acceptedProvenance": [
-          "A chosen image or the selected package's work/mochi_hull.off. Parent builds must match the project and source revision. A legacy parent must contain the original exported JBeam source."
+          "A chosen image or work/mochi_hull.off from the selected build's frame. Verify parent receipt pins, project ownership, archives, exported JBeam source for legacy parents and any recorded calibration hull hash. Fixed-graph refits can contain beam pairs."
         ],
         "outputs": [
           "Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."

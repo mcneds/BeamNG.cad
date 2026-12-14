@@ -37,6 +37,7 @@ namespace BeamNG.Cad.FramePipeline
         [DataMember] public int version=0;
         [DataMember] public ProjectIdentity identity=null;
         [DataMember] public ModIdentityExport identity_export=null;
+        [DataMember] public ModParentPins component_provenance_sha256=null;
         [DataMember] public string status=null;
         [DataMember] public string zip_file=null;
         [DataMember] public string zip_sha256=null;
@@ -54,8 +55,20 @@ namespace BeamNG.Cad.FramePipeline
     }
     [DataContract] internal sealed class ModCalibrationRecord
     {
+        [DataMember] public ModCalibrationInputs input_sha256=null;
         [DataMember(Name="case")] public string MaterialCase=null;
         [DataMember] public string generation=null;
+    }
+    [DataContract] internal sealed class ModCalibrationInputs
+    {
+        [DataMember(Name="mochi_hull.off")] public string Hull=null;
+    }
+    [DataContract] internal sealed class ModParentPins
+    {
+        [DataMember(Name="provenance/frame-receipt.json")] public string Frame=null;
+        [DataMember(Name="provenance/baseline-receipt.json")] public string Baseline=null;
+        [DataMember(Name="provenance/wheel-reuse-baseline-receipt.json")] public string WheelBaseline=null;
+        internal string Parent => WheelBaseline ?? Baseline ?? Frame;
     }
     [DataContract] internal sealed class ModSelectorInfo
     {
@@ -160,8 +173,8 @@ namespace BeamNG.Cad.FramePipeline
         }
         internal static string RenderHull(string hull,string profilePath)
         {
-            PreviewSurface surface;
-            try { surface=PreviewSurface.ReadOff(hull,default,1,CancellationToken.None); }
+            (System.Windows.Media.Media3D.Point3D[] Vertices,int[] Indices) surface;
+            try { surface=PreviewSurface.ReadWireframe(hull); }
             catch(Exception error) when(error is InvalidDataException||error is FormatException||
                 error is IndexOutOfRangeException||error is OverflowException)
             {
@@ -174,10 +187,9 @@ namespace BeamNG.Cad.FramePipeline
             using(var image=new Bitmap(1024,576))using(var g=Graphics.FromImage(image))using(var pen=new Pen(Color.FromArgb(245,165,50),2))using(var font=new Font("Segoe UI",15))
             {
                 g.Clear(Color.FromArgb(35,40,46));g.SmoothingMode=SmoothingMode.AntiAlias;
-                var indices=surface.Triangles;
-                for(var triangle=0;triangle<indices.Length;triangle+=3)
-                    for(var side=0;side<3;side++)
-                        g.DrawLine(pen,project(indices[triangle+side]),project(indices[triangle+(side+1)%3]));
+                var indices=surface.Indices;
+                for(var edge=0;edge<indices.Length;edge+=2)
+                    g.DrawLine(pen,project(indices[edge]),project(indices[edge+1]));
                 g.DrawString("CAD frame hull",font,Brushes.White,20,535);return SaveImage(image,profilePath);
             }
         }

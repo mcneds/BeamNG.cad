@@ -87,7 +87,7 @@ namespace BeamNG.Cad.FramePipeline
         internal string Resolve(PackageDeliveryInspection selected)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string path = selected.ReceiptPath, original = null;
+            string path = selected.ReceiptPath, original = null, parent = null, hull = null;
             for (int i = 0; i < 32 && !string.IsNullOrWhiteSpace(path); ++i)
             {
                 if (!Path.IsPathRooted(path) || !File.Exists(path) || !seen.Add(Path.GetFullPath(path)))
@@ -103,10 +103,17 @@ namespace BeamNG.Cad.FramePipeline
                 var archive = Pin(ModPackage.ResolveArchive(path, record));
                 if (ModPackage.Hash(archive) != record.zip_sha256 || (i == 0 && record.zip_sha256 != selected.ArchiveSha256))
                     throw new InvalidDataException("changed_archive: refresh the package and check its parents.");
-                if (selected.BuildProjectId != null)
+                var inherited = record.component_provenance_sha256?.Parent;
+                if (parent != null)
                 {
-                    if (i == 0) original = record.identity_export?.source_sha256;
-                    else if (record.identity == null)
+                    // Selector-only revisions copy their parent's provenance unchanged.
+                    // A physical revision pins the exact bytes of its baseline or frame receipt.
+                    if (hash != parent && (record.identity == null || inherited != parent))
+                        throw new InvalidDataException("wrong_hull: restore the frame or baseline receipt pinned by this build.");
+                }
+                else if (selected.BuildProjectId != null && i != 0)
+                {
+                    if (record.identity == null)
                     {
                         archive.Position = 0;
                         using var zip = new ZipArchive(archive, ZipArchiveMode.Read, true);
@@ -118,8 +125,19 @@ namespace BeamNG.Cad.FramePipeline
                     else if (original == null || record.identity_export?.source_sha256 != original)
                         throw new InvalidDataException("wrong_hull: review the selected build's source revision.");
                 }
+                parent = inherited;
+                original = original ?? record.identity_export?.source_sha256;
+                var digest = record.calibration?.input_sha256?.Hull;
+                if (digest != null && hull != null && digest != hull)
+                    throw new InvalidDataException("wrong_hull: the parent calibration belongs to a different frame.");
+                hull = hull ?? digest;
                 var candidate = Path.Combine(Path.GetDirectoryName(path), "work", "mochi_hull.off");
-                if (File.Exists(candidate)) return candidate;
+                if (parent == null && File.Exists(candidate))
+                {
+                    if (hull != null && ModPackage.Hash(Pin(candidate)) != hull)
+                        throw new InvalidDataException("wrong_hull: restore the OFF file recorded by frame calibration.");
+                    return candidate;
+                }
                 path = record.parent_receipt;
             }
             throw new FileNotFoundException("missing_hull: choose an image or restore the selected build's hull.");
