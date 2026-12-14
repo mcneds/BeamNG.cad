@@ -1,0 +1,98 @@
+{
+  "gate": "material-assignment-managed",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "9c0e3886c6b3e2adb3b9cd447b1110232ffa6f69",
+  "base": "351f0ae1c198c6cf888de51099a02b6d779a241a",
+  "run": "api-linked-20261214-232515-62212b0c",
+  "addInSha256": "8070f1370bdf7214cccade5533ab3f29afccc391514fa5f1d60d3d6e9d248de9",
+  "auditSha256": "3a75fd8de49547cf2f96766780a12412ad8c4df6c5725a9a4b57864ec48c9c1a",
+  "operations": {
+    "material.reviewCadAssignment": [
+      "assign-material",
+      "assign-to-cad-selection",
+      "set-material-for-current-cad-selection",
+      "set-material-for-saved-component",
+      "set-material-for-saved-frame"
+    ],
+    "material.applyCadAssignment": [
+      "assign-material",
+      "assign-to-cad-selection",
+      "set-material-for-current-cad-selection",
+      "set-material-for-saved-component",
+      "set-material-for-saved-frame"
+    ]
+  },
+  "fixture": "Registration-disabled Windows build. STA on an inactive desktop with a managed assembly, part, three body occurrences, two database entries, a saved component, a saved frame and one coilover override.",
+  "checks": [
+    "Production Windows Forms buttons and modal picker and an independent client ran with restored saved inputs and modeled CAD state. Seven pairs matched byte for byte, including entry digest, occurrence and target scopes, part inheritance, unchanged body, possible writes, unconfirmed target, invalidated groups and saved SHA-256. Both callers checked project and backup digests. A frame-only assignment left the project unchanged.",
+    "Originally only the UI invalidated component geometry after an assignment. The client then failed the project revision check on the next read. Both paths now use the same saved invalidation and report concurrent edit recovery without overwriting the intervening revision.",
+    "Picker cancellation preserved material state. Changed current selection, expanded sheet inheritance and a changed frame were refused from the UI. The client refused unsupported versions, a choice from another review, changed library entry, changed scope, configuration, stamp, selection, project and cancellation before any writes.",
+    "A stop after one write retained one confirmation and one remaining target. Failed readback retained the possible write and invalidation. A concurrent edit after the CAD write produced a recovery warning, a null saved digest and preserved external bytes."
+  ],
+  "repeat": "Use Enter-DevelopmentStorage, build with XCadRegDll=false into an isolated bin and run tools/api_campaign/Test-CadMaterials.ps1 with -BuildDirectory and a fresh -Destination on an inactive desktop. Retain audit.json privately.",
+  "nativePending": "See material-assignment-native and Compare reviewed CAD material assignments in tools/api_campaign/README.md. Repeat all five scopes in a coordinated SolidWorks slot, record actual native state and read back after save and reopen. This managed run does not establish native acceptance.",
+  "pairs": {
+    "audit": {
+      "sha256": "28f34b28e17cebe226a0d483c2a8946e104aefa20f22caf795d240ba8debcfdc",
+      "assigned": 1,
+      "current": 0,
+      "unconfirmed": 0,
+      "invalidated": [
+        "spring"
+      ]
+    },
+    "component": {
+      "sha256": "1c56e27b815856447b8c298c9c156236cad90c6e3841431e1fc2a1afe96752c2",
+      "assigned": 1,
+      "current": 1,
+      "unconfirmed": 0,
+      "invalidated": [
+        "spring"
+      ]
+    },
+    "frame": {
+      "sha256": "5722eff6ad80dbe23f43df790c02fb775c80e20a7ba9777628b49bd5c1a48831",
+      "assigned": 1,
+      "current": 0,
+      "unconfirmed": 0,
+      "invalidated": []
+    },
+    "selection": {
+      "sha256": "303b6b72d4e60fa1c9251a28e399cc67d05a44030042e1be02c551961426c5b6",
+      "assigned": 1,
+      "current": 0,
+      "unconfirmed": 0,
+      "invalidated": [
+        "spring"
+      ]
+    },
+    "selection-incomplete": {
+      "sha256": "8278b2d3ecf8c37e8f1feafcee254c2f374ae1bfe13a3190134c769ef56d2747",
+      "assigned": 0,
+      "current": 0,
+      "unconfirmed": 1,
+      "invalidated": [
+        "spring"
+      ]
+    },
+    "selection-sheet": {
+      "sha256": "20438c0bb4e6f264ffeb9baef41fc5ab133202934260ca24ec835e51ea63b357",
+      "assigned": 1,
+      "current": 0,
+      "unconfirmed": 0,
+      "invalidated": [
+        "spring"
+      ]
+    },
+    "solidSelection": {
+      "sha256": "97cc8a98cae6a317a6a52177c681fc7957a3c3f01ba551e7bde68014c9b15e06",
+      "assigned": 1,
+      "current": 0,
+      "unconfirmed": 0,
+      "invalidated": [
+        "spring"
+      ]
+    }
+  }
+}
