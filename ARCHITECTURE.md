@@ -45,7 +45,7 @@ See the [contributor guide](CONTRIBUTING.md#development-philosophy) for the proj
 
 ## Engineering contract admission
 
-The [contract audit](tools/campaigns/areas/architecture/audit.md) maps public operations, executable workers, saved CLR records and owner-issued operation factories to their owners. Run `python tools/campaigns/areas/architecture/audit.py` for source admission, or `--lookup component.captureMountPoints` to find an owner and refusal fixture. Windows add-in builds also inspect the compiled assembly for public entry points, private session constructors and externally writable instance members.
+The [contract audit](tools/campaigns/areas/architecture/audit.md) maps public operation IDs to their expected entry points and registers executable workers, saved CLR records and owner-issued factories. Run `python tools/campaigns/areas/architecture/audit.py --lookup companion.openLinked` to find the owner and refusal fixture. Windows builds compare compiled methods and overload counts with the inventory and reject exposed session constructors, writes and helper methods. Use [CompanionOpening.Open](beamng.cad/Preparation/CompanionOpening.cs) for linked activation. Its private helper requires the pinned link.
 
 Components Capture is the first action dispatched through the [generated button factory](tools/generate-action-buttons.py). Its [registered adapter](beamng.cad/UI/ComponentWorkflow.RegisteredActions.cs) receives the catalogued native entry point, while [ButtonHandbook](beamng.cad/UI/ButtonHandbook.cs) retains its stable help identity when a caption changes. Other controls retain their current construction. Source registration and managed fixtures do not establish native CAD acceptance or physical vehicle qualification.
 
