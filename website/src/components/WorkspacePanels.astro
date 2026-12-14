@@ -1,12 +1,15 @@
 ---
 import CapturedPanel from './CapturedPanel.astro';
 import { sections } from '../handbook/panels';
+import reference from '../data/api-reference.json';
+const anchors = new Set(reference.buttons.map(b => b.id));
 ---
 {Array.from(sections, ([stage, entries]) => <section>
   <h2 id={'section-' + stage.toLowerCase()}>{stage}</h2>
   <details class="stage"><summary>Show controls ({entries.length})</summary>
     {entries.map(({button}) => <section id={button.id}><details class="menu-context">
       <summary>{button.text}</summary><CapturedPanel id={button.id} />
+      {anchors.has(button.id) && <a href={'../add-in-buttons/#' + button.id}>Button reference</a>}
     </details></section>)}
   </details>
 </section>)}
