@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T18:24:33Z",
+  "observed": "2026-12-14T18:35:47Z",
   "next": "Verify customization and installation against the selected revision. Retain separate live Workspace and Components opening checks with the release owner.",
   "nativeJob": {
     "status": "verified",
@@ -336,7 +336,7 @@
       "label": "Select a reviewed build without installing it",
       "acceptance": "Compare the saved selection, receipt and reopened project after the manager and client choose B while A is installed. Reject a different owner, a missing selector, stale inputs and locked project or settings files without changing either selection or backups.",
       "evidence": "evidence/package-select-build.json",
-      "evidenceSha256": "edef8c5d05477f994a6b16fe8ba0ea9f45077d8d918f8e754d563cd2dd2acd2e"
+      "evidenceSha256": "470bfeb60419545d5b8f75c19e1657e2a3bac7831545daf2f7964fb9a36b9c2b"
     },
     {
       "id": "offline-experiments",

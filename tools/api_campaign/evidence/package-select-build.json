@@ -36,5 +36,24 @@
     "selectedArchiveSha256": "05e070cb2e229a3da95040b10b530100b71a7ebd6df51b74b52df5a6106c6f65",
     "installedArchiveSha256": "5f022fb85d01646d5a8775428103200d6ac407fbd6737d4b3a3474ea319afe4e",
     "checks": "Repeated both saves and all 23 refusals with the same replacement and rollback code used by companion.attach. Rechecked both Locate callers and the attachment client."
+  },
+  "reviewRegression": {
+    "applicationRevision": "4f09fb2e0ab2f61905779362e0c958a6504f3f48",
+    "base": "eadeabe9e2698b2f0d297c16a0d4ee4ac4ff1a53",
+    "run": "api-linked-20261214-183429-2b1211f4",
+    "buildRun": "api-linked-20261214-183409-4127a60e",
+    "addInSha256": "eedc12391afbcc905317326a30a3d0610fd33c7836f6aa172fcc983f9b32e5dd",
+    "matchingReceiptSha256": "6445ce144b1f48cac3a01d9062b172e8f59f5ebf26402bb2d9236e8741b5cba1",
+    "previousProjectSha256": "c81a1cfa508f16237d58bbd938b59c628c0cb83dbadd5ae8b8871552c7e9072b",
+    "savedProjectSha256": "3a42d69e5e0df4a49b3316742ec1b4bed48d01326ac239fdd35e0fedce5b47c7",
+    "selectedReceiptSha256": "247644b1c74089436af889b11b47bf7c15dc480e3ca5d41744c08d32b9511ed6",
+    "selectedArchiveSha256": "935167f56e032c0e818964a77a61389721e5c16234d874902262209f7a413c3c",
+    "installedArchiveSha256": "7a511e2a8cf947568ea98f72134f1f51509e4985abf835201e7c9ea53d0572a8",
+    "checks": [
+      "Both successful saves matched. All 15 client and 14 manager refusals preserved the file inventory and hashes. Recomputed ZIP hashes matched the malformed selectors. Both callers rejected empty metadata, a brand alone and a whitespace Name.",
+      "A second window changed verification mode and the mods directory. The manager adopted both and reported the installed A in the new directory after choosing B and refreshing.",
+      "After a stale selection refusal, Refresh status recovered a cleared project choice and Follow latest package recovered a missing receipt. The refresh actions preserved the files. Choosing B then backed up the intervening saved project in both cases.",
+      "The Apply and Install regression initially exposed a displayed selection change on a refused Apply. After separating refresh recovery from action preflight, the same check preserved the selected receipt and all files in api-linked-20261214-183426-5fe46b7c."
+    ]
   }
 }
