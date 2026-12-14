@@ -45,10 +45,11 @@ namespace BeamNG.Cad.FramePipeline
                 throw new ArgumentException("invalid_review: supply a version 1 package delivery inspection.");
             if (review.InstalledPath == null || string.IsNullOrWhiteSpace(gameDirectory) || !Path.IsPathRooted(gameDirectory))
                 throw new ArgumentException("missing_destination: inspect a mods folder and select the game installation directory.");
-            var directory = new DirectoryInfo(gameDirectory);
-            var game = directory.Parent == null ? directory.FullName : directory.FullName.TrimEnd(Path.DirectorySeparatorChar);
+            var game = PackageDeliveryInputs.ResolveDirectory(gameDirectory);
             using var inputs = new PackageDeliveryInputs(review);
             var mods = Path.GetDirectoryName(review.InstalledPath);
+            if (!string.Equals(PackageDeliveryInputs.ResolveDirectory(mods), mods, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("stale_installation: inspect the changed mods folder before installing again.");
             var receiptHash = await StaticFrameBuilder.InstallAsync(python, review.ReceiptPath, game, mods, progress,
                 reinstall, review.InstalledSha256 ?? "missing").ConfigureAwait(false);
             try

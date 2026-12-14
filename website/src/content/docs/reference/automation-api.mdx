@@ -213,7 +213,9 @@ inspection. A component package needs new verification after customization.
 
 If the selection fails, the saved profile and completed child remain available.
 Inspect the path from `revision.Child.ReceiptPath` and retry the selection
-after resolving the reported conflict. Applying again creates another child.
+after resolving the reported conflict. Use **Choose build** in the same
+manager to select that exact child. If the profile and preview still match,
+you can install it immediately. Applying again creates another child.
 If cancellation stops the worker, inspect any partial output and use only
 a completed build.
 
@@ -233,7 +235,11 @@ Console.WriteLine(installed.Action + " " + installed.InstalledPath);
 Console.WriteLine(installed.ReceiptSha256);
 ```
 
-Use absolute paths. The worker checks the previously reviewed hash or absence
+Use absolute paths. For a Windows junction, review the resolved build and
+mods paths. Installation records the resolved game folder and keeps any
+backup beside the destination mods folder.
+
+The worker checks the previously reviewed hash or absence
 under the mods folder lock. A `stale_installation` means the destination changed.
 Inspect it and decide again. Installation leaves the project selection and
 preferences alone.

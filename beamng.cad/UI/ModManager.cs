@@ -95,7 +95,7 @@ namespace BeamNG.Cad.UI
             receipt.Text=project?.LastBuildReceipt??settings.LastBuildReceipt;
             LoadProfile();
             unappliedEdits=false;metadataDirty=false;
-            foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
+            foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{pendingSelection=null;unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
             Shown+=(s,e)=>Guard(RefreshStatus);
             // A delayed activation after a picker must not replace the refusal or update
@@ -164,6 +164,7 @@ namespace BeamNG.Cad.UI
             Image next=null;
             if(input!=null){input.Position=0;using var original=Image.FromStream(input);next=new Bitmap(original);}
             imagePin=pin;
+            pendingSelection=null;
             var previous=picture.Image;picture.Image=next;previous?.Dispose();imagePath=file;unappliedEdits=true;metadataDirty=true;
         }
         private string profilePin, imagePin;
@@ -219,6 +220,7 @@ namespace BeamNG.Cad.UI
                 WriteLog("Profile saved. Inspect retained files "+string.Join(", ",LastProfileSave.CleanupPending));
         }
         internal PackageRevisionReceipt LastRevision { get; private set; }
+        private PackageRevisionReceipt pendingSelection;
         private async Task Apply()
         {
             LastRevision=null;
@@ -241,6 +243,8 @@ namespace BeamNG.Cad.UI
                         progress,CancellationToken.None);
             }
             var child=LastRevision.Child;
+            pendingSelection=LastRevision;
+            unappliedEdits=true;
             Action accept=null;
             try
             {
@@ -253,6 +257,7 @@ namespace BeamNG.Cad.UI
                     child.ReceiptPath+" "+error.Message,error);
             }
             accept();
+            pendingSelection=null;
             unappliedEdits=false;
             DisplayDelivery(child,!explicitBuild,LastSelection.SavedProject);
             if(LastSelection.CleanupPending.Length>0)
@@ -304,10 +309,17 @@ namespace BeamNG.Cad.UI
                 throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
             if(project!=null && selected.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
                 throw new InvalidDataException("stale_project: refresh the manager before choosing a build.");
+            var pending=pendingSelection;
+            var recover=pending!=null && !metadataDirty && selected.ReceiptPath==pending.Child.ReceiptPath &&
+                selected.ReceiptSha256==pending.Child.ReceiptSha256 && selected.ArchiveSha256==pending.Child.ArchiveSha256 &&
+                selected.ProjectId==pending.Child.ProjectId && selected.ProjectSha256==pending.Child.ProjectSha256 &&
+                pending.ProfilePath==profilePath && pending.ProfileSha256==profilePin && pending.PreviewSha256==imagePin &&
+                SavedFileBatch.Pin(profilePath)==profilePin && (imagePin==null || SavedFileBatch.Pin(imagePath)==imagePin);
             Action accept=null;
             LastSelection=PackageBuildSelection.CommitWithPreferences(selected,1,
                 files=>accept=settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath,mods));
             accept();
+            if(recover){pendingSelection=null;unappliedEdits=false;}
             DisplayDelivery(selected,false,LastSelection.SavedProject);
             if(LastSelection.CleanupPending.Length>0)
                 WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));

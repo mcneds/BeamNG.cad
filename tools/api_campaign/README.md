@@ -153,8 +153,16 @@ file and backups. The reducer checks each archive against its own raw hash
 and compares all ZIP bytes across clients except the DOS timestamp fields.
 Inspect the refusal traces for changed inputs and the recovery case with a
 locked project backup. Each caller must reuse the completed child after the
-lock clears. Compare replacement, unchanged retry and forced reinstall with
-each saved installation record. These checks cover files on disk only.
+lock clears. Install that child in the same manager, then edit a field and
+verify the next install is refused. Compare replacement, unchanged retry
+and forced reinstall with each saved installation record. These checks
+cover files on disk only.
+
+After reducing both clients on Windows, run
+`tools/api_campaign/Test-DeliveryJunctions.ps1 -BuildDirectory BIN -Fixture FOLDER -PythonExecutable PYTHON`
+once on the disposable fixture. It creates four NTFS junctions under the
+fixture. Check the resolved parent, child, game and mods paths and the
+actual backup and installation hashes in `junction-check/verified.json`.
 
 For the saved choice, prepare a fresh fixture as described below. In a new Windows PowerShell STA process, run `tools/api_campaign/Test-BuildSelection.ps1 -BuildDirectory BIN -Fixture FIXTURE`. The client calls `PackageBuildSelection.Commit` on an explicit review. The manager clicks **Choose build** with the file picker response supplied by the fixture. Compare the retained projects and receipts in `selection/proof`. Both callers begin with project and installed revision A. After selection the project points to B and the installation remains A. Refusals must leave the complete fixture file inventory and hashes unchanged. Only the manager updates the two recent paths in its isolated preferences.
 

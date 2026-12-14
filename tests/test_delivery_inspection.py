@@ -13,8 +13,25 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.api_campaign.check_delivery_inspection import check_actions, digest, prepare, read, save
+from tools.api_campaign.check_delivery_inspection import check_actions, check_install_request, digest, prepare, read, save
 from test_static_frame import pipeline
+
+
+class InstallationContractTests(unittest.TestCase):
+    def test_reject_wrong_destinations_and_coerced_worker_or_managed_fields(self):
+        root = Path("fixture")
+        managed = dict(Operation="package.install", Version=1, GameDirectory=str(root / "game"),
+                       ReinstallRequested=True, Review=dict(Version=1, HasPreview=True))
+        worker = dict(format="truemesh-static-frame-install", version=1, game_directory=str(root / "game"),
+                      reinstall_requested=True)
+        check_install_request(managed, worker, root, True)
+        for key, value in (("Version", True), ("Version", 1.0), ("GameDirectory", "elsewhere"),
+                           ("ReinstallRequested", 1), ("Review", {"Version": True}), ("Review", {"HasPreview": 1})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_install_request(dict(managed, **{key: value}), worker, root, True)
+        for key, value in (("version", True), ("game_directory", "elsewhere"), ("reinstall_requested", 1)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check_install_request(managed, dict(worker, **{key: value}), root, True)
 
 
 class DeliveryActionEvidenceTests(unittest.TestCase):

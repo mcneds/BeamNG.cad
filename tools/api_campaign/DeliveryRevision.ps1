@@ -91,6 +91,7 @@ function Test-RevisionRecovery([string]$folder) {
     $mods=Join-Path $folder 'mods'
     $output=Join-Path $folder 'builds'
     $preferences=Join-Path $folder 'settings.xml'
+    $game=Join-Path $folder 'game'
     $inspect=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
     $review=$inspect::Latest($project,$mods)
     $pin=HashFile $project
@@ -103,6 +104,7 @@ function Test-RevisionRecovery([string]$folder) {
         if($Mode -eq 'ui'){
             $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]$preferences))
             $settings.ModsDirectory=$mods
+            $settings.GameDirectory=$game
             $settings.FrameOutput=$output
             $settings.PythonExecutable=$PythonExecutable
             $vehicle=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$project))
@@ -146,6 +148,12 @@ function Test-RevisionRecovery([string]$folder) {
         }finally{$lock.Dispose()}
         $choice=$child.ReceiptPath
         if($form){
+            $probe.Click($form,$install,$managerType.GetProperty('IsBusy',$flags),'Reject the parent before recovery')
+            if($managerType.GetProperty('LastInstallation',$flags).GetValue($form) -or
+                !$form.Controls.Find('ModStatus',$true)[0].Text.Contains('Apply the edited name/image') -or
+                (HashFile $review.InstalledPath) -ne $review.InstalledSha256){
+                throw 'The original selection was installable before recovering the completed child.'
+            }
             $managerType.GetProperty('BuildPicker',$flags).SetValue($form,[Func[string]]{return $choice})
             (Button $form 'Choose build...').PerformClick()
             [Windows.Forms.Application]::DoEvents()
@@ -159,7 +167,27 @@ function Test-RevisionRecovery([string]$folder) {
            (HashFile $backup) -ne $pin -or @(Get-ChildItem -LiteralPath $output -Directory -Filter 'mod-*').Count -ne 1){
             throw 'Retry changed the installed file, lost the prior project or regenerated the child.'
         }
-        return @{profile=$profileSave;selected=$choice;receipt=$child.ReceiptSha256;previous=$pin;installed=$saved.InstalledSha256}
+        if($form){
+            $probe.Click($form,$install,$managerType.GetProperty('IsBusy',$flags),'Install recovered build')
+            $installed=$managerType.GetProperty('LastInstallation',$flags).GetValue($form)
+            if(!$installed){throw "Recovered child not installable: $($form.Controls.Find('ModStatus',$true)[0].Text)"}
+            $form.Controls.Find('ModName',$true)[0].Text='Another pending edit'
+            $probe.Click($form,$install,$managerType.GetProperty('IsBusy',$flags),'Reject edits after recovery')
+            if($managerType.GetProperty('LastInstallation',$flags).GetValue($form) -or
+                !$form.Controls.Find('ModStatus',$true)[0].Text.Contains('Apply the edited name/image') -or
+                (HashFile $installed.ReceiptPath) -ne $installed.ReceiptSha256){
+                throw 'A later edit bypassed the unapplied profile guard.'
+            }
+        }else{
+            $installed=[BeamNG.Cad.FramePipeline.PackageInstallation]::InstallAsync($saved,$PythonExecutable,$game).GetAwaiter().GetResult()
+        }
+        if($installed.Review.ReceiptSha256 -ne $child.ReceiptSha256 -or
+            (HashFile $installed.InstalledPath) -ne $child.ArchiveSha256 -or
+            @(Get-ChildItem -LiteralPath $output -Directory -Filter 'mod-*').Count -ne 1){
+            throw 'Recovery installed another revision or created a second child.'
+        }
+        return @{profile=$profileSave;selected=$choice;receipt=$child.ReceiptSha256;previous=$pin;
+            installed=$saved.InstalledSha256;installation=$installed}
     }finally{
         if($probe){$probe.Dispose()}
         if($form){$form.Dispose()}

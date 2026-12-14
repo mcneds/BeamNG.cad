@@ -144,7 +144,31 @@ def revision_archive(path):
     return hashlib.sha256(raw).hexdigest()
 
 
+def check_receipt_types(value):
+    # Python equates True, 1 and 1.0. The managed and worker contracts do not.
+    if isinstance(value, list):
+        for item in value:
+            check_receipt_types(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if key in ("version", "Version", "preserved", "selectionPreserved") and type(item) is not int:
+                raise ValueError("Expected an integer for " + key)
+            if key in ("ReinstallRequested", "reinstall_requested", "HasPreview") and type(item) is not bool:
+                raise ValueError("Expected a boolean for " + key)
+            check_receipt_types(item)
+
+
+def check_install_request(row, worker, root, reinstall=False):
+    check_receipt_types([row, worker])
+    if (row["Version"] != 1 or worker["version"] != 1 or worker["format"] != "truemesh-static-frame-install"
+            or row["Operation"] != "package.install" or row["ReinstallRequested"] is not reinstall
+            or worker["reinstall_requested"] is not reinstall
+            or Path(row["GameDirectory"]) != root / "game" or Path(worker["game_directory"]) != root / "game"):
+        raise ValueError("Installation request or game directory differs from its worker receipt or fixture")
+
+
 def check_revisions(folder, api, ui):
+    check_receipt_types([api, ui])
     parent = folder / "B" / RECEIPT
     original = read(parent)
     owner = original["identity"]
@@ -177,6 +201,7 @@ def check_revisions(folder, api, ui):
         target = root / "mods" / (owner["namespace"] + ".zip")
         report = receipt.parent / "installation.json"
         worker = read(report)
+        check_install_request(installed, worker, root)
         backup = Path(worker["backup_file"]).resolve()
         if (digest(root / "project.json.bak") != digest(folder / "B.selection.json")
                 or read(project)["Identity"] != owner or child["identity"] != owner
@@ -230,15 +255,33 @@ def check_revisions(folder, api, ui):
         results[caller]["profile"] = digest(profile)
         results[caller]["preview"] = preview_hash
         recovered = Path(retry["selected"]).resolve()
+        final = retry["installation"]
+        final_record = recovered.parent / "installation.json"
+        final_worker = read(final_record)
+        check_install_request(final, final_worker, recovery)
+        final_zip = recovery / "mods" / target.name
+        final_hash = digest(recovered.parent / child["zip_file"])
+        final_backup = Path(final_worker["backup_file"]).resolve()
+        if (final["Action"] != "replaced" or final_worker["action"] != "replaced"
+                or Path(final["InstalledPath"]) != final_zip or Path(final_worker["installed_file"]) != final_zip
+                or final["InstalledSha256"] != final_hash or final_worker["sha256"] != final_hash
+                or Path(final["ReceiptPath"]) != final_record or final["ReceiptSha256"] != digest(final_record)
+                or Path(final["BackupPath"]) != final_backup or final_backup.parent != recovery / "TrueMeshExporter-backups"
+                or final["BackupSha256"] != previous or digest(final_backup) != previous
+                or final["Review"]["Version"] != 1 or final["Review"]["Operation"] != "package.inspectDelivery"
+                or final["Review"]["ProjectSha256"] != digest(recovery / "project.json")
+                or final["Review"]["ReceiptSha256"] != digest(recovered) or final["Review"]["ArchiveSha256"] != final_hash):
+            raise ValueError("Recovered child installation differs from its reviewed revision")
         if (list((recovery / "builds").rglob(RECEIPT)) != [recovered]
                 or Path(read(recovery / "project.json")["LastBuildReceipt"]) != recovered
                 or digest(recovered) != retry["receipt"] or read(recovered)["identity"] != owner
                 or Path(read(recovered)["parent_receipt"]) != parent or retry["previous"] != project_pin
                 or digest(recovery / "project.json.bak") != project_pin or retry["installed"] != previous
-                or digest(recovery / "mods" / target.name) != previous
+                or digest(final_zip) != final_hash or read(recovered)["zip_sha256"] != final_hash
                 or revision_archive(recovered.parent / child["zip_file"]) != states[caller][3]):
             raise ValueError("Blocked selection retry lost the original or produced another revision")
         results[caller]["recovered"] = retry["receipt"]
+        results[caller]["recoveredInstallation"] = digest(final_record)
     if states["api"] != states["ui"]:
         raise ValueError("The project, child receipt, profile or ZIP bytes differ between callers")
     return dict(operation="package.applyProfile", version=1, callers=results, refusals=guards,
@@ -247,6 +290,7 @@ def check_revisions(folder, api, ui):
 
 def check_installations(folder, api, ui):
     """Reconstruct each action from the independent files and the worker's v1 receipt."""
+    check_receipt_types([api, ui])
     proof = {}
     source = folder / "B" / RECEIPT
     build = read(source)
@@ -274,6 +318,7 @@ def check_installations(folder, api, ui):
         for action, row in zip(("replaced", "unchanged", "reinstalled"), observed["receipts"]):
             snapshot = root / (action + ".json")
             record = read(snapshot)
+            check_install_request(row, record, root, action == "reinstalled")
             old = previous if action == "replaced" else current
             backup_hash = None if action == "unchanged" else old
             if backup_hash:
@@ -311,6 +356,7 @@ def check_installations(folder, api, ui):
 
 def check(folder):
     api, ui = (read(folder / (caller + ".json")) for caller in ("api", "ui"))
+    check_receipt_types([api, ui])
     if ui["build"] != api["build"] or ui["guards"] != ["wrong_identity"] or set(api["guards"]) != {"wrong_identity", "stale_receipt"}:
         raise ValueError("Build or rejection observations differ")
     saved = read(folder / "A.project.json")

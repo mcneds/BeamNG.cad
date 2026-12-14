@@ -3316,7 +3316,7 @@
         ],
         "liveContext": [],
         "inputs": [
-          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. Optional receipt hash and project ID pin the requested inputs."
+          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. The inspection reports the resolved Windows paths for the receipt and existing mods folder. Optional receipt hash and project ID pin the requested inputs."
         ],
         "acceptedProvenance": [
           "Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."
