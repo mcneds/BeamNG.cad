@@ -517,7 +517,7 @@
       "output": "Prior and saved per-body overrides, affected groups and saved project revision",
       "source": "beamng.cad/Preparation/ProjectMassEdit.cs",
       "milestone": "material-mass",
-      "acceptance": "Compare per-body edits, selected resets and full group reset. Preserve unselected groups. Refuse foreign bodies, stale audit and non-CAD mass policy without changing the project or CAD materials."
+      "acceptance": "Compare per-body edits, selected resets and full group reset after reassignment. Preserve unselected groups. Refuse foreign or multiply owned bodies, stale audit and non-CAD mass policy without changing the project or CAD materials."
     },
     {
       "id": "joint-bind-reviewed",

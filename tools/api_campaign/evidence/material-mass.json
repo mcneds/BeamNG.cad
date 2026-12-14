@@ -92,5 +92,47 @@
       "130 checks on the integrated writer. All five project and receipt pairs matched. Locked project and backup cases preserved the prior project, migration state, backup and unrelated temporary files for both callers. A stale attempt clears the previous success receipt.",
       "The shared desktop Stop hit test failed in api-linked-20261214-195249-5c72ffbd and api-linked-20261214-195333-f7fefdcc. A diagnostic run in api-linked-20261214-195325-d38aa822 observed another process covering the test point. Three runs of the unchanged 12-check suite passed on a private desktop in api-linked-20261214-195505-c490b4b5. A separate precondition check in api-linked-20261214-195511-fed69ef8 verified the button before and after the cover three times. No live SolidWorks session was involved."
     ]
+  },
+  "ownershipRecovery": {
+    "applicationRevision": "ff606989218dc4ff1214cfe111e10b34870fccfc",
+    "base": "a5545f778643ab9589cf228d105553e5512e4efd",
+    "run": "api-linked-20261214-202935-4418d46e",
+    "addInSha256": "85b07c89aa77a5b3d61036e5858d39ab558aacf56b319f97edaa6242ed2cdffb",
+    "pairs": {
+      "sheet": {
+        "input": "73df4931f117e868dd639fcd313b34b9a8d9acfee6628ed885e4594da86e4359",
+        "saved": "f4c5974878c964f2a9f2305042112f8d6fa9bcc565cb1affcec9712846957d93",
+        "receipt": "a742abeeed357be7083d3f9d6333b2447899cc937f086a61a2586a401306b425"
+      },
+      "alloy": {
+        "input": "53d6cae2edd52bfaa0e0f0718246945817b1442c04f75273df534ac8be247862",
+        "saved": "5ae4e9f1f86c6f19b5f048e75a66d8167afb812215a6bd281d9a3536ad0bd9bd",
+        "receipt": "83865e88c88efe3725f3d284b0b31c1904c57ba96eeb4d10fdf7ba2f4562e8d2"
+      },
+      "steel": {
+        "input": "1fbf5427c88e8487800e2318eaa782f5d836134529c0624518c37510c93aca7d",
+        "saved": "7438a87753309d609b3c888c33c33582113509636da0a9c8c2feeb6cef9a304e",
+        "receipt": "2e0d74d43df9ca1e29a505eca336b34acf2143f4f5c17a525be2185454aaa10b"
+      },
+      "bodies": {
+        "input": "e9e266b9a7591f9b30ee3a7a912855ee262717a51eb92bbdd9f7014540fab3ab",
+        "saved": "0c55da185f2b563e69c39f3131e96650dce2fdfc87a7a7e4b9a2ef0819e1535d",
+        "receipt": "2967d9ccb3d49b7a094d91826d6b1d95a47591a85a9edfef80155dc97c89fa50"
+      },
+      "group": {
+        "input": "31e75722e85a9d3b3abf807cd5f8c50b36b39ffaaa34542c9e52f1a436453eab",
+        "saved": "c63aca79e34b20e903442990186cf36182075d599a19e1bbd4f464eda1c5c114",
+        "receipt": "dd9df279ed47491b9b3e1425eaf9917c4a246d6efea25f138ea92e6d4340acce"
+      },
+      "retired": {
+        "input": "98da5d32dddea3295777df006c352fd9d5feed634b34b0566c8852b3bc93e9d3",
+        "saved": "c4e78b888f39c95a26f33edc895d077aaefe59c3ea0da222b56fc062a5d2e97f",
+        "receipt": "a85c7d91308916df79c6bd68ce950fb91107da6fce0a50d4227318ca63e9c64f"
+      }
+    },
+    "checks": [
+      "The previous build accepted an overlapping physical assignment in api-linked-20261214-202830-89401112. After correction, all 165 checks passed. Both callers rejected ambiguous ownership on a body reset and on a whole-group reset covering either a selected or an unselected shared body. The project and prior backup survived all refusals.",
+      "Six paired projects and receipts matched byte for byte. Resetting the former group cleared its case and retired rod overrides. Only the retired rod change reported RetiredOverride. The reassigned rod retained aluminum_6061 in its new group. The backup matched the exact prior project. An individual edit could not erase the retired entry."
+    ]
   }
 }

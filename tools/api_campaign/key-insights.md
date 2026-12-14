@@ -1,5 +1,7 @@
 # API Campaign insights
 
+- A body can move to another coilover while an old override stays behind. A group reset checks every current owner and reports the retired entry without changing the new owner. [Decision](evidence/material-mass.json)
+
 - Applying an earlier physical draft invalidates its material audit. Refresh the rows and project revision before changing a coilover override or sheet thickness. [Decision](evidence/material-mass.json)
 - Choose build can save B while A remains installed. A blocked preferences update must restore the original project and backup so reopening agrees with the manager. [Decision](evidence/package-select-build.json)
 - A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
