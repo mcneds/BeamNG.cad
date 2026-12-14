@@ -1,7 +1,7 @@
 {
   "version": 1,
   "observed": "2026-12-14T13:05:21Z",
-  "next": "Trace Workspace open-current-companion and open-source-project against the source-selected family and unlinked source. Verify pinned selection and refusals before activation. Release owner still needs source-button, previous-button and api runs on one current build and relocated companion. Compare all four actual CAD activations, saved receipts and no-write guards. Historical native evidence covers its original build only.",
+  "next": "Verify Workspace open-current-companion and open-source-project for alternate families, unlinked sources and stale selections. Native parity remains open. Release owner to run source-button, previous-button and api on one build and fixture. Compare four CAD activations, saved receipts and refusal guards.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
