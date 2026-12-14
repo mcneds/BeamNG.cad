@@ -256,6 +256,22 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertIn("project.OpenedSha256()", selection)
         self.assertLess(selection.index("PackageBuildSelection.CommitWithPreferences("), selection.index("DisplayDelivery("))
         self.assertNotIn("RememberBuild()", selection)
+        self.assertEqual(entries["install-selected-build"]["operations"], ["package.install"])
+        self.assertIn("RegisteredButton.InstallSelectedBuild(this)", manager)
+        self.assertIn("InstallSelectedBuild() => Run(Install)", ADAPTERS)
+        install = manager.split("private async Task Install()", 1)[1].split("private async void Run(", 1)[0]
+        self.assertLess(install.index("InspectDelivery("), install.index("PackageInstallation.InstallAsync(displayedBuild"))
+        self.assertNotIn("RememberBuild()", install)
+        self.assertNotIn("StaticFrameBuilder.InstallAsync(", manager)
+        self.assertEqual(entries["apply-to-selected-build"]["operations"], ["package.saveProfile", "package.applyProfile", "package.selectBuild"])
+        self.assertIn("RegisteredButton.ApplySelectedBuild(this)", manager)
+        self.assertIn("ApplySelectedBuild() => Run(Apply)", ADAPTERS)
+        apply = manager.split("private async Task Apply()", 1)[1].split("private async Task Install()", 1)[0]
+        self.assertLess(apply.index("InspectDelivery("), apply.index("SaveProfile()"))
+        self.assertLess(apply.index("PackageRevision.ApplyAsync("), apply.index("PackageBuildSelection.CommitWithPreferences("))
+        self.assertNotIn("CustomizeForProjectAsync(", manager)
+        self.assertNotIn("RememberBuild()", manager)
+        self.assertNotIn("StaticFrameBuilder.InstallAsync(", (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig"))
         for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)

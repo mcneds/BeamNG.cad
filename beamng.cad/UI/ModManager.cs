@@ -81,8 +81,10 @@ namespace BeamNG.Cad.UI
             edit.Controls.Add(fields);edit.Controls.Add(selector);edit.Controls.Add(picture);edit.Controls.Add(actions);
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             buttons.Controls.Add(RegisteredButton.SaveModProfile(this));
-            applyButton=Button(buttons,"Apply to selected build",()=>Run(Apply));
-            installButton=Button(buttons,"Install selected build",()=>Run(Install));
+            applyButton=RegisteredButton.ApplySelectedBuild(this);
+            buttons.Controls.Add(applyButton);
+            installButton=RegisteredButton.InstallSelectedBuild(this);
+            buttons.Controls.Add(installButton);
             buttons.Controls.Add(RegisteredButton.RefreshStatus(this));
             Button(buttons,"Open build folder",()=>Open(Path.GetDirectoryName(receipt.Text)));
             Button(buttons,"Open mods folder",()=>Open(settings.ModsDirectory));
@@ -93,7 +95,7 @@ namespace BeamNG.Cad.UI
             receipt.Text=project?.LastBuildReceipt??settings.LastBuildReceipt;
             LoadProfile();
             unappliedEdits=false;metadataDirty=false;
-            foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{unappliedEdits=true;metadataDirty=true;UpdateTitle();};
+            foreach(var input in new[]{name,brand,author,description,configuration})input.TextChanged+=(s,e)=>{pendingSelection=null;unappliedEdits=true;metadataDirty=true;UpdateTitle();};
             UpdateTitle();
             Shown+=(s,e)=>Guard(RefreshStatus);
             // A delayed activation after a picker must not replace the refusal or update
@@ -116,7 +118,6 @@ namespace BeamNG.Cad.UI
         }
         internal Func<string> ImagePicker { get; set; }
         internal PackagePreviewReceipt LastPreview { get; private set; }
-        private PackageDeliveryInspection displayedBuild;
 
         private void ChooseImage()
         {
@@ -163,6 +164,7 @@ namespace BeamNG.Cad.UI
             Image next=null;
             if(input!=null){input.Position=0;using var original=Image.FromStream(input);next=new Bitmap(original);}
             imagePin=pin;
+            pendingSelection=null;
             var previous=picture.Image;picture.Image=next;previous?.Dispose();imagePath=file;unappliedEdits=true;metadataDirty=true;
         }
         private string profilePin, imagePin;
@@ -217,32 +219,66 @@ namespace BeamNG.Cad.UI
             if(LastProfileSave.CleanupPending.Length!=0)
                 WriteLog("Profile saved. Inspect retained files "+string.Join(", ",LastProfileSave.CleanupPending));
         }
+        internal PackageRevisionReceipt LastRevision { get; private set; }
+        private PackageRevisionReceipt pendingSelection;
         private async Task Apply()
         {
+            LastRevision=null;
+            LastSelection=null;
             if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
-            SaveProfile();
-            receipt.Text=await ModPackage.CustomizeForProjectAsync(settings.PythonExecutable,receipt.Text,profilePath,new Progress<string>(WriteLog),CancellationToken.None,string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput,project?.FilePath);
-            unappliedEdits=false;metadataDirty=false;
-            RememberBuild();RefreshStatus();
+            var parent=displayedBuild;
+            var mods=settings.ModsDirectory;
+            var output=string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput;
+            PackageRevision.ValidateWorker(settings.PythonExecutable,output);
+            var progress=new Progress<string>(WriteLog);
+            using(new PackageDeliveryInputs(parent))
+            {
+                SaveProfile();
+                metadataDirty=false;
+                var saved=LastProfileSave.ProfileSha256;
+                var preview=LastProfileSave.PreviewSha256;
+                LastRevision=project!=null
+                    ? await PackageRevision.ApplyAsync(parent,settings.PythonExecutable,output,saved,preview,progress)
+                    : await PackageRevision.CreateAsync(parent,settings.PythonExecutable,output,profilePath,saved,preview,
+                        progress,CancellationToken.None);
+            }
+            var child=LastRevision.Child;
+            pendingSelection=LastRevision;
+            unappliedEdits=true;
+            Action accept=null;
+            try
+            {
+                LastSelection=PackageBuildSelection.CommitWithPreferences(child,1,
+                    files=>accept=settings.PlanBuildSelection(files,child.ReceiptPath,child.ProjectPath,mods));
+            }
+            catch(Exception error)
+            {
+                throw new InvalidOperationException("revision_unselected: inspect the completed child before using Choose build. "+
+                    child.ReceiptPath+" "+error.Message,error);
+            }
+            accept();
+            pendingSelection=null;
+            unappliedEdits=false;
+            DisplayDelivery(child,!explicitBuild,LastSelection.SavedProject);
+            if(LastSelection.CleanupPending.Length>0)
+                WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
+            ProjectChanged?.Invoke();
         }
+        internal PackageInstallationReceipt LastInstallation { get; private set; }
         private async Task Install()
         {
+            LastInstallation=null;
             if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             if(unappliedEdits)throw new InvalidOperationException("Apply the edited name/image to the selected build before installing it.");
-            await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,receipt.Text,settings.GameDirectory,settings.ModsDirectory,new Progress<string>(WriteLog),reinstall.Checked);
-            RememberBuild();RefreshStatus();
+            LastInstallation=await PackageInstallation.InstallAsync(displayedBuild,settings.PythonExecutable,
+                settings.GameDirectory,reinstall.Checked,new Progress<string>(WriteLog));
+            RefreshStatus();
             WriteLog("Installed ZIP verified. Reopen the vehicle selector; if it still shows the previous entry, reload the mod in BeamNG's Mod Manager or restart BeamNG.");
         }
         private async void Run(Func<Task> work)
         {
             if(busy)return;busy=true;inputs.Enabled=false;
             try{await work();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}finally{busy=false;inputs.Enabled=true;}
-        }
-        private void RememberBuild()
-        {
-            project?.SelectBuild(receipt.Text);settings.LastBuildReceipt=receipt.Text;
-            if(project!=null)settings.LastProjectPath=project.FilePath;
-            settings.Save();ProjectChanged?.Invoke();
         }
         private bool choosingBuild;
         internal Func<string> BuildPicker { get; set; }
@@ -273,10 +309,17 @@ namespace BeamNG.Cad.UI
                 throw new InvalidDataException("wrong_identity: reopen the expected vehicle project.");
             if(project!=null && selected.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
                 throw new InvalidDataException("stale_project: refresh the manager before choosing a build.");
+            var pending=pendingSelection;
+            var recover=pending!=null && !metadataDirty && selected.ReceiptPath==pending.Child.ReceiptPath &&
+                selected.ReceiptSha256==pending.Child.ReceiptSha256 && selected.ArchiveSha256==pending.Child.ArchiveSha256 &&
+                selected.ProjectId==pending.Child.ProjectId && selected.ProjectSha256==pending.Child.ProjectSha256 &&
+                pending.ProfilePath==profilePath && pending.ProfileSha256==profilePin && pending.PreviewSha256==imagePin &&
+                SavedFileBatch.Pin(profilePath)==profilePin && (imagePin==null || SavedFileBatch.Pin(imagePath)==imagePin);
             Action accept=null;
             LastSelection=PackageBuildSelection.CommitWithPreferences(selected,1,
                 files=>accept=settings.PlanBuildSelection(files,selected.ReceiptPath,selected.ProjectPath,mods));
             accept();
+            if(recover){pendingSelection=null;unappliedEdits=false;}
             DisplayDelivery(selected,false,LastSelection.SavedProject);
             if(LastSelection.CleanupPending.Length>0)
                 WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
@@ -285,10 +328,11 @@ namespace BeamNG.Cad.UI
         private PackageDeliveryInspection InspectBuild(string path)=>
             PackageDeliveryInspection.Open(path,settings.ModsDirectory,project?.FilePath,expectedProjectId:project?.Identity.Id);
         private void RefreshStatus()=>InspectDelivery(!explicitBuild);
+        private PackageDeliveryInspection displayedBuild;
         // Report validity independently of the input panel's temporary busy state.
         private bool InspectDelivery(bool followLatest,bool recoverMissing=true)
         {
-            displayedBuild=null;
+            if(recoverMissing)displayedBuild=null;
             applyButton.Enabled=installButton.Enabled=false;
             PackageDeliveryInspection result;
             try
@@ -306,6 +350,16 @@ namespace BeamNG.Cad.UI
                 }
                 status.Text="No package available. Use Package calibrated mod, or choose an existing build receipt.";
                 return false;
+            }
+            if(!recoverMissing)
+            {
+                if(displayedBuild==null||result.ReceiptPath!=displayedBuild.ReceiptPath||
+                    result.ReceiptSha256!=displayedBuild.ReceiptSha256||result.ArchiveSha256!=displayedBuild.ArchiveSha256)
+                    throw new InvalidDataException("stale_receipt: refresh the selected package and review the revision again.");
+                if(project!=null&&result.ProjectSha256!=BitConverter.ToString(project.OpenedSha256()).Replace("-","").ToLowerInvariant())
+                    throw new InvalidDataException("stale_project: reopen the saved project before changing its package.");
+                if(result.InstalledPath!=displayedBuild.InstalledPath||result.InstalledSha256!=displayedBuild.InstalledSha256)
+                    throw new InvalidDataException("stale_installation: refresh the mods directory before continuing.");
             }
             DisplayDelivery(result,followLatest);
             return true;

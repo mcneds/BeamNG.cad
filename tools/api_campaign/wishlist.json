@@ -576,6 +576,34 @@
       "acceptance": "Compare reloads after Apply and client submission. Refuse stale graph edits and missing owners without changing graph, mode or anchors. Exercise separate canvas layout failure."
     },
     {
+      "id": "package-apply-profile",
+      "title": "Apply a saved selector profile to a reviewed build",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery manager and independent project editors",
+      "direction": "Inspected build and saved profile to a new package receipt",
+      "decision": "Which completed child should the project select?",
+      "input": "Version 1 project and build inspection, Python and output paths, saved profile and preview hashes",
+      "output": "Parent and child inspections, profile path and applied hashes",
+      "source": "beamng.cad/FramePipeline/PackageRevision.cs",
+      "milestone": "package-actions",
+      "acceptance": "Compare both callers on the same project and profile. Reject stale inputs and recover selection of a completed child without regenerating it."
+    },
+    {
+      "id": "package-install",
+      "title": "Install a reviewed package",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery manager and independent deployment clients",
+      "direction": "Inspected archive and destination to a verified installation receipt",
+      "decision": "Which archive was installed and what did it replace?",
+      "input": "Version 1 delivery inspection, Python and game paths, reinstall choice",
+      "output": "Installed file, prior backup, action and installation receipt hashes",
+      "source": "beamng.cad/FramePipeline/PackageInstallation.cs",
+      "milestone": "package-actions",
+      "acceptance": "Compare replacement, unchanged retry and reinstall against both callers' receipts and backup bytes. Reject a changed destination before replacing it."
+    },
+    {
       "id": "package-select-build",
       "title": "Remember a reviewed package revision",
       "state": "available",

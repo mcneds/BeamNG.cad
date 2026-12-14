@@ -189,6 +189,69 @@ editor changed a file, reopen the project and review the current profile
 before retrying. Use **Apply to selected build** separately to create a
 package revision. Existing and installed ZIPs stay unchanged during Save.
 
+### Apply the saved selector profile
+
+Use **Apply to selected build** to save the edits, create a revision and select
+it. In an independent client, start with the reviewed profile SHA-256 and
+the hash of its JPEG, or `null` when the profile has no image.
+
+```csharp
+var parent = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var revision = await PackageRevision.ApplyAsync(
+    parent, pythonExecutable, outputDirectory, profileHash, previewHash,
+    cancellation: cancellationToken, version: 1);
+var selection = PackageBuildSelection.Commit(revision.Child, version: 1);
+```
+
+Use an absolute output directory. The worker creates a separate child for
+each request and leaves the original and installed ZIPs intact. Compare
+`revision.Parent` and `revision.Child` for the project ID, vehicle namespace,
+receipt hashes and archive hashes. Use the child's receipt hash for subsequent
+inspection. A component package needs new verification after customization.
+
+If the selection fails, the saved profile and completed child remain available.
+Inspect the path from `revision.Child.ReceiptPath` and retry the selection
+after resolving the reported conflict. Use **Choose build** in the same
+manager to select that exact child. If the profile and preview still match,
+you can install it immediately. Applying again creates another child.
+If cancellation stops the worker, inspect any partial output and use only
+a completed build.
+
+### Install a reviewed package
+
+After selecting or editing a build, inspect the saved revision again. Check
+the project, ZIP, destination and prior installed hash before authorizing a
+replacement. **Install selected build** uses this same operation.
+
+```csharp
+var review = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var installed = await PackageInstallation.InstallAsync(
+    review, pythonExecutable, gameDirectory, reinstall: false, version: 1);
+Console.WriteLine(installed.Action + " " + installed.InstalledPath);
+Console.WriteLine(installed.ReceiptSha256);
+```
+
+Use absolute paths. For a Windows junction, review the resolved build and
+mods paths. Installation records the resolved game folder and keeps any
+backup beside the destination mods folder.
+
+The worker checks the previously reviewed hash or absence
+under the mods folder lock. A `stale_installation` means the destination changed.
+Inspect it and decide again. Installation leaves the project selection and
+preferences alone.
+
+The first install returns `installed`. A different ZIP produces `replaced`
+with the previous file in `BackupPath`. A matching ZIP returns `unchanged`
+unless you pass `reinstall: true`, which backs it up and returns `reinstalled`.
+The result records the reviewed inputs, installed and backup hashes and the
+path and hash of `installation.json`. Retain the result before another install
+updates this file. For `installation_unverified`, inspect all three files
+before retrying. A disk match does not identify a vehicle already running in Drive.
+
 ## Open a linked companion
 
 Call `CompanionOpening.Open` on the owning SolidWorks STA. The requesting project

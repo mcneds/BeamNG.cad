@@ -43,6 +43,8 @@ for (const [anchor, id, label] of [
   ['edit-limit-strap', 'suspension.setLimitStrap', 'Edit limit strap'],
   ['remove-limit-strap', 'suspension.setLimitStrap', 'Remove limit strap'],
   ['choose-build', 'package.selectBuild', 'Choose build...'],
+  ['install-selected-build', 'package.install', 'Install selected build'],
+  ['apply-to-selected-build', 'package.applyProfile', 'Apply to selected build'],
   ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
   ['choose-image', 'package.createPreview', 'Choose image...'],
   ['use-hull-image', 'package.createPreview', 'Use hull image'],

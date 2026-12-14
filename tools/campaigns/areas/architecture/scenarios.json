@@ -298,12 +298,15 @@
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
       "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
       "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
-      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit"
+      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+      "package.applyProfile": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync"
     },
     "managed": {
       "variant.build": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync"
     },
     "records": [
+      "FramePipeline.InstallationRecord",
       "FramePipeline.ModBuildRecord",
       "FramePipeline.ModCalibrationInputs",
       "FramePipeline.ModIdentityExport",

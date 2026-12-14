@@ -44,6 +44,7 @@ namespace BeamNG.Cad.FramePipeline
         [DataMember(EmitDefaultValue=false)] public string component_manifest_sha256=null;
         [DataMember(EmitDefaultValue=false)] public string physics_sha256=null;
         [DataMember] public string parent_receipt=null;
+        [DataMember(EmitDefaultValue=false)] public ModProfile customization=null;
         [DataMember] public string generation_status=null;
         [DataMember] public string recording_status=null;
         [DataMember] public string qualification_status=null;
@@ -129,10 +130,14 @@ namespace BeamNG.Cad.FramePipeline
                 using(var process=new Process {StartInfo=start})
                 {
                     process.OutputDataReceived+=(s,e)=> {if(e.Data!=null)progress?.Report(e.Data);};
-                    process.ErrorDataReceived+=(s,e)=> {if(e.Data!=null)progress?.Report(e.Data);};
+                    string lastError=null;
+                    process.ErrorDataReceived+=(s,e)=> {if(!string.IsNullOrWhiteSpace(e.Data)){lastError=e.Data;progress?.Report(e.Data);}};
                     token.ThrowIfCancellationRequested();process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
                     using(token.Register(()=> {try{if(!process.HasExited)process.Kill();}catch(InvalidOperationException){}}))process.WaitForExit();
-                    token.ThrowIfCancellationRequested();if(process.ExitCode!=0)throw new InvalidOperationException("Could not update the mod package. See the log.");
+                    if(token.IsCancellationRequested)
+                        throw new OperationCanceledException("Revision cancelled. Check for partial output at "+output,token);
+                    if(process.ExitCode!=0)throw new InvalidOperationException("customization_failed: "+
+                        (lastError??"Review the worker log.")+" Check for partial output at "+output);
                 }
                 return Path.Combine(output,"static_frame_build.json");
             },token);

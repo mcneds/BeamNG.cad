@@ -91,6 +91,8 @@ namespace BeamNG.Cad.UI
         void IModManagerCommands.UseHullImage() => Guard(UseHullImage);
         void IModManagerCommands.SaveModProfile() => Guard(SaveForFutureBuilds);
         void IModManagerCommands.ChooseBuild() => Guard(PickBuild);
+        void IModManagerCommands.InstallSelectedBuild() => Run(Install);
+        void IModManagerCommands.ApplySelectedBuild() => Run(Apply);
         void IModManagerCommands.FollowLatestPackage() => Guard(() => InspectDelivery(true));
         void IModManagerCommands.RefreshStatus() => Guard(RefreshStatus);
     }

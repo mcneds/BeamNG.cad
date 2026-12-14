@@ -139,6 +139,31 @@ Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination N
 
 ### Reproduce package delivery inspection
 
+The two clients below also exercise Apply, selection and Install. Keep the same
+fixture between calls. Use a fresh directory for a new run. The game directory
+contains an inert marker. No game process starts.
+
+Both callers start with identical profiles and save the same edits. Repeat
+the preparation in a new directory with `--preview-jpeg PATH` pointing to
+the image from the selector check. The reducer verifies both JPEG entries
+in the child and checks that the original profile survived in the backup.
+
+Compare the selected parent, saved profile, child receipt, project, installed
+file and backups. The reducer checks each archive against its own raw hash
+and compares all ZIP bytes across clients except the DOS timestamp fields.
+Inspect the refusal traces for changed inputs and the recovery case with a
+locked project backup. Each caller must reuse the completed child after the
+lock clears. Install that child in the same manager, then edit a field and
+verify the next install is refused. Compare replacement, unchanged retry
+and forced reinstall with each saved installation record. These checks
+cover files on disk only.
+
+After reducing both clients on Windows, run
+`tools/api_campaign/Test-DeliveryJunctions.ps1 -BuildDirectory BIN -Fixture FOLDER -PythonExecutable PYTHON`
+once on the disposable fixture. It creates four NTFS junctions under the
+fixture. Check the resolved parent, child, game and mods paths and the
+actual backup and installation hashes in `junction-check/verified.json`.
+
 For the saved choice, prepare a fresh fixture as described below. In a new Windows PowerShell STA process, run `tools/api_campaign/Test-BuildSelection.ps1 -BuildDirectory BIN -Fixture FIXTURE`. The client calls `PackageBuildSelection.Commit` on an explicit review. The manager clicks **Choose build** with the file picker response supplied by the fixture. Compare the retained projects and receipts in `selection/proof`. Both callers begin with project and installed revision A. After selection the project points to B and the installation remains A. Refusals must leave the complete fixture file inventory and hashes unchanged. Only the manager updates the two recent paths in its isolated preferences.
 
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.
