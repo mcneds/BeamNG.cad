@@ -49,7 +49,7 @@ The [public roadmap](https://github.com/users/mcneds/projects/2/views/2) tracks 
 | Handbook | User guidance, engineering explanations and reviewed examples |
 | Development tooling | Regression tests, experimental procedures and evidence analysis |
 
-Start with the [architecture map](ARCHITECTURE.md) to locate the owner of the intended change and the [pipeline guide](https://beamng-cad.mcneds.dev/concepts/pipeline/) to understand the CAD-to-JBeam transformation. For a public operation, look up the entry point, owner and refusal coverage in the [engineering contract audit](tools/campaigns/areas/architecture/audit.md). Check the operation's supported host and inputs in the [automation reference](https://beamng-cad.mcneds.dev/reference/automation-api/).
+Start with the [architecture map](ARCHITECTURE.md) to locate the owner of the intended change and the [pipeline guide](https://beamng-cad.mcneds.dev/concepts/pipeline/) to understand the CAD-to-JBeam transformation. Follow the [command registration and build checks](ARCHITECTURE.md#engineering-contract-admission) when changing a public control. For a public operation, look up the entry point, owner and refusal coverage in the [engineering contract audit](tools/campaigns/areas/architecture/audit.md). Check the operation's supported host and inputs in the [automation reference](https://beamng-cad.mcneds.dev/reference/automation-api/).
 
 The [project map](PROJECT_MAP.md) lists registered paths, packaging roles and responsibilities. Edit its canonical [JSON source](project-map.json) when a new tracked file needs a rule; the most specific file or directory rule wins. Regenerate the Markdown reference and check tracked-file coverage with:
 

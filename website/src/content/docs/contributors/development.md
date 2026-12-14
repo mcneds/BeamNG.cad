@@ -25,7 +25,7 @@ Follow the [contributor build steps](https://github.com/mcneds/BeamNG.cad/blob/m
 
 ## First portable check
 
-You can check a public checkout on Windows, Linux or macOS with Python 3.11+ using the repository map and saved joint fixtures. Start at the project root and create an environment with `python -m venv .venv`. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in bash/zsh. If you do not activate it, replace `python` below with `.\.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux/macOS.
+You can check a public checkout on Windows, Linux or macOS with Python 3.11+ using the repository map and saved joint fixtures. Start at the project root and create an environment with `python -m venv .venv`. Use `python3 -m venv .venv` if that is how your installation names the executable. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in bash/zsh. To run without activation, replace `python` below with `.\.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on Linux/macOS.
 
 Install the dependencies for these focused checks, then run:
 
