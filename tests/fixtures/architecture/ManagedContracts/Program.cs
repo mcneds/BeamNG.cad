@@ -124,6 +124,41 @@ internal static class Program
         Check(ReferenceEquals(model.SelectionManager.Picks,selected) && selected.Count==2,
             "successful resolution restores the user's selection list");
 
+        var opposite=Anchor(new SketchPoint { X=2,Y=2,Z=3,Owner=second },second);
+        opposite.ComponentId="other";
+        ComponentDefinition Assigned(MountAnchor point) => new ComponentDefinition {
+            Id=point.ComponentId,Selections=new List<SelectionReference> {
+                new SelectionReference { ComponentReference=point.ComponentReference }
+            }
+        };
+        var project=new VehicleProject {
+            Components={Assigned(component),Assigned(opposite)},Anchors={component,opposite}
+        };
+        var strap=new LimitStrap {
+            AnchorA=component.Id,AnchorB=opposite.Id,OwnerA=component.ComponentId,OwnerB=opposite.ComponentId,
+            TautLengthM=10,StiffnessNPerM=20000,ExtensionDampingNsPerM=10
+        };
+        LimitStrap.Apply(project,resolver,null,strap);
+        LimitStrap.ValidateSave(project,null);
+        strap.StiffnessNPerM++;
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"changed stiffness after validation");
+        strap.StiffnessNPerM--;
+        opposite.Offset[0]=0.1;
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"changed offset after validation");
+        opposite.Offset[0]=0;
+        var selection=project.Components[1].Selections[0];
+        selection.ComponentReference=component.ComponentReference;
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"reassigned owner after validation");
+        selection.ComponentReference=opposite.ComponentReference;
+        opposite.References[0]=Reference(localPoint);
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"swapped reference after validation");
+        Refuses(()=>LimitStrap.Apply(project,resolver,strap,strap),"foreign mount occurrence");
+        opposite.References[0]=Reference(new SketchPoint { X=2,Y=2,Z=3,Owner=second });
+        LimitStrap.Store(project,resolver,strap,strap);
+        Refuses(()=>LimitStrap.ValidateSave(project,null),"reuse after commit on a fresh destination");
+        Check(project.LimitStraps.Single()==strap && opposite.Position.SequenceEqual(new[]{2d,-3d,2d}),
+            "resolved strap saved by its owner");
+
         void Reject(MountAnchor anchor,string reason)
         {
             var before=Json(anchor);var position=anchor.Position;var bodies=anchor.BodyReferences;
