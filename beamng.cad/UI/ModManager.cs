@@ -80,7 +80,8 @@ namespace BeamNG.Cad.UI
             edit.Controls.Add(fields);edit.Controls.Add(selector);edit.Controls.Add(picture);edit.Controls.Add(actions);
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             Button(buttons,"Save for future builds",()=> {SaveProfile();metadataDirty=false;status.Text="Name and image saved for future builds. Apply to update the selected build.";});
-            applyButton=Button(buttons,"Apply to selected build",()=>Run(Apply));
+            applyButton=RegisteredButton.ApplySelectedBuild(this);
+            buttons.Controls.Add(applyButton);
             installButton=RegisteredButton.InstallSelectedBuild(this);
             buttons.Controls.Add(installButton);
             buttons.Controls.Add(RegisteredButton.RefreshStatus(this));
@@ -122,13 +123,46 @@ namespace BeamNG.Cad.UI
             var previous=picture.Image;picture.Image=next;previous?.Dispose();imagePath=file;unappliedEdits=true;metadataDirty=true;
         }
         private void SaveProfile()=>new ModProfile {Name=name.Text.Trim(),Brand=brand.Text.Trim(),Author=author.Text.Trim(),Description=description.Text.Trim(),Configuration=configuration.Text.Trim(),PreviewImage=imagePath}.Save(profilePath);
+        internal PackageRevisionReceipt LastRevision { get; private set; }
         private async Task Apply()
         {
+            LastRevision=null;
+            LastSelection=null;
             if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
-            SaveProfile();
-            receipt.Text=await ModPackage.CustomizeForProjectAsync(settings.PythonExecutable,receipt.Text,profilePath,new Progress<string>(WriteLog),CancellationToken.None,string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput,project?.FilePath);
-            unappliedEdits=false;metadataDirty=false;
-            RememberBuild();RefreshStatus();
+            var parent=displayedBuild;
+            var mods=settings.ModsDirectory;
+            var output=string.IsNullOrWhiteSpace(settings.FrameOutput)?null:settings.FrameOutput;
+            PackageRevision.ValidateWorker(settings.PythonExecutable,output);
+            var progress=new Progress<string>(WriteLog);
+            using(new PackageDeliveryInputs(parent))
+            {
+                SaveProfile();
+                metadataDirty=false;
+                var saved=ModPackage.Hash(profilePath);
+                var preview=string.IsNullOrEmpty(imagePath)?null:ModPackage.Hash(imagePath);
+                LastRevision=project!=null
+                    ? await PackageRevision.ApplyAsync(parent,settings.PythonExecutable,output,saved,preview,progress)
+                    : await PackageRevision.CreateAsync(parent,settings.PythonExecutable,output,profilePath,saved,preview,
+                        progress,CancellationToken.None);
+            }
+            var child=LastRevision.Child;
+            Action accept=null;
+            try
+            {
+                LastSelection=PackageBuildSelection.CommitWithPreferences(child,1,
+                    files=>accept=settings.PlanBuildSelection(files,child.ReceiptPath,child.ProjectPath,mods));
+            }
+            catch(Exception error)
+            {
+                throw new InvalidOperationException("revision_unselected: inspect the completed child before using Choose build. "+
+                    child.ReceiptPath+" "+error.Message,error);
+            }
+            accept();
+            unappliedEdits=false;
+            DisplayDelivery(child,!explicitBuild,LastSelection.SavedProject);
+            if(LastSelection.CleanupPending.Length>0)
+                WriteLog("Selection saved. Check retained files "+string.Join(", ",LastSelection.CleanupPending));
+            ProjectChanged?.Invoke();
         }
         internal PackageInstallationReceipt LastInstallation { get; private set; }
         private async Task Install()
@@ -145,12 +179,6 @@ namespace BeamNG.Cad.UI
         {
             if(busy)return;busy=true;inputs.Enabled=false;
             try{await work();}catch(Exception e){status.Text=e.Message;WriteLog(e.Message);}finally{busy=false;inputs.Enabled=true;}
-        }
-        private void RememberBuild()
-        {
-            project?.SelectBuild(receipt.Text);settings.LastBuildReceipt=receipt.Text;
-            if(project!=null)settings.LastProjectPath=project.FilePath;
-            settings.Save();ProjectChanged?.Invoke();
         }
         private bool choosingBuild;
         internal Func<string> BuildPicker { get; set; }

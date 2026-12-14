@@ -1,0 +1,151 @@
+# Called in the headless client process. Start from the same project and installed
+# revision as the manager, then exercise only the public assembly operations.
+function Test-DeliveryRevision([string]$folder) {
+    $project=Join-Path $folder 'project.json'
+    $profile=$project+'.profile.json'
+    $game=Join-Path $folder 'game'
+    $mods=Join-Path $folder 'mods'
+    $output=Join-Path $folder 'builds'
+    $inspect=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
+    $revision=[BeamNG.Cad.FramePipeline.PackageRevision]
+    $select=[BeamNG.Cad.FramePipeline.PackageBuildSelection]
+    $install=[BeamNG.Cad.FramePipeline.PackageInstallation]
+    $review=$inspect::Latest($project,$mods)
+    $pin=HashFile $profile
+    $token=[Threading.CancellationToken]::None
+    $refusals=@()
+    function RevisionFiles {
+        Get-ChildItem -LiteralPath $folder -Recurse -File | Sort-Object FullName | ForEach-Object {
+            $_.FullName+' '+(HashFile $_.FullName)
+        }
+    }
+    foreach($code in 'invalid_review','missing_project','wrong_identity','stale_project','stale_profile','stale_preview','stale_receipt','missing_python','invalid_output','cancelled'){
+        $request=$review
+        $worker=$PythonExecutable
+        $destination=$output
+        $version=1
+        $expected=$pin
+        $image=[NullString]::Value
+        $cancel=$token
+        $source=$null
+        $changed=$null
+        switch($code){
+            invalid_review {$version=2}
+            missing_project {$request=$inspect::Open($b,$mods)}
+            wrong_identity {$request=$inspect::Open((Join-Path $root 'legacy/static_frame_build.json'),$mods,$project)}
+            stale_project {$changed=$project}
+            stale_profile {$expected='0'*64}
+            stale_preview {$image='0'*64}
+            stale_receipt {$changed=$b}
+            missing_python {$worker=Join-Path $folder 'missing-python.exe'}
+            invalid_output {$destination=$profile}
+            cancelled {$source=New-Object Threading.CancellationTokenSource;$source.Cancel();$cancel=$source.Token}
+        }
+        try {
+            if($changed){$saved=[IO.File]::ReadAllBytes($changed);[IO.File]::AppendAllText($changed,' ')}
+            $before=@(RevisionFiles)
+            $original=@(Fingerprints)
+            $message=''
+            try {
+                $null=$revision::ApplyAsync($request,$worker,$destination,$expected,$image,$null,$cancel,$version).GetAwaiter().GetResult()
+            } catch {
+                $errorDetail=$_.Exception.GetBaseException()
+                $message=if($errorDetail -is [OperationCanceledException]){'cancelled:'}else{$errorDetail.Message}
+            }
+            if(!$message.StartsWith($code+':')){throw "Expected $code, received '$message'."}
+            if(Compare-Object $before @(RevisionFiles) -SyncWindow 0){throw "Revision files changed during $code."}
+            RequireSame $original
+            $refusals+=$code
+        }finally{
+            if($changed){[IO.File]::WriteAllBytes($changed,$saved)}
+            if($source){$source.Dispose()}
+        }
+    }
+    $child=$revision::ApplyAsync($review,$PythonExecutable,$output,$pin,[NullString]::Value).GetAwaiter().GetResult()
+    if((HashFile $project) -ne $review.ProjectSha256 -or (HashFile $review.InstalledPath) -ne $review.InstalledSha256){
+        throw 'Creating a revision also selected or installed it.'
+    }
+    $selection=$select::Commit($child.Child,1)
+    $next=$inspect::Latest($project,$mods,$child.Child.ReceiptSha256,$review.ProjectId)
+    $installed=$install::InstallAsync($next,$PythonExecutable,$game).GetAwaiter().GetResult()
+    return @{revision=$child;selection=$selection;installation=$installed;refusals=$refusals}
+}
+
+# Both callers must be able to select a completed child after a blocked
+# project backup, without rerunning customization or changing installation.
+function Test-RevisionRecovery([string]$folder) {
+    $project=Join-Path $folder 'project.json'
+    $profile=$project+'.profile.json'
+    $mods=Join-Path $folder 'mods'
+    $output=Join-Path $folder 'builds'
+    $preferences=Join-Path $folder 'settings.xml'
+    $inspect=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
+    $review=$inspect::Latest($project,$mods)
+    $pin=HashFile $project
+    $backup=$project+'.bak'
+    [IO.File]::WriteAllText($backup,'prior project backup')
+    $prior=HashFile $backup
+    $form=$null
+    $probe=$null
+    try {
+        if($Mode -eq 'ui'){
+            $settings=$settingsType.GetConstructor([type[]]@([string])).Invoke([object[]]@([string]$preferences))
+            $settings.ModsDirectory=$mods
+            $settings.FrameOutput=$output
+            $settings.PythonExecutable=$PythonExecutable
+            $vehicle=$projectType.GetMethod('Load').Invoke($null,[object[]]@([string]$project))
+            $form=$managerType.GetConstructor([type[]]@($settingsType,[string],$projectType)).Invoke(
+                [object[]]@($settings.PSObject.BaseObject,[string]$profile,$vehicle.PSObject.BaseObject))
+            ShowManager $form
+            $flags=[Reflection.BindingFlags]'Instance,NonPublic'
+            $panel=$managerType.GetField('inputs',$flags).GetValue($form)
+            $apply=Button $form 'Apply to selected build'
+            $install=Button $form 'Install selected build'
+            $probe=New-Object DeliveryInspectionUi($panel,$apply,$install)
+            $shown=$form.Controls.Find('ModReceipt',$true)[0]
+            $form.Controls.Find('ModName',$true)[0].Text='Applied while inputs disabled'
+        }
+        $lock=[IO.File]::OpenRead($backup)
+        try {
+            if($form){
+                $probe.Click($form,$apply,$managerType.GetProperty('IsBusy',$flags),'Apply to selected build')
+                $child=$managerType.GetProperty('LastRevision',$flags).GetValue($form).Child
+                $failure=$form.Controls.Find('ModStatus',$true)[0].Text
+                if(!$failure.StartsWith('revision_unselected:') -or !$failure.Contains($child.ReceiptPath) -or
+                    $shown.Text -ne $review.ReceiptPath -or $managerType.GetProperty('LastSelection',$flags).GetValue($form)){
+                    throw "Blocked selection lost the recoverable receipt or changed the display. $failure"
+                }
+            }else{
+                $child=[BeamNG.Cad.FramePipeline.PackageRevision]::ApplyAsync($review,$PythonExecutable,$output,
+                    (HashFile $profile),[NullString]::Value).GetAwaiter().GetResult().Child
+                $failure=''
+                try {$null=[BeamNG.Cad.FramePipeline.PackageBuildSelection]::Commit($child)}
+                catch {$failure=$_.Exception.Message}
+                if(!$failure.Contains('selection_write_failed:')){throw "Blocked selection was not reported. $failure"}
+            }
+            if((HashFile $project) -ne $pin -or (HashFile $backup) -ne $prior -or (Test-Path -LiteralPath $preferences) -or
+                (HashFile $review.InstalledPath) -ne $review.InstalledSha256 -or (HashFile $child.ReceiptPath) -ne $child.ReceiptSha256){
+                throw 'Blocked selection changed the project, backup, preferences or installation.'
+            }
+        }finally{$lock.Dispose()}
+        $choice=$child.ReceiptPath
+        if($form){
+            $managerType.GetProperty('BuildPicker',$flags).SetValue($form,[Func[string]]{return $choice})
+            (Button $form 'Choose build...').PerformClick()
+            [Windows.Forms.Application]::DoEvents()
+            [DeliveryInspectionUi]::RequireHealthy()
+            if($shown.Text -ne $choice -or $settings.Reload().LastBuildReceipt -ne $choice){throw 'Manager did not recover the selected child.'}
+        }else{
+            $null=[BeamNG.Cad.FramePipeline.PackageBuildSelection]::Commit($child)
+        }
+        $saved=$inspect::Latest($project,$mods,$child.ReceiptSha256,$review.ProjectId)
+        if($saved.ReceiptPath -ne $choice -or $saved.InstalledSha256 -ne $review.InstalledSha256 -or
+           (HashFile $backup) -ne $pin -or @(Get-ChildItem -LiteralPath $output -Directory -Filter 'mod-*').Count -ne 1){
+            throw 'Retry changed the installed file, lost the prior project or regenerated the child.'
+        }
+        return @{selected=$choice;receipt=$child.ReceiptSha256;previous=$pin;installed=$saved.InstalledSha256}
+    }finally{
+        if($probe){$probe.Dispose()}
+        if($form){$form.Dispose()}
+    }
+}

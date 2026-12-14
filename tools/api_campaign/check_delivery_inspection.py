@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -61,6 +62,18 @@ def prepare(folder):
         (root / "game/BeamNG.drive.exe").write_bytes(b"Inert game marker")
         save(root / "project.json", dict(project, LastBuildReceipt=str(root / "build" / RECEIPT)))
         shutil.copyfile(folder / "B.profile.json", root / "project.json.profile.json")
+    actions = folder / "api-actions"
+    shutil.copytree(mods, actions / "mods")
+    (actions / "builds").mkdir()
+    (actions / "game").mkdir()
+    (actions / "game/BeamNG.drive.exe").write_bytes(b"Inert game marker")
+    shutil.copyfile(folder / "B.selection.json", actions / "project.json")
+    profile = dict(read(folder / "B.profile.json"), Name="Applied while inputs disabled", PreviewImage="")
+    (actions / "project.json.profile.json").write_text(
+        json.dumps(profile, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+    for caller in ("api", "ui"):
+        shutil.copytree(actions, folder / (caller + "-recovery"))
+    shutil.copyfile(folder / "B.profile.json", folder / "ui-recovery/project.json.profile.json")
 
 
 def check_actions(folder, ui):
@@ -108,6 +121,104 @@ def check_actions(folder, ui):
                 projectSha256=digest(project_path), profileSha256=digest(profile_path),
                 disabledEntries=row["disabledEntries"], buttonsDisabled=True,
                 missingBuildRejected=True, preservedFiles=row["preservedFiles"])
+
+
+def revision_archive(path):
+    # zipfile timestamps each new member at write time. Verify CRCs and compare
+    # the complete ZIP, ignoring only the local and central DOS time fields.
+    raw = bytearray(path.read_bytes())
+    with zipfile.ZipFile(path) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("Revision contains a corrupt ZIP member")
+        central = archive.start_dir
+        for entry in archive.infolist():
+            local = entry.header_offset
+            if raw[local:local+4] != b"PK\x03\x04" or raw[central:central+4] != b"PK\x01\x02":
+                raise ValueError("Invalid revision ZIP directory")
+            raw[local+10:local+14] = bytes(4)
+            raw[central+12:central+16] = bytes(4)
+            central += 46 + sum(struct.unpack_from("<HHH", raw, central + 28))
+    return hashlib.sha256(raw).hexdigest()
+
+
+def check_revisions(folder, api, ui):
+    parent = folder / "B" / RECEIPT
+    original = read(parent)
+    owner = original["identity"]
+    previous = digest(folder / "mods" / (owner["namespace"] + ".zip"))
+    guards = ["invalid_review", "missing_project", "wrong_identity", "stale_project", "stale_profile",
+              "stale_preview", "stale_receipt", "missing_python", "invalid_output", "cancelled"]
+    if api["revision"]["refusals"] != guards:
+        raise ValueError("Incomplete revision refusals")
+    results, states = {}, {}
+    for caller, observation, root in (("api", api, folder / "api-actions"), ("ui", ui, folder / "actions")):
+        flow = observation["revision"]
+        applied, selected, installed = flow["revision"], flow["selection"], flow["installation"]
+        project = root / "project.json"
+        profile = root / "project.json.profile.json"
+        receipt = Path(read(project)["LastBuildReceipt"]).resolve()
+        if receipt.name != RECEIPT or receipt.parent.parent != (root / "builds").resolve():
+            raise ValueError("Expected a child in the caller's own output directory")
+        child = read(receipt)
+        archive = receipt.parent / original["zip_file"]
+        archive_hash = digest(archive)
+        target = root / "mods" / (owner["namespace"] + ".zip")
+        report = receipt.parent / "installation.json"
+        worker = read(report)
+        backup = Path(worker["backup_file"]).resolve()
+        if (digest(root / "project.json.bak") != digest(folder / "B.selection.json")
+                or read(project)["Identity"] != owner or child["identity"] != owner
+                or Path(child["parent_receipt"]) != parent or child["customization"] != read(profile)
+                or child["zip_sha256"] != archive_hash or child["status"] != "succeeded"
+                or child["zip_file"] != original["zip_file"] or digest(target) != archive_hash
+                or worker["action"] != "replaced" or worker["sha256"] != archive_hash
+                or Path(worker["installed_file"]) != target or Path(worker["game_directory"]) != root / "game"
+                or backup.parent != root / "TrueMeshExporter-backups" or digest(backup) != previous):
+            raise ValueError("Unexpected revision lineage or installation for " + caller)
+        if (applied["Operation"] != "package.applyProfile" or applied["Version"] != 1
+                or applied["ProfileSha256"] != digest(profile) or Path(applied["ProfilePath"]) != profile
+                or applied["PreviewSha256"] is not None or selected["Review"] != applied["Child"]
+                or selected["Operation"] != "package.selectBuild" or selected["Version"] != 1
+                or Path(selected["PreviousReceiptPath"]) != parent or selected["ProjectSha256"] != digest(project)
+                or selected["CleanupPending"] or installed["Operation"] != "package.install"
+                or installed["Version"] != 1 or installed["Action"] != "replaced" or installed["ReinstallRequested"]
+                or installed["InstalledSha256"] != archive_hash or installed["BackupSha256"] != previous
+                or installed["ReceiptSha256"] != digest(report) or Path(installed["ReceiptPath"]) != report
+                or Path(installed["InstalledPath"]) != target or Path(installed["BackupPath"]) != backup):
+            raise ValueError("Revision, selection or installation receipt mismatch for " + caller)
+        project_pin = digest(folder / "B.selection.json")
+        for row, source, pin, mode in ((applied["Parent"], parent, project_pin, "latest"),
+                                      (applied["Child"], receipt, project_pin, "explicit"),
+                                      (installed["Review"], receipt, digest(project), "latest")):
+            package = source.parent / original["zip_file"]
+            if (row["Operation"] != "package.inspectDelivery" or row["Version"] != 1
+                    or row["Selection"] != mode or row["ProjectId"] != owner["id"]
+                    or row["BuildProjectId"] != owner["id"] or row["VehicleNamespace"] != owner["namespace"]
+                    or Path(row["ProjectPath"]) != project or row["ProjectSha256"] != pin
+                    or Path(row["ReceiptPath"]) != source or row["ReceiptSha256"] != digest(source)
+                    or Path(row["ArchivePath"]) != package or row["ArchiveSha256"] != digest(package)
+                    or Path(row["InstalledPath"]) != target or row["InstalledSha256"] != previous):
+                raise ValueError("Incorrect reviewed revision for " + caller)
+        results[caller] = dict(receipt=digest(receipt), archive=archive_hash, project=digest(project),
+                               installation=digest(report))
+        states[caller] = (dict(read(project), LastBuildReceipt=None), dict(child, zip_sha256=None),
+                          digest(profile), revision_archive(archive))
+        recovery = folder / (caller + "-recovery")
+        retry = observation["recovery"]
+        recovered = Path(retry["selected"]).resolve()
+        if (list((recovery / "builds").rglob(RECEIPT)) != [recovered]
+                or Path(read(recovery / "project.json")["LastBuildReceipt"]) != recovered
+                or digest(recovered) != retry["receipt"] or read(recovered)["identity"] != owner
+                or Path(read(recovered)["parent_receipt"]) != parent or retry["previous"] != project_pin
+                or digest(recovery / "project.json.bak") != project_pin or retry["installed"] != previous
+                or digest(recovery / "mods" / target.name) != previous
+                or revision_archive(recovered.parent / child["zip_file"]) != states[caller][3]):
+            raise ValueError("Blocked selection retry lost the original or produced another revision")
+        results[caller]["recovered"] = retry["receipt"]
+    if states["api"] != states["ui"]:
+        raise ValueError("The project, child receipt, profile or ZIP bytes differ between callers")
+    return dict(operation="package.applyProfile", version=1, callers=results, refusals=guards,
+                profile=states["ui"][2], archiveWithoutTimestamps=states["ui"][3])
 
 
 def check_installations(folder, api, ui):
@@ -232,6 +343,7 @@ def check(folder):
                 preservation={"api": api["preserved"], "ui": ui["preserved"]}, run=folder.parent.name,
                 actions=check_actions(folder, ui),
                 installation=check_installations(folder, api, ui),
+                revisions=check_revisions(folder, api, ui),
                 raw={key:digest(folder / (key + ".json")) for key in ("api", "ui")})
 
 

@@ -1704,8 +1704,12 @@
       "id": "apply-to-selected-build",
       "group": "Build and delivery",
       "label": "Apply to selected build",
-      "description": "Apply the reviewed customization to the selected package.",
-      "coverage": "planned"
+      "description": "Save the profile, create a new package from the reviewed build and select it. The parent and installed ZIP stay in place. Review the child before installing.",
+      "coverage": "public",
+      "operations": [
+        "package.applyProfile",
+        "package.selectBuild"
+      ]
     },
     {
       "id": "install-selected-build",
@@ -3270,6 +3274,34 @@
           ],
           "handledBy": "headless",
           "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"
+        }
+      },
+      {
+        "id": "package.applyProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and saved project profile"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass a version 1 delivery inspection, Python executable, output root, SHA-256 of the saved profile and the preview SHA-256 or null. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Inspect the parent against its owning project. The project, parent receipt, ZIP, profile and preview must still match. Resolve missing or changed inputs before trying again."
+        ],
+        "outputs": [
+          "Parent and explicit child inspections, profile path and hashes. Each application creates a separate child. Call package.selectBuild to remember that child as the manager does. Installation is separate."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the checked child and its parent or identify the rejected input"
         }
       },
       {

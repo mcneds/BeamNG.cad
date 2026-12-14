@@ -125,6 +125,34 @@ build without a project identity can be inspected on its own. Choose a build
 with matching ownership to save it against a project. If `CleanupPending`
 lists retained files, verify the saved selection before removing those files.
 
+### Apply the saved selector profile
+
+Use **Apply to selected build** to save the edits, create a revision and select
+it. In an independent client, start with the reviewed profile SHA-256 and
+the hash of its JPEG, or `null` when the profile has no image.
+
+```csharp
+var parent = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var revision = await PackageRevision.ApplyAsync(
+    parent, pythonExecutable, outputDirectory, profileHash, previewHash,
+    cancellation: cancellationToken, version: 1);
+var selection = PackageBuildSelection.Commit(revision.Child, version: 1);
+```
+
+Use an absolute output directory. The worker creates a separate child for
+each request and leaves the original and installed ZIPs intact. Compare
+`revision.Parent` and `revision.Child` for the project ID, vehicle namespace,
+receipt hashes and archive hashes. Use the child's receipt hash for subsequent
+inspection. A component package needs new verification after customization.
+
+If the selection fails, the saved profile and completed child remain available.
+Inspect the path from `revision.Child.ReceiptPath` and retry the selection
+after resolving the reported conflict. Applying again creates another child.
+If cancellation stops the worker, inspect any partial output and use only
+a completed build.
+
 ### Install a reviewed package
 
 After selecting or editing a build, inspect the saved revision again. Check

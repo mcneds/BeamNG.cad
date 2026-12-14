@@ -295,7 +295,8 @@
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
       "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
-      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync"
+      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+      "package.applyProfile": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync"
     },
     "managed": {
       "variant.build": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync"

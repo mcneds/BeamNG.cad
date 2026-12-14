@@ -252,6 +252,14 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertLess(install.index("InspectDelivery("), install.index("PackageInstallation.InstallAsync(displayedBuild"))
         self.assertNotIn("RememberBuild()", install)
         self.assertNotIn("StaticFrameBuilder.InstallAsync(", manager)
+        self.assertEqual(entries["apply-to-selected-build"]["operations"], ["package.applyProfile", "package.selectBuild"])
+        self.assertIn("RegisteredButton.ApplySelectedBuild(this)", manager)
+        self.assertIn("ApplySelectedBuild() => Run(Apply)", ADAPTERS)
+        apply = manager.split("private async Task Apply()", 1)[1].split("private async Task Install()", 1)[0]
+        self.assertLess(apply.index("InspectDelivery("), apply.index("SaveProfile()"))
+        self.assertLess(apply.index("PackageRevision.ApplyAsync("), apply.index("PackageBuildSelection.CommitWithPreferences("))
+        self.assertNotIn("CustomizeForProjectAsync(", manager)
+        self.assertNotIn("RememberBuild()", manager)
         self.assertNotIn("StaticFrameBuilder.InstallAsync(", (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig"))
         for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
