@@ -170,7 +170,7 @@
     },
     {
       "controls": ["install-selected-build"],
-      "sites": ["UI/ModManager:InstallAsync", "UI/ModManager:InspectDelivery"],
+      "sites": ["UI/ModManager:PackageInstallation.InstallAsync", "UI/ModManager:InspectDelivery", "FramePipeline/PackageInstallation:StaticFrameBuilder.InstallAsync", "FramePipeline/PackageInstallation:Verify(review"],
       "effect": "Install a selected ZIP after checking the delivery and pending edits.",
       "check": "Compare receipt, destination and reinstall choice in an isolated profile. Reject foreign installs and stale packages without overwrite."
     },

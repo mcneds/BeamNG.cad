@@ -294,12 +294,14 @@
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
-      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit"
+      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync"
     },
     "managed": {
       "variant.build": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync"
     },
     "records": [
+      "FramePipeline.InstallationRecord",
       "FramePipeline.ModBuildRecord",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"

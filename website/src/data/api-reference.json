@@ -1711,8 +1711,11 @@
       "id": "install-selected-build",
       "group": "Build and delivery",
       "label": "Install selected build",
-      "description": "Install the selected completed package in the configured mods directory.",
-      "coverage": "planned"
+      "description": "Install the reviewed ZIP in the configured mods folder. Replacement keeps a backup. A matching ZIP stays in place unless you request reinstall. Refresh after another edit.",
+      "coverage": "public",
+      "operations": [
+        "package.install"
+      ]
     },
     {
       "id": "refresh-status",
@@ -3267,6 +3270,34 @@
           ],
           "handledBy": "headless",
           "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"
+        }
+      },
+      {
+        "id": "package.install",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and game installation"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass the version 1 package.inspectDelivery result for the intended mods directory, the Python executable and game directory. Set reinstall to back up and replace even a matching ZIP. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Use absolute paths. The project, build and archive must match the review. For a project, require the project ID and namespace on the build. The worker checks the previously installed hash or absence under the mods lock. Inspect a changed destination again."
+        ],
+        "outputs": [
+          "The installation.json path and SHA-256, action, installed ZIP path and SHA-256, optional backup path and previous hash, game directory and reviewed build. This checks disk contents only. Inspect the files before retrying an unverified result."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the verified installation or identify the changed file, duplicate vehicle or recovery action"
         }
       },
       {

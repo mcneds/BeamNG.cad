@@ -53,6 +53,14 @@ def prepare(folder):
     with zipfile.ZipFile(archive, "w") as package:
         package.writestr("vehicles/" + identity["namespace"] + "/default.jpg", b"placeholder")
     save(incomplete / RECEIPT, dict(record, zip_sha256=digest(archive)))
+    for caller in ("api", "ui"):
+        root = folder / (caller + "-install")
+        shutil.copytree(folder / "B", root / "build")
+        shutil.copytree(mods, root / "mods")
+        (root / "game").mkdir()
+        (root / "game/BeamNG.drive.exe").write_bytes(b"Inert game marker")
+        save(root / "project.json", dict(project, LastBuildReceipt=str(root / "build" / RECEIPT)))
+        shutil.copyfile(folder / "B.profile.json", root / "project.json.profile.json")
 
 
 def check_actions(folder, ui):
@@ -100,6 +108,70 @@ def check_actions(folder, ui):
                 projectSha256=digest(project_path), profileSha256=digest(profile_path),
                 disabledEntries=row["disabledEntries"], buttonsDisabled=True,
                 missingBuildRejected=True, preservedFiles=row["preservedFiles"])
+
+
+def check_installations(folder, api, ui):
+    """Reconstruct each action from the independent files and the worker's v1 receipt."""
+    proof = {}
+    source = folder / "B" / RECEIPT
+    build = read(source)
+    identity = build["identity"]
+    previous = digest(folder / "mods" / (identity["namespace"] + ".zip"))
+    current = digest(source.parent / build["zip_file"])
+    if previous == current:
+        raise ValueError("Installation fixture must start with a different revision")
+    for caller, observation in (("api", api), ("ui", ui)):
+        root = folder / (caller + "-install")
+        project = root / "project.json"
+        selected = root / "build" / RECEIPT
+        installed = root / "mods" / (identity["namespace"] + ".zip")
+        report = root / "build" / "installation.json"
+        observed = observation["installation"]
+        guards = (["invalid_review"] if caller == "api" else []) + ["stale_installation"]
+        if (observed["refusals"] != guards or len(observed["receipts"]) != 3
+                or digest(selected) != digest(source) or digest(installed) != current
+                or digest(selected.parent / build["zip_file"]) != current
+                or read(project) != dict(read(folder / "B.selection.json"), LastBuildReceipt=str(selected))
+                or digest(root / "project.json.profile.json") != digest(folder / "B.profile.json")
+                or digest(report) != digest(root / "reinstalled.json")):
+            raise ValueError("Unexpected installation fixture, selection or refusals for " + caller)
+        backups = set()
+        for action, row in zip(("replaced", "unchanged", "reinstalled"), observed["receipts"]):
+            snapshot = root / (action + ".json")
+            record = read(snapshot)
+            old = previous if action == "replaced" else current
+            backup_hash = None if action == "unchanged" else old
+            if backup_hash:
+                backup = Path(record["backup_file"]).resolve()
+                if backup.parent != (root / "TrueMeshExporter-backups").resolve() or digest(backup) != old:
+                    raise ValueError("Backup must preserve the previous installed ZIP")
+                backups.add(backup)
+            elif record["backup_file"] is not None:
+                raise ValueError("An unchanged installation must not back up the ZIP")
+            if record != dict(format="truemesh-static-frame-install", version=1, installed_file=str(installed),
+                              sha256=current, backup_file=record["backup_file"], game_directory=str(root / "game"),
+                              action=action, reinstall_requested=action == "reinstalled"):
+                raise ValueError("Unexpected worker installation record for " + action)
+            review = row["Review"]
+            expected = dict(Operation="package.install", Version=1, Action=action,
+                            ReinstallRequested=record["reinstall_requested"], GameDirectory=record["game_directory"],
+                            InstalledPath=str(installed), InstalledSha256=current, BackupPath=record["backup_file"],
+                            BackupSha256=backup_hash, ReceiptPath=str(report), ReceiptSha256=digest(snapshot))
+            inputs = dict(Operation="package.inspectDelivery", Version=1, ProjectPath=str(project),
+                          ProjectId=identity["id"], ProjectSha256=digest(project), BuildProjectId=identity["id"],
+                          VehicleNamespace=identity["namespace"], Selection="latest",
+                          ReceiptPath=str(selected), ReceiptSha256=digest(selected),
+                          ArchivePath=str(selected.parent / build["zip_file"]), ArchiveSha256=current,
+                          InstalledPath=str(installed), InstalledSha256=old)
+            if (any(row.get(k) != v or k not in row for k, v in expected.items())
+                    or any(review.get(k) != v for k, v in inputs.items())):
+                raise ValueError("Managed installation evidence differs from the reviewed files for " + action)
+        if (len(backups) != 2 or set((root / "TrueMeshExporter-backups").iterdir()) != backups
+                or list((root / "mods").iterdir()) != [installed]):
+            raise ValueError("Installation left unexpected files in the fixture")
+        proof[caller] = [row["ReceiptSha256"] for row in observed["receipts"]]
+    return dict(operation="package.install", version=1, previous=previous, installed=current,
+                project=identity["id"], namespace=identity["namespace"], receipts=proof)
 
 
 def check(folder):
@@ -159,6 +231,7 @@ def check(folder):
                 build=api["build"], guards={"api": api["guards"], "ui": ui["guards"]},
                 preservation={"api": api["preserved"], "ui": ui["preserved"]}, run=folder.parent.name,
                 actions=check_actions(folder, ui),
+                installation=check_installations(folder, api, ui),
                 raw={key:digest(folder / (key + ".json")) for key in ("api", "ui")})
 
 

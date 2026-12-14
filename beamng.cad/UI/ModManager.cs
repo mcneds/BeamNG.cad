@@ -81,7 +81,8 @@ namespace BeamNG.Cad.UI
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             Button(buttons,"Save for future builds",()=> {SaveProfile();metadataDirty=false;status.Text="Name and image saved for future builds. Apply to update the selected build.";});
             applyButton=Button(buttons,"Apply to selected build",()=>Run(Apply));
-            installButton=Button(buttons,"Install selected build",()=>Run(Install));
+            installButton=RegisteredButton.InstallSelectedBuild(this);
+            buttons.Controls.Add(installButton);
             buttons.Controls.Add(RegisteredButton.RefreshStatus(this));
             Button(buttons,"Open build folder",()=>Open(Path.GetDirectoryName(receipt.Text)));
             Button(buttons,"Open mods folder",()=>Open(settings.ModsDirectory));
@@ -129,12 +130,15 @@ namespace BeamNG.Cad.UI
             unappliedEdits=false;metadataDirty=false;
             RememberBuild();RefreshStatus();
         }
+        internal PackageInstallationReceipt LastInstallation { get; private set; }
         private async Task Install()
         {
+            LastInstallation=null;
             if(!InspectDelivery(!explicitBuild,recoverMissing:false))throw new InvalidOperationException(status.Text);
             if(unappliedEdits)throw new InvalidOperationException("Apply the edited name/image to the selected build before installing it.");
-            await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,receipt.Text,settings.GameDirectory,settings.ModsDirectory,new Progress<string>(WriteLog),reinstall.Checked);
-            RememberBuild();RefreshStatus();
+            LastInstallation=await PackageInstallation.InstallAsync(displayedBuild,settings.PythonExecutable,
+                settings.GameDirectory,reinstall.Checked,new Progress<string>(WriteLog));
+            RefreshStatus();
             WriteLog("Installed ZIP verified. Reopen the vehicle selector; if it still shows the previous entry, reload the mod in BeamNG's Mod Manager or restart BeamNG.");
         }
         private async void Run(Func<Task> work)

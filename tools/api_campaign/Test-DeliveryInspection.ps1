@@ -44,6 +44,8 @@ function RequireSame($before,[switch]$IncludeIncomplete){
     if($IncludeIncomplete){$result.selectionPreserved=$after.Count}
     else {$result.preserved=$after.Count}
 }
+if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
+$PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
 SelectFixture A
 if($Mode -eq 'api'){
     $op=[BeamNG.Cad.FramePipeline.PackageDeliveryInspection]
@@ -144,8 +146,6 @@ if($Mode -eq 'api'){
     # These actions use the shipped worker and a separate project, profile and
     # mods folder. The game marker is checked by the installer, never executed.
     Trace 'Preparing the isolated Apply and Install actions'
-    if (!$PythonExecutable) {$PythonExecutable=(Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source}
-    $PythonExecutable=(Resolve-Path -LiteralPath $PythonExecutable).Path
     Trace ('Worker interpreter: '+$PythonExecutable)
     $actionRoot=Join-Path $root 'actions'
     $actionMods=Join-Path $actionRoot 'mods'
@@ -252,6 +252,9 @@ if($Mode -eq 'api'){
         $actionForm.Dispose()
     }
 }
+Trace 'Checking replacement, replay and reinstall against an isolated copy of B'
+. (Join-Path $PSScriptRoot 'DeliveryInstallation.ps1')
+$result.installation=Test-DeliveryInstallation (Join-Path $root "$Mode-install")
 Trace 'Writing the verified client observations'
 $result | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $root "$Mode.json")
 Write-Output "$Mode inspected both revisions and preserved $($result.preserved) files on rejection."

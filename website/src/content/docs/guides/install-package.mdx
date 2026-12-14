@@ -42,12 +42,14 @@ Use **Capture SolidWorks viewport**, choose an existing image, or **Use hull ima
 
 1. Confirm the active user's mods folder in Settings.
 2. Select the intended build receipt and review its hash/status and limitations.
-3. Choose **Install selected build**.
+3. Choose **Install selected build**. If the project, build or installed ZIP has changed since you reviewed it, refresh the status and check the destination again.
 4. Reopen the BeamNG selector or restart/reload if an old package is already loaded.
 
 The installer verifies package integrity and provenance before replacing the project's ZIP. Prior ZIPs are backed up outside the mods folder. Identical installs normally do nothing unless explicit reinstall/overwrite is selected. Conflicting unpacked or repository copies require resolution.
 
 The package worker writes `installation.json` beside the selected build receipt. If it cannot publish that record, it restores the previous ZIP or removes the new ZIP on a first install. Close any program holding the files open and refresh the status before retrying.
+
+The manager compares the receipt with the worker's response and verifies the installed ZIP and any backup. If it reports `installation_unverified`, check the files before trying again. Automation clients can [inspect the same receipt](/reference/automation-api/#install-a-reviewed-package).
 
 If the worker reports **Install recovery required**, another write or a file lock prevented safe restoration. Check the paths in the log. A recovery folder can contain the displaced ZIP (`previous`) or the file withdrawn during rollback (`withdrawn`). Compare their hashes with the selected build, installed ZIP and any backup before choosing which revision to keep. If the log says **Install completed** and names retained files, verify the new installation receipt before cleaning up those files. The worker cannot guarantee recovery after a process or machine shutdown.
 

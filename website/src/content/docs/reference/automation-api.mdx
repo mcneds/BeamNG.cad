@@ -125,6 +125,35 @@ build without a project identity can be inspected on its own. Choose a build
 with matching ownership to save it against a project. If `CleanupPending`
 lists retained files, verify the saved selection before removing those files.
 
+### Install a reviewed package
+
+After selecting or editing a build, inspect the saved revision again. Check
+the project, ZIP, destination and prior installed hash before authorizing a
+replacement. **Install selected build** uses this same operation.
+
+```csharp
+var review = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var installed = await PackageInstallation.InstallAsync(
+    review, pythonExecutable, gameDirectory, reinstall: false, version: 1);
+Console.WriteLine(installed.Action + " " + installed.InstalledPath);
+Console.WriteLine(installed.ReceiptSha256);
+```
+
+Use absolute paths. The worker checks the previously reviewed hash or absence
+under the mods folder lock. A `stale_installation` means the destination changed.
+Inspect it and decide again. Installation leaves the project selection and
+preferences alone.
+
+The first install returns `installed`. A different ZIP produces `replaced`
+with the previous file in `BackupPath`. A matching ZIP returns `unchanged`
+unless you pass `reinstall: true`, which backs it up and returns `reinstalled`.
+The result records the reviewed inputs, installed and backup hashes and the
+path and hash of `installation.json`. Retain the result before another install
+updates this file. For `installation_unverified`, inspect all three files
+before retrying. A disk match does not identify a vehicle already running in Drive.
+
 ## Open a linked companion
 
 Call `CompanionOpening.Open` on the owning SolidWorks STA. The requesting project
