@@ -139,6 +139,35 @@ Check the project, backup and saved profile bytes, the JPEG hash, the six saved 
 
 The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` in each output folder. Expect two distinct managed paths per source, identical JPEG bytes and matching project, source and receipt hashes. Check the padding on the square input and the original JBeam digest at the legacy parent. Reject a foreign parent, changed archive, receipt cycle, stale project or profile, missing image and malformed mesh without creating a thumbnail. Picker cancellation must leave the draft empty. This fixture supplies the picker response and gives no credit for native viewport capture.
 
+### Compare saved CAD material inspection
+
+Use a new development run, a Debug build with `XCadRegDll=false` and a private
+desktop. Run Windows PowerShell in STA mode with
+`tools/api_campaign/Test-CadMaterials.ps1 -BuildDirectory BIN -Destination EMPTY_PATH`.
+Supply an unused path. Keep the resulting audit JSON private. The managed fixture
+executes the three Refresh buttons and the workspace Show command. It compares
+complete receipts with public calls and checks unchanged files and material
+writes, selection restoration and changed owners. It does not start SolidWorks.
+
+For native acceptance, coordinate a separate slot with the release owner.
+
+1. Copy a saved assembly, project, preparation file and parts to a disposable
+   directory. Use repeated occurrences, direct and inherited assignments, a sheet
+   and a coilover override. Record their initial digests, configuration, update
+   stamp, persistent references, database and material names.
+2. Run Refresh materials in Materials, Components and Frame. From the same
+   owning STA, compare with `CadMaterialAudit.ReadAsync` and both `ReadGroup`
+   roles. Match every group and body, source and entry digest, density in kg/m³,
+   moduli and strengths in Pa, override, thickness flags and unresolved issues.
+3. Show an inherited row and repeat with `CadMaterialAudit.Show`. Resolve the
+   selected body and occurrence back to both persistent references. Hide the
+   occurrence and exercise a failed selection. Check the previous selection.
+4. Change the active configuration, then the saved group and frame in separate
+   trials. Check that stale Show requests leave selection unchanged. Compare
+   material readback, dirty state and digests before and after each inspection.
+   Retain the CAD version, receipts and any discrepancy. Assignment and native
+   readback after writing require a separate test.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

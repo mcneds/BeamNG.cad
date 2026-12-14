@@ -16,7 +16,7 @@ const workflows = {
   },
   'materials-appearance': {
     label: 'Materials and appearance',
-    files: /^(?:Appearance|AssociationAssembly\.Appearances|BulkMaterial|CoiloverAppearance|ComponentWorkflow\.Materials|Material|NativeAppearance|ProjectMaterial|ProjectMassEdit|ProjectWorkspace\.Materials|SolidWorks(?:Appearance|Material)|VisualAssignment)/,
+    files: /^(?:Appearance|AssociationAssembly\.Appearances|BulkMaterial|CadMaterial|CoiloverAppearance|ComponentWorkflow\.Materials|Material|NativeAppearance|ProjectMaterial|ProjectMassEdit|ProjectWorkspace\.Materials|SolidWorks(?:Appearance|Material)|VisualAssignment)/,
     pages: ['guides/appearance', 'guides/calibration', 'guides/components', 'guides/coilovers'],
     refresh: 'Check material assignment, body appearance and CAD material capture in the guides.'
   },

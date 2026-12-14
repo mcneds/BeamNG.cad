@@ -116,7 +116,10 @@ not set density, elastic properties, component mass or inertia.
 2. Select a body row. Read its configuration, material, **Source** and details;
    **Body** means a body assignment and **Part** means an inherited part material.
    Body assignments take precedence. Use **Show in SolidWorks** to inspect the
-   actual owner.
+   actual owner. If the selection fails, check the component visibility and
+   refresh the audit. Refresh again after switching configurations or changing
+   saved assignments. See [the material inspection API](../../reference/automation-api/#inspect-materials-on-saved-cad-bodies)
+   to compare the audit with a scripted read.
 3. Use **Assign material…** for selected audit rows, or **Assign to CAD
    selection…** for the current CAD selection. Choose the material that describes
    the real part. Assigning a surface changes its owning part configuration;

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:13:49Z",
-  "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
+  "observed": "2026-12-14T23:01:41Z",
+  "next": "Compare reviewed material assignment across the workspace, frame and component editors and the client. Account for 137 planned controls here. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -372,6 +372,13 @@
       "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
       "evidence": "evidence/driveline-apply-graph.json",
       "evidenceSha256": "49d443dbcec296d472ffb2498bf540a412ab9fbcc62a3abe8dec472685230c58"
+    },
+    {
+      "id": "material-cad-inspection",
+      "label": "Inspect saved CAD materials and show an audited body",
+      "acceptance": "Compare project, component and frame reads with an independent client and select the same audited body on a managed assembly. Reject stale documents, owners and rows without writing files or materials. Retain native selection and readback checks.",
+      "evidence": "evidence/material-cad-inspection.json",
+      "evidenceSha256": "50443dc94d71e851eeb6fd8c8da20000a8b39d4fd683ce7724854bff7cefaece"
     },
     {
       "id": "offline-experiments",
