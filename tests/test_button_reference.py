@@ -124,6 +124,37 @@ class ButtonReferenceTests(unittest.TestCase):
         builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
         self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
 
+    def test_driveline_draft_routes_and_effects(self):
+        cases = {
+            "driveline.prepareDraft": {"new-empty-graph", "load-4wd-sample", "import-reviewed-graph"},
+            "driveline.editDraft": {"fill-missing-4wd-sample-ratios", "add-device", "save-settings",
+                                    "add-launch-clutch", "use-a-wheel-halfshaft", "split-section",
+                                    "remove-driveline-selection"},
+        }
+        for operation, controls in cases.items():
+            self.assertEqual({row["id"] for row in self.buttons if operation in row.get("operations", [])}, controls)
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8")
+        drafts = (UI / "DrivelinePanel.Drafts.cs").read_text(encoding="utf-8")
+        inspector = (UI / "DrivelinePanel.Inspector.cs").read_text(encoding="utf-8")
+        palette = (UI / "DrivelinePanel.Palette.cs").read_text(encoding="utf-8")
+        self.assertIn("RegisteredButton.LoadDrivelineSample(this).AsStripButton()", panel)
+        for route in ("NewDrivelineGraph", "ImportDrivelineGraph", "FillSampleRatios"):
+            self.assertIn(f"RegisteredButton.{route}(this).AsMenuItem()", panel)
+        self.assertIn('Stage("add",', palette)
+        self.assertIn('Stage("settings",', inspector)
+        for action in ("clutch", "halfshaft", "split", "remove", "ratios"):
+            self.assertIn(f'Stage("{action}",', drafts)
+        for method in ("Prepare", "Edit"):
+            self.assertEqual(drafts.count("DrivelineDraft." + method + "("), 1)
+        self.assertEqual(drafts.count("project.Identity.Id, DraftProjectSha256"), 2)
+        source = panel + inspector + palette + drafts
+        for bypass in ("DrivelineTemplates.CreatePreAuditFourWheelDrive(", "DrivelineEditing.InsertLaunchClutch(",
+                       "DrivelineEditing.AddDevice(", "DrivelineEditing.Remove(", "DrivelineEditing.Split("):
+            self.assertNotIn(bypass, source)
+        owner = (UI.parent / "Preparation/DrivelineDraft.cs").read_text(encoding="utf-8")
+        for write in ("File.Write", ".Save(", ".PlanSave(", "DrivelineEdit.Apply("):
+            self.assertNotIn(write, owner)
+
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
         for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
