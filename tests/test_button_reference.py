@@ -160,6 +160,19 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("OpenDoc6(", "ActivateDoc3(", "session.RefreshEdition()", "CheckProjectAssembly("):
             self.assertNotIn(bypass, route)
 
+    def test_locate_companion_commits_only_the_reviewed_pair(self):
+        entry = next(item for item in self.buttons if item["id"] == "locate-existing-companion")
+        self.assertEqual(entry["operations"], ["companion.attach"])
+        self.assertEqual(entry["coverage"], "public")
+        page = (UI / "ProjectWorkspace.Links.cs").read_text(encoding="utf-8-sig")
+        workflow = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("companionLinks.Locate(this, project)", workflow)
+        self.assertIn("companionLinks.Locate(this, session.Project)", page)
+        self.assertIn("CompanionAttachment.Review(project.FilePath, pin, path, project.Identity.Id, project.Identity.Namespace)", page)
+        self.assertIn("Confirm(owner, message) ? proposed.Commit() : null", page)
+        for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
+            self.assertNotIn(bypass, page)
+
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}
         for button in ("set-to-selected", "assign-whole-components", "add-to-component", "clear-bodies"):

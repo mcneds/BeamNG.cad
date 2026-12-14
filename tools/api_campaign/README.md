@@ -196,26 +196,34 @@ and saved files. The [managed result](evidence/companion-open-managed.json)
 leaves this native comparison open. Preserve the historical receipt when
 recording a new result.
 
-### Reproduce the pending attachment check
+### Verify a saved companion choice
 
-The **Locate existing companion** dialog calls `ReviewAttachment` before
-confirmation and `Attach` afterward. The managed probe used the same two
-methods with the source, current copy and alternate family created by
-`Test-CompanionState.ps1`. At `fd90b9d` the following consecutive cases both
-failed in the disposable fixture (`api-linked-20261214-145849-0ac97a81`).
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA with the registration-disabled add-in. The
+[attachment evidence](evidence/companion-attachment.json) records the assessed
+revision. The `attachment` folder holds `workspace.json`, `components.json` and
+`client.json`. Compare their exact bytes. For each caller, hash the retained
+`-source.json`, `-working.json` and `-previous.json` files and compare them with
+`SourceLinkSha256`, `WorkingLinkSha256` and `Review.PreviousSourceSha256`.
+The fixture copies these files before restoring the original links, so each
+caller starts with the same project paths and previous choice.
 
-1. Review the alternate root receipt. Hold the existing source link open with
-   `File.OpenRead` while attaching the alternate. The second write failed.
-   The source kept its old choice, but a new working link and a temporary
-   source link remained.
-2. Review the alternate again. Replace its project and assembly fields with
-   another valid saved pair in the same working folder before confirmation.
-   The owner accepted the replacement assembly without another review.
+The two production controls invoke the same dialog. The managed fixture supplies
+the filename and confirmation, then exercises the actual click handlers. Check
+the original source link in the backup, the matching new links, project and
+profile hashes and the source and working assembly paths. No engineering values
+are converted. Repeat with a replacement receipt for a different valid pair, an
+unrelated project, an edited selection, a new working link, cancellation and a
+locked source link. The file list and hashes must match the state immediately
+after each intervention. The separate late lock case forces a failure between
+staging and final replacement. It must restore the working link and prior backup.
 
-Repeat with both production dialogs and an independent client when promoting
-this action. Compare the entire fixture tree after each refusal, including
-the previous links, backups and preferences. Opening an existing selection
-does not exercise this write path.
+This operation saves links without opening CAD. For a native UI check, the
+release owner should use a disposable saved pair, open each Locate dialog and
+cancel both the picker and confirmation before accepting the same reviewed
+choice. Retain the two task logs and compare the saved links with the independent
+client. Confirm the active assembly, configuration and selected references never
+change. Keep this separate from activating a linked companion.
 
 ### Workspace source and current companion
 
