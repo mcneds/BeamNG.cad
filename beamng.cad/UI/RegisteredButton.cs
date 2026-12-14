@@ -71,6 +71,20 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class MaterialsPage
+    {
+        void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();
+        void IMaterialsPageCommands.CoiloverMassMaterial() => ShowMassMenu();
+    }
+
+    internal sealed partial class CoiloverMaterialMenu
+    {
+        void ICoiloverMaterialMenuCommands.ResetCoiloverBodies() => Choose(null,false);
+        void ICoiloverMaterialMenuCommands.ResetCoiloverGroups() => Choose(null,true);
+        void ICoiloverMaterialMenuCommands.SteelCoiloverBodies() => Choose("steel",false);
+        void ICoiloverMaterialMenuCommands.AluminumCoiloverBodies() => Choose("aluminum_6061",false);
+    }
+
     internal sealed partial class ModManager
     {
         void IModManagerCommands.ChooseBuild() => Guard(PickBuild);
@@ -96,6 +110,26 @@ namespace BeamNG.Cad.UI
         private bool navigating;
 
         internal ButtonHandbook.Entry Help => navigating ? alternate : primary;
+        // A menu item keeps the factory's reviewed identity and callback even
+        // if the visible caption changes. Never resolve an operation by text.
+        internal sealed class MenuCommand : ToolStripMenuItem
+        {
+            internal ButtonHandbook.Entry Help { get; }
+            private readonly Action run;
+            internal MenuCommand(RegisteredButton command)
+            {
+                if (command.execute == null || command.alternate != null) throw new InvalidOperationException();
+                run = command.execute;
+                Help = command.Help;
+                Text = Help.label;
+            }
+            protected override void OnClick(EventArgs e) => run();
+        }
+
+        internal MenuCommand AsMenuItem()
+        {
+            using (this) return new MenuCommand(this);
+        }
         internal event Action IdentityChanged;
 
         internal void ShowContinuation(bool imported)
