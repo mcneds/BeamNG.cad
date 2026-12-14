@@ -167,6 +167,38 @@ previous document. Wait for the assembly to finish loading before retrying.
 The managed acceptance fixture uses simulated CAD hosts.
 Live SolidWorks activation and selection preservation still require a native run.
 
+## Save a companion choice
+
+Use `companion.attach` to restore a missing link or change the working family
+selected by a source. Supply the saved source or current working project's
+path and SHA-256, and the original working folder's completed
+`working-assembly.json`. The project files must identify the recorded assemblies.
+This managed call needs no running CAD session.
+
+```csharp
+var choice = CompanionAttachment.Review(projectPath, projectSha256, receiptPath,
+    expectedProjectId, expectedNamespace, version: 1);
+if (choice.Working.ProjectId != intendedWorkingId ||
+    choice.ReceiptSha256 != reviewedReceiptSha256) return;
+var saved = choice.Commit();
+```
+
+Inspect `Source`, `Working`, `PreviousAssembly` and both prior link hashes
+before committing. Discard the review to cancel. The version 1 receipt
+contains that review and the resulting SHA-256 of each `.companion.json`.
+Projects, profiles, CAD assemblies and application preferences stay unchanged.
+
+If a project, receipt or selection changes, reload it and repeat the review.
+For a revision snapshot, select the original working folder named in the error.
+The owner stages replacements beside each file and restores completed writes
+on failure. A changed existing link keeps its previous bytes in `.bak`.
+The receipt's `CleanupPending` lists retained files when the selection succeeded
+but cleanup could not finish. Inspect those paths after closing other editors.
+This recovery covers ordinary write failures. If another editor replaces a
+published link during rollback, the operation leaves that selection in place.
+After an interrupted process or a `link_recovery_required` error, inspect both
+link paths and retained originals before retrying.
+
 ## Reopen a saved project
 
 `SavedProjectOpening.Open` reads an existing vehicle project and its adjacent

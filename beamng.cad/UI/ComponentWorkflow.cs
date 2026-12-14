@@ -1058,9 +1058,13 @@ namespace BeamNG.Cad.UI
         private string CompanionReceipt() => CompanionAssemblyLink.Find(project) ??
             throw new InvalidOperationException("Create a companion or use Locate existing companion first.");
 
+        private readonly ProjectLinkDialog companionLinks = new ProjectLinkDialog();
         private Task LocateCompanion()
         {
-            if (ProjectLinkDialog.Locate(this, project)) RefreshLists();
+            var result = companionLinks.Locate(this, project);
+            if (result == null) throw new OperationCanceledException();
+            log.AppendText(new JavaScriptSerializer().Serialize(result) + Environment.NewLine);
+            RefreshLists();
             return Task.CompletedTask;
         }
         private ModelDoc2 OpenCadAssembly(string path)

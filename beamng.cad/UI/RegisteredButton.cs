@@ -35,6 +35,7 @@ namespace BeamNG.Cad.UI
     internal sealed partial class ProjectWorkspace
     {
         void IProjectWorkspaceCommands.SeatCamera() => WithProjectGuard(EditSeatCamera);
+        void IProjectWorkspaceCommands.ProjectLocateCompanion() => LocateProjectCompanion();
         void IProjectWorkspaceCommands.NewFromCad() => WithProjectGuard(NewProject);
         void IProjectWorkspaceCommands.OpenSavedProject() => WithProjectGuard(OpenProject);
         void IProjectWorkspaceCommands.OpenSourceProject() => OpenLinkedPair(true);
@@ -61,6 +62,7 @@ namespace BeamNG.Cad.UI
     internal sealed partial class CompanionAssemblyPanel
     {
         void ICompanionAssemblyPanelCommands.OpenCompanion() => OpenRequested?.Invoke();
+        void ICompanionAssemblyPanelCommands.LocateCompanion() => LocateRequested?.Invoke();
     }
 
     internal sealed partial class WorkflowNextStep

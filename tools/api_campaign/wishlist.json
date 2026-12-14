@@ -522,16 +522,16 @@
     {
       "id": "companion-attachment",
       "title": "Save a reviewed companion choice",
-      "state": "planned",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Locate existing companion in Workspace and Components, and managed automation",
       "direction": "Saved project pair and reviewed root receipt to both companion links",
       "decision": "Can the source safely switch to the exact working assembly I reviewed?",
       "input": "Versioned requesting identity and project hash, source and working revisions, selected root receipt hash and prior link states",
       "output": "Source and working project identities, selected assembly and receipt hashes, both link paths and previous and resulting hashes",
-      "source": "beamng.cad/Preparation/CompanionAssemblyLink.cs",
+      "source": "beamng.cad/Preparation/CompanionAttachment.cs",
       "milestone": "companion-attachment",
-      "acceptance": "Match both saved links and the receipt on independent fixtures. Refuse a changed choice, replaced receipt, unrelated project and revision snapshot. Preserve both links, backups and settings on refusal or a blocked second write."
+      "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file."
     },
     {
       "id": "offline-experiments",

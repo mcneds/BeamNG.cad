@@ -21,8 +21,7 @@ namespace BeamNG.Cad.UI
             var body=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,FlowDirection=FlowDirection.TopDown,WrapContents=false};
             var buttons=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false};
             var create=new Button {Name="CreateCompanion",Text=CreateButtonText,AutoSize=true};
-            var locate=new Button {Name="LocateCompanion",Text="Locate existing companion...",AutoSize=true};
-            locate.Click+=(s,e)=>LocateRequested?.Invoke();
+            var locate=RegisteredButton.LocateCompanion(this);
             var appearances=new Button {Name="RefreshCompanionAppearances",Text="Refresh selected appearances from source",AutoSize=true};
             appearances.Click+=(s,e)=>AppearanceRefreshRequested?.Invoke();
             create.Click+=(s,e)=>CreateRequested?.Invoke();update.Click+=(s,e)=>UpdateRequested?.Invoke();
