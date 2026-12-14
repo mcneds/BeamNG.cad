@@ -15,7 +15,7 @@ namespace BeamNG.Cad.UI
                 || kind != "endpoint" && graph.Endpoints.Any(e => e.Id == id)
                 || kind != "shaft" && graph.Shafts.Any(s => s.Id == id)
                 || kind != "connection" && graph.Connections.Any(c => c.Id == id);
-            return shared ? kind + ":" + id : id;
+            return shared || id.Contains(":") ? kind + ":" + id : id;
         }
 
         internal static string Kind(string key)

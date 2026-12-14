@@ -1,5 +1,6 @@
 """Produce immutable draft requests, then compare the two independent STA processes."""
 import argparse
+import copy
 import hashlib
 import json
 import re
@@ -50,6 +51,17 @@ def prepare(root):
     graph["devices"][3]["wheel"] = "FL"
     save(directory / "graph.json", graph)
     save(directory / "nested.json", dict(driveline=graph))
+    scoped = copy.deepcopy(graph)
+    scoped["devices"][1]["id"] = "device:part"
+    scoped["devices"][2]["id"] = "part"
+    for item in scoped["devices"][1:3]:
+        item["ports"][0]["id"] = "IN"
+        item["ports"][1]["id"] = "in"
+    save(directory / "scoped.json", scoped)
+    for index, direction in ((3, "output"), (2, "input")):
+        wrong = copy.deepcopy(graph)
+        wrong["devices"][index]["ports"][-1]["direction"] = direction
+        save(directory / f"two-{direction}.json", wrong)
     graph["devices"][1]["component"] = "wrong"
     save(directory / "foreign.json", graph)
     ratios = dict(version=3, devices=[], endpoints=[], connections=[], shafts=[])
@@ -113,9 +125,13 @@ def validate(row, name, pin):
         require(shafts[0]["id"] == "gear" and shafts[0]["half_travel_m"] == .0125, "lost shaft ID or travel")
     if action == "settings":
         device = devices[1]
-        require(selected == device["id"] == "gear" and device["name"] == "Gear A" and
+        expected_id = "device:part" if name == "settings-scoped" else "gear"
+        require(selected == device["id"] == expected_id and device["name"] == "Gear A" and
                 [p["name"] for p in device["ports"]] == ["Entry", "Exit"] and
                 device["parameters"] == {"retained": 6, "gearRatio": 2.75}, "wrong settings")
+        if name == "settings-scoped":
+            require(devices[2]["id"] == "part" and devices[2]["name"] != "Gear A" and
+                    [port["id"] for port in device["ports"]] == ["IN", "in"], "ambiguous name or port")
     if action in ("add", "clutch"):
         device = devices[-1]
         kind, owner = ("clutch", "box") if action == "clutch" else ("differential", "diff")
@@ -152,7 +168,7 @@ def validate(row, name, pin):
 def compare(root):
     a, b = (read(root / f"{caller}.json") for caller in ("client", "panel"))
     names = {"empty", "sample", "standalone", "nested", "add", "ratios", "settings", "clutch", "halfshaft",
-             "split", "remove-shaft", "remove-device", "remove-connection"}
+             "split", "remove-shaft", "remove-device", "remove-connection", "settings-scoped"}
     if set(a) != names or set(b) != names:
         raise ValueError("Incomplete draft evidence")
     pin = snapshot(root)["project.json"]
@@ -160,7 +176,7 @@ def compare(root):
     for key in sorted(names):
         if validate(a[key], key, pin) != validate(b[key], key, pin):
             raise ValueError("Editor and client differ for " + key)
-        if key not in ("empty", "sample", "ratios") and a[key]["InputGraphSha256"] != a["standalone"]["GraphSha256"]:
+        if key not in ("empty", "sample", "ratios", "settings-scoped") and a[key]["InputGraphSha256"] != a["standalone"]["GraphSha256"]:
             raise ValueError("Unexpected input graph for " + key)
         hashes[key] = [r[key]["GraphSha256"] for r in (a, b)]
     save(root / "comparison.json", dict(project=pin, hashes=hashes))

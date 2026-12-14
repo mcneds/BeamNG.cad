@@ -165,14 +165,15 @@ namespace BeamNG.Cad.Preparation
         private static void SetNamesAndParameters(DriveDevice device, string name,
             IReadOnlyDictionary<string,string> ports, IReadOnlyDictionary<string,double> parameters)
         {
-            if (string.IsNullOrWhiteSpace(name) || ports == null || ports.Count != device.Ports.Count ||
-                device.Ports.Any(p => !ports.TryGetValue(p.Id, out var label) || string.IsNullOrWhiteSpace(label)))
+            var labels = ports?.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            if (string.IsNullOrWhiteSpace(name) || labels == null || labels.Count != device.Ports.Count ||
+                device.Ports.Any(port => !labels.TryGetValue(port.Id, out var label) || string.IsNullOrWhiteSpace(label)))
                 throw Invalid("Supply the device name and one nonempty name for each current port ID.");
             var editable = DrivelineEditing.ParameterNames(device.Type);
             if (parameters == null || parameters.Keys.Except(editable).Any())
                 throw Invalid("Supply the editable settings for " + device.Type + ". Omit keys to clear them.");
             device.Name = name.Trim();
-            foreach (var port in device.Ports) port.Name = ports[port.Id].Trim();
+            foreach (var port in device.Ports) port.Name = labels[port.Id].Trim();
             foreach (var key in editable) device.Parameters.Remove(key);
             foreach (var pair in parameters) device.Parameters.Add(pair.Key, pair.Value);
         }

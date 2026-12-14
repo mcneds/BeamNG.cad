@@ -175,6 +175,15 @@ public static class DrivelineDraftPanel
             EditDialog(Find(panel,"DrivelineDeviceSettings").PerformClick,true,true);
             Check(ReferenceEquals(existing,Get(panel,"Draft")),"Cancelled settings changed draft");
             EditDialog(Find(panel,"DrivelineDeviceSettings").PerformClick,true,false);record("settings");
+            start("scoped");select("device","device:part");
+            EditDialog(Find(panel,"DrivelineDeviceSettings").PerformClick,true,false);record("settings-scoped");
+            Check(rows["settings-scoped"].SelectionId=="device:part","Settings changed a different device");
+            foreach(var file in new[]{"two-input","two-output"}){
+                start(file);select("connection","wheelWire");existing=Get(panel,"Draft");
+                Find(panel,"DrivelineUseHalfshaft").PerformClick();
+                Check(ReferenceEquals(existing,Get(panel,"Draft"))&&state().StartsWith("invalid_draft:")&&
+                    (bool)Call(panel,"SelectedRecord","connection","wheelWire"),"Invalid conversion for "+file+": "+state());
+            }
             start("graph");select("device","motor");existing=Get(panel,"Draft");
             Answer(Find(panel,"DrivelineRepairLaunchClutch").PerformClick,"Add launch clutch",2,null,null);
             Check(ReferenceEquals(existing,Get(panel,"Draft")),"Cancelled clutch changed draft");

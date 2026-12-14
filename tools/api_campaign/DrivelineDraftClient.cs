@@ -36,15 +36,23 @@ public static class DrivelineDraftClient
         result["clutch"]=DrivelineDraft.Edit(path,Owner,pin,graph,"clutch","device","motor");
         result["halfshaft"]=DrivelineDraft.Edit(path,Owner,pin,graph,"halfshaft","connection","wheelWire");
         result["split"]=DrivelineDraft.Edit(path,Owner,pin,graph,"split","shaft","gear");
+        result["settings-scoped"]=DrivelineDraft.Edit(path,Owner,pin,read("scoped"),"settings","device","device:part",
+            deviceName:" Gear A ",portNames:new Dictionary<string,string>{{"IN"," Entry "},{"in","Exit"}},
+            parameters:new Dictionary<string,double>{{"gearRatio",2.75}});
         foreach(var kind in new[]{"shaft","device","connection"})
             result["remove-"+kind]=DrivelineDraft.Edit(path,Owner,pin,graph,"remove",kind,kind=="connection"?"wheelWire":"gear");
         foreach(var reason in new[]{"wrong_identity","stale_project","unsupported_version","owner","port","shaft","record","ambiguous","foreign",
-                                     "version","numeric","incomplete","unused","duplicate"})
+                                     "version","numeric","incomplete","unused","duplicate","comparer","two-input","two-output"})
         {
             try
             {
                 switch(reason)
                 {
+                    case "comparer": DrivelineDraft.Edit(path,Owner,pin,read("scoped"),"settings","device","device:part",
+                        deviceName:"Wrong",portNames:new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase)
+                            {{"in","Same"},{"bogus","Wrong"}},parameters:new Dictionary<string,double>());break;
+                    case "two-input":
+                    case "two-output": DrivelineDraft.Edit(path,Owner,pin,read(reason),"halfshaft","connection","wheelWire");break;
                     case "wrong_identity": DrivelineDraft.Prepare(path,"wrong",pin,"empty");break;
                     case "stale_project": DrivelineDraft.Edit(path,Owner,new string('0',64),graph,"remove","shaft","gear");break;
                     case "unsupported_version": DrivelineDraft.Edit(path,Owner,pin,graph,"split","shaft","gear",version:2);break;

@@ -78,8 +78,8 @@ namespace BeamNG.Cad.UI
         private void SplitEdge(string key)
         {
             var edge = draft.Shafts.Single(s => s.Id == DrivelineViewKey.Raw(key));
-            var a = canvas.PositionOf(edge.A);
-            var b = canvas.PositionOf(edge.B);
+            var a = canvas.PositionOf(RecordKey("endpoint", edge.A));
+            var b = canvas.PositionOf(RecordKey("endpoint", edge.B));
             Stage("split", key, location: new PointF((a.X+b.X)/2, (a.Y+b.Y)/2));
         }
 
