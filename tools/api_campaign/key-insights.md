@@ -1,6 +1,7 @@
 # API Campaign insights
 
-- The 167 planned entries included six editor or selection actions and two stale entries. Both capture confirmations already use the public mount operation. Joint binding requires separate driveline and joint workspace checks. [Control routes](control-routes.json)
+- The 167 planned entries included eight editor or selection actions and two stale entries. Both capture confirmations already use the public mount operation. Joint binding requires separate driveline and joint workspace checks. [Control routes](control-routes.json)
+- Opening device settings leaves the draft intact. Keeping spring dimensions leaves the captured CAD reference saved. Standalone Components / mounts can persist a project choice. [Control checks](evidence/control-inventory.json)
 
 - Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
 

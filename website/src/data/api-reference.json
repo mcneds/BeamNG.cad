@@ -1041,7 +1041,7 @@
       "id": "save-settings",
       "group": "Driveline and suspension",
       "label": "Save settings",
-      "description": "Save the values for the selected driveline device.",
+      "description": "Update the selected device and port names and parameters in the draft. Choose Apply driveline changes to save the graph.",
       "coverage": "planned"
     },
     {
@@ -1055,8 +1055,8 @@
       "id": "name-and-settings",
       "group": "Driveline and suspension",
       "label": "Name and settings…",
-      "description": "Open the selected device's name and parameter editor.",
-      "coverage": "planned"
+      "description": "Open the selected device's editor. Save settings updates the draft. Apply driveline changes saves it to the project.",
+      "coverage": "interface"
     },
     {
       "id": "measure-shaft",
@@ -1174,14 +1174,14 @@
       "id": "keep-current-values",
       "group": "Driveline and suspension",
       "label": "Keep current values",
-      "description": "Keep the existing spring values during measurement review.",
-      "coverage": "planned"
+      "description": "Close the review and keep the current spring dimensions. The captured CAD reference remains saved.",
+      "coverage": "interface"
     },
     {
       "id": "use-measured-values",
       "group": "Driveline and suspension",
       "label": "Use measured values",
-      "description": "Use the CAD measurements as the spring geometry inputs.",
+      "description": "Copy the measured dimensions into this spring's editor. Review the turns before choosing Save spring geometry settings.",
       "coverage": "planned"
     },
     {

@@ -482,9 +482,9 @@
     },
     {
       "controls": ["components-mounts"],
-      "sites": ["UI/FrameWorkflow:NavigationRequested"],
-      "effect": "Navigate from the frame workflow to component and mount editing.",
-      "check": "Verify hosted and standalone navigation. Resolve pending edits before changing context."
+      "sites": ["UI/FrameWorkflow:NavigationRequested", "UI/FrameWorkflow:new ComponentWorkflow(app,model)", "UI/ComponentWorkflow:OpenSelectedProject", "UI/ExporterSettings:ProjectForDocument"],
+      "effect": "The workspace navigates to Components. The standalone window activates an existing editor or opens the selected project. A first selection can create a project and save the choice.",
+      "check": "Compare hosted and standalone project resolution, including first use, deleted selections and cancelled recovery. Preserve the selected identity and pending edits on refusal."
     },
     {
       "controls": ["coilover-mass-material", "use-solidworks-material-for-selected-bodies", "reset-selected-coilover-groups-to-solidworks-materials", "steel-7-850-kg-m", "6061-aluminum-2-700-kg-m"],

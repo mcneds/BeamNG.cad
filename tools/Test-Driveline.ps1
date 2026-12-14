@@ -251,6 +251,28 @@ public static class DrivelineTest {
    "Apply writes the repaired draft to the project");
   SaveGraph(original);Call(panel,"Configure",project,true);
  }
+ static void CheckDeviceEditor(Control panel,object project){
+  var draft=Bytes(Get(panel,"Draft"));
+  var path=(string)Get(project,"FilePath");
+  var saved=File.ReadAllBytes(path);
+  var writes=graphWrites;
+  bool opened=false;
+  using(var timer=new Timer {Interval=30}){
+   timer.Tick+=(sender,args)=>{
+    var dialog=Application.OpenForms.Cast<Form>().FirstOrDefault(form=>form.Modal);
+    if(dialog==null)return;
+    timer.Stop();
+    opened=dialog.AcceptButton==dialog.Controls.Find("DrivelineSaveSettings",true).SingleOrDefault()&&
+     dialog.AcceptButton!=null&&dialog.CancelButton!=null;
+    if(opened)dialog.CancelButton.PerformClick();else dialog.Close();
+   };
+   timer.Start();
+   ((Button)panel.Controls.Find("DrivelineDeviceSettings",true).Single()).PerformClick();
+  }
+  Check(opened&&(string)Get(panel,"selectedId")=="device:Axle"&&draft.SequenceEqual(Bytes(Get(panel,"Draft")))&&
+   graphWrites==writes&&saved.SequenceEqual(File.ReadAllBytes(path)),
+   "Name and settings opens the device editor and Cancel preserves the selection, draft and saved project");
+ }
  static void ReviewedIds(Control panel,object project){
   var graph=Call(Get(project,"Driveline"),"Copy");
   var device=Rows(graph,"Devices").Single(d=>(string)Get(d,"Type")=="clutch");
@@ -270,6 +292,7 @@ public static class DrivelineTest {
     ((Button)panel.Controls.Find(item[1],true).Single()).PerformClick();
     Check((string)Get(panel,"selectedId")=="device:Axle"&&panel.Controls.Find("DrivelineDeviceType",true).Length==1&&
      draft.SequenceEqual(Bytes(Get(panel,"Draft")))&&graphWrites==writes,"Inspect device follows the owning port without editing or saving the draft");
+    CheckDeviceEditor(panel,project);
    }
   }
   Call(panel,"AssignShaft","connection:Axle","shaft_3");

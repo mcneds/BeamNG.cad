@@ -93,9 +93,12 @@ class ButtonReferenceTests(unittest.TestCase):
 
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
-        for anchor in ("inspect-device", "select-shown-missing-materials", "browse",
+        for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
                        "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
             self.assertEqual(inventory[anchor], "interface", anchor)
+        for anchor in ("save-settings", "apply-driveline-changes", "use-measured-values",
+                       "save-spring-geometry-settings", "components-mounts"):
+            self.assertNotEqual(inventory[anchor], "interface", anchor)
         register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
         page = (ROOT / "website/src/content/docs/reference/add-in-buttons.mdx").read_text(encoding="utf-8")
         self.assertEqual(set(register["retired"]), {"convert-current-layout", "capture-draft-points"})
