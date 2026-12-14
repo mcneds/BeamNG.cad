@@ -752,6 +752,17 @@
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
     },
     {
+      "id": "package.selectBuild",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Pass the version 1 explicit PackageDeliveryInspection.Open result for a saved project and the reviewed build. Supply version 1 to Commit."],
+      "acceptedProvenance": ["The project revision, receipt and ZIP must still match the inspection. The build must identify the same project and namespace. Reopen changed files before selecting again."],
+      "outputs": ["Previous receipt path, reviewed selection and saved project hash. Only the manager remembers recent paths in preferences. The package and installation stay unchanged."],
+      "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"}
+    },
+    {
       "id": "package.checkSpawn",
       "host": "headless",
       "entryPoint": "verification_receipts.py",

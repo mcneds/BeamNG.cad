@@ -213,7 +213,7 @@
   {"id":"overview-verify-package","name":"OverviewVerifyPackage","label":"Verify package","group":"Workspace","description":"Open Verify to choose an archive spawn check or a scenario for the current package.","coverage":"interface"},
   {"id":"manage-project-mod","group":"Build and delivery","label":"Manage project mod","description":"Open Delivery or the project mod manager to customize or install a package.","coverage":"interface"},
   {"id":"manage-mod","group":"Build and delivery","label":"Manage Mod","description":"Open the package manager for the current build.","coverage":"interface"},
-  {"id":"choose-build","group":"Build and delivery","label":"Choose build...","description":"Select a completed package receipt to inspect or customize.","coverage":"planned"},
+  {"id":"choose-build","group":"Build and delivery","label":"Choose build...","description":"Verify the selected receipt and ZIP, then remember that build for the open project. Refresh if the project changed.","coverage":"public","operations":["package.selectBuild"]},
   {"id":"follow-latest-package","group":"Build and delivery","label":"Follow latest package","description":"Switch the manager to the project's most recently completed package.","coverage":"public","operations":["package.inspectDelivery"]},
   {"id":"create-independent-mod-copy","group":"Build and delivery","label":"Create independent mod copy...","description":"Create a separately named mod from the selected package.","coverage":"planned"},
   {"id":"choose-image","group":"Build and delivery","label":"Choose image...","description":"Select an image to use as the vehicle thumbnail.","coverage":"planned"},
