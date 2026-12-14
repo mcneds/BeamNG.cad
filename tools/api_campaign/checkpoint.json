@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T15:27:47Z",
-  "next": "Verify Locate existing companion against a replaced receipt and a blocked source link write. Then review template continuation, settings drafts and explicit package selection. The release owner retains live Workspace source and current selection checks and the separate Components source-button, previous-button and api comparison.",
+  "observed": "2026-12-14T17:38:06Z",
+  "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -327,7 +327,9 @@
     {
       "id": "companion-attachment",
       "label": "Save the reviewed source and working companion links",
-      "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file."
+      "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",
+      "evidence": "evidence/companion-attachment.json",
+      "evidenceSha256": "1bab88ab86978d7d8e7a0a3e8e232cc3b005ac9ed37f22e55f4764484381c759"
     },
     {
       "id": "offline-experiments",

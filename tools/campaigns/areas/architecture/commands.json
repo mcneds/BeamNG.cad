@@ -1,6 +1,7 @@
 {
   "operations": {
     "capture.native": ["solidworks","BeamNG.Cad.Preparation.SolidWorksCaptureApi.PublishAsync"],
+    "companion.attach": ["headless","BeamNG.Cad.Preparation.CompanionAttachment.Review"],
     "companion.openLinked": ["solidworks","BeamNG.Cad.Preparation.CompanionOpening.Open"],
     "companion.reviewWorkspace": ["headless","BeamNG.Cad.Preparation.CompanionOpening.ReviewWorkspace"],
     "companion.openWorkspace": ["solidworks","BeamNG.Cad.Preparation.CompanionOpening.OpenWorkspace"],
@@ -78,6 +79,8 @@
     "ContinueTemplate": {"id":"continue-with-imported-template","operations":[],"view":"TemplateImportPanel","alternateFor":"ImportPhysicsTemplate","target":"ContinueRequested","listener":["ComponentWorkflow","templateImport.ContinueRequested","()=>continueTemplate()"]},
     "ShowInSolidworks": {"id":"show-in-solidworks","operations":["component.showAssignment"],"view":"AssignmentInspectionPanel","name":"ShowAssignedGeometry","target":"ShowCurrent()","listener":["ComponentWorkflow","assignmentInspection.ShowRequested","()=>Run(ShowAssignedGeometry)"]},
     "OpenCompanion": {"id":"open-companion","operations":["companion.openLinked"],"view":"CompanionAssemblyPanel","name":"OpenCompanion","target":"OpenRequested","listener":["ComponentWorkflow.VehicleSetup","companionPanel.OpenRequested","RequestOpenCompanion"]},
+    "LocateCompanion": {"id":"locate-existing-companion","operations":["companion.attach"],"view":"CompanionAssemblyPanel","name":"LocateCompanion","target":"LocateRequested","listener":["ComponentWorkflow.VehicleSetup","companionPanel.LocateRequested","()=>Run(LocateCompanion,false,false)"]},
+    "ProjectLocateCompanion": {"id":"locate-existing-companion","operations":["companion.attach"],"view":"ProjectWorkspace","file":"ProjectWorkspace.Links","name":"ProjectLocateCompanion","variantOf":"LocateCompanion","target":"LocateProjectCompanion"},
     "CompanionHandoff": {"id":"open-companion","operations":["companion.openLinked"],"view":"WorkflowNextStep","name":"WorkflowNextAction","variantOf":"OpenCompanion","target":"FollowRequested","listener":["ProjectWorkspace","nextStep.FollowRequested","FollowNextStep"]},
     "NextStep": {"id":"next-workflow-action","operations":[],"view":"WorkflowNextStep","alternateFor":"CompanionHandoff","target":"FollowRequested"},
     "FollowLatestPackage": {"id":"follow-latest-package","operations":["package.inspectDelivery"],"view":"ModManager","target":"InspectDelivery(true)"},
