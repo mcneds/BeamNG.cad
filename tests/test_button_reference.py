@@ -380,7 +380,14 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_components_and_materials_highlights_have_distinct_routes(self):
         same_label = {b["name"]: b for b in self.buttons if b["label"] == "Show in SolidWorks"}
         self.assertEqual(same_label["ShowAssignedGeometry"]["operations"], ["component.showAssignment"])
-        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["coverage"], "planned")
+        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["operations"], ["material.showCadBody"])
+        refresh = next(button for button in self.buttons if button["id"] == "refresh-materials")
+        self.assertCountEqual(refresh["operations"], ["material.auditCad", "material.readCadGroup"])
+        for name, methods in {"ProjectWorkspace.Materials": ("ReadAsync", "Show"),
+                              "ComponentWorkflow.Materials": ("ReadGroup",), "FrameWorkflow": ("ReadGroup",)}.items():
+            handler = (UI / (name + ".cs")).read_text(encoding="utf-8-sig")
+            for method in methods:
+                self.assertIn("CadMaterialAudit." + method + "(", handler)
         source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
         handler = source.split("private Task ShowAssignedGeometry()", 1)[1].split("private string NewFolder", 1)[0]
         self.assertIn("ComponentAssignmentApi.Show(", handler)

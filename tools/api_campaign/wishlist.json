@@ -478,6 +478,20 @@
       "acceptance": "Compare explicit and latest package selection in the Mod Manager and an independent client. Identify the selected build and installed archive, reject stale or unrelated inputs and preserve the selected package and saved files."
     },
     {
+      "id": "material-cad-inspection",
+      "title": "Inspect saved CAD materials and show an audited body",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Materials workspace, component and frame editors and CAD automation",
+      "direction": "Saved assignment and active assembly to material findings or a selected occurrence",
+      "decision": "Which bodies inherit a part material, need sheet thickness or have a separate project mass override?",
+      "input": "Version 1, active assembly, configuration, update stamp and saved group or project identity and SHA-256. Show takes an audited row and its original inspection.",
+      "output": "Group and body IDs, source, SI properties, database and entry hashes, diagnostics and selected body receipt",
+      "source": "beamng.cad/Preparation/CadMaterialAudit.cs",
+      "milestone": "material-cad-inspection",
+      "acceptance": "Compare project, component and frame reads with an independent client and select the same audited body on a managed assembly. Reject stale documents, owners and rows without writing files or materials. Retain native selection and readback checks."
+    },
+    {
       "id": "material-apply-cad",
       "title": "Assign the reviewed CAD material",
       "state": "candidate",

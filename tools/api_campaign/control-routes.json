@@ -326,7 +326,7 @@
     },
     {
       "controls": ["refresh-materials"],
-      "sites": ["UI/ProjectWorkspace.Materials:ReadProjectMaterials", "UI/ComponentWorkflow.Materials:RefreshComponentMaterials", "UI/FrameWorkflow:RefreshMaterials", "UI/MaterialsPage:Refresh materials"],
+      "sites": ["UI/ProjectWorkspace.Materials:ReadProjectMaterials", "UI/ComponentWorkflow.Materials:RefreshComponentMaterials", "UI/FrameWorkflow:RefreshMaterials", "UI/MaterialsPage:RefreshProjectMaterials"],
       "effect": "Refresh the workspace, component or frame material audit.",
       "check": "Compare body IDs, owning configurations and inherited materials. Reject stale results after a configuration switch."
     },
@@ -500,7 +500,7 @@
     },
     {
       "controls": ["show-material-body-in-solidworks"],
-      "sites": ["UI/ProjectWorkspace.Materials:ShowMaterialBody", "UI/MaterialsPage:Show in SolidWorks"],
+      "sites": ["UI/ProjectWorkspace.Materials:ShowMaterialBody", "UI/MaterialsPage:ShowMaterialBody"],
       "effect": "Show an audit body in CAD, distinct from component.showAssignment.",
       "check": "Compare group and body ID after configuration change. Refuse stale rows without changing selection."
     },

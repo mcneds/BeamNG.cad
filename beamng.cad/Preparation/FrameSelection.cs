@@ -328,10 +328,19 @@ namespace BeamNG.Cad.Preparation
         {
             using(var hash=SHA256.Create())return "body_"+BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-","").ToLowerInvariant().Substring(0,24);
         }
-        public MaterialSnapshot ReadMaterials(FrameAssignment frame)
+        public MaterialSnapshot ReadMaterials(FrameAssignment frame) => InspectMaterials(frame, null);
+
+        internal MaterialSnapshot InspectMaterials(FrameAssignment frame, ISet<string> surfaces)
         {
-            var reader=new SolidWorksMaterials(app);var snapshot=new MaterialSnapshot();
-            foreach(var pair in ExpandAvailable(frame,false))snapshot.Bodies.Add(reader.Read(pair.Item1,pair.Item2,BodyId(pair.Item1,pair.Item2)));
+            var reader = new SolidWorksMaterials(app);
+            var snapshot = new MaterialSnapshot();
+            foreach (var pair in ExpandAvailable(frame, false))
+            {
+                var id = BodyId(pair.Item1, pair.Item2);
+                if (surfaces != null && pair.Item2.GetType() == (int)swBodyType_e.swSheetBody)
+                    surfaces.Add(id);
+                snapshot.Bodies.Add(reader.Read(pair.Item1, pair.Item2, id));
+            }
             return snapshot;
         }
 

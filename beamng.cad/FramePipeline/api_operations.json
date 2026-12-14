@@ -165,6 +165,39 @@
       "direction": {"requestFrom": ["Driveline editor", "offline automation"], "handledBy": "headless", "reply": "Return the saved graph receipt or explain which owner, reference or revision to review. Check graph separately before building."}
     },
     {
+      "id": "material.auditCad",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": ["Owning SolidWorks STA", "Active source assembly"],
+      "inputs": ["Version 1 and cancellation token. Supply the saved project path, ID and SHA-256. Use the active saved assembly, configuration and update stamp."],
+      "acceptedProvenance": ["Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."],
+      "outputs": ["Review all saved material targets, unavailable groups, assignment sources, SI values, project mass overrides and thickness issues."],
+      "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
+    },
+    {
+      "id": "material.readCadGroup",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": ["Owning SolidWorks STA", "Active source assembly"],
+      "inputs": ["Version 1 and cancellation token. Supply role component and the saved project path, ID, SHA-256 and group ID, or role frame and the saved frame ID."],
+      "acceptedProvenance": ["Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."],
+      "outputs": ["Read the saved group and inspect its material fingerprint and body properties in SI units."],
+      "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
+    },
+    {
+      "id": "material.showCadBody",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": ["Owning SolidWorks STA", "Active source assembly"],
+      "inputs": ["Version 1 and cancellation token. Pass the current project audit and one of its resolved body rows from the same SolidWorks session."],
+      "acceptedProvenance": ["Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."],
+      "outputs": ["Select and verify the audited body. Report its identity and restore the previous selection on failure."],
+      "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
+    },
+    {
       "id": "material.setSheetThickness",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",

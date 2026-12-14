@@ -30,7 +30,7 @@ namespace BeamNG.Cad.UI
             section.Controls.Add(current);
             componentMaterialActions=Flow();
             Button(componentMaterialActions,"Set material for saved component",()=>Run(()=>SetComponentMaterials(false)));
-            Button(componentMaterialActions,"Refresh materials",()=>Run(RefreshComponentMaterials));
+            componentMaterialActions.Controls.Add(RegisteredButton.RefreshComponentMaterials(this));
             section.Controls.Add(componentMaterialActions);
             section.Controls.Add(new Label {Text="Saved component materials",AutoSize=true});
             componentMaterials=new TextBox
@@ -81,18 +81,19 @@ namespace BeamNG.Cad.UI
             return assignment;
         }
 
+        internal CadMaterialInspection LastComponentMaterials { get; private set; }
+
         private Task RefreshComponentMaterials()
         {
             var component=Required();
             try
             {
-                var assignment=ComponentMaterialAssignment(component);
-                using(var quiet=new MaterialUiUpdateScope(app))
-                {
-                    quiet.Track(model);
-                    selection.SnapshotBodies(assignment);
-                }
-                componentMaterials.Text=selection.ReadMaterials(assignment).Summary();
+                LastComponentMaterials = null;
+                var receipt = CadMaterialAudit.ReadGroup(app, selection.Document, selection.Configuration,
+                    model.GetUpdateStamp(), "component", component.Id, cancel.Token, project.FilePath,
+                    project.Identity.Id, project.OpenedRevision);
+                componentMaterials.Text = receipt.Snapshot.Summary();
+                LastComponentMaterials = receipt;
                 status.Text="Read SolidWorks materials for "+component.Name+".";
             }
             catch(Exception error)

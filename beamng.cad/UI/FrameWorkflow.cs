@@ -14,7 +14,7 @@ using BeamNG.Cad.FramePipeline;
 using SolidWorks.Interop.sldworks;
 namespace BeamNG.Cad.UI
 {
-    internal sealed class FrameWorkflow : HandbookForm
+    internal sealed partial class FrameWorkflow : HandbookForm
     {
         private FrameSelection selection;
         private ModelDoc2 model;
@@ -205,11 +205,13 @@ namespace BeamNG.Cad.UI
             if(frame != null && frame.Configuration != selection.Configuration)
                 throw new InvalidOperationException("Configuration changed. Reopen the frame workflow and prepare again.");
         }
-        public FrameWorkflow(ISldWorks app, ModelDoc2 model)
+        public FrameWorkflow(ISldWorks app, ModelDoc2 model) : this(app, model, new ExporterSettings(null)) { }
+
+        internal FrameWorkflow(ISldWorks app, ModelDoc2 model, ExporterSettings preferences)
         {
             this.app=app;this.model=model;selection=new FrameSelection(app,model);selection.ValidateDocument();
             sourceDocument=selection.Document;sourceConfiguration=selection.Configuration;
-            settings=new ExporterSettings(null);preparation=PreparationFile.Load(selection.Document);frame=preparation.Frame(selection.Configuration);
+            settings=preferences;preparation=PreparationFile.Load(selection.Document);frame=preparation.Frame(selection.Configuration);
             Text="beamng.cad - Frame";Width=780;Height=900;MinimumSize=new Size(680,620);ShowInTaskbar=false;
             var layout=new TableLayoutPanel { Dock=DockStyle.Fill, ColumnCount=1, RowCount=2, Padding=new Padding(4) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -246,7 +248,7 @@ namespace BeamNG.Cad.UI
             var materialLayout=new TableLayoutPanel {Dock=DockStyle.Fill,RowCount=2,ColumnCount=1};
             materialLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));materialLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             AddButton(materialActions,"Set material for saved frame",()=>SetMaterials());
-            AddButton(materialActions,"Refresh materials",()=>{if(cancellation==null)RefreshMaterials();});
+            materialActions.Controls.Add(RegisteredButton.RefreshFrameMaterials(this));
             materialActions.Controls.Add(new Label {AutoSize=true,MaximumSize=new Size(650,0),Text="Choose a material and click Apply. Instances of the same part configuration share body materials. Save the CAD documents to keep changes."});
             materialLayout.Controls.Add(materialActions,0,0);materialLayout.Controls.Add(materialSummary,0,1);materialTab.Controls.Add(materialLayout);
             logTab.Controls.Add(log);tabs.TabPages.AddRange(new[]{hullTab,selectionTab,materialTab,buildTab,logTab});tabs.SelectedTab=hullTab;
@@ -484,11 +486,29 @@ namespace BeamNG.Cad.UI
                 finally {SynchronizationContext.SetSynchronizationContext(previousContext);}
             }
         }
+        internal CadMaterialInspection LastFrameMaterials { get; private set; }
+
+        private void RefreshSavedFrame()
+        {
+            if (cancellation == null) RefreshMaterials();
+        }
+
         private void RefreshMaterials()
         {
+            LastFrameMaterials = null;
             if(frame==null){materialSummary.Text="Define the frame selection first.";return;}
             MaterialSnapshot snapshot;
-            try { snapshot=selection.ReadMaterials(frame); }
+            try
+            {
+                var receipt = CadMaterialAudit.ReadGroup(app, sourceDocument, sourceConfiguration,
+                    model.GetUpdateStamp(), "frame", frame.Id, cancellation?.Token ?? CancellationToken.None);
+                var saved = receipt.Context.Frame;
+                if (!frame.Selections.Select(s => (s.Kind, s.ComponentReference, s.Reference))
+                    .SequenceEqual(saved.Selections.Select(s => (s.Kind, s.ComponentReference, s.Reference))))
+                    throw new InvalidOperationException("stale_frame: saved bodies changed. Reopen Frame before refreshing materials.");
+                LastFrameMaterials = receipt;
+                snapshot = receipt.Snapshot;
+            }
             catch(Exception e) { materialSummary.Text=e.Message;throw; }
             materialSummary.Text=snapshot.Summary();
             if(prepared!=null && preparedMaterials!=null && PreparedMaterialsChanged(snapshot.Fingerprint()))

@@ -77,11 +77,11 @@ namespace BeamNG.Cad.UI
             Name = "MaterialsDetails", AccessibleName = "Selected body material details", ReadOnly = true,
             Multiline = true, Height = 95, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill
         };
-        private readonly Button refresh = MakeButton("RefreshMaterials", "Refresh materials");
+        private readonly Button refresh;
         private readonly Button assignCurrent = MakeButton("AssignMaterialToCadSelection", "Assign to CAD selection…");
         private readonly Button selectMissing = MakeButton("SelectMissingMaterials", "Select shown missing materials");
         private readonly Button assign = MakeButton("AssignMaterialToSelectedRows", "Assign material…");
-        private readonly Button select = MakeButton("ShowMaterialBodyInSolidWorks", "Show in SolidWorks");
+        private readonly Button select;
         private readonly Button thickness;
         private readonly Button massMaterial;
 
@@ -97,6 +97,8 @@ namespace BeamNG.Cad.UI
         public event Action<IReadOnlyList<MaterialAuditRow>,string,bool> CoiloverMassRequested;
         public MaterialsPage()
         {
+            refresh = RegisteredButton.RefreshProjectMaterials(this);
+            select = RegisteredButton.ShowMaterialBody(this);
             thickness = RegisteredButton.SetSheetThickness(this);
             massMaterial = RegisteredButton.CoiloverMassMaterial(this);
             Name = "MaterialsPage";
@@ -158,10 +160,8 @@ namespace BeamNG.Cad.UI
             filter.SelectedIndexChanged += (sender, args) => { if (!updating) RebuildRows(); };
             search.TextChanged += (sender, args) => { if (!updating) RebuildRows(); };
             list.SelectedIndexChanged += (sender, args) => { if (!updating) ShowSelection(); };
-            refresh.Click += (sender, args) => RefreshRequested?.Invoke();
             assignCurrent.Click += (sender, args) => ApplyCurrentSelectionRequested?.Invoke();
             assign.Click += (sender, args) => ApplyRequested?.Invoke(SelectedRows());
-            select.Click += (sender, args) => SelectRequested?.Invoke(SelectedRows().Single());
             selectMissing.Click += (sender, args) => SelectMissingMaterials();
             RebuildRows();
         }

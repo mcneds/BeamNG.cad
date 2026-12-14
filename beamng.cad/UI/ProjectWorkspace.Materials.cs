@@ -28,7 +28,7 @@ namespace BeamNG.Cad.UI
             if (materials == null)
             {
                 materials = new MaterialsPage();
-                materials.RefreshRequested += () => RunMaterialTask("Reading SolidWorks materials…", ReadProjectMaterials);
+                materials.RefreshRequested += RefreshMaterialAudit;
                 materials.ApplyRequested += rows => RunMaterialTask("Inspecting selected material targets…",
                     token => ApplyProjectMaterials(rows, token));
                 materials.ApplyCurrentSelectionRequested += () => RunMaterialTask("Inspecting the SolidWorks selection…",
@@ -62,6 +62,8 @@ namespace BeamNG.Cad.UI
             materialsModel = null;
             materialAuditProject = null;
             materialAuditRows = null;
+            LastMaterialAudit = null;
+            LastMaterialSelection = null;
             LastMassEdit = null;
             materialTaskMessage = materialTaskLog = "";
         }
@@ -69,6 +71,8 @@ namespace BeamNG.Cad.UI
         private void MarkMaterialsStale(string message)
         {
             materialsStamp = null;
+            LastMaterialAudit = null;
+            LastMaterialSelection = null;
             materials?.SetStale(message);
         }
 
@@ -127,22 +131,30 @@ namespace BeamNG.Cad.UI
             }
         }
 
+        internal CadMaterialInspection LastMaterialAudit { get; private set; }
+        internal CadMaterialSelection LastMaterialSelection { get; private set; }
+
+        private void RefreshMaterialAudit() => RunMaterialTask("Reading SolidWorks materials...", ReadProjectMaterials);
+
         private async Task ReadProjectMaterials(CancellationToken token)
         {
             MarkMaterialsStale("Checking material assignments in SolidWorks…");
             try
             {
-                var context = MaterialContext();
-                var stamp = context.Model.GetUpdateStamp();
-                var rows = await ProjectMaterialAudit.ReadAsync(app, context.Model, context.Frame, context.Project,
-                    frameOnly: false, token: token);
+                var problem = session.ContextProblem(app);
+                if (problem != null) throw new InvalidOperationException(problem);
+                var model = session.Model;
+                var project = VehicleProject.Load(session.Project.FilePath);
+                var receipt = await CadMaterialAudit.ReadAsync(app, project.FilePath, session.Project.Identity.Id,
+                    project.OpenedRevision, session.Project.SourceDocument, session.Configuration, model.GetUpdateStamp(), token);
                 if (materials == null) return;
-                materials.SetPhysicalProject(context.Project);
-                materials.ShowRows(rows);
-                materialAuditProject = context.Project;
-                materialAuditRows = rows;
-                materialsModel = context.Model;
-                materialsStamp = stamp;
+                materials.SetPhysicalProject(receipt.Context.Project);
+                materials.ShowRows(receipt.Findings);
+                materialAuditProject = receipt.Context.Project;
+                materialAuditRows = receipt.Findings;
+                materialsModel = model;
+                materialsStamp = receipt.UpdateStamp;
+                LastMaterialAudit = receipt;
             }
             catch
             {
@@ -272,17 +284,11 @@ namespace BeamNG.Cad.UI
         {
             try
             {
-                var context = MaterialContext();
-                var target = ProjectMaterialAudit.ResolveBodyTarget(app, context.Model, context.Frame, context.Project, row);
-                var previous = new SelectionSnapshot(context.Model);
-                try
-                {
-                    context.Model.ClearSelection2(true);
-                    var data = ((SelectionMgr)context.Model.SelectionManager).CreateSelectData();
-                    if (!target.Item2.Select2(false, data))
-                        throw new InvalidOperationException("The body could not be highlighted. Show the component in SolidWorks and try again.");
-                }
-                catch { previous.Dispose(); throw; }
+                LastMaterialSelection = null;
+                RequireMaterialAudit(new[] { row });
+                var audit = LastMaterialAudit;
+                var target = audit?.Bodies.SingleOrDefault(body => ReferenceEquals(body.Row, row));
+                LastMaterialSelection = CadMaterialAudit.Show(app, audit, target, CancellationToken.None);
             }
             catch (Exception error) { materials.SetFeedback(error.Message, true); }
         }
