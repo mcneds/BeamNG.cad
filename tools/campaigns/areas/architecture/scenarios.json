@@ -334,7 +334,7 @@
     "owner": "beamng.cad/FramePipeline/sweep_jobs.py",
     "fixture": "tests/test_api_extensions.py",
     "rule": "Pin the ordered overrides and bind each child job and its evidence to the parent.",
-    "loophole": "PreparedSweep now freezes the ordered request before insertion. Selected packages and the scorer environment are external inputs that must remain pinned at child execution.",
+    "loophole": "PreparedSweep freezes the ordered request. The store rechecks each selected package on new submission. Execution rechecks package identity and scorer environment before testing. The store and its child links remain trusted local data.",
     "counterexample": "Try to submit an empty sweep plan or credit a child for a different ratio.",
     "operations": {
       "sweep.run": "harness_jobs.py sweep.run",
