@@ -124,6 +124,22 @@ class ButtonReferenceTests(unittest.TestCase):
         builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
         self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
 
+    def test_graph_commit_uses_the_reviewed_project_revision(self):
+        row = next(b for b in self.buttons if b["id"] == "apply-driveline-changes")
+        self.assertEqual(row["operations"], ["driveline.applyGraph"])
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("RegisteredButton.ApplyDrivelineChanges(this).AsStripButton()", panel)
+        self.assertLess(panel.index("if (HasChanges && !force && !switched) return;"),
+                        panel.index("DraftProjectSha256 = value?.OpenedRevision"))
+        self.assertLess(panel.index("ApplyRequested(draft.Copy())"), panel.index("DrivelineCanvasLayout.Save("))
+        source = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private void ApplyDrivelineGraph(", 1)[1].split("private void RemoveUnused", 1)[0]
+        self.assertEqual(handler.count("DrivelineEdit.Apply("), 1)
+        self.assertIn("drivelinePanel.DraftProjectSha256", handler)
+        self.assertIn("project = result.SavedProject", handler)
+        for bypass in ("PersistProject(", ".Save(", "project.Driveline =", "File.Write", "ModPackage.Hash("):
+            self.assertNotIn(bypass, handler)
+
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
         for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",

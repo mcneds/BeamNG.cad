@@ -37,7 +37,7 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidOperationException("The graph already has a device of this type.");
         }
 
-        private static string CheckOwner(Driveline graph, DriveDevice device, ComponentDefinition owner)
+        internal static string CheckOwner(Driveline graph, DriveDevice device, ComponentDefinition owner)
         {
             if (owner == null) return device.Wheel;
             if (owner.Representation == "visual_only" || owner.Template == "calibrated_frame" ||

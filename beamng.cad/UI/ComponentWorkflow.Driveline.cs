@@ -39,31 +39,7 @@ namespace BeamNG.Cad.UI
             page.Controls.Add(drivelinePanel);
             // Add pages in display order so WinForms can select them before docking creates the handle.
             tabs.TabPages.Add(page);
-            drivelinePanel.ApplyRequested += value => {
-                var savedGraph = project.Driveline;
-                var previousShaftAnchors = savedGraph?.Shafts.Where(s=>s.Measurement!=null).SelectMany(s=>s.Measurement.References).Distinct().ToArray();
-                var savedAnchors = previousShaftAnchors?.Length>0 ? project.Anchors.ToArray() : null;
-                var savedMode = project.JointWorkspace.Mode;
-                var savedVersion = project.Version;
-                project.Driveline = value;
-                if (string.IsNullOrWhiteSpace(project.TemplateDefinitionPath)) project.JointWorkspace.Mode = "authored";
-                try
-                {
-                    if(previousShaftAnchors!=null)
-                        foreach(var reference in previousShaftAnchors)RemoveUnusedDrivelineAnchor(reference);
-                    PersistProject();
-                }
-                catch
-                {
-                    project.Driveline = savedGraph;
-                    if(savedAnchors!=null){project.Anchors.Clear();project.Anchors.AddRange(savedAnchors);}
-                    project.JointWorkspace.Mode = savedMode;
-                    project.Version = savedVersion;
-                    throw;
-                }
-                ProjectChanged?.Invoke();
-                RefreshLists();
-            };
+            drivelinePanel.ApplyRequested += ApplyDrivelineGraph;
             drivelinePanel.CheckRequested+=()=>Run(async()=>
             {
                 var path=NewFolder("driveline-check")+".json";
@@ -351,14 +327,23 @@ namespace BeamNG.Cad.UI
             return Task.CompletedTask;
         }
 
+        internal DrivelineEditReceipt LastDrivelineEdit { get; private set; }
+
+        private void ApplyDrivelineGraph(Driveline value)
+        {
+            LastDrivelineEdit = null;
+            var result = DrivelineEdit.Apply(project.FilePath, project.Identity.Id,
+                drivelinePanel.DraftProjectSha256, DrivelineEdit.Encode(value));
+            LastDrivelineEdit = result;
+            project = result.SavedProject;
+            log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(result) + Environment.NewLine);
+            ProjectChanged?.Invoke();
+            RefreshLists();
+        }
+
         private void RemoveUnusedDrivelineAnchor(string id)
         {
-            if(string.IsNullOrEmpty(id)||project.IsRackAxisPoint(id)||
-                project.JointWorkspace.Bindings.Any(b=>b.AnchorId==id)||
-                project.JointWorkspace.Joints.Any(j=>j.AnchorIds.Contains(id))||
-                project.Connections.Any(c=>c.AnchorA==id||c.AnchorB==id)||
-                project.Driveline.Endpoints.Any(e=>e.Anchor==id||e.AxisAnchor==id)||
-                project.Driveline.Shafts.Any(s=>s.Measurement?.References.Contains(id)==true))return;
+            if(string.IsNullOrEmpty(id)||project.ReferencedMountAnchorIds().Contains(id))return;
             project.Anchors.RemoveAll(a=>a.Id==id);
         }
     }
