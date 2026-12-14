@@ -2,6 +2,16 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Compiled admission and dispatch review — December 14, 2026
+
+Base `35ff25c5d4201183dcfe86794456b03e7c70b3ae` includes #97, #99, #80 and #100. [The latest #58 integration evidence](https://github.com/mcneds/BeamNG.cad/issues/58#issuecomment-7505215027) supersedes the recovery hold. Keep the five offline repairs and their original evidence. The [native queue](#remaining-native-acceptance-queue) remains with the release owner. The API and typed-command campaigns own button coverage and UI migration respectively.
+
+The old audit accepted an extra factory, a same-name overload, an internal issuer, an extra public write and two pairs of swapped catalog targets. The new inspector also refused the original add-in's internal `CompanionOpening.OpenAssembly`. It accepted a path without the thread and link checks performed by `Open`. Only `Open` called it in production. The helper is now private and consumes the pinned link. [Independent builds](../../../../tests/test_engineering_contracts.py) isolate these routes, writable fields, setters and extra constructors. The [inventory](audit.md) covers 11 factory methods on nine types, including both existing alternate selectors. The public catalog, saved formats and runtime sidecars are unchanged.
+
+Offline Windows verification used a registration-disabled net472 build with 55 warnings and zero errors. The DLL audit, 182 sidecar inventory, project revision, saved brake, saved opening, companion-state, workspace, handbook and API/UI delivery checks passed. The handbook build checked 69 pages. Browser tests passed 188 with two skips. The changed-source documentation gate passed. Existing unrelated review differences remain visible in the full check. No native application ran.
+
+Next, close the job-store admission gap. A synthetic FramePipeline caller assigned the imported jobs module to a second name, passed the source check and persisted a raw build plan in an isolated database. Refuse that request at the actual write boundary with zero inserted rows. Preserve verified vehicle, build and sweep submissions, exact historical retries and refusal of conflicting inputs. Recheck changed package bytes before accepting a new job.
+
 ## Final campaign integration — December 8, 2026
 
 The recovered contracts landed at `8def2f943ff3a6f06e04f842fab14726702c2dce` through [PR #80](https://github.com/mcneds/BeamNG.cad/pull/80) against public main `86c7580a62900ce20f48ec97d8a20ca6f3a4af13`. That base contains the completed #87/#86/#88 foundation and the [freshly reviewed #102 diagnostics](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633). The production reconciliation preserves the reviewed `f952d63` contract owners and diagnostics lifetime hooks. No competing validation path or numerical algorithm change was introduced.

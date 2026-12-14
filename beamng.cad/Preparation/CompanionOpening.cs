@@ -92,8 +92,9 @@ namespace BeamNG.Cad.Preparation
             }
         }
 
-        internal static ModelDoc2 OpenAssembly(ISldWorks app, string path)
+        private static ModelDoc2 OpenAssembly(ISldWorks app, PinnedLink link)
         {
+            var path = link.Latest.Assembly;
             var previous = app.ActiveDoc as ModelDoc2;
             int error = 0, warning = 0;
             var alreadyOpen = app.GetOpenDocumentByName(path) as ModelDoc2;
@@ -123,7 +124,7 @@ namespace BeamNG.Cad.Preparation
             PinnedCadProject.RequireOwningSta(app);
             using var link = new PinnedLink(projectPath, expectedProjectSha256, expectedReceiptSha256,
                 expectedProjectId, expectedNamespace);
-            var model = OpenAssembly(app, link.Latest.Assembly);
+            var model = OpenAssembly(app, link);
             return new CompanionOpening {
                 RequestProject=link.Request.ProjectPath, RequestProjectSha256=link.Request.ProjectSha256, Association=link.Association,
                 ReceiptPath=link.Path, ReceiptSha256=link.Hash, SourceDocument=link.Latest.SourceDocument, SourceProject=link.Latest.SourceProject,
