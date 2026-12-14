@@ -189,6 +189,9 @@ try {
     }
     $companion = [Activator]::CreateInstance($assembly.GetType('BeamNG.Cad.UI.CompanionAssemblyPanel'),$true)
     $root.Controls.Add($companion)
+    $geometry = $companion.Controls.Find('RefreshCompanionGeometry',$true)[0]
+    if ($geometry.Text -cne $catalog['refresh-companion-geometry'].label) { throw 'Geometry option caption drift' }
+    Assert-Help $geometry 'refresh-companion-geometry'
     $choice = $companion.Controls.Find('CopyDetailedAppearances',$true)[0]
     if ($choice -isnot [Windows.Forms.CheckBox] -or !$choice.Checked) { throw 'Missing default appearance choice' }
     Assert-Help $choice 'copy-detailed-appearances'

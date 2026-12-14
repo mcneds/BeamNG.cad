@@ -295,10 +295,10 @@
         "beamng.cad/UI/ProjectWorkspace.cs": "4dd3f0362003c08150c6c3052cb505011d58c47600835656796d84ae6af69579",
         "beamng.cad/UI/RegisteredButton.cs": "8d078e79dadb0075dfc532bdf7d111465b605c227de344fc2bfb2673b3982aab",
         "beamng.cad/UI/ResponsiveLayout.cs": "847c853f961516693c1f847d4a4c41b79030a146459eee1e5ddc4c54f3a89d58",
-        "beamng.cad/UI/SettingsPanel.cs": "a5e4f148d8cc9b33ef2b806b0359707f7fd49e9679456a922887987e781c1752",
+        "beamng.cad/UI/SettingsPanel.cs": "0693446b678a73efd0db889dcafee78594259f2be67e34527bf78a5f8a8deede",
         "beamng.cad/UI/ToolDiscovery.cs": "84e2c4af63af98ed9f610b92ed0b255447aef5ff9923443334ba1ac5e64bd276",
         "beamng.cad/UI/WorkflowNextStep.cs": "50dd60447a043bc8506bd0e43145ff1cbb4a1635229da3227c620a53898b4442",
-        "beamng.cad/UI/button_help.json": "0ad955ffb9a4c3eccc27f493cb69f2846fa5bed40eef7e398de2c84df0ec6407"
+        "beamng.cad/UI/button_help.json": "83391d9a00cfae8139302425bbe869c3e9f8e11980e8f77878c1570e26761b1e"
       }
     },
     "website": {
@@ -685,9 +685,9 @@
         "beamng.cad/Preparation/CompanionOpening.cs": "bcdea356c084dfcbec71b5852f870685551a9cd445471d14bdda47acd9812e63",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
         "beamng.cad/UI/ButtonHandbook.cs": "c383aeea0a9996d9b4edf04136403df62e92157334c3454ecec6c780f80a6352",
-        "beamng.cad/UI/button_help.json": "0ad955ffb9a4c3eccc27f493cb69f2846fa5bed40eef7e398de2c84df0ec6407",
+        "beamng.cad/UI/button_help.json": "83391d9a00cfae8139302425bbe869c3e9f8e11980e8f77878c1570e26761b1e",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "f41ed019132a0d1b4d43d4767a27425661953ddd0037e70c07b10d6d354dbde7"
+        "website/src/data/api-reference.json": "d31f9af48b1175caf7d068898b38b830bccd4e936e91f53b2dbb1c33a8b0e314"
       }
     },
     "hull-comparison": {
