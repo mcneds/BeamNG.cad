@@ -51,5 +51,32 @@
     ],
     "repeat": "Use Enter-DevelopmentStorage, build with XCadRegDll=false into an isolated bin and run tools/api_campaign/Test-CadMaterials.ps1 with -BuildDirectory and a fresh -Destination on an inactive desktop. Retain audit.json privately.",
     "nativePending": "On a disposable saved assembly in a release-owner-approved SolidWorks session repeat the three Refresh paths and public calls on body and inherited materials, a sheet and repeated occurrences. Compare saved revisions, IDs, configuration, database and entry hashes, SI properties, override and thickness flags. Show one audited row and verify the selected occurrence and persistent body reference. Restore prior selection on failure. Switch configurations and edit the saved assignments, then confirm stale calls cannot change selection, materials or saved inputs. Keep live readback and assignment separate."
+  },
+  "reviewRegressions": {
+    "applicationRevision": "0e3f524cff1ff08a7dfa83cc030db15152e793ef",
+    "base": "a7a7eca5d174669c41a99660f211af8dd49361d7",
+    "run": "api-linked-20261214-235645-18c8ce78",
+    "addInSha256": "e54daa4b5d8658776030c5adb738eb26f6d6c78af30802d9e7fff29eb2486df2",
+    "auditSha256": "c962fc49f6d7f63f39328b74481dc557a13d0a534ef116b58433292df205b210",
+    "operations": {
+      "material.auditCad": [
+        "refresh-materials"
+      ],
+      "material.readCadGroup": [
+        "refresh-materials"
+      ],
+      "material.showCadBody": [
+        "show-material-body-in-solidworks"
+      ]
+    },
+    "fixture": "Registration-disabled Windows build. STA on an inactive desktop with a managed assembly, part, three body occurrences, two database entries, a saved component, a saved frame and one coilover override.",
+    "checks": [
+      "Compare complete serialized inspections after production Refresh materials clicks in ProjectWorkspace, ComponentWorkflow and FrameWorkflow with independent public calls. Verify body IDs, inherited aluminium at 2700 kg/m3, body steel at 7850 kg/m3, 200 GPa Young's modulus, 80 GPa shear modulus, source hash, sheet thickness requirement and separate project override.",
+      "Compare Show in SolidWorks on the inherited row with an independent Show call. Verify the actual selected occurrence and body and restore selection after failed selection or missing occurrence.",
+      "Reject unrelated rows, versions, configurations, stamps, project identity, group, thread, changed project and frame bytes and legacy preparation requiring migration. Refuse a same-ID frame with replaced body references in the editor. Verify original digests and zero material writes.",
+      "An identically named solid with another occurrence identity failed the frame group read with foreign_body."
+    ],
+    "repeat": "Use Enter-DevelopmentStorage, build with XCadRegDll=false into an isolated bin and run tools/api_campaign/Test-CadMaterials.ps1 with -BuildDirectory and a fresh -Destination on an inactive desktop. Retain audit.json privately.",
+    "nativePending": "On a disposable saved assembly in a release-owner-approved SolidWorks session repeat the three Refresh paths and public calls on body and inherited materials, a sheet and repeated occurrences. Compare saved revisions, IDs, configuration, database and entry hashes, SI properties, override and thickness flags. Show one audited row and verify the selected occurrence and persistent body reference. Restore prior selection on failure. Switch configurations and edit the saved assignments, then confirm stale calls cannot change selection, materials or saved inputs. Keep live readback and assignment separate."
   }
 }

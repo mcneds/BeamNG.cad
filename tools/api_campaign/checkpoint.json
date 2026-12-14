@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T23:46:14Z",
+  "observed": "2026-12-14T23:57:23Z",
   "next": "Compare reviewed joint bindings and mirrored points through the workspace and a client. Trace the 121 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -392,7 +392,7 @@
       "label": "Inspect saved CAD materials and show an audited body",
       "acceptance": "Compare project, component and frame reads with an independent client and select the same audited body on a managed assembly. Reject stale documents, owners and rows without writing files or materials. Retain native selection and readback checks.",
       "evidence": "evidence/material-cad-inspection.json",
-      "evidenceSha256": "24bdf2bb361db1a28eb1a7acb75627e8508622ad74d07398838591056a0d2c18"
+      "evidenceSha256": "2480bc255bdeef9cf5b7b82fa9351b6298d14301134a376af0c49a880efdda18"
     },
     {
       "id": "material-assignment-native",
@@ -404,7 +404,7 @@
       "label": "Compare the five CAD assignment controls on a managed assembly",
       "acceptance": "Exercise production pickers and independent versioned clients with equivalent CAD state. Match target identities, inherited scope, confirmed and unconfirmed readback, saved project and backup digests. Refuse stale scopes without writes. Keep actual SolidWorks acceptance separate.",
       "evidence": "evidence/material-assignment-managed.json",
-      "evidenceSha256": "bed73c7aa278b0b61fb98bb7ca391113c1518aeebf2940efc3a47c200a0bbe96"
+      "evidenceSha256": "9f6b58c2f0547b895258497d9ed5dfe4fc8c9b70dd932a5a30eaac10785f7e69"
     },
     {
       "id": "offline-experiments",
