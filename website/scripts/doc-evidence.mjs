@@ -10,7 +10,7 @@ export const definitions={
   'portable-benchmark': {
     label: 'Portable analytic vehicle benchmark',
     sources: ['tools/benchmarks/vehicle_benchmark.py', 'tools/benchmarks/check_vehicle_workflow.py',
-      'tools/benchmarks/current-baseline.json', 'tools/benchmarks/requirements.txt', 'tools/benchmarks/requirements-rebuild.txt',
+      'tools/benchmarks/current-baseline.json', 'tools/benchmarks/producer-references.json', 'tools/benchmarks/requirements.txt', 'tools/benchmarks/requirements-rebuild.txt',
       'tests/fixtures/benchmarks/analytic-roadster-v1/recipe.json',
       'tests/fixtures/benchmarks/analytic-roadster-v1/analytic-expectations.json',
       'tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip',
