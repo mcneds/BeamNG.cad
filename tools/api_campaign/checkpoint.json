@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-14T14:42:22Z",
+  "observed": "2026-12-14T14:54:07Z",
   "next": "Review Workspace template continuation and settings draft actions, then verify saved companion attachment and explicit package selection. Release owner retains live Workspace source and current selection checks and the separate Components source-button, previous-button and api comparison. Managed hosts cannot qualify native activation.",
   "nativeJob": {
     "status": "verified",
@@ -320,9 +320,9 @@
     {
       "id": "workspace-links-managed",
       "label": "Workspace source and current companion on simulated CAD hosts",
-      "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes.",
+      "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes. Restore the original document when the configuration is unavailable.",
       "evidence": "evidence/workspace-links-managed.json",
-      "evidenceSha256": "046b6a2f5c0aa23d417f4b1d9c9f7d38b151551982f80181b32ad56a6da30bde"
+      "evidenceSha256": "e2aa17302af8e6b224c7d3a6c47d9be0c3636865f38cc9ffccac9cf2be61376d"
     },
     {
       "id": "offline-experiments",
