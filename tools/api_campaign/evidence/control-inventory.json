@@ -38,5 +38,14 @@
     "run": "api-linked-20261214-163637-a84b6516",
     "fixture": "Synthetic delivery A selected, B requested through ModManager.ChooseBuild with File.OpenRead held on the project or preferences.",
     "result": "Both attempts threw IOException. With the project locked B was displayed and A persisted. With preferences locked B was displayed and saved to the project while preferences still held A. Keep package selection pending."
+  },
+  "afterCompanionIntegration": {
+    "revision": "6c324d3c8e9137f4b27d3c403cae9e224ce71425",
+    "base": "eadeabe9e2698b2f0d297c16a0d4ee4ac4ff1a53",
+    "run": "api-linked-20261214-175706-dc19bec1",
+    "addInSha256": "5bbe7a1864ba0398a8ba98fd51bfa3e10ae2396b40f441db111fa160ca70f0ac",
+    "registerSha256": "4d268a71957956b3c28649489d1c0ac43b39972ec8d7624f2a7edb0da9be620f",
+    "coverage": "Compared the baseline ID set to 165 live entries in 85 contexts plus two retired anchors. No omissions or extras. Three companion controls now have public routes. Eight editor actions are interface-only. The 154 remaining planned IDs each have an owner, effect and acceptance check. The live catalog has 274 controls, including 52 public across 36 routes and 68 interface actions, with 65 operations in all.",
+    "result": "The registration-disabled Debug build passed the compiled architecture audit and 59 factories. STA checks passed 335 companion, 187 workspace, 164 driveline, 73 coilover and 12 template assertions. A single sheet group focused the saved 2 mm thickness. Multiple groups use the separate bulk handler. The 109 focused Python tests include references to both branches. Bulk save and native material readback remain open."
   }
 }

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T17:38:06Z",
-  "next": "Review template continuation and settings drafts, then promote explicit package selection. Keep separate live checks for Workspace link opening and the Components source-button, previous-button and direct client with the release owner.",
+  "observed": "2026-12-14T17:59:01Z",
+  "next": "Verify package selection against changed ownership and locked files, then compare saved sheet thickness and coilover mass overrides. Retain the 154 unresolved controls. The release owner retains live Workspace source, current and Locate checks and the separate Components source-button, previous-button and api comparison.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -336,7 +336,7 @@
       "label": "Trace the 167 pending controls and verify editor-only actions",
       "acceptance": "Every pending ID has an owner, effect and check. Verify eight interface actions without engineering writes and follow both retired links to their replacements.",
       "evidence": "evidence/control-inventory.json",
-      "evidenceSha256": "9cf2aed50021224d0c26e25276fd875bc3a9df10a6688554bbd4187440dd4c6c"
+      "evidenceSha256": "ce8718d100081004cd8e6483c7d082a46d25fe5329147d91b9d2d60aa7392c41"
     },
     {
       "id": "offline-experiments",
