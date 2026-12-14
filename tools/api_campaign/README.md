@@ -222,3 +222,40 @@ cancel both the picker and confirmation before accepting the same reviewed
 choice. Retain the two task logs and compare the saved links with the independent
 client. Confirm the active assembly, configuration and selected references never
 change. Keep this separate from activating a linked companion.
+
+### Workspace source and current companion
+
+Run `tools/Test-CompanionState.ps1 -OutputDirectory BIN -Destination NEW_FOLDER`
+in Windows PowerShell STA against a registration-disabled build. Keep the
+`workspace-*` subdirectories. Each accepted case contains independent `api.json`
+and `button.json` receipts. Keep the sibling `workspace-inputs` directory too.
+Each project, saved profile and family or selected receipt is stored there
+under its SHA-256 from the review. Rehash that copy when comparing the
+receipts after the suite finishes. Later recovery cases deliberately replace
+or remove files at the original paths. Check the actual target and saved
+settings as well as receipt equality. The fixture exercises the Project page and header against
+simulated hosts. It checks for changed settings, backups, selections and fixture
+bytes after refusal. A simulated unavailable configuration must restore the
+original document, leave an existing target open and close a newly opened clean
+target. These are managed checks only.
+
+For native acceptance the release owner needs disposable copies of a source,
+family A with a previous revision, and family B for the same source. Keep a
+separate unlinked source. Record the DLL hash, SolidWorks revision, document
+paths, active configurations, selected object references, project and profile
+hashes and both family receipts before each run. Use isolated settings per caller.
+
+1. Select B on the source. From A's earlier revision use the header and then,
+   after resetting the initial state, the Project page's **Open current companion**.
+   From B use **Open source project**. Repeat each with a separate client using
+   `CompanionOpening.ReviewWorkspace` and `OpenWorkspace` on the owning STA.
+2. Compare the logged receipts and the actual active assembly and configuration
+   for each pair. Check that the UI remembers only the reviewed destination.
+   Repeat source opening for an unlinked project and with the working CAD file
+   absent from the isolated fixture.
+3. Between display and click, and between client review and activation, switch
+   the source choice to A. Repeat with a changed target project, a changed
+   profile and a link copied onto an unrelated project. Require an actionable
+   refusal, unchanged active document and selected object references, unchanged
+   remembered choices and no file changes beyond the injected edit. Restore
+   the fixture between runs. Retain receipts and before/after hashes privately.

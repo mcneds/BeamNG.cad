@@ -318,6 +318,13 @@
       "evidenceSha256": "db399f12bd1a72528b5de684af10a4fec00f9f77890c69a0c8a36a6d82be1714"
     },
     {
+      "id": "workspace-links-managed",
+      "label": "Workspace source and current companion on simulated CAD hosts",
+      "acceptance": "Match the complete button and client receipts and saved identities across alternate families and missing CAD recovery. Refuse copied links, stale choices and changed projects or profiles before activation and settings writes. Restore the original document when the configuration is unavailable.",
+      "evidence": "evidence/workspace-links-managed.json",
+      "evidenceSha256": "a0a02c66fe2662f9308ef4874ab86dd130dc56a9d45968d1b67ebb5c3f14b1c8"
+    },
+    {
       "id": "companion-attachment",
       "label": "Save the reviewed source and working companion links",
       "acceptance": "Compare both saved links and receipts after Locate existing companion and a managed client accept the same revision. A replaced receipt, changed source choice, wrong project or blocked second write must preserve the original pair, backups and settings and leave no temporary file.",

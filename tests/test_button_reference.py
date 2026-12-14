@@ -138,6 +138,21 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("OpenDoc6(", route)
         self.assertNotIn("VehicleProject.Load(", route)
 
+    def test_workspace_opens_the_reviewed_destination_through_registered_commands(self):
+        entries = {item["id"]: item for item in self.buttons}
+        for key in ("open-source-project", "open-current-companion"):
+            self.assertEqual(entries[key]["operations"], ["companion.reviewWorkspace", "companion.openWorkspace"])
+        for factory, destination in (("OpenSourceProject", "true"), ("OpenCurrentCompanion", "false"),
+                                     ("OpenSelectedCompanion", "false")):
+            self.assertIn(f"IProjectWorkspaceCommands.{factory}() => OpenLinkedPair({destination})", ADAPTERS)
+        session = (UI / "ProjectSession.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("CompanionOpening.ReviewWorkspace(Project.FilePath, pin, destination", session)
+        links = (UI / "ProjectWorkspace.Links.cs").read_text(encoding="utf-8-sig")
+        route = links.split("private void OpenLinkedPair(", 1)[1].split("internal static class ProjectLinkDialog", 1)[0]
+        self.assertIn("CompanionOpening.OpenWorkspace(app, review)", route)
+        for bypass in ("OpenDoc6(", "ActivateDoc3(", "session.RefreshEdition()", "CheckProjectAssembly("):
+            self.assertNotIn(bypass, route)
+
     def test_locate_companion_commits_only_the_reviewed_pair(self):
         entry = next(item for item in self.buttons if item["id"] == "locate-existing-companion")
         self.assertEqual(entry["operations"], ["companion.attach"])

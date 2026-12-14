@@ -12,7 +12,9 @@
       "project.resetImportedTemplate": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
       "project.openSaved": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
       "companion.attach": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
-      "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open"
+      "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open",
+      "companion.reviewWorkspace": "BeamNG.Cad.Preparation.CompanionOpening.ReviewWorkspace",
+      "companion.openWorkspace": "BeamNG.Cad.Preparation.CompanionOpening.OpenWorkspace"
     },
     "records": [
       "Preparation.VehicleProject",

@@ -130,8 +130,42 @@ A missing project pin, stale project or receipt, wrong project identity, missing
 link or unrelated working folder is rejected before CAD activation. Recorded
 previous revisions must match their saved history. Older member splits can use
 a matching local snapshot that resolves to the same original working folder.
-The Project page's **Open current companion** continues to follow the source's
-separate selected working folder.
+
+## Open the source or its selected companion
+
+An older working copy can belong to family A while the source now selects family B.
+The Project page's **Open current companion** follows B. Use **Open source project**
+to return to the source assembly, including when the working CAD file is missing.
+An unlinked project can reopen its own source.
+
+Call `companion.reviewWorkspace` with the requesting project's reviewed SHA-256
+and either `"current"` or `"source"`. Review the target before calling
+`companion.openWorkspace` on the owning SolidWorks thread.
+
+```csharp
+var review = CompanionOpening.ReviewWorkspace(projectPath, projectSha256,
+    "current", expectedProjectId, expectedNamespace, version: 1);
+// Compare the displayed choice with the destination you intend to open.
+if (review.Target.ProjectId != intendedId) return;
+var opened = CompanionOpening.OpenWorkspace(app, review);
+```
+
+The review carries the request, source and target project and profile revisions.
+It identifies the requesting family and, for `"current"`, the source's selected
+receipt. The activation receipt includes that verified review, the actual assembly
+path and the active CAD configuration. The workspace also remembers the selected
+project in its local settings. The automation call leaves that preference alone.
+
+If the requesting project changes, use **Open saved project** to reload it.
+If the destination or its profile changes, reopen **Project** and review the paths again.
+For an unrelated link, locate the original working folder. Both checks happen
+before activation. A linked receipt must record its source assembly even if that
+CAD file is absent. If SolidWorks cannot report the active configuration or
+reports its loading value `??Config??`, both
+opening operations return `missing_configuration` and attempt to reactivate the
+previous document. Wait for the assembly to finish loading before retrying.
+The managed acceptance fixture uses simulated CAD hosts.
+Live SolidWorks activation and selection preservation still require a native run.
 
 ## Save a companion choice
 
