@@ -4,6 +4,11 @@ import json
 import math
 import re
 
+if __package__:
+    from .check_companion_open import unique_fields
+else:
+    from check_companion_open import unique_fields
+
 
 def same_fields(actual, expected, fields):
     return all(actual[field] == expected[field] for field in fields)
@@ -684,12 +689,18 @@ CHECKERS["project-open-saved"] = saved_project_open
 
 def companion_opening(evidence, receipt):
     results = receipt["observations"]
-    if not (receipt["version"] == 1 and receipt["operation"] == evidence["operation"] == "companion.openLinked"
+    roles = {"source-button": {"source"}, "previous-button": {"previous"}, "api": {"source", "previous"}}
+    if not (type(receipt["version"]) is int and receipt["version"] == 1
+            and receipt["operation"] == evidence["operation"] == "companion.openLinked"
+            and set(results) == set(roles) and all(set(results[mode]) == roles[mode] for mode in roles)
             and digest(receipt["archive"]) and receipt["archive"] == evidence["archiveSha256"]
             and digest(receipt["current"]) and receipt["current"] == evidence["currentReceiptSha256"]
             and digest(receipt["addInSha256"]) and receipt["addInSha256"] == evidence["addInSha256"]
+            and isinstance(receipt["runtime"], str) and receipt["runtime"].strip()
             and receipt["runtime"] == evidence["solidWorksRevision"]
+            and isinstance(receipt["guards"], list) and len(receipt["guards"]) == 2
             and set(receipt["guards"]) == {"unrelated_link", "stale_receipt"}
+            and isinstance(receipt["receipts"], dict)
             and set(receipt["receipts"]) == set(evidence["runs"]) and len(receipt["receipts"]) == 3
             and all(digest(pin) for pin in receipt["receipts"].values())):
         return False
@@ -697,7 +708,8 @@ def companion_opening(evidence, receipt):
         observed = results["api"][role]
         if not (results[role + "-button"][role] == observed and observed["association"] == role
                 and all(digest(observed[key]) for key in ("input", "working", "profile", "assembly"))
-                and observed["identity"] == evidence["workingProjectId"] and observed["configuration"]):
+                and observed["identity"] == evidence["workingProjectId"]
+                and isinstance(observed["configuration"], str) and observed["configuration"].strip()):
             return False
     return (results["api"]["source"]["input"] != results["api"]["previous"]["input"] and
             same_fields(results["api"]["source"], results["api"]["previous"], ("working", "profile", "identity", "assembly", "configuration")))
@@ -719,7 +731,7 @@ def verdict(root, gate, evidence):
         raw = (root / "receipts" / (gate["id"] + ".json")).read_bytes()
         if hashlib.sha256(raw).hexdigest() != gate["receiptSha256"]:
             return "failed"
-        receipt = json.loads(raw)
+        receipt = json.loads(raw, object_pairs_hook=unique_fields if gate["id"] == "companion-open-linked" else None)
         if gate["id"] in ("runtime-identity", "recorded-sweep", "sweep-client") and not matches_builds(root, gate, receipt):
             return "failed"
         return "verified" if checker(evidence, receipt) else "failed"

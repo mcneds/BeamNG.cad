@@ -69,6 +69,36 @@ class ApiProgressTests(unittest.TestCase):
         checkpoint.write_text(json.dumps(state))
         self.assertEqual(self.status(gate_id), "failed")
 
+    def test_companion_verdict_rejects_ambiguous_reduced_observations(self):
+        gate_id = "companion-open-linked"
+        path = self.root / "receipts" / (gate_id + ".json")
+        original = path.read_bytes()
+        checkpoint = self.root / "checkpoint.json"
+        state = json.loads(checkpoint.read_bytes())
+        gate = next(row for row in state["milestones"] if row["id"] == gate_id)
+        for case in ("duplicate", "boolean", "false guards", "repeated guard", "extra role", "blank configuration"):
+            with self.subTest(case=case):
+                receipt = json.loads(original)
+                if case == "boolean":
+                    receipt["version"] = True
+                elif case == "false guards":
+                    receipt["guards"] = dict.fromkeys(receipt["guards"], False)
+                elif case == "repeated guard":
+                    receipt["guards"].append("stale_receipt")
+                elif case == "extra role":
+                    receipt["observations"]["source-button"]["previous"] = {}
+                elif case == "blank configuration":
+                    for roles in receipt["observations"].values():
+                        for observed in roles.values():
+                            observed["configuration"] = " "
+                raw = json.dumps(receipt).encode()
+                if case == "duplicate":
+                    raw = b'{"guards":false,' + raw[1:]
+                path.write_bytes(raw)
+                gate["receiptSha256"] = hashlib.sha256(raw).hexdigest()
+                checkpoint.write_text(json.dumps(state))
+                self.assertEqual(self.status(gate_id), "failed")
+
     def test_reopening_requires_the_correct_profile_and_source_on_each_route(self):
         path = self.root / "receipts/project-open-saved.json"
         receipt = json.loads(path.read_bytes())

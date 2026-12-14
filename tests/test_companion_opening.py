@@ -105,6 +105,26 @@ class CompanionOpeningEvidenceTests(unittest.TestCase):
                          pin(Path(read(Path(self.fixture["target"]))["SourceDocument"])))
         self.assertEqual(self.before, {path: pin(path) for path in self.archive.rglob("*") if path.is_file()})
 
+    def test_duplicate_observation_names_cannot_hide_conflicting_values(self):
+        path = self.runs[2] / "opened-companion.json"
+        raw = path.read_text(encoding="utf-8")
+        for name in ("guards", "native", "ActiveAssembly"):
+            with self.subTest(field=name):
+                key = json.dumps(name) + ":"
+                self.assertIn(key, raw)
+                path.write_text(raw.replace(key, key + "false," + key, 1), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Duplicate"):
+                    check(*self.runs)
+
+    def test_run_names_must_identify_three_distinct_receipts(self):
+        runs = []
+        for run in self.runs:
+            destination = self.root / (run.name + "-parent") / "run"
+            destination.parent.mkdir()
+            runs.append(run.rename(destination))
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            check(*runs)
+
     def test_guard_observations_belong_to_the_api_and_must_each_pass_once(self):
         for run in self.runs:
             path = run / "opened-companion.json"

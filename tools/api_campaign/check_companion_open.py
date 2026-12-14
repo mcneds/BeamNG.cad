@@ -5,8 +5,17 @@ import json
 from pathlib import Path
 
 
+def unique_fields(pairs):
+    fields = {}
+    for name, value in pairs:
+        if name in fields:
+            raise ValueError(f"Duplicate companion evidence field {name!r}. Regenerate the observation.")
+        fields[name] = value
+    return fields
+
+
 def read(path):
-    return json.loads(path.read_bytes())
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
 
 
 def pin(path):
@@ -22,6 +31,8 @@ def completed_revision(path):
 
 
 def check(source_button, previous_button, api):
+    if len({source_button.name, previous_button.name, api.name}) != 3:
+        raise ValueError("Use three distinct run folder names so every receipt keeps its own digest.")
     fixture = read(api / "fixture.json")
     receipt = Path(fixture["receipt"])
     current = completed_revision(receipt)
