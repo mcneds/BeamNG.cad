@@ -159,12 +159,23 @@ refused open retains the selected identity without notifying the docked owner
 to reload a replaced path. The same fixture retains its existing promotion,
 replacement, missing-destination and companion-control checks.
 
-For actual CAD activation parity, stage a small completed companion with a
-previous revision using `prepare_companion_open.py RECEIPT NEW_FOLDER`. Pass its
-`fixture.json` as `-CompanionFixture` to `Test-NativeCapture.ps1`. Run
-`-OpenCompanionMode source-button`, `previous-button` and `api` in separate owned
-runs using the fixture's source project. Run
+For actual CAD activation parity, coordinate the SolidWorks slot with the release
+owner. Stage a small completed companion with a saved working profile and a
+previous revision using `prepare_companion_open.py RECEIPT NEW_FOLDER`. Use the
+same relocated fixture and registration-disabled build for three separate
+Windows PowerShell STA runs. Initialize development storage for each run.
+Read `source` from the relocated `fixture.json` and use the source assembly's
+configuration. Run `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath SOURCE
+-Configuration CONFIG -CompanionFixture NEW_FOLDER/fixture.json -OpenCompanionMode MODE`
+once each for `source-button`, `previous-button` and `api`. Keep all three run
+directories and the fixture unchanged. Run
 `check_companion_open.py SOURCE_BUTTON_RUN PREVIOUS_BUTTON_RUN API_RUN RESULT.json`
 to compare the activated assembly, working project and profile with their saved
-revisions and the rejection observations. This current-build native comparison
-is still required before recording a new native acceptance result.
+revisions and the rejection observations. Require all four activations to agree
+with the active CAD path and configuration read directly from SolidWorks, the
+working assembly hash, and the saved project and profile receipts. The mod
+profile's configuration label is separate from the CAD configuration. Both
+stale-receipt and unrelated-link refusals must preserve selection, activation
+and saved files. The [managed result](evidence/companion-open-managed.json)
+leaves this native comparison open. Preserve the historical receipt when
+recording a new result.
