@@ -224,6 +224,9 @@ namespace BeamNG.Cad.UI
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
             Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
             Button(connectionButtons,"Verify package",()=>Run(VerifyAttachments,false));
+            // Leave room for wrapped preview feedback in the narrow task pane.
+            foreach(Control command in connectionButtons.Controls)
+                command.Margin=new Padding(3,1,3,1);
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
             connections.FormattingEnabled=true;
             connections.Format+=(s,e)=>{
@@ -1017,6 +1020,7 @@ namespace BeamNG.Cad.UI
         }
         private async Task<bool> CreateWorkingAssembly(DiagnosticOperation operation)
         {
+            var copyDetailedAppearances=companionPanel.CopyDetailedAppearances;
             operation.Native(DiagnosticStage.ValidateDocument,selection.ValidateDocument);
             using(var dialog=new FolderBrowserDialog {Description="Choose a writable parent folder. The add-in will create and open the companion copy in a new dated folder inside it.",SelectedPath=Path.GetDirectoryName(project.FilePath),ShowNewFolderButton=true})
             {
@@ -1028,7 +1032,7 @@ namespace BeamNG.Cad.UI
                     "\n\nCreate and select a new companion in:\n" + folder + "?", "Change the source project's companion",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes))) return false;
                 operation.Native(DiagnosticStage.SaveSourceProject,()=>{if(Selected!=null)SaveParameters();else Save();});
-                var result=await new AssociationAssembly(app,model).Create(project,folder,(value,message)=>{
+                var result=await new AssociationAssembly(app,model,copyDetailedAppearances).Create(project,folder,(value,message)=>{
                     progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;status.Refresh();
                 },cancel.Token,operation);
                 operation.Stage(DiagnosticStage.RegisterCompanion);

@@ -14,9 +14,11 @@ namespace BeamNG.Cad.UI
 {
     internal sealed partial class ComponentWorkflow
     {
-        private readonly Label savedFastenerPreviewStatus = new Label
+        private readonly TextBox savedFastenerPreviewStatus = new TextBox
         {
-            Name="SavedFastenerPreviewStatus", AutoSize=true, Margin=new Padding(3,0,3,4)
+            Name="SavedFastenerPreviewStatus", AccessibleName="Saved fastener preview",
+            Multiline=true, ReadOnly=true, WordWrap=true, ScrollBars=ScrollBars.Vertical,
+            BorderStyle=BorderStyle.None, Dock=DockStyle.Fill, Margin=new Padding(3,0,3,4)
         };
         private readonly System.Windows.Forms.Timer savedAttachmentPreviewTimer = new System.Windows.Forms.Timer {Interval=250};
         private FastenerPreviewMarkers savedAttachmentPreview;
@@ -28,7 +30,7 @@ namespace BeamNG.Cad.UI
 
         private MountAnchor SelectedMountPoint=>anchors.SelectedItems.Count==1?anchors.SelectedItem as MountAnchor:null;
 
-        private static void LayoutAttachmentList(TabPage page, Control actions, ListBox list, string caption, Label detail=null)
+        private static void LayoutAttachmentList(TabPage page, Control actions, ListBox list, string caption, TextBox detail=null)
         {
             page.AutoScroll=false;
             list.IntegralHeight=false;
@@ -42,9 +44,12 @@ namespace BeamNG.Cad.UI
             layout.Controls.Add(new Label {Text=caption,AutoSize=true,Margin=new Padding(3,6,3,2)},0,1);
             if(detail!=null)
             {
-                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                // Graphics errors and configuration names can span many lines.
+                // Keep the full message scrollable without shrinking the list.
+                var feedback=new RowStyle(SizeType.Absolute,2*detail.Font.Height+detail.Margin.Vertical+2);
+                layout.RowStyles.Add(feedback);
+                detail.FontChanged+=(s,e)=>feedback.Height=2*detail.Font.Height+detail.Margin.Vertical+2;
                 layout.Controls.Add(detail,0,2);
-                layout.ClientSizeChanged+=(s,e)=>detail.MaximumSize=new Size(Math.Max(1,layout.ClientSize.Width-layout.Padding.Horizontal-detail.Margin.Horizontal),0);
             }
             layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             layout.Controls.Add(list,0,layout.RowCount-1);
@@ -250,7 +255,7 @@ namespace BeamNG.Cad.UI
         }
 
         private static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&
-            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
+            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole=="brake"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
                 Driveline.IsHousingRole(c.MvpRole));
 
         private void ValidateFrameAttachment(ComponentDefinition component,string mode)

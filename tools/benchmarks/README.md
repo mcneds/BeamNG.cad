@@ -9,6 +9,48 @@ contains the procedural recipe, analytic expectations, portable capture,
 generated baseline and numerical receipt. The [input audit](AUDIT.md) records
 which existing assets were reused and their distribution terms.
 
+## Reproduce the straight-line driving studies
+
+Use `--wheel-setup` to keep the original Roadster CAD, frame calibration and
+support masses. The new capture changes only two reviewed template parameters.
+`tire_pressure_psi` is 24 on all four pressure wheels. The alignment solver
+uses `front_alignment_toe_in_deg` of 0.50 per side to set symmetric tie-rod
+lengths at the design height. It never commands steering. The exported
+`exports/definition.json` is the reviewed definition for this specific
+synthetic project. These are simulation inputs for this fixture only.
+
+Without that flag, [prepare_balanced_roadster.py](prepare_balanced_roadster.py)
+creates a separate engine housing study. The v1 engine sits on
+the centerline while the CVT and its shaft sit to one side. The study offsets
+the housing by the negative lateral first moment of the assembly divided by
+engine mass. The 320 mm wide housing keeps its volume and contains the three
+original mounting points. Its inertia changes. The tool checks the analytical
+mass, lateral center and frame mounting plan before publishing a new local
+capture. The loaded node floor is 1.5 kg and the wheel support floor is 2 kg.
+These are numerical support settings, separate from the CAD mass. The
+simulated center of mass can still differ from the analytic center.
+
+Use the benchmark environment below and a fresh output directory. On a
+configured Windows workstation, run these commands together from the root.
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-study
+$run = $env:BEAMNG_CAD_RUN_ROOT
+python -B tools/benchmarks/prepare_balanced_roadster.py "$run/design" --wheel-setup
+if ($LASTEXITCODE) { throw "Design preparation failed" }
+$capture = "$run/design/capture/capture.json"
+$snapshot = (Get-FileHash $capture -Algorithm SHA256).Hash.ToLowerInvariant()
+python -B beamng.cad/FramePipeline/vehicle_capture.py build $capture --snapshot $snapshot --device rearReduction --ratio 8 --output "$run/vehicle"
+```
+
+Keep the capture and its machine-specific paths local. Use the revision from
+`vehicle/capture-build.json` for separate settle, acceleration and braking
+recordings in owned Drive profiles. Compare against the unchanged v1 vehicle
+on the same runtime with the same 0.50 m acceleration drift limit. Record
+the result against the exact setup driven. Both studies retain the original
+benchmark and golden hashes. Passing with one setup cannot qualify the
+unchanged v1 settings, another vehicle or a real assembly.
+
 ## Verify a fresh checkout
 
 Use CPython 3.12.16 and the versions in [requirements.txt](requirements.txt).
@@ -21,12 +63,14 @@ From a fresh checkout of the revision under review:
 python -m venv .venv-benchmark
 source .venv-benchmark/bin/activate
 python -m pip install -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
-python -B tools/benchmarks/check_vehicle_workflow.py artifacts/benchmarks/current-001
+python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/current-001
 ```
 
 In Windows PowerShell, activate `.venv-benchmark/Scripts/Activate.ps1` instead.
-Choose a fresh output directory for each run. No local CAD files, native
-applications, Blender or CGAL installation are needed for this fixture.
+Choose a fresh output directory outside the checkout for each run; the staged
+worker's source-read guard also rejects output nested under the checkout.
+No local CAD files, native applications, Blender or CGAL installation are needed
+for this fixture.
 
 The maintained check runs the analytic and refusal tests with **zero skips**,
 then performs eight complete production builds. It inspects and validates the
@@ -46,17 +90,34 @@ variants must match their revision, physics, package entries and raw ZIP bytes.
 
 `result.json` records every required check, exact identities and the remaining
 qualification limits. Per-operation receipts and logs are retained beside it.
-The hosted `vehicle-benchmark` job runs this command on Ubuntu 24.04 with
-CPython 3.12.16 and the recorded dependencies; the required `python` check
-fails if that job fails or is skipped for an engineering change.
+Full verification requires both the Linux and Windows vehicle benchmark jobs.
+Use CPython 3.12.16 with the pinned packages. Windows CI uses the managed
+x64 interpreter installed by uv 0.13.15 and selects the Haswell kernel on
+AVX2-capable runners for this benchmark only. Production dispatch is unchanged.
+To reproduce that environment in PowerShell from the repository root:
 
-The [current baseline](current-baseline.json) preserves the historical package
-entry hashes. A later source-mass summation change shifts one stored mass by
-one ULP, changing the physics seal while leaving every other physical field
-and all 41 package files identical. The check requires the exact current seal
-and reconstructs the exact historical seal after restoring only that recorded
-mass field in a comparison copy. It applies no tolerance to either seal.
-The original capture, calibration and golden receipt remain unchanged.
+```powershell
+uv venv --managed-python --python 3.12.16 .venv-benchmark
+uv pip install --python .venv-benchmark/Scripts/python.exe -r tools/requirements-project-map.txt -r tools/benchmarks/requirements.txt
+$env:OPENBLAS_CORETYPE = 'Haswell'
+.venv-benchmark/Scripts/python.exe -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/windows-001
+```
+
+Before generation, the check matches the interpreter, platform, dependencies,
+native library hashes and BLAS dispatch in `receipts/producer.json` against
+[reviewed references](producer-references.json). Unknown or ambiguous
+environments fail. The check never chooses a reference by inspecting output.
+
+Linux SkylakeX retains the [original integration reference](current-baseline.json)
+and all 41 historical package hashes. Linux Haswell and both Windows Haswell environments retain
+40 of those hashes and each pins its own exact main JBeam, payload hash,
+generated and support masses, and full physics digest. Each also pins a second
+digest computed with only the source-mass sum restored to its historical
+value. This second digest is specific to that producer. Only the original
+SkylakeX comparison reproduces the historical physics seal. No numeric
+tolerance or output rounding is used. The original capture, calibration and
+golden receipt are unchanged. These checks establish repeatability within
+each recorded environment and do not qualify physical behavior.
 
 ## Numerical producer and mismatch evidence
 
@@ -73,13 +134,56 @@ A later [Ubuntu 24.04 EPYC 7763 / Haswell-dispatch run](https://github.com/mcned
 also failed the unchanged seals. One of 41 package entries differed, including
 12 discrete entries among 4,110 changed JBeam values. A near-tied engine
 reaction-node score selected a different node, moving the existing numerical
-support-mass floor. This is a reproduced amplification path; the earliest
-arithmetic cause and complete downstream explanation remain unresolved.
+support-mass floor. At that point the earliest arithmetic cause and complete
+downstream explanation remained unresolved.
 The [unchanged-head Xeon 6975P-C / SkylakeX retry](https://github.com/mcneds/BeamNG.cad/pull/102#issuecomment-7504359633)
 passed all eight builds and exact seals. CPU features, dispatch and kernel
 changed together, while recorded interpreter/compiler/library versions and
 native-library hashes matched. Both attempts remain evidence; the retry does
 not establish hardware-independent determinism.
+
+The December 11, 2026 controlled reproduction isolates BLAS dispatch as a sufficient
+cause on one Intel Xeon Platinum 8573C host, using CPython 3.12.16 and the recorded
+packages. Identical engine mass-fit inputs first diverge in the SVD inside
+`frame_harness.mass_balance.balance`. The subsequent fitted masses reproduce
+the historical SkylakeX and Haswell values. Three discrete amplifications are
+repaired: engine reaction-score ties, fixed-support shortlist cutoff ties and
+equivalent spherical-constraint axes. The
+[recorded-choice regression](../../tests/test_numerical_selection.py) replays
+every observed choice with perturbed values and reversed insertion order; its
+three tests fail against the original selectors and pass with these repairs.
+
+Reproduce the ordinary workflow and the controlled dispatch diagnostic with
+separate fresh directories:
+
+```bash
+python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/default-001
+OPENBLAS_CORETYPE=Haswell python -B tools/benchmarks/check_vehicle_workflow.py ../beamng-benchmark-runs/haswell-001
+```
+
+The ordinary SkylakeX run passes all eight builds, 32 benchmark tests without
+skips, 182 registered sidecars and unchanged exact seals. The Haswell diagnostic
+still fails the exact historical-entry gate after its two baseline builds.
+All 41 ordinary package entries retain their original bytes; Haswell differs
+only in the main JBeam. Its 4,095 remaining differing values are numeric, with
+no changed node identities, endpoints, field sets or list lengths:
+
+| Field | Maximum absolute difference | Maximum relative difference |
+| --- | --- | --- |
+| Node mass | 1.3501e-13 kg | 1.2870e-13 |
+| Beam spring | 1.2363e-4 N/m | 1.2073e-10 |
+| Torsion spring | 1.0059e-5 N·m/rad | 2.2810e-8 |
+
+Both producers retain the accepted component mass fits and the assembled
+step bound below 3.2 at 0.0005 s. These are offline numerical checks; simulation
+and physical qualification remain unexecuted. Source, relocated and registered
+sidecar output parity passes on the ordinary producer. A compiled add-in check
+requires the Windows/.NET build environment and remains a separate check.
+
+These measurements used the original single-reference check. The separate
+exact references above retain the observed differences. They do not establish
+hardware-independent floating-point results. New numerical environments
+require a separate review of the inputs, changes and repeated outputs.
 
 The Python patch pin identifies the tested interpreter version. Compiler,
 system math libraries and CPU features remain part of the numerical producer.
@@ -94,6 +198,33 @@ alongside `baseline/result.json` and the failing log. Report the observed and
 expected hashes. Keep the original fixture and golden data unchanged while
 investigating; agreement between two builds still requires agreement with the
 published exact seals.
+
+### Windows build identity
+
+The Windows 10 workstation (build 19045) and the [Windows Server 2025
+runner](https://github.com/mcneds/BeamNG.cad/actions/runs/49216833675/job/151409171896)
+(build 26100) loaded identical numerical libraries and reported Haswell.
+Their baseline JBeams differed in 1,463 beam and torsion spring and damping
+values. Within each environment the two builds agreed exactly. The Windows
+build number separates these measurements without attributing the difference
+to a specific OS function or CPU instruction. A new Windows build needs a
+review before admission.
+
+### Windows reproduction
+
+The portable capture reader checks the original ZIP member names. A Windows
+reader can translate a backslash into a slash before exposing the filename.
+The regression writes the same raw member name on each host and requires a
+refusal before the destination is created.
+
+On Windows x64 with CPython 3.12.16, the recorded packages and Haswell OpenBLAS
+dispatch, the XML writer previously added a carriage return after the declaration
+in 32 component meshes. Writing COLLADA through a binary stream preserves the
+historical LF. The source and compiled add-in workers then agreed on all 41
+entries. Against the historical reference, 40 entries matched exactly. Only
+the main JBeam differed, with 4,098 numeric differences across nodes, beams,
+torsion bars and pressure wheels. The original single-reference comparison failed. The Linux
+measurements above belong to a different numerical environment.
 
 ## Reproduce the historical pinned result
 

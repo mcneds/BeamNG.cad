@@ -83,6 +83,34 @@ class MvpInventoryTests(unittest.TestCase):
         self.assertTrue(roles['drive_shaft']['repeatable'])
         self.assertNotIn('front_propshaft',roles)
         self.assertFalse(any(role.endswith('_halfshaft') for role in roles))
+    def test_generic_brake_hardware_is_optional_and_repeatable_with_distinct_cad_owners(self):
+        project=self.project()
+        project['Components'][0].update(MvpRole='brake',Brake=dict(Type='caliper',Mount='axle',Station='rear'))
+        box_geometry(self.root/'rotor',(.2,.2,.02),mass=1.)
+        project['Components'].append(dict(Id='rotor',Name='Centre brake rotor',MvpRole='brake',Template='bulk',
+            BodyIds=['rotor'],GeometryDirectory=str(self.root/'rotor'),Brake=dict(Type='rotor',Mount='axle',Station='rear')))
+        before=copy.deepcopy(project)
+        result=inventory(project)
+        roles={r['id']:r for r in result['roles']}
+        self.assertFalse(roles['brake']['required']);self.assertTrue(roles['brake']['repeatable'])
+        self.assertEqual(roles['brake']['status'],'tagged');self.assertEqual(result['errors'],[])
+        self.assertEqual({c['id'] for c in result['components'] if c['role']=='brake'},{'engine','rotor'})
+        self.assertFalse(any(role in roles for role in ('fl_brake','fr_brake','rl_brake','rr_brake')))
+        self.assertEqual(project,before)
+    def test_saved_corner_brakes_remain_in_setup_without_creating_other_corner_requirements(self):
+        from mvp_inventory import ValidatedConfiguration
+        catalog=json.loads((module.HERE/'template_catalog.json').read_text())
+        original=self.project()
+        for role in ('fl_brake','fr_brake','rl_brake','rr_brake'):
+            with self.subTest(role=role):
+                project=copy.deepcopy(original);project['Components'][0]['MvpRole']=role
+                before=copy.deepcopy(project)
+                result=inventory(project);roles={r['id']:r for r in result['roles']}
+                self.assertEqual(roles[role]['status'],'tagged')
+                self.assertEqual(roles['brake']['status'],'optional')
+                self.assertEqual(result['outside_current_setup'],[])
+                ValidatedConfiguration(catalog,project).require_component_roles(project['Components'])
+                self.assertEqual(project,before)
     def test_every_catalog_option_only_requests_defined_groups_and_links(self):
         import itertools
         from mvp_inventory import configuration

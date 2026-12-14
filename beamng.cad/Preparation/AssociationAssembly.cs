@@ -25,6 +25,8 @@ namespace BeamNG.Cad.Preparation
             [DataMember] public int Version=4;
             [DataMember] public string SourceProject,SourceDocument,Configuration,Assembly,Project;
             [DataMember] public string Status="incomplete";
+            // Absent in older receipts, which always copied detailed finishes.
+            [DataMember(EmitDefaultValue=false)] public bool? CopyDetailedAppearances;
             [DataMember] public List<Group> Groups=new List<Group>();
             [DataMember] public List<string> Notes=new List<string>();
             [DataMember] public List<ComponentDefinition> SourceComponents;
@@ -69,6 +71,7 @@ namespace BeamNG.Cad.Preparation
         }
         private readonly ISldWorks app;
         private readonly ModelDoc2 source;
+        private readonly bool copyDetailedAppearances;
         private SolidWorksAppearances.Scene appearanceScene;
         // Moving-member replacement consumes copied parts, not an intermediate
         // assembly. Avoid creating a native document window only to destroy it.
@@ -76,7 +79,9 @@ namespace BeamNG.Cad.Preparation
         private int nextCopiedFaceId;
         private DiagnosticOperation diagnostics;
         private int? diagnosticComponentIndex,diagnosticBodyIndex;
-        public AssociationAssembly(ISldWorks app,ModelDoc2 source){this.app=app;this.source=source;}
+        public AssociationAssembly(ISldWorks app,ModelDoc2 source):this(app,source,true){}
+        internal AssociationAssembly(ISldWorks app,ModelDoc2 source,bool copyDetailedAppearances)
+        {this.app=app;this.source=source;this.copyDetailedAppearances=copyDetailedAppearances;}
         private void Stage(DiagnosticStage stage)=>diagnostics?.Stage(stage,diagnosticComponentIndex,diagnosticBodyIndex);
         private T Native<T>(DiagnosticStage stage,Func<T> action)=>diagnostics==null?action():diagnostics.Native(stage,action,diagnosticComponentIndex,diagnosticBodyIndex);
         private void Native(DiagnosticStage stage,Action action)
@@ -201,7 +206,7 @@ namespace BeamNG.Cad.Preparation
                         if(matches.Length>0&&matches.All(a=>SolidWorksAppearances.Same(a,matches[0])))
                         {
                             var color=Color(matches[0]);result.FaceColors.Add(faceId,color);NativeAppearance captured=null;
-                            var finish=reader.ReadNative(originals[0]);
+                            var finish=copyDetailedAppearances?reader.ReadNative(originals[0]):null;
                             if(finish!=null)
                             {
                                 if(!native.TryGetValue(finish,out captured))
@@ -263,7 +268,10 @@ namespace BeamNG.Cad.Preparation
             Directory.CreateDirectory(folder);
             var baseline=VehicleProject.Load(project.FilePath);
             var receipt=Native(DiagnosticStage.ValidateDocument,()=>new Receipt {SourceProject=project.FilePath,SourceDocument=selection.Document,Configuration=selection.Configuration,Assembly=path,Project=VehicleProject.PathFor(path),SourceComponents=baseline.Components,SourceTemplates=baseline.MvpTemplates,SourceDriveline=baseline.Driveline?.Copy()});
-            receipt.Notes.Add("Independent geometry snapshot. Native face appearances, exposed finish/mapping properties and available texture assets are copied; decals are not transferred. Native physical material assignments are copied separately.");
+            receipt.CopyDetailedAppearances=copyDetailedAppearances;
+            receipt.Notes.Add(copyDetailedAppearances
+                ?"Independent geometry snapshot. Native face appearances, exposed finish/mapping properties and available texture assets are copied; decals are not transferred. Native physical material assignments are copied separately."
+                :"Independent geometry snapshot with basic face colours. Detailed render finishes and texture assets are not transferred. Native physical material assignments are copied separately.");
             var receiptPath=Path.Combine(folder,"working-assembly.json");Stage(DiagnosticStage.SaveCompanionReceipt);JsonFile.Write(receiptPath,receipt);
             var owned=new List<ModelDoc2>();ModelDoc2 assembly=null;
             var success=false;
@@ -394,6 +402,7 @@ namespace BeamNG.Cad.Preparation
                                             if(values.Length>0&&values.All(v=>v.SequenceEqual(values[0])))face.MaterialPropertyValues=values[0];
                                             else receipt.Notes.Add(c.Name+" / "+body.Name+": an imported face finish could not be mapped uniquely.");
                                         }
+                                        if(!copyDetailedAppearances)continue;
                                         if(!copied.NativeFinishes.TryGetValue(face.GetFaceId(),out var finish))
                                         {
                                             var candidates=copied.NativeKeys[key].Distinct().ToArray();
@@ -413,9 +422,10 @@ namespace BeamNG.Cad.Preparation
                                 var faceCount=finish.Value.Count;
                                 Report("preparing "+stage);
                                 var applyStage="applying "+stage;
-                                Native(DiagnosticStage.ApplyNativeAppearance,()=>finish.Key.ApplyWithProgress(part,finish.Value,folder,receipt.Notes,
+                                Stage(DiagnosticStage.ApplyNativeAppearance);
+                                finish.Key.ApplyWithProgress(part,finish.Value,folder,receipt.Notes,
                                     face=>ReportFace(applyStage,face,faceCount,face==1||face==faceCount),
-                                    ()=>Report("registering "+stage)));
+                                    ()=>Report("registering "+stage),diagnostics,diagnosticComponentIndex,appearanceIndex-1,token);
                             }
                             if(nativeFaces.Count>0)
                             {
@@ -562,7 +572,7 @@ namespace BeamNG.Cad.Preparation
                         result.Project.JointWorkspace.Members.AddRange(members);result.Project.Save();
                         var index=i;
                         Stage(DiagnosticStage.SplitMovingMembers);
-                        result=await new AssociationAssembly(app,result.Document).SplitMembers(result.Project,receiptPath,owner.Id,
+                        result=await new AssociationAssembly(app,result.Document,copyDetailedAppearances).SplitMembers(result.Project,receiptPath,owner.Id,
                             (value,message)=>progress?.Invoke(95+(index*5+value*5/100)/splitOwners.Length,message),token,diagnostics);
                         assembly=result.Document;
                     }

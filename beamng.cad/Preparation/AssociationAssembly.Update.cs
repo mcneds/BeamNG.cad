@@ -287,7 +287,7 @@ namespace BeamNG.Cad.Preparation
             Directory.CreateDirectory(revision);
             var assemblyPath=Path.Combine(revision,"Companion_"+Guid.NewGuid().ToString("N").Substring(0,8)+".SLDASM");
             var receipt=new Receipt {SourceProject=input.FilePath,SourceDocument=input.SourceDocument,Configuration=selector.Configuration,Assembly=assemblyPath,Project=VehicleProject.PathFor(assemblyPath),PreviousAssembly=old.Assembly,
-                SourceComponents=input.Components.Select(CopyDefinition).ToList(),SourceTemplates=input.MvpTemplates,SourceDriveline=input.Driveline?.Copy()};
+                SourceComponents=input.Components.Select(CopyDefinition).ToList(),SourceTemplates=input.MvpTemplates,SourceDriveline=input.Driveline?.Copy(),CopyDetailedAppearances=old.CopyDetailedAppearances??copyDetailedAppearances};
             receipt.Notes.Add("Assignment update revision. Unchanged part files and their reference work are retained. Previous assembly: "+old.Assembly);
             if(retained.Count>0)receipt.Notes.Add(retained.Count+" reviewed replacement groups retained, including during full geometry refresh. Edit these groups in the companion; the original source no longer owns them.");
             if(!refreshGeometry)receipt.Notes.Add("Changes inside the same assigned bodies are copied only with Refresh assigned geometry too.");
@@ -307,7 +307,8 @@ namespace BeamNG.Cad.Preparation
                     Activate(source);
                     var export=input.Fork(Path.Combine(revision,"export-input.beamng-project.json"));
                     export.Components=ReplacementComponents(replacements,selector);export.SeatCamera=null;export.LimitStraps=null;export.Anchors.Clear();export.Connections.Clear();export.JointWorkspace=new JointWorkspace();export.Driveline=null;export.TemplateDefinitionPath="";export.Save();
-                    var result=await Create(export,Path.Combine(revision,"parts"),(p,message)=>progress?.Invoke(15+p*55/100,message),token);
+                    var copier=new AssociationAssembly(app,source,receipt.CopyDetailedAppearances.Value);
+                    var result=await copier.Create(export,Path.Combine(revision,"parts"),(p,message)=>progress?.Invoke(15+p*55/100,message),token);
                     generated=CompanionAssemblyLink.Read(result.ReceiptPath);app.CloseDoc(result.Document.GetTitle());
                 }
                 token.ThrowIfCancellationRequested();

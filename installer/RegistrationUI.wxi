@@ -1,0 +1,146 @@
+<!-- Adapted from WiX 6.0.2 WixUI_FeatureTree.wxs.
+     Copyright (c) .NET Foundation and contributors. All rights reserved.
+     Licensed under the Microsoft Reciprocal License; see licenses/WixToolset-LICENSE.txt. -->
+<Include xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <UI Id="BeamngWixUI_FeatureTree">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" Order="5" Condition="NOT Installed" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Property="MIGRATE_DEV_REGISTRATION" Value="0" Order="2" Condition="Installed AND PATCH AND NOT MIGRATE_DEV_REGISTRATION" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="BeamngRegistrationDlg" Order="5" Condition="Installed AND PATCH" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Condition="LicenseAccepted = &quot;1&quot;" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="1" Condition="Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="LicenseAgreementDlg" Order="2" Condition="NOT Installed" />
+      <!-- Defaults belong to entry into the wizard page. Quiet and Basic UI retain
+           unset properties so the execution planner can request explicit consent. -->
+      <Publish Dialog="CustomizeDlg" Control="Next" Property="MIGRATE_DEV_REGISTRATION" Value="0" Order="1" Condition="NOT MIGRATE_DEV_REGISTRATION" />
+      <Publish Dialog="CustomizeDlg" Control="Next" Event="NewDialog" Value="BeamngRegistrationDlg" Order="2" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]" Order="3" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return" Order="4" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="BeamngRestoreRegistrationDlg" Order="1" Condition="WixUI_InstallMode = &quot;Remove&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="BeamngRegistrationDlg" Order="2" Condition="WixUI_InstallMode &lt;&gt; &quot;Remove&quot;" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="ChangeButton" Event="NewDialog" Value="CustomizeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Property="MIGRATE_DEV_REGISTRATION" Value="0" Order="2" Condition="NOT MIGRATE_DEV_REGISTRATION" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="BeamngRegistrationDlg" Order="3" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Property="RESTORE_DEV_REGISTRATION" Value="0" Order="2" Condition="NOT RESTORE_DEV_REGISTRATION" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="BeamngRestoreRegistrationDlg" Order="3" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+
+      <Dialog Id="BeamngRegistrationDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Summary" Type="Text" X="25" Y="55" Width="320" Height="32" NoPrefix="yes"
+                 Text="Setup will use the installed SolidWorks add-in. The choice below applies if a developer build is already registered."
+                 HideCondition="WIX_UPGRADE_DETECTED" />
+        <Control Id="UpgradeSummary" Type="Text" X="25" Y="55" Width="320" Height="32" NoPrefix="yes" Hidden="yes"
+                 Text="An earlier [ProductName] version was detected. Setup will upgrade it to [ProductVersion] and keep existing registration backups."
+                 ShowCondition="WIX_UPGRADE_DETECTED" />
+        <Control Id="Question" Type="Text" X="25" Y="90" Width="320" Height="30" NoPrefix="yes"
+                 Text="Allow setup to back up the complete registration for this computer and your signed-in account, then register the installed add-in?" />
+        <Control Id="MigrationChoice" Type="RadioButtonGroup" X="25" Y="124" Width="320" Height="44" Property="MIGRATE_DEV_REGISTRATION">
+          <RadioButtonGroup Property="MIGRATE_DEV_REGISTRATION">
+            <RadioButton Value="0" X="0" Y="0" Width="315" Height="17" Text="No, keep the developer registration" />
+            <RadioButton Value="1" X="0" Y="22" Width="315" Height="17" Text="Yes, back up and replace it" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="DeclineHelp" Type="Text" X="25" Y="174" Width="320" Height="26" NoPrefix="yes"
+                 Text="Choosing No cancels installation or repair only when developer registration would be replaced. Otherwise setup continues normally." />
+        <Control Id="BackupHelp" Type="Text" X="25" Y="203" Width="320" Height="26" NoPrefix="yes"
+                 Text="Backups contain registration settings, not the developer DLL or its dependencies. Keep those files for later restoration." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" DisableCondition="BeamngDirectRegistrationUi">
+          <Publish Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="Installed AND PATCH" />
+          <Publish Event="NewDialog" Value="CustomizeDlg" Order="2" Condition="NOT Installed OR WixUI_InstallMode = &quot;Change&quot;" />
+          <Publish Event="NewDialog" Value="MaintenanceTypeDlg" Order="3" Condition="Installed AND NOT PATCH AND WixUI_InstallMode &lt;&gt; &quot;Change&quot;" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Disabled="yes" Text="!(loc.WixUINext)"
+                 HideCondition="BeamngDirectRegistrationUi" DefaultCondition="NOT BeamngDirectRegistrationUi"
+                 EnableCondition="NOT BeamngDirectRegistrationUi AND (MIGRATE_DEV_REGISTRATION = &quot;0&quot; OR MIGRATE_DEV_REGISTRATION = &quot;1&quot;)">
+          <Publish Property="BEAMNG_REGISTRATION_UI_REVIEWED" Value="1" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" />
+        </Control>
+        <Control Id="DirectRepair" Type="PushButton" X="236" Y="243" Width="56" Height="17" Hidden="yes" Disabled="yes" Text="!(loc.VerifyReadyDlgRepair)"
+                 ShowCondition="BeamngDirectRegistrationUi" DefaultCondition="BeamngDirectRegistrationUi"
+                 EnableCondition="BeamngDirectRegistrationUi AND (MIGRATE_DEV_REGISTRATION = &quot;0&quot; OR MIGRATE_DEV_REGISTRATION = &quot;1&quot;)">
+          <!-- The command line already selected the repair flags. VerifyReady's
+               Repair button would replace them with its interactive defaults. -->
+          <Publish Property="BEAMNG_REGISTRATION_UI_REVIEWED" Value="1" Order="1" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Developer registration" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="Choose how setup handles an existing developer build." />
+      </Dialog>
+
+      <Dialog Id="BeamngRestoreRegistrationDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Summary" Type="Text" X="25" Y="58" Width="320" Height="40" NoPrefix="yes"
+                 Text="Setup can restore a developer registration saved by an earlier installation after removing the installed add-in." />
+        <Control Id="RestoreChoice" Type="RadioButtonGroup" X="25" Y="106" Width="320" Height="44" Property="RESTORE_DEV_REGISTRATION">
+          <RadioButtonGroup Property="RESTORE_DEV_REGISTRATION">
+            <RadioButton Value="0" X="0" Y="0" Width="315" Height="17" Text="No, keep the saved backups without restoring them" />
+            <RadioButton Value="1" X="0" Y="22" Width="315" Height="17" Text="Yes, restore eligible developer registration backups" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="RestoreHelp" Type="Text" X="25" Y="163" Width="320" Height="32" NoPrefix="yes"
+                 Text="Setup preserves newer registrations and other users' overrides. Only backups for this computer and your account are eligible." />
+        <Control Id="BackupHelp" Type="Text" X="25" Y="201" Width="320" Height="28" NoPrefix="yes"
+                 Text="Backups are kept with either choice. The developer DLL and its dependencies must still exist to use the restored build." />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" DisableCondition="BeamngDirectRegistrationUi">
+          <Publish Event="NewDialog" Value="MaintenanceTypeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Disabled="yes" Text="!(loc.WixUINext)"
+                 EnableCondition="RESTORE_DEV_REGISTRATION = &quot;0&quot; OR RESTORE_DEV_REGISTRATION = &quot;1&quot;">
+          <Publish Property="BEAMNG_REGISTRATION_UI_REVIEWED" Value="1" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Restore developer registration" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="Choose what happens after the installed add-in is removed." />
+      </Dialog>
+
+      <!-- /x and /f preselect an operation and skip MaintenanceWelcomeDlg.
+           Full UI still reviews registration before execution. -->
+      <InstallUISequence>
+        <Show Dialog="BeamngRegistrationDlg" Before="BeamngRestoreRegistrationDlg" Condition="BeamngDirectRegistrationUi AND REMOVE &lt;&gt; &quot;ALL&quot;" />
+        <Show Dialog="BeamngRestoreRegistrationDlg" Before="ProgressDlg" Condition="BeamngDirectRegistrationUi AND REMOVE = &quot;ALL&quot;" />
+      </InstallUISequence>
+    </UI>
+
+    <SetProperty Id="BeamngDirectRegistrationUi" Value="1" Sequence="ui" Before="BeamngDirectRepairMode"
+                 Condition="UILevel = 5 AND Installed AND Preselected AND NOT RESUME AND NOT PATCH AND (REMOVE = &quot;ALL&quot; OR REINSTALL)" />
+    <SetProperty Id="WixUI_InstallMode" Action="BeamngDirectRepairMode" Value="Repair" Sequence="ui" Before="BeamngDirectRemoveMode"
+                 Condition="BeamngDirectRegistrationUi AND REMOVE &lt;&gt; &quot;ALL&quot;" />
+    <SetProperty Id="WixUI_InstallMode" Action="BeamngDirectRemoveMode" Value="Remove" Sequence="ui" Before="BeamngDirectMigrateDefault"
+                 Condition="BeamngDirectRegistrationUi AND REMOVE = &quot;ALL&quot;" />
+    <SetProperty Id="MIGRATE_DEV_REGISTRATION" Action="BeamngDirectMigrateDefault" Value="0" Sequence="ui" Before="BeamngDirectRestoreDefault"
+                 Condition="BeamngDirectRegistrationUi AND REMOVE &lt;&gt; &quot;ALL&quot; AND NOT MIGRATE_DEV_REGISTRATION" />
+    <SetProperty Id="RESTORE_DEV_REGISTRATION" Action="BeamngDirectRestoreDefault" Value="0" Sequence="ui" Before="BeamngRegistrationDlg"
+                 Condition="BeamngDirectRegistrationUi AND REMOVE = &quot;ALL&quot; AND NOT RESTORE_DEV_REGISTRATION" />
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Include>

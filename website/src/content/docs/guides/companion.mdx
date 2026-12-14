@@ -39,6 +39,19 @@ for BeamNG.
 
 After restarting SolidWorks, open **Settings → Diagnostics** and choose **Export Diagnostics...**. The retained operation records cover source validation, body copying and import, appearance application, saving, activation, closing and final display. [Read the diagnostic summary](/reference/troubleshooting/#export-companion-diagnostics) before retrying; the last attempted call alone does not identify a crash cause.
 
+If creation stops while applying appearances, clear **Copy detailed appearances**
+in **Vehicle setup → Companion**, then choose **Create companion copy...** again.
+This makes a new copy with basic face colours, geometry and physical materials.
+It skips recreation of native render finishes and copying of texture assets.
+The choice is recorded in `working-assembly.json` and retained by geometry updates
+and moving-member copies. Earlier copies keep their existing behaviour.
+
+Detailed appearance copying remains selected by default. When enabled, diagnostic
+records identify material creation, individual property and mapping setters,
+face attachment and display-state registration. Keep the new export if a retry
+still stops. **Refresh selected appearances from source** explicitly reapplies
+detailed finishes, so defer that action while investigating an appearance crash.
+
 ## Preserve colours and moving members
 
 When splitting or reassigning moving pieces, face and feature paint take

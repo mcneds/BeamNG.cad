@@ -713,6 +713,14 @@
       "coverage": "planned"
     },
     {
+      "id": "copy-detailed-appearances",
+      "group": "Components",
+      "label": "Copy detailed appearances",
+      "description": "Include native render finishes and textures in a new companion. Clear for basic face colours while retaining geometry and physical materials; later geometry updates and moving-member copies retain the choice.",
+      "name": "CopyDetailedAppearances",
+      "coverage": "interface"
+    },
+    {
       "id": "open-companion",
       "group": "Components",
       "label": "Open companion",

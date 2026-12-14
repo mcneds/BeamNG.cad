@@ -53,6 +53,21 @@ internal static class Program
         catalog.AddMissingGroups(project);
         Check(project.Components.Count==count,"Repeated planning duplicated required groups");
 
+        var legacyBrakes=new[]{"fl_brake","fr_brake","rl_brake","rr_brake"};
+        var brake=catalog.AssignableRoles(project).Single(role=>role.Id=="brake");
+        Check(brake.Label=="Brake hardware"&&brake.Repeatable&&!brake.Required,"Generic brake must be optional and repeatable");
+        Check(!catalog.ActiveRoles(project).Any(role=>legacyBrakes.Contains(role.Id)),"Empty corner brake entries remain in the checklist");
+        foreach(var legacy in legacyBrakes)
+        {
+            var old=new ComponentDefinition {Id="saved_"+legacy,Name="Saved "+legacy,MvpRole=legacy,Template="bulk"};
+            project.Components.Add(old);
+            var before=project.Components.ToArray();
+            Check(catalog.ActiveRoles(project).Any(role=>role.Id==legacy),"Lost saved corner brake admission");
+            Check(!catalog.AssignableRoles(project).Any(role=>legacyBrakes.Contains(role.Id)),"New group still offers a corner brake");
+            catalog.AddMissingGroups(project);
+            Check(project.Components.SequenceEqual(before)&&old.MvpRole==legacy,"Required-group planning changed a saved brake owner");
+        }
+
         Refuses("unknown category",(c,p)=>p.MvpTemplates.Add(new MvpTemplateChoice {Category="unknown",Template="unused"}));
         Refuses("duplicate category",(c,p)=>{
             var s=c.TemplateSets[0];

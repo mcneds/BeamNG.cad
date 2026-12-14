@@ -14,7 +14,7 @@ If another client changes the seat camera or limit straps, reopen the project be
 | File | What it preserves |
 | --- | --- |
 | `<project filename>.companion.json` | Points to the companion's current working-folder receipt. |
-| `working-assembly.json` | Records the source assembly and project and the current companion assembly and project. The Project page shows these paths. |
+| `working-assembly.json` | Records the source and companion files, copied body mappings, and whether detailed appearances were included. The Project page shows the file paths. |
 | `<assembly>.truemesh-prep.json` | Frame selections and preparation settings for the assembly configuration. |
 | `*.beamng-project.json` | Vehicle ownership, CAD references, joint definitions, mounts and physical parameters. Keep a separately imported template if you intend to edit or import it again. |
 | `<project filename>.profile.json` | The saved display name, configuration, brand and preview-image reference. Opening an older project with no profile uses built-in defaults without creating this file. |
