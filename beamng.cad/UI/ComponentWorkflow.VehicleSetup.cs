@@ -62,7 +62,7 @@ namespace BeamNG.Cad.UI
             companion.Parent.Name = "CompanionTools";
             companion.Controls.Add(companionPanel, 0, companion.RowCount++);
             companionPanel.CreateRequested += RequestCompanionCopy;
-            companionPanel.LocateRequested += () => Run(LocateCompanion, false);
+            companionPanel.LocateRequested += () => Run(LocateCompanion, false, false);
             companionPanel.UpdateRequested += () => Run(UpdateWorkingAssembly, false);
             companionPanel.OpenRequested += RequestOpenCompanion;
             companionPanel.AppearanceRefreshRequested += () => Run(RefreshCompanionAppearances);

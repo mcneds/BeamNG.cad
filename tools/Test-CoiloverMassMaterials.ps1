@@ -47,10 +47,13 @@ public static class CoiloverMassExportTest {
         var assembly=Assembly.LoadFrom(path);
         var frame=assembly.GetType("BeamNG.Cad.Preparation.FrameSelection",true);
         var intake=assembly.GetType("BeamNG.Cad.Preparation.AttachmentBuildIntake",true).GetMethod("ExportGeometryAsync",Flags);
+        var geometry=assembly.GetType("BeamNG.Cad.Preparation.VehicleCadIntake",true).GetMethod("ExportComponentGeometryAsync",Flags);
         var componentExport=frame.GetMethod("ExportComponentPhysicalAsync",Flags);
         var capture=frame.GetMethod("CaptureNativeMoments",Flags);
+        CheckCall(assembly.GetType("BeamNG.Cad.UI.ComponentWorkflow",true).GetMethod("ExportSnapshot",Flags),geometry);
+        CheckCall(geometry,intake);
         CheckCall(intake,componentExport);
-        CheckCall(assembly.GetType("BeamNG.Cad.UI.ComponentWorkflow",true).GetMethod("ExportComponentGeometryAsync",Flags),componentExport);
+        CheckCall(geometry,componentExport);
         CheckCall(componentExport,frame.GetMethod("ExportCoreAsync",Flags));
         CheckCall(frame.GetMethod("ExportCoreAsync",Flags),capture);
         var body=assembly.GetType("BeamNG.Cad.Preparation.MeshRecord",true);

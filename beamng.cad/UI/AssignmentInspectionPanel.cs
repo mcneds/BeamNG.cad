@@ -5,10 +5,10 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class AssignmentInspectionPanel : FlowLayoutPanel
+    internal sealed partial class AssignmentInspectionPanel : FlowLayoutPanel
     {
         private readonly ComboBox source=new ComboBox {Name="AssignmentSource",DropDownStyle=ComboBoxStyle.DropDownList,Width=225};
-        private readonly Button show=new Button {Name="ShowAssignedGeometry",Text="Show in SolidWorks",AutoSize=true};
+        private readonly RegisteredButton show;
         private readonly CheckBox zoom=new CheckBox {Name="ZoomToAssignedGeometry",Text="Zoom to group",Checked=true,AutoSize=true};
         private readonly Label summary=new Label {Name="AssignmentSummary",AutoSize=true,MaximumSize=new Size(225,0)};
         private ComponentDefinition component;
@@ -21,11 +21,12 @@ namespace BeamNG.Cad.UI
 
         public AssignmentInspectionPanel()
         {
+            show=RegisteredButton.ShowInSolidworks(this);
             Name="AssignmentInspection";AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;
             Dock=DockStyle.Fill;FlowDirection=FlowDirection.TopDown;WrapContents=false;Padding=new Padding(5);
             source.Items.AddRange(new object[]{"Appearance CAD","Physical CAD"});source.SelectedIndex=0;
             Controls.Add(source);Controls.Add(show);Controls.Add(zoom);Controls.Add(summary);
-            source.SelectedIndexChanged+=(s,e)=>RefreshState();show.Click+=(s,e)=>ShowCurrent();
+            source.SelectedIndexChanged+=(s,e)=>RefreshState();
             RefreshState();
         }
 

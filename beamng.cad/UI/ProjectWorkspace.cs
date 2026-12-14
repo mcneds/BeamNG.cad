@@ -52,6 +52,9 @@ namespace BeamNG.Cad.UI
         internal ProjectWorkspace(ISldWorks app,ExporterSettings preferences)
         {
             this.preferences=preferences;
+            openCurrent=RegisteredButton.OpenCurrentCompanion(this);
+            openCurrent.Dock=DockStyle.Top;
+            openCurrent.Visible=false;
             this.app=app;Name="BeamNgProjectWorkspace";Dock=DockStyle.Fill;
             for(var row=0;row<footer.RowCount;row++)footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             footer.Controls.Add(task,0,0);footer.Controls.Add(progress,0,1);footer.Controls.Add(taskActions,0,2);
@@ -62,7 +65,6 @@ namespace BeamNG.Cad.UI
             foreach(var name in new[]{"Overview","Project","Components","Materials","Joints","Driveline","Frame","Build","Verify","Delivery","Settings"})
             {var title=name;var button=new Button {Text=title,AutoSize=true,AccessibleName=title};button.Click+=(s,e)=>Navigate(title);navigation.Controls.Add(button);}
             Controls.Add(content);Controls.Add(details);Controls.Add(footer);Controls.Add(nextStep);Controls.Add(navigation);Controls.Add(openCurrent);Controls.Add(header);
-            openCurrent.Click += (s,e) => { try { OpenLinkedPair(false); } catch (Exception error) { task.Text = error.Message; } };
             nextStep.FollowRequested+=FollowNextStep;
             session.Changed+=()=>{UpdateHeader();RefreshReadiness();};
             timer.Tick+=(s,e)=>{try{if(!disposingWorkspace)UpdateTask();}catch(System.Runtime.InteropServices.COMException){task.Text="SolidWorks context unavailable. Activate the project assembly to continue.";}};timer.Start();
@@ -85,7 +87,7 @@ namespace BeamNG.Cad.UI
                 }
                 if(session.Project!=null&&target!="Overview"&&target!="Project"&&target!="Settings"&&target!="Delivery")
                 {UpdateHeader();if(cadContextProblem!=null)throw new InvalidOperationException(cadContextProblem);}
-                if(activeEditor!=null)activeEditor.Hide();ClearContent();activeEditor=null;task.Text="";
+                if(activeEditor!=null)activeEditor.Hide();ClearContent();activeEditor=null;linkRefusal=null;task.Text="";
                 stage=target;pageTitle.Text=target;UpdateHeader();
                 if(target=="Overview"){ShowOverview();return true;}
                 if(target=="Settings")
@@ -197,13 +199,30 @@ namespace BeamNG.Cad.UI
             button.Click+=(s,e)=>{try{action();}catch(Exception error){MessageBox.Show(parent,error.Message,"beamng.cad",MessageBoxButtons.OK,MessageBoxIcon.Information);}};
             parent.Controls.Add(button);
         }
+        private static void ProjectAction(Control parent, RegisteredButton button)
+        {
+            button.AutoSizeMode=AutoSizeMode.GrowAndShrink;
+            button.AccessibleName=button.Text;
+            button.Padding=new Padding(8,4,8,4);
+            parent.Controls.Add(button);
+        }
+
+        private void WithProjectGuard(System.Action action)
+        {
+            try { action(); }
+            catch(Exception error) { MessageBox.Show(this,error.Message,"beamng.cad",MessageBoxButtons.OK,MessageBoxIcon.Information); }
+        }
+
         private void ShowOverview()
         {
             ClearContent();var panel=Stack();panel.Controls.Add(new Label {Text="Vehicle project",AutoSize=true,Font=pageTitle.Font});
             if(session.Project==null)
             {
                 Explanation(panel,"Start with a saved SolidWorks assembly. New from CAD creates a separate project with unassigned groups; no physics is imported or generated.");
-                Action(panel,"New from CAD…",NewProject);Action(panel,"Resume current assembly",()=>{if(ResumeActive())Navigate("Overview");});Action(panel,"Open saved project…",OpenProject);return;
+                ProjectAction(panel, RegisteredButton.NewFromCad(this));
+                ProjectAction(panel, RegisteredButton.ResumeCurrentAssembly(this));
+                ProjectAction(panel, RegisteredButton.OpenSavedProject(this));
+                return;
             }
             var project=session.Project;
             if(File.Exists(project.LastBuildReceipt))
@@ -217,11 +236,13 @@ namespace BeamNG.Cad.UI
             var panel=Stack();
             if (session.Project != null) ShowProjectLinks(panel);
             Explanation(panel,"Project setup. Starting fresh preserves all earlier projects and packages.");
-            Action(panel,"New from CAD…",NewProject);Action(panel,"Open saved project…",OpenProject);Action(panel,"Resume current assembly",()=>{if(ResumeActive())Navigate("Project");});
+            ProjectAction(panel, RegisteredButton.NewFromCad(this));
+            ProjectAction(panel, RegisteredButton.OpenSavedProject(this));
+            ProjectAction(panel, RegisteredButton.ResumeProject(this));
             if(session.Project!=null)
             {
                 Action(panel,"Vehicle layout and project tools...",OpenProjectTools);
-                Action(panel,"Seat camera...",EditSeatCamera);
+                ProjectAction(panel, RegisteredButton.SeatCamera(this));
             }
         }
         private void OpenProjectTools()
@@ -262,7 +283,7 @@ namespace BeamNG.Cad.UI
                     return (new VehicleReadiness {
                         Title="Continue in the companion copy",
                         Detail="Open the saved copy to add references and mates. After changing source assignments, use Update companion assembly in Project tools.",
-                        ActionText="Open companion"},()=>components.RequestOpenCompanion());
+                        OpenLinkedCompanion=true,ActionText=ButtonHandbook.ById("open-companion").label},()=>components.RequestOpenCompanion());
             }
             catch(Exception error) when(error is IOException||error is InvalidDataException||error is UnauthorizedAccessException||error is ArgumentException||error is System.Runtime.Serialization.SerializationException)
             {
@@ -354,7 +375,9 @@ namespace BeamNG.Cad.UI
             {
                 var native=new RadioButton {Text="Native CAD mates and hardpoints (recommended)",Checked=true,Dock=DockStyle.Top,Height=35};
                 var reviewed=new RadioButton {Text="Reviewed template JSON mounting definition",Dock=DockStyle.Top,Height=35};
-                var next=new Button {Text="Choose project location…",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK,Height=32};
+                var next=RegisteredButton.ChooseProjectLocation();
+                next.Dock=DockStyle.Bottom;
+                next.Height=32;
                 mode.Controls.Add(reviewed);mode.Controls.Add(native);mode.Controls.Add(next);mode.AcceptButton=next;
                 if(mode.ShowDialog(this)!=DialogResult.OK)return;
                 using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName=Path.GetFileNameWithoutExtension(model.GetPathName())+"-new.beamng-project.json",InitialDirectory=Path.GetDirectoryName(model.GetPathName())})
@@ -402,7 +425,8 @@ namespace BeamNG.Cad.UI
             var context=project==null?"beamng.cad — choose a vehicle project":session.Edition+"\r\n"+stage+" | "+Path.GetFileName(project.FilePath)+"\r\n"+
                 Path.GetFileName(project.SourceDocument)+" | "+configuration+"\r\nPackage: "+session.PackageLabel+"\r\n"+(problem??"CAD context current");
             var compact=stage=="Joints"&&project!=null;
-            header.Text=compact?session.Edition+"\r\nJoints | "+configuration+(problem==null?"":"\r\n"+problem):context;
+            var title=compact?session.Edition+"\r\nJoints | "+configuration+(problem==null?"":"\r\n"+problem):context;
+            header.Text=linkRefusal==null?title:title+"\r\n"+linkRefusal;
             var tooltip=compact?context:"";
             if(headerInfo.GetToolTip(header)!=tooltip)headerInfo.SetToolTip(header,tooltip);
             openCurrent.Visible = session.SourceChoice != null && session.LinkedCopy != null &&
