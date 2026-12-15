@@ -10,12 +10,14 @@ Use `python tools/campaigns/campaign.py resume mochi` to read the current checko
 
 A JSON checkpoint can select a score with `resume_receipt`. Its `archive` is a repository-relative directory, its `path` names a key in the checkpoint's `evidence` SHA-256 map, and its `measurements` map gives an ordered list of JSON field names for each numeric output. Include units in output names. The reader uses the checkout's archive, or the primary checkout's archive when the linked worktree has none. It hashes and parses the same bytes. Update the selection alongside the decision it supports. See the [Mochi checkpoint](../mochi_campaign/checkpoint.json) for a working example.
 
-For a new area, start by registering its setup slice:
+Run both `start` examples from the root of the original clone. Choose a different unused sibling directory for each `--worktree` path. If you use [development storage](../Enter-DevelopmentStorage.ps1), start a fresh run for each new slice and omit `--worktree` to use that run's `source` directory. Explicit paths must stay under `BEAMNG_CAD_DEV_ROOT` when it is set.
+
+For a new area, register its setup slice first.
 
 ```powershell
 $cli = 'tools/campaigns/campaign.py'
 python $cli audit
-python $cli start suspension setup --setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"
+python $cli start suspension setup --setup --worktree ../suspension-setup --outcome "Register the area" --acceptance "Manifest and checkpoint validate"
 ```
 
 Switch to the returned worktree and create the manifest and checkpoint there:
@@ -25,10 +27,11 @@ $cli = 'tools/campaigns/campaign.py'
 python $cli create suspension --goal "Verify pickup loads" --first "Verify static load" --acceptance "Match the reviewed static fixture limits" --path 'tools/suspension/*' --procedure AGENTS.md
 ```
 
-Commit and land the setup slice through the review workflow before starting the first implementation slice. For a registered area, start a slice or recover its worktree with:
+Commit and land the setup slice through the review workflow before starting the first implementation slice. Return to the original clone. Start the implementation in its own directory. Later, use `resume` to find that same worktree.
 
 ```powershell
-python $cli start suspension static-load --outcome "Verify static pickup load" --acceptance "Score the static fixture"
+$cli = 'tools/campaigns/campaign.py'
+python $cli start suspension static-load --worktree ../suspension-static-load --outcome "Verify static pickup load" --acceptance "Score the static fixture"
 python $cli resume suspension static-load
 ```
 
