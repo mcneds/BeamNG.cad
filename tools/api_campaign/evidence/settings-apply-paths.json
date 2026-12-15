@@ -97,5 +97,32 @@
     "repeatPasses": 14,
     "priorObservation": "One preceding run reported a receipt mismatch without the differing field. The original run is preserved. Field-level diagnostics were added and fourteen successive paired fixture runs plus the broad verification passed.",
     "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
+  },
+  "resolvedModsName": {
+    "applicationRevision": "4c3d8e23f434f6788bbb87c6f2729a49ca1fb603",
+    "base": "7a6c2f5e2839c95bb583be2c39017ba2da803d40",
+    "run": "api-linked-20261215-145234-9feab02f",
+    "assemblySha256": "2ec199a4f490cef85e27b2deb41fb206af8ac628e21ccad39a6f98530243e8e1",
+    "fixture": "tools/api_campaign/Test-WorkstationPreferences.ps1",
+    "receiptSha256": {
+      "apply.receipt.json": "b76fb0c6c386058f8d8b6ba3642c58971629ece057b1fa87708d243243175e56",
+      "build.receipt.json": "923bc04a92b226a99bcb9410ff574a134db0d73ecb842121b813bf6dd5c6dee9"
+    },
+    "operations": {
+      "settings.inspect": [],
+      "settings.apply": [
+        "apply-settings",
+        "choose-build-directory"
+      ]
+    },
+    "checks": [
+      "Managed Windows forms on a private desktop with registration disabled. Compared Apply settings against a public client on the same XML. Exact receipt, fields, effective values, saved bytes and backups match. Preserved a second editor's tool preferences, most recent build receipt and project choices. Refused same-field conflicts with the draft visible.",
+      "Compared Choose build directory and client after resetting both files. Checked full path, folder creation, writable probe cleanup, picker cancellation and failure to create a folder under a file. Both refusals left the saved path, XML and backup unchanged.",
+      "Refused invalid stores, project-selection XML as preferences, unsupported versions, malformed input, invalid flags, unknown fields, relative paths, settings file as a folder, missing output, conflicting effective mods and install paths and locked preferences. Tested no-op and initial save.",
+      "Reran consecutive choices, concurrent conflicts, build output collisions and the physical installation boundary on the integrated point picker baseline. Confirmed that an alias named destination targeting an external mods folder survives unchanged in both receipts. Refused a junction named mods targeting packages through the client and the panel with settings and backups unchanged.",
+      "Test-DeliveryJunctions.ps1 exercised the actual offline install worker with four NTFS junctions, an inert game marker and temporary user paths. Verified the resolved archive, game, mods and backup paths and hashes."
+    ],
+    "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance.",
+    "deliveryJunctionReceiptSha256": "c5b3eb496bbacbd49ebf998b20183cded441f98d50eccb15f030892ed7108ebe"
   }
 }
