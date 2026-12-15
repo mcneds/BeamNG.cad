@@ -82,6 +82,8 @@ Geometry files stay in the configured build directory.
 
 Open **Project → Seat camera…**, choose the component containing the seat and enter the eye height in millimetres. Save and rebuild the complete vehicle. The generator places the **Seat** view above the centre of the group's exported bounds. The view follows the frame. **Vehicle Configuration → Tuning → Camera → Seat camera height** adjusts the offset in the packaged vehicle. To remove the view, select **Off**, save and rebuild.
 
+When two components share a name, the picker shows each component ID in brackets. In the [offline editor](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#offline-seat-camera), select from the captured components and save to a new capture. Reopen that capture to check the setting. Only the add-in can refresh geometry from the assembly.
+
 ## Configure brake hardware
 
 In **Components**, select a saved group and open **Brake component settings...**. Choose **rotor** or **caliper**, then **hub** or **axle**. Select the wheel corner (FL, FR, RL or RR). An axle-mounted brake can also use **front** or **rear** when the hardware serves that whole axle. These settings describe the hardware. The vehicle template continues to supply the braking torque.

@@ -113,6 +113,18 @@ def _read_edits(raw, manifest, snapshot):
             numeric = change.get("thicknessM") if change["mode"] == "thickness" else None
             if change["mode"] == "thickness":
                 fields.add("thicknessM")
+        elif parameter == "seatCamera":
+            # One vehicle-wide setting, even when two different owners are proposed.
+            target, numeric = "vehicle", None
+            fields.add("componentId")
+            owner = change.get("componentId")
+            if owner is not None:
+                fields.add("heightM")
+                height = change.get("heightM")
+                if not isinstance(owner, str) or not owner.strip():
+                    fail("invalid_edits", parameter, "Select an existing seat component or turn the camera off")
+                if type(height) not in (int, float) or not 0 <= height <= 3:
+                    fail("invalid_edits", parameter, "Supply a finite seat height from 0 to 3 metres")
         elif parameter == "calibration.clear":
             target, numeric = "vehicle", None
         else:
@@ -133,7 +145,7 @@ def _apply_configuration(project, definition, request):
     """Change only explicit engineering settings; all geometry stays owned by the capture."""
     project, definition = copy.deepcopy(project), copy.deepcopy(definition)
     changes = request["changes"]
-    if (project.get("VehicleCalibration") and any(c["parameter"] != "calibration.clear" for c in changes)
+    if (project.get("VehicleCalibration") and any(c["parameter"] not in ("calibration.clear", "seatCamera") for c in changes)
             and not any(c["parameter"] == "calibration.clear" for c in changes)):
         fail("calibration_requires_review", "VehicleCalibration",
              "Supply a reviewed calibration for the new inputs, or explicitly include calibration.clear in this request")
@@ -143,6 +155,14 @@ def _apply_configuration(project, definition, request):
             _apply_ratio(project, definition, change["deviceId"], change["value"], request["parentSnapshot"])
         elif parameter == "calibration.clear":
             project["VehicleCalibration"] = None
+        elif parameter == "seatCamera":
+            owner = change["componentId"]
+            if owner is None:
+                project.pop("SeatCamera", None)
+                continue
+            if sum(c["Id"] == owner for c in project["Components"]) != 1:
+                fail("missing_component", owner, "Choose one stable component ID from this capture")
+            project["SeatCamera"] = {"ComponentId": owner, "HeightM": change["heightM"]}
         else:
             selected = [c for c in project["Components"] if c["Id"] == change["componentId"]]
             if len(selected) != 1:
