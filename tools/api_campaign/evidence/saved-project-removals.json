@@ -28,5 +28,34 @@
     "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
     "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
   ],
-  "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
+  "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build.",
+  "integratedDatums": {
+    "applicationRevision": "2de829cd79150af6181f3eb834ab069058da7a41",
+    "base": "1fd2b0d4f2c3397f13411d8fccd3b93750399fbc",
+    "run": "api-linked-20261215-162157-206dc0ee",
+    "assemblySha256": "abd99940936bc04db2a1c06967e50ada9e2dd69813e6df194bcd13929c051c4a",
+    "fixture": "tools/api_campaign/Test-ProjectRemoval.ps1",
+    "receiptSha256": {
+      "anchors.receipt.json": "f82fc51ace2bd1f1bcc11d93a81fe2ef1dd559734488811f9b67a1cf13197377",
+      "connection.receipt.json": "248d2bec8dfdfcefa607bcc17b3f21b8630f81cbb93589c08a880fa0cad8c8b9",
+      "component.receipt.json": "4b7c262fdca0df42b1d0b0bb61f63b62e38040dc54ddd31398093af6ed0c01b2"
+    },
+    "operations": {
+      "project.removeSelection": [
+        "remove",
+        "remove-component"
+      ],
+      "component.excludeCopiedBodies": [
+        "remove-and-hide",
+        "recover-and-hide"
+      ]
+    },
+    "checks": [
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
+      "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
+      "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
+    ],
+    "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
+  }
 }
