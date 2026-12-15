@@ -238,12 +238,12 @@ namespace BeamNG.Cad.UI
             actions.Controls.Add(RegisteredButton.RemoveFrameAssignment(this));
             controls.Controls.Add(actions);
             var storage=new FlowLayoutPanel {AutoSize=true,MaximumSize=new Size(680,0)};
-            var buildPath=new TextBox {Name="BuildDirectory",ReadOnly=true,Width=470,Text=settings.FrameOutput};
+            outputReview = WorkstationPreferences.Review(settings);
+            PickBuildDirectory = BrowseBuildDirectory;
+            buildPath.Text = settings.FrameOutput;
             storage.Controls.Add(new Label {Text="Build directory",AutoSize=true});storage.Controls.Add(buildPath);
-            AddButton(storage,"Choose build directory...",()=>{
-                using(var picker=new FolderBrowserDialog {Description="Store new CAD exports, builds and test evidence here",SelectedPath=settings.FrameOutput,ShowNewFolderButton=true})
-                    if(picker.ShowDialog(this)==DialogResult.OK){settings.FrameOutput=BuildStorage.EnsureDirectory(picker.SelectedPath);settings.Save();buildPath.Text=settings.FrameOutput;status.Text="New builds will use "+settings.FrameOutput+". Existing generations keep their current paths.";}
-            });controls.Controls.Add(storage);
+            storage.Controls.Add(RegisteredButton.ChooseBuildDirectory(this));
+            controls.Controls.Add(storage);
             var saveReports=new CheckBox {Name="SaveBuildReports",Text="Save full build report (failures are always kept)",AutoSize=true,Checked=settings.SaveBuildReports=="true"};
             saveReports.CheckedChanged+=(s,e)=>{settings.SaveBuildReports=saveReports.Checked?"true":"false";settings.Save();};controls.Controls.Add(saveReports);
             var selectionTab=new TabPage("Selected geometry") {AutoScroll=true};
@@ -346,6 +346,36 @@ namespace BeamNG.Cad.UI
             };
             Busy(false);
         }
+        internal PreferenceReceipt LastPreferenceReceipt { get; private set; }
+        internal Func<string,string> PickBuildDirectory { get; set; }
+        private readonly TextBox buildPath = new TextBox { Name="BuildDirectory", ReadOnly=true, Width=470 };
+        private PreferenceReview outputReview;
+
+        private string BrowseBuildDirectory(string initial)
+        {
+            using var picker = new FolderBrowserDialog {
+                Description="Store new CAD exports, builds and test evidence here",
+                SelectedPath=initial, ShowNewFolderButton=true
+            };
+            return picker.ShowDialog(this)==DialogResult.OK ? picker.SelectedPath : null;
+        }
+
+        private void ChooseBuildDirectory()
+        {
+            LastPreferenceReceipt = null;
+            var selected = PickBuildDirectory(buildPath.Text);
+            if (selected == null) return;
+            if (settings.PreferencePath != outputReview.Path)
+                throw new InvalidOperationException("stale_settings: reopen Frame to review the active settings file.");
+            var receipt = WorkstationPreferences.Apply(outputReview,
+                new Dictionary<string,string> { ["FrameOutput"]=selected }, checkBuildDirectory:true);
+            LastPreferenceReceipt = receipt;
+            outputReview = WorkstationPreferences.Review(settings);
+            buildPath.Text = receipt.Values["FrameOutput"];
+            status.Text = "New builds will use " + buildPath.Text + ". Existing generations keep their current paths.";
+            if (receipt.CleanupPending.Length > 0) status.Text += " Check retained originals " + string.Join(", ",receipt.CleanupPending);
+        }
+
         private Button AddButton(Control parent,string label,Action action)
         { var button=new Button { Text=label,AutoSize=true };button.Click+=(s,e)=>Try(action);parent.Controls.Add(button);return button; }
         internal void UseProjectMaterials(Action<bool> open)

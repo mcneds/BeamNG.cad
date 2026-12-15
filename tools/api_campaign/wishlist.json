@@ -592,15 +592,15 @@
     {
       "id": "settings-apply-paths",
       "title": "Apply reviewed workstation settings",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Settings panel and independent workstation setup clients",
       "direction": "Reviewed field changes to the workstation settings file",
       "decision": "Which tool and output paths should subsequent builds use?",
       "input": "Settings scope, version, changed fields and prior values",
       "output": "Effective settings revision, changed fields or a refusal naming the invalid combination",
-      "source": "beamng.cad/UI/ExporterSettings.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/WorkstationPreferences.cs",
+      "milestone": "settings-apply-paths",
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local."
     },
     {

@@ -109,8 +109,14 @@ namespace BeamNG.Cad.UI
         void IFrameAssignmentPanelCommands.UseSavedFrame() => UseSavedRequested?.Invoke();
     }
 
+    internal sealed partial class SettingsPanel
+    {
+        void ISettingsPanelCommands.ApplySettings() => ApplyChanges();
+    }
+
     internal sealed partial class FrameWorkflow
     {
+        void IFrameWorkflowCommands.ChooseBuildDirectory() => Try(ChooseBuildDirectory);
         void IFrameWorkflowCommands.LoadFrameData() => Try(LoadFrameData);
         void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
         void IFrameWorkflowCommands.CaptureFrameSelection() => Try(CaptureSelection);

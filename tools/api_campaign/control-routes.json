@@ -26,7 +26,7 @@
     },
     {
       "controls": ["apply-settings"],
-      "sites": ["UI/SettingsPanel:latest.Save", "UI/ExporterSettings:Save"],
+      "sites": ["UI/SettingsPanel:WorkstationPreferences.Apply", "UI/ExporterSettings:ApplyPreferences"],
       "effect": "Merge edited tool and output paths into current workstation settings.",
       "check": "Reload both routes after a concurrent change. Refuse effective mods inside the installation without changing settings or backups."
     },
@@ -110,7 +110,7 @@
     },
     {
       "controls": ["choose-build-directory"],
-      "sites": ["UI/FrameWorkflow:BuildStorage.EnsureDirectory"],
+      "sites": ["UI/FrameWorkflow:WorkstationPreferences.Apply", "UI/ExporterSettings:BuildStorage.EnsureDirectory"],
       "effect": "Validate the chosen build directory and persist FrameOutput.",
       "check": "Compare normalized output and created folders. Refuse unwritable destinations without replacing the saved path."
     },

@@ -339,6 +339,12 @@ each refusal leaves both files and backups intact. From a fresh preferences
 store, cancel a transfer and check for unintended project or profile creation.
 Require refusal without partial changes. Reprepare and calibrate separately.
 
+### Compare workstation settings
+
+Run `tools/api_campaign/Test-WorkstationPreferences.ps1 -BuildDirectory <registration-disabled-build> -Destination <unused-folder>` on an inactive Windows desktop under development storage. Use Windows PowerShell STA. The fixture replaces diagnostic controls and uses an isolated XML file, managed document and injected folder choice.
+
+Compare Apply settings and Choose build directory with a separate client. Match complete receipts, effective values, settings, previous bytes and per-assembly selection. Check the unrelated build receipt survives. Refuse two writers changing the same path, a mods folder inside the game, invalid version, damaged store, a locked file and a failed directory probe. Verify cancellation and no partial saves. On a disposable Windows profile separately check the real picker, legacy fallback, detected defaults and actual folder permissions before claiming interactive acceptance.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

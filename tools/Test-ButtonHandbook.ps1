@@ -113,6 +113,8 @@ $hints = @{
     'reset-hull-defaults'='short delay'
     'move-selection-to-tabs'='at least one body'
     'move-selection-to-frame'='empty Tabs group'
+    'apply-settings'='same field'
+    'choose-build-directory'='Check write access'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
