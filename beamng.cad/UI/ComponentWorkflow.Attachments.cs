@@ -226,25 +226,11 @@ namespace BeamNG.Cad.UI
 
         private Task RemoveMountPoints()
         {
-            var removed=new HashSet<string>(anchors.SelectedItems.Cast<MountAnchor>().Select(a=>a.Id));
-            if(removed.Count==0)return Task.CompletedTask;
-
-            if(removed.Overlaps(project.StrapAnchors))throw new InvalidOperationException("Remove or edit the limit strap using this mount first.");
-            var originalAnchors=project.Anchors;
-            var originalConnections=project.Connections;
-            project.Anchors=originalAnchors.Where(a=>!removed.Contains(a.Id)).ToList();
-            project.Connections=originalConnections.Where(c=>!removed.Contains(c.AnchorA)&&!removed.Contains(c.AnchorB)).ToList();
-            try {PersistProject();}
-            catch
-            {
-                project.Anchors=originalAnchors;
-                project.Connections=originalConnections;
-                throw;
-            }
-
-            RefreshLists();
-            ProjectChanged?.Invoke();
-            status.Text="Removed "+removed.Count+" CAD point"+(removed.Count==1?".":"s.");
+            LastRemoval=null;
+            var removed=anchors.SelectedItems.Cast<MountAnchor>().Select(a=>a.Id).ToArray();
+            if(removed.Length==0)return Task.CompletedTask;
+            RemoveSaved("anchors",removed);
+            status.Text="Removed "+removed.Length+" CAD point"+(removed.Length==1?".":"s.");
             return Task.CompletedTask;
         }
 

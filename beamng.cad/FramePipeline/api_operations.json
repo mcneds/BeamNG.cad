@@ -780,6 +780,17 @@
       "direction": {"requestFrom": ["SolidWorks Components workspace", "automation"], "handledBy": "headless", "reply": "Return the newly saved group identity and its project revision"}
     },
     {
+      "id": "project.removeSelection",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ProjectRemoval.Apply",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, kind component, connection or anchors, distinct selected IDs and cancellation token"],
+      "acceptedProvenance": ["A single source component, one connection or one or more saved anchors. Reassign dependent references first."],
+      "outputs": ["Project ID, namespace, previous and saved SHA-256, removed component, anchor and connection IDs, retained cleanup paths"],
+      "direction": {"requestFrom": ["Components", "offline automation"], "handledBy": "headless", "reply": "Reopen the saved revision and review surviving mount references."}
+    },
+    {
       "id": "component.excludeCopiedBodies",
       "host": "solidworks",
       "entryPoint": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
