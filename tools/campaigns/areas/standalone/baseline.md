@@ -21,7 +21,7 @@ The [workspace project](../../../../beamng.cad/Standalone/Workspace.csproj) buil
 
 | Path | Current responsibility | Preserve |
 | --- | --- | --- |
-| [SeatCameraEditor](../../../../beamng.cad/UI/SeatCameraEditor.cs) | Both hosts share the control. | Component identity, height in metres and Off. |
+| [SeatCameraEditor](https://github.com/mcneds/BeamNG.cad/blob/2c576786e16e7d69e86009a565508a3d97e0d124/beamng.cad/UI/SeatCameraEditor.cs) | Both hosts share the control. | Component identity, height in metres and Off. |
 | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) → [VehicleConfiguration](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) | SetSeatCamera checks the component and height. Change locks, verifies the project hash and saves. The same file references ISldWorks and measures caliper faces. | Saved-project pin, companion restrictions, save checks, receipt and native measurement authority. |
 | [Workspace](../../../../beamng.cad/Standalone/Workspace.cs) → [workspace.py](../../../../beamng.cad/Standalone/workspace.py) → [capture_variant.py](../../../../beamng.cad/FramePipeline/capture_variant.py) | WriteEdit requests a child capture. The Python adapter verifies a pinned snapshot and derives the change. | Immutable parent, snapshot and edit hashes, worker validation and missing-owner refusal. |
 
