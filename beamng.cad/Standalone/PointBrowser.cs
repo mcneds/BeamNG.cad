@@ -15,7 +15,7 @@ namespace BeamNG.Cad.Standalone
         public string Owner { get; set; }
         public double[] Position { get; set; }
         internal Point3D Location => new Point3D(Position[0], Position[1], Position[2]);
-        public override string ToString() => Id + "  (" + Owner + ")";
+        public override string ToString() => Owner == null ? Id : Id + "  (" + Owner + ")";
     }
 
     // Draw in screen space so marker size and hit tolerance stay fixed while orbiting.
@@ -76,7 +76,8 @@ namespace BeamNG.Cad.Standalone
             var owners = Components.Nodes.Cast<TreeNode>().ToDictionary(node => node.Name);
             var nodes = points.ToDictionary(point => point.Id, point =>
                 new TreeNode(point.ToString()) { Name = point.Id, Tag = point, Checked = true });
-            var overlay = new PointOverlay(View, points, point => owners[point.Owner].Checked && nodes[point.Id].Checked)
+            bool OwnerVisible(NamedPoint point) => point.Owner == null || owners[point.Owner].Checked;
+            var overlay = new PointOverlay(View, points, point => OwnerVisible(point) && nodes[point.Id].Checked)
                 { Visibility = Wpf.Visibility.Collapsed };
             browser.Panel2.Controls.Add(PointTree);
             browser.Panel2.Controls.Add(Candidates);
@@ -109,8 +110,8 @@ namespace BeamNG.Cad.Standalone
                 {
                     PointTree.Nodes.Clear();
                     foreach (var point in points)
-                        if (owners[point.Owner].Checked) PointTree.Nodes.Add(nodes[point.Id]);
-                    if (ShowPoints.Checked && previous != null && owners[previous.Owner].Checked)
+                        if (OwnerVisible(point)) PointTree.Nodes.Add(nodes[point.Id]);
+                    if (ShowPoints.Checked && previous != null && OwnerVisible(previous))
                         PointTree.SelectedNode = nodes[previous.Id];
                 }
                 finally { PointTree.EndUpdate(); }
@@ -131,11 +132,11 @@ namespace BeamNG.Cad.Standalone
             {
                 var point = (NamedPoint)node.Tag;
                 overlay.Selection = point;
-                Components.SelectedNode = owners[point.Owner];
+                if (point.Owner != null) Components.SelectedNode = owners[point.Owner];
                 overlay.InvalidateVisual();
                 ClearChoices();
                 status.Text = node.Checked
-                    ? $"  {point.Id}    |    {point.Owner}    |    Vehicle XYZ (m)   " +
+                    ? $"  {point.Id}    |    {point.Owner ?? "Unassigned"}    |    Vehicle XYZ (m)   " +
                         string.Join(", ", point.Position.Select(x => x.ToString("G8")))
                     : $"  {point.Id} is hidden. Check its box to show it.";
             }
