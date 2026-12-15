@@ -1057,7 +1057,7 @@
         "website/src/components/explainers/physical-models.css": "ade0243485520815eda949ad88261ac97605626543321367e5183533ed561778",
         "website/src/components/explainers/structural-math.css": "e974d4b150e327e61a421b526c672c9c2f8e4dadc87709bb5ebf86df7e5574ee",
         "website/src/data/dynamics-math-example.json": "faa69a4a017fc1fdf1e992dc441037bcc4b585554038d7761ce0188673b79f46",
-        "website/src/data/structural-examples.json": "2a8d86b20fcc40a00a81f6c687110d764786844ce2b8cbe316b4d1d5d215c58a",
+        "website/src/data/structural-examples.json": "98ed9e7d49ae341479b14ea52da792374da49c1cc90d2c5d07d9fa4d656ad495",
         "website/src/lib/beam-model-example.ts": "45aa1134a341e687a956c211fb4a0c2d6476e25ee1ecf9323e17fa8bd7c0f52b",
         "website/src/lib/dynamics-math-example.ts": "94cd6c8fe8c9ee6024ae37fe7860ff163ff4479d58846cea7e00aa466d9b83b5",
         "website/src/lib/dynamics-math-scenes.ts": "01a8b941bf7e84471ce23fb3b5bd08f77056ea14342a2cadfe9bc907db4496c9",

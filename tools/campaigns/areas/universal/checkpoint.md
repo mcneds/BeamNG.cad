@@ -10,6 +10,8 @@ Keep historical equivalence open until a clean independent replay explains the o
 
 ## Evidence and resumption
 
+The [first hosted structural check](https://github.com/mcneds/BeamNG.cad/actions/runs/49592505341/job/152713763909) identified a stale calibration source hash in the teaching fixture. Fresh exports on the same Windows runtime with the base and revised calibration code agreed on all 1,841 numerical values. Retain the published numerical arrays and runtime, update the calibration source hash and its enclosing evidence hash, and require the structural reproduction test to pass.
+
 Review of [#170](https://github.com/mcneds/BeamNG.cad/pull/170) found that an object-valued material name reached the report renderer. The adapter now refuses invalid names before writing a snapshot and the snapshot reader checks them independently. The procedure uses ASCII for the axis mapping and comparison tolerances.
 
 Physical intake landed in [#167](https://github.com/mcneds/BeamNG.cad/pull/167) at `4f560399f7e718e861543c8a3651c7d8baebffe0`. The [calibrated comparison](procedure.md#calibrated-neutral-generation) used Windows 10 build 19045, CPython 3.12.16, NumPy 2.3.5, SciPy 1.17.0, Pillow 13.0.0, Matplotlib 3.10.8, Blender 4.3.2, the Haswell OpenBLAS kernel with one thread and Python hash seed zero. It started with 46 CSV rows and 62 body STLs. The material check covered all bodies on 33 components and rejected seven invalid records and three incomplete projects. A reordering retained the calibration inputs. Nine stale or invalid requests failed before generating an output.
