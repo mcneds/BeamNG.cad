@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T14:09:07Z",
+  "observed": "2026-12-15T14:42:56Z",
   "next": "Compare shaft measurements and driveline port edits through the editor and client. Trace the 92 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -453,7 +453,7 @@
       "label": "Apply reviewed workstation settings",
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local.",
       "evidence": "evidence/settings-apply-paths.json",
-      "evidenceSha256": "b45d1be3211c508c62727f7a1637ca5c5d4ebc30061371b01364d13ee218e898"
+      "evidenceSha256": "2abdfac56c6cb79e09565d6f9b04b3717e1817bb45e8b9f6ec4a43dd5daaf197"
     },
     {
       "id": "offline-experiments",

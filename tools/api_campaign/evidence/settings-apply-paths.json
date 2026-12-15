@@ -76,5 +76,26 @@
       "Refused invalid stores, project-selection XML as preferences, unsupported versions, malformed input, invalid flags, unknown fields, relative paths, settings file as a folder, missing output, conflicting effective mods and install paths and locked preferences. Tested no-op and initial save."
     ],
     "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
+  },
+  "reviewCorrections": {
+    "applicationRevision": "2afbe6b8ed255c9c57285bcca2e25c3c0742d1fb",
+    "base": "856800a9a2d756a8f2236018c4dba75c93f7728c",
+    "run": "api-linked-20261215-144010-dced35fe",
+    "assemblySha256": "246e6fcb004d9ad8570becaac9405a4e0206a5f486b6dde51b17b5171aac0472",
+    "fixture": "tools/api_campaign/Test-WorkstationPreferences.ps1",
+    "receiptSha256": {
+      "apply.receipt.json": "7e7b9d538673c5233729c13569873391254b351ed09d8e9f1fd66f37670d5cc1",
+      "build.receipt.json": "208d60f32d58ef38f07fa8fc821ad79b5bdf7a29f98a4e05d2a3b5b5229a7e47"
+    },
+    "checks": [
+      "Reload Frame preferences from the active store, refresh the displayed directory, then save two successive choices through the production chooser. Refuse a later competing edit and preserve the displayed path, XML and backup.",
+      "Refuse a build output equal to or under preferences, project selection or either backup in both apply modes, through physical and aliased directories, before and after first save. Compare all files and directory names across refusals.",
+      "Compare complete panel and client receipts for a legitimate external mods junction. Refuse a mods junction resolving inside the game installation through both callers. Preserve the settings and backup bytes.",
+      "Registration-disabled build, architecture and route checks, project map, button help, managed settings, companion state, project workspace, frame document and assignments, build selection, saved project opening, frame body moves, saved frame and frame definition passed."
+    ],
+    "repeatRun": "api-settings-repeat-20261215-143918-1da81182",
+    "repeatPasses": 14,
+    "priorObservation": "One preceding run reported a receipt mismatch without the differing field. The original run is preserved. Field-level diagnostics were added and fourteen successive paired fixture runs plus the broad verification passed.",
+    "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
   }
 }
