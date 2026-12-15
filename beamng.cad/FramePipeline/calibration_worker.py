@@ -88,8 +88,13 @@ def prepare(source, output, previous=None, *, frame_only=False):
     geometry=read(source/'geometry.json') if (source/'geometry.json').exists() else {}
     if geometry.get('MaterialSource')=='solidworks' and not material_snapshot.exists():
         raise ValueError('SolidWorks material snapshot missing; export the selected bodies again')
+    neutral = geometry.get('MaterialSource') == 'reviewed_neutral'
+    if neutral and not material_snapshot.exists():
+        raise ValueError('Missing reviewed frame materials')
     if material_snapshot.exists():
-        from frame_harness.materials import load_snapshot
+        from frame_harness.materials import load_snapshot, snapshot_source
+        if (snapshot_source(material_snapshot) == 'neutral') != neutral:
+            raise ValueError('Material snapshot does not match the geometry source')
         load_snapshot(material_snapshot,[m['Id'] for m in geometry['Meshes']] if geometry else None)
     if output == source or source in output.parents:
         raise ValueError('Generation must be outside prepared inputs')
@@ -177,7 +182,10 @@ def prepare(source, output, previous=None, *, frame_only=False):
     config = read(HARNESS/'examples'/'4130-reference.json')
     if material_snapshot.exists():
         for key in ('density_kg_m3','young_pa','poisson'):config.pop(key,None)
-        config.update(material_source='solidworks',actual_condition='assigned_in_cad')
+        if neutral:
+            config.update(material_source='neutral',actual_condition='reviewed_input')
+        else:
+            config.update(material_source='solidworks',actual_condition='assigned_in_cad')
     if (snapshot/'welded-panels.json').exists():
         config['welded_panel_input']='welded-panels.json'
     config.update(fixtures=fixtures, cut_fixture=dict(load_nodes=cut,load_vectors={n:[0,-.5,0] for n in cut}))
@@ -242,6 +250,14 @@ def prepare(source, output, previous=None, *, frame_only=False):
     print('GENERATION '+str(output), flush=True)
 
 
+def default_case(job):
+    from frame_harness.materials import ASSIGNED_CASE, NEUTRAL_CASE, snapshot_source
+    snapshot = job/'source/material-snapshot.json'
+    if not snapshot.is_file():
+        return '4130-annealed'
+    return NEUTRAL_CASE if snapshot_source(snapshot) == 'neutral' else ASSIGNED_CASE
+
+
 def project(job, game=None, profile=None):
     from frame_harness.models import HarnessProject
     p = HarnessProject(source=job/'source', runs=job/'tests')
@@ -286,7 +302,7 @@ def calibrate(job, resume=False, live=False, game=None, profile=None, diagnostic
         seal=read(job/'snapshot.json');seal['source_sha256']['reference.json']=sha256(source/'reference.json')
         write_json(job/'snapshot.json',seal)
     if case is None:
-        case='solidworks-assigned' if config.get('material_source')=='solidworks' else '4130-annealed'
+        case=default_case(job)
     chosen=case
     if verification not in ('quick','full'):raise ValueError('Unknown verification mode')
     welded=bool(config.get('welded_panel_input'))
@@ -467,7 +483,7 @@ def main():
     if a.action=='doctor': print('PASS Python, NumPy, SciPy, Matplotlib and shared calibration package');return
     if a.action=='fixed-preview':fixed_preview(a.job,a.source)
     elif a.action=='prepare': prepare(a.source,a.output,a.previous,frame_only=a.frame_only)
-    elif a.action=='package': package(a.job,a.case or ('solidworks-assigned' if (a.job/'source/material-snapshot.json').exists() else '4130-annealed'),a.output)
+    elif a.action=='package': package(a.job,a.case or default_case(a.job),a.output)
     else:
         calibrate(a.job,resume=a.resume or a.action=='verify',live=a.action=='verify',game=a.game,profile=a.profile,diagnostic=a.diagnostic,case=a.case,verification=a.verification,save_report=a.save_report)
         from frame_harness.retention import apply_retention
