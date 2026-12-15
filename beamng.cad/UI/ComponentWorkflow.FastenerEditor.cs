@@ -96,7 +96,7 @@ namespace BeamNG.Cad.UI
             var connected = new HashSet<string>(project.Connections.SelectMany(c => new[]{c.AnchorA, c.AnchorB}));
             var referenced = project.ReferencedMountAnchorIds();
             var anchors = project.Anchors.Where(a => (!project.IsRackAxisPoint(a.Id) || connected.Contains(a.Id)) &&
-                (a.GeneratedSource != "auto_connect" || referenced.Contains(a.Id)) && FrameAttachments.SavedFastenerPosition(a))
+                (a.GeneratedSource != "auto_connect" || referenced.Contains(a.Id)) && AttachmentModes.SavedFastenerPosition(a))
                 .ToLookup(a => a.ComponentId);
             var available = project.Components.Where(c => FastenerOwnerAvailable(c, configuration)).ToArray();
             var supported = SupportedFastenerParents(project,available);
@@ -111,7 +111,7 @@ namespace BeamNG.Cad.UI
             var supported = new HashSet<string>(available.Where(c => c.Template == "calibrated_frame").Select(c => c.Id));
             if (supported.Count != 1 || project.JointWorkspace.Mode != "authored") return new HashSet<string>();
             var physical = new HashSet<string>(available.Select(c => c.Id));
-            var groups = FrameAttachments.SavedFastenerLinks(project,physical,out _).GroupBy(l => l.Child)
+            var groups = AttachmentModes.SavedFastenerLinks(project,physical,out _).GroupBy(l => l.Child)
                 .Where(g => g.All(l => l.Issue == null)).ToArray();
             int previous;
             do
@@ -348,7 +348,7 @@ namespace BeamNG.Cad.UI
         private MountAnchor ValidateFastenerPoint(string id, string ownerId, string side,MountAnchor captured)
         {
             var anchor = captured?.Id==id?captured:FindFastenerPoint(id);
-            if (!FrameAttachments.SavedFastenerPosition(anchor) || anchor.ComponentId != ownerId ||
+            if (!AttachmentModes.SavedFastenerPosition(anchor) || anchor.ComponentId != ownerId ||
                 !FastenerOwnerAvailable(project.Components.FirstOrDefault(c => c.Id == ownerId), fastenerConfiguration))
                 throw new InvalidOperationException("The " + side + " point is unavailable. Repair it or choose another saved point.");
             if (anchor.References?.Count>0)new MountAnchors(app,model).Update(anchor);

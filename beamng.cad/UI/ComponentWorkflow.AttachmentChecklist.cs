@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Windows.Forms;
 using BeamNG.Cad.Preparation;
-using AttachmentRow = BeamNG.Cad.Preparation.FrameAttachments.AttachmentRow;
+using AttachmentRow = BeamNG.Cad.Preparation.AttachmentModes.AttachmentRow;
 
 namespace BeamNG.Cad.UI
 {
@@ -99,7 +99,7 @@ namespace BeamNG.Cad.UI
                     window.SetFeedback("The project or assembly changed. Close Frame attachments and review the groups again.", true);
                     return;
                 }
-                var review = FrameAttachments.Inspect(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
+                var review = AttachmentModes.Inspect(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
                     model.GetPathName(), configuration, model.GetUpdateStamp(), System.Threading.CancellationToken.None);
                 window.Review = review;
                 window.Configure(review.Rows.ToArray(), review.MissingChildren, initialId);
@@ -149,7 +149,7 @@ namespace BeamNG.Cad.UI
                 }
                 if (review == null || project.OpenedRevision != review.ProjectSha256 || project.Identity.Id != review.ProjectId)
                     throw new InvalidOperationException("stale_project: reopen Frame attachments and review the current groups.");
-                LastAttachmentSave = FrameAttachments.Save(review, choices);
+                LastAttachmentSave = AttachmentModes.Save(review, choices);
                 project.AcceptFrameAttachments(LastAttachmentSave);
                 savedCount = LastAttachmentSave.ChangedIds.Length;
                 log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(LastAttachmentSave) +

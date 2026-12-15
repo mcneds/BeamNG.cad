@@ -432,8 +432,8 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertEqual(buttons["save-all"]["operations"], ["frame.saveAttachments"])
         self.assertEqual(buttons["fastener-settings"]["coverage"], "interface")
         editor = (UI / "ComponentWorkflow.AttachmentChecklist.cs").read_text(encoding="utf-8-sig")
-        self.assertIn("FrameAttachments.Inspect(app,", editor)
-        self.assertIn("LastAttachmentSave = FrameAttachments.Save(review, choices)", editor)
+        self.assertIn("AttachmentModes.Inspect(app,", editor)
+        self.assertIn("LastAttachmentSave = AttachmentModes.Save(review, choices)", editor)
         self.assertIn("project.AcceptFrameAttachments(LastAttachmentSave)", editor)
         for bypass in ("PersistProject(", ".Save()", ".FrameAttachment =", ".WeldReviewFingerprint =", "File.Write"):
             self.assertNotIn(bypass, editor)

@@ -2662,7 +2662,7 @@
       {
         "id": "frame.inspectAttachments",
         "host": "solidworks",
-        "entryPoint": "BeamNG.Cad.Preparation.FrameAttachments.Inspect",
+        "entryPoint": "BeamNG.Cad.Preparation.AttachmentModes.Inspect",
         "dependencies": [
           "SolidWorks and installed add-in"
         ],
@@ -2691,7 +2691,7 @@
       {
         "id": "frame.saveAttachments",
         "host": "solidworks",
-        "entryPoint": "BeamNG.Cad.Preparation.FrameAttachments.Save",
+        "entryPoint": "BeamNG.Cad.Preparation.AttachmentModes.Save",
         "dependencies": [
           "SolidWorks and installed add-in"
         ],

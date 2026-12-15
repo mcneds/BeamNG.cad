@@ -571,7 +571,7 @@
       "decision": "Which groups stay separate, attach to the frame or require weld review?",
       "input": "Version, document, active configuration and stamp, project ID, path and revision, and proposed modes by group ID",
       "output": "Eligible groups, connection issues, saved modes, changed IDs, remaining weld review, missing fastener children and revision hashes",
-      "source": "beamng.cad/Preparation/FrameAttachments.cs",
+      "source": "beamng.cad/Preparation/AttachmentModes.cs",
       "milestone": "frame-attachment-batch",
       "acceptance": "Compare all saved modes through Save all and a public client, including duplicate labels and hidden rows. Refuse unsupported modes, stale owners or conflicting supports without changing the project or backup."
     },

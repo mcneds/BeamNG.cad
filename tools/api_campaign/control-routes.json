@@ -458,7 +458,7 @@
     },
     {
       "controls": ["frame-attachments", "save-all"],
-      "sites": ["UI/ComponentWorkflow.AttachmentChecklist:SaveAttachmentModes", "UI/ComponentWorkflow:RegisteredButton.OpenFrameAttachments","UI/ComponentWorkflow.AttachmentChecklist:FrameAttachments.Inspect","UI/ComponentWorkflow.AttachmentChecklist:FrameAttachments.Save"],
+      "sites": ["UI/ComponentWorkflow.AttachmentChecklist:SaveAttachmentModes", "UI/ComponentWorkflow:RegisteredButton.OpenFrameAttachments","UI/ComponentWorkflow.AttachmentChecklist:AttachmentModes.Inspect","UI/ComponentWorkflow.AttachmentChecklist:AttachmentModes.Save"],
       "effect": "Review frame support choices and save the full checklist.",
       "check": "Compare every mode on reload. Reject conflicting supports without partial changes."
     },

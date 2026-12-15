@@ -19,7 +19,7 @@ namespace BeamNG.Cad.Preparation
         public string Configuration { get; internal set; }
         public int UpdateStamp { get; internal set; }
         public int MissingChildren { get; internal set; }
-        public IReadOnlyList<FrameAttachments.AttachmentRow> Rows { get; internal set; }
+        public IReadOnlyList<AttachmentModes.AttachmentRow> Rows { get; internal set; }
         internal PinnedCadProject Context;
     }
 
@@ -34,13 +34,13 @@ namespace BeamNG.Cad.Preparation
         public string SavedSha256 { get; internal set; }
         public string[] ChangedIds { get; internal set; }
         public string[] WeldReviewIds { get; internal set; }
-        public FrameAttachments.AttachmentRow[] Rows { get; internal set; }
+        public AttachmentModes.AttachmentRow[] Rows { get; internal set; }
         public int MissingChildren { get; internal set; }
         public string[] CleanupPending { get; internal set; } = Array.Empty<string>();
         internal VehicleProject Saved;
     }
 
-    public static class FrameAttachments
+    public static class AttachmentModes
     {
         private static void RequireVersion(int version)
         {

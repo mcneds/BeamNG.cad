@@ -123,7 +123,7 @@ namespace BeamNG.Cad.UI
             var owner=Selected;
             if(owner==null||!string.IsNullOrEmpty(owner.Configuration)&&owner.Configuration!=configuration)
                 return Array.Empty<double[]>();
-            return anchors.SelectedItems.Cast<MountAnchor>().Where(FrameAttachments.SavedFastenerPosition)
+            return anchors.SelectedItems.Cast<MountAnchor>().Where(AttachmentModes.SavedFastenerPosition)
                 .Select(point=>AxisMapping.ToCad(point.Position,AxisMapping.Standard)).ToArray();
         }
 
@@ -146,7 +146,7 @@ namespace BeamNG.Cad.UI
         private void AddSavedFastenerPoint(MountAnchor anchor,string end,string configuration,List<double[]> points,List<string> hints)
         {
             if(anchor==null){hints.Add(end+" point is missing.");return;}
-            if(!FrameAttachments.SavedFastenerPosition(anchor))
+            if(!AttachmentModes.SavedFastenerPosition(anchor))
             {hints.Add(end+" point needs repair.");return;}
             var owner=project.Components.FirstOrDefault(c=>c.Id==anchor.ComponentId);
             if(owner==null){hints.Add(end+" point has no saved component.");return;}
@@ -249,12 +249,12 @@ namespace BeamNG.Cad.UI
         }
 
         private static bool FrameAttachmentCandidate(ComponentDefinition component) =>
-            FrameAttachments.FrameAttachmentCandidate(component);
+            AttachmentModes.FrameAttachmentCandidate(component);
 
         private void ValidateFrameAttachment(ComponentDefinition component, string mode) =>
-            FrameAttachments.ValidateFrameAttachment(project, component, mode);
+            AttachmentModes.ValidateFrameAttachment(project, component, mode);
 
         private void ValidateAttachmentSupports(IReadOnlyDictionary<string,string> modes) =>
-            FrameAttachments.ValidateAttachmentSupports(project, modes);
+            AttachmentModes.ValidateAttachmentSupports(project, modes);
     }
 }
