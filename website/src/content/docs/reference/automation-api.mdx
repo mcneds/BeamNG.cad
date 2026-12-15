@@ -730,13 +730,36 @@ group and reset that group to clear any stranded override. Its change has
 `RetiredOverride` set to `true`. This leaves the new owner's settings intact.
 The one-group thickness shortcut opens the physical editor separately.
 
+## Remove a group, CAD points or a fastener
+
+Review the project with `SavedProjectOpening.Open`. Use the stable IDs in the
+reviewed project even when several rows show the same label.
+
+```csharp
+var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash);
+var removed = ProjectRemoval.Apply(review, "anchors",
+    new[] { firstMountId, lastMountId }, cancellation, version: 1);
+```
+
+| Control | Kind | What the saved revision removes |
+| --- | --- | --- |
+| **Remove component** | `component` | One source group, its CAD points and their incident fasteners |
+| **Remove** in CAD points | `anchors` | One or more selected points and the fasteners using those points |
+| **Remove** in Fasteners | `connection` | One fastener and only its unused, automatically generated end points |
+
+Check `ComponentIds`, `AnchorIds`, `ConnectionIds` and `SavedProjectSha256`.
+A shared or manually captured point survives fastener removal. Reassign a
+dependent joint, strap, visual child or driveline reference before removing
+its owner. These commands leave source CAD files alone.
+
 ## Edit the physical bodies assigned to a component
 
 In **Components → CAD assignment**, select the group you want to edit. **Set to selected** replaces its bodies. **Add to component** keeps existing bodies and adds the selection. **Assign whole components** expands a picked face or body to every available body of its owning occurrence. **Remove selected** subtracts matching bodies and **Clear bodies** empties the assignment.
 
 Native automation calls `PhysicalAssignmentEdit.Begin` on the owning SolidWorks STA with the saved project path and SHA-256, expected assembly and configuration, component ID, mode and cancellation token. Choose `replace`, `append`, `wholeComponents`, `remove` or `clear`. Review `SelectedBodyIds`, then call `Commit()`. The receipt identifies the project before and after the edit, the group and the previous, selected and resulting bodies. If the selection or project changes before commit, review the updated input and begin again.
 
-For a tracked group in a linked working copy, use **Remove selected** in SolidWorks to review the source change and hide the copied bodies while preserving their CAD references. Native automation calls `CompanionBodyExclusion.Begin` with the working project path and SHA-256, expected assembly, configuration, component ID and cancellation token. Review `SelectedSourceBodyIds`, `IsRecovery` and the source, working and receipt hashes. Call `Commit()` to apply the edit. The returned receipt identifies the removed source bodies, remaining bodies in each project, saved revision hashes and backup directory. If the selection or a pinned revision changes during review, begin again. When recovering a previous copy, select the bodies omitted in the later revision.
+For a tracked group in a linked working copy, use **Remove selected** in SolidWorks to review the source change and hide the copied bodies while preserving their CAD references. Native automation calls `CompanionBodyExclusion.Begin` with the working project path and SHA-256, expected assembly, configuration, component ID and cancellation token. Review `SelectedSourceBodyIds`, `IsRecovery` and the source, working and receipt hashes. Call `Commit()` to apply the edit. The returned receipt identifies the removed source bodies, remaining bodies in each project, saved revision hashes and backup directory. If the selection or a pinned revision changes during review, begin again. **Remove and hide** confirms the linked edit. **Recover and hide** applies the saved removal to the previous working copy. Select the bodies omitted in the later revision. Cancel leaves the assignments and visibility intact.
 
 ## Inspect a component assignment
 

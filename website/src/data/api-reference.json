@@ -459,8 +459,11 @@
       "id": "remove",
       "group": "Components",
       "label": "Remove",
-      "description": "Remove the selected item from this editor.",
-      "coverage": "planned"
+      "description": "Remove selected CAD points and incident fasteners, or remove one fastener and its unused automatic points. Saved joint, strap and driveline references are protected.",
+      "coverage": "public",
+      "operations": [
+        "project.removeSelection"
+      ]
     },
     {
       "id": "set-to-selected",
@@ -571,8 +574,11 @@
       "id": "remove-component",
       "group": "Components",
       "label": "Remove component",
-      "description": "Remove the selected project component.",
-      "coverage": "planned"
+      "description": "Remove the selected source group, its CAD points and incident fasteners. Reassign dependent joints, visual parents and driveline references first.",
+      "coverage": "public",
+      "operations": [
+        "project.removeSelection"
+      ]
     },
     {
       "id": "save-visual-assignment",
@@ -715,15 +721,21 @@
       "id": "recover-and-hide",
       "group": "Components",
       "label": "Recover and hide",
-      "description": "Recover the companion body through its source history and hide its replaced geometry.",
-      "coverage": "planned"
+      "description": "Apply the reviewed source removal to the previous working copy. Hide the omitted bodies and preserve the newer revision.",
+      "coverage": "public",
+      "operations": [
+        "component.excludeCopiedBodies"
+      ]
     },
     {
       "id": "remove-and-hide",
       "group": "Components",
       "label": "Remove and hide",
-      "description": "Remove the body from the companion group and hide its geometry.",
-      "coverage": "planned"
+      "description": "Exclude selected copied bodies from the linked assignments. Hide the geometry in the working copy to preserve native mates and sketches.",
+      "coverage": "public",
+      "operations": [
+        "component.excludeCopiedBodies"
+      ]
     },
     {
       "id": "create-companion-copy",
@@ -3413,6 +3425,32 @@
           ],
           "handledBy": "headless",
           "reply": "Return the newly saved group identity and its project revision"
+        }
+      },
+      {
+        "id": "project.removeSelection",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ProjectRemoval.Apply",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, kind component, connection or anchors, distinct selected IDs and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "A single source component, one connection or one or more saved anchors. Reassign dependent references first."
+        ],
+        "outputs": [
+          "Project ID, namespace, previous and saved SHA-256, removed component, anchor and connection IDs, retained cleanup paths"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Components",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Reopen the saved revision and review surviving mount references."
         }
       },
       {

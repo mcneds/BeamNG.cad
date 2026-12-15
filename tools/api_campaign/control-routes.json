@@ -152,7 +152,7 @@
     },
     {
       "controls": ["remove"],
-      "sites": ["UI/ComponentWorkflow.Attachments:RemoveMountPoints", "UI/ComponentWorkflow:RemoveConnection"],
+      "sites": ["UI/ComponentWorkflow.Attachments:RemoveMountPoints", "UI/ComponentWorkflow:RemoveConnection", "UI/ComponentWorkflow:ProjectRemoval.Apply"],
       "effect": "Deleting mounts removes incident connections. Deleting a connection prunes only unused automatic anchors at its ends.",
       "check": "Reject removal of strap anchors. Preserve manual and shared anchors on connection deletion and restore both collections on save failure."
     },
@@ -248,7 +248,7 @@
     },
     {
       "controls": ["recover-and-hide", "remove-and-hide"],
-      "sites": ["UI/ComponentWorkflow.CompanionBodyRemoval:IsRecovery"],
+      "sites": ["UI/ComponentWorkflow.CompanionBodyRemoval:IsRecovery", "UI/ComponentWorkflow.CompanionBodyRemoval:CompanionBodyExclusion.Begin"],
       "effect": "Confirm exclusion of copied bodies or recover a prior removal through component.excludeCopiedBodies.",
       "check": "Exercise both confirmations against the client. Compare hidden bodies and saved assignments. Cancel or reject foreign ownership without writes."
     },

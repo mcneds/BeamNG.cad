@@ -441,6 +441,23 @@ class ButtonReferenceTests(unittest.TestCase):
             self.assertNotIn(bypass, panel)
             self.assertNotIn(bypass, choose)
 
+    def test_removals_use_reviewed_project_and_companion_operations(self):
+        entries = {row["id"]: row for row in self.buttons}
+        for key in ("remove", "remove-component"):
+            self.assertEqual(entries[key]["operations"], ["project.removeSelection"])
+        workflow = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        mounts = (UI / "ComponentWorkflow.Attachments.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("ProjectRemoval.Apply(review,kind,selected,cancel.Token)", workflow)
+        self.assertIn('RemoveSaved("component",', workflow)
+        self.assertIn('RemoveSaved("connection",', workflow)
+        self.assertIn('RemoveSaved("anchors",', mounts)
+        review = (UI / "ComponentWorkflow.CompanionBodyRemoval.cs").read_text(encoding="utf-8-sig")
+        for key in ("recover-and-hide", "remove-and-hide"):
+            self.assertEqual(entries[key]["operations"], ["component.excludeCopiedBodies"])
+        self.assertIn("CompanionBodyExclusion.Begin(app, project.FilePath, project.OpenedRevision", review)
+        self.assertIn("recovery ? RegisteredButton.RecoverAndHide() : RegisteredButton.RemoveAndHide()", review)
+        self.assertLess(review.index("if (!ConfirmBodyRemoval("), review.index("edit.Commit()"))
+
     def test_frame_moves_commit_the_reviewed_pair_of_files(self):
         self.assertEqual({b["id"] for b in self.buttons if "frame.moveBodies" in b.get("operations", [])},
                          {"move-selection-to-frame", "move-selection-to-tabs"})
