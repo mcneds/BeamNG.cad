@@ -64,7 +64,7 @@ Existing campaigns, new campaigns and one-off `fix/SLICE` branches enable review
 
 ## Campaign reports
 
-The [campaign directory](https://mochi.mcneds.dev/campaigns/) gives each campaign a card that opens its report. The dashboard reads registered areas and their checkpoints from shared main every five minutes. The driving, documentation and automation reports also use their existing specialized evidence sources.
+The [campaign directory](https://mochi.mcneds.dev/campaigns/) gives each registered campaign a card that opens its report. The Worker checks shared main every five minutes and displays the last complete registry if synchronization fails. Mochi and Automation API use their existing independent stores. The handbook area uses its public checkpoint while the specialized documentation report awaits approved inputs. See the [dashboard report contract](../mochi_campaign/dashboard/README.md) for the local generation and verification commands.
 
 To tailor a card and its report, place an optional `page.json` beside `campaign.json`. Provide a plain-text `title` and `summary`. An optional `sections` array adds ordered report sections, each with a plain-text `heading` and `text`. For example:
 

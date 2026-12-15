@@ -1,0 +1,58 @@
+{
+  "gate": "control-inventory",
+  "decision": "passed",
+  "baseline": "fe1ec28b667903028cb7c17d0e970a10ab7e3be7",
+  "applicationRevision": "7fd25acf05261470bcfaba1791415b6e1148e764",
+  "fixture": "Isolated settings XML, material audit, same-ID driveline records, imported template and linked companion controls. Windows PowerShell STA, Debug net472, XCadRegDll=false.",
+  "run": "api-linked-20261214-160633-d3949187",
+  "addInSha256": "cf8eeb2e87655582f6b8c2068e0de4b9846c9966a5365cd80e3f9083c6d811f3",
+  "registerSha256": "daeb2b59441fcc1d380b0fcf35e2b39ce629a0529f0f49bf6fbeb69bfacde9ea",
+  "catalogRun": "api-linked-20261214-160640-96d4d68a",
+  "contextReviewRun": "api-linked-20261214-163739-b51661c4",
+  "contextReview": "Split immediate spring reference saves from proposed dimensions. Check the separate pre-review property save in Materials and retain mount, connection, authored and imported joint checks and standalone cancellation sites. These are source checks. The engineering comparisons remain open. The second review covers preparation saves before export, automatic and manual fixture approval, direct frame cancellation and separate proxy and search tokens. Standalone Stop can be enabled during search while only cancelling the frame token. This remains an engineering issue. With Quick selected, Verify requests quick and Diagnostics requests full with the diagnostic flag. Welded inputs still use the worker's quick path.",
+  "handbookRun": "api-linked-20261214-160158-8a6015e3",
+  "checks": [
+    "Compared the initial 167 planned entries with 165 active IDs across 85 contexts plus two historical anchors. Joint binding has two owners. Six controls affect only the editor or selection. Of 274 remaining controls, 49 map to 33 public operations, 66 have interface behavior and 159 remain planned. The catalog described 62 operations.",
+    "177 workspace assertions covered both Browse picker kinds with simulated responses, cancellation and Discard. Saved settings bytes survived, no chosen folder was created and selecting missing material rows emitted no assignment or CAD selection requests.",
+    "163 driveline assertions included inspecting a socket owner with a colliding device ID and no draft changes or graph writes. 12 import panel checks included two continuations without reimport. 142 companion checks included toggling geometry without opening, locating or updating a revision.",
+    "30 reference tests checked owner sites, historic anchors and both registered capture confirmations. Compiled routing audit and 54 command factories passed, including direct help on the geometry checkbox and dynamic template action.",
+    "The changed handbook pages and extract passed the production build over 69 pages. Both desktop and mobile followed the older links. 192 tests passed and two WebGPU tests skipped. The changed-source check passed. Global documentation drift remains in unrelated groups."
+  ],
+  "limits": "This decision records control discovery and managed interface checks only. The acceptance cases for engineering actions remain separate. The release owner retains live CAD acceptance and native selection checks.",
+  "editorReview": {
+    "revision": "ae503f0b705dd51b6794e775d8848d042f12b304",
+    "run": "api-linked-20261214-172352-149761ae",
+    "addInSha256": "9e64ff47812bc5505248319603dc27257a4a2c47a59f5bc6f0fed2b01195c7e4",
+    "registerSha256": "231aa5bdf94f72588908d859d5212eaa6454e6ea97b83f039d96734019404cc0",
+    "result": "164 driveline checks and 73 coilover checks passed. Opening Name and settings on a device with a shared ID and cancelling preserved the selection, draft, write count and saved project. Keep current values preserved both springs, manual edits and saved bytes. Saving the original CAD reference happens before the review. Neither button saves new dimensions or device settings.",
+    "boundary": "Save settings changes the graph draft. Use measured values copies CAD dimensions into the spring editor. Both remain under engineering review. Standalone Components / mounts resolves a saved project and may persist a first selection.",
+    "coverage": "On this revision, 274 live controls include 49 public, 68 interface and 157 planned. All 167 original IDs remain accounted for, including two retired anchors. The six earlier interface decisions and their historical observations remain intact."
+  },
+  "selectionOwnership": {
+    "revision": "039a79aeba1d6d350b8d4a123cdde6e61efc1fcc",
+    "run": "api-linked-20261214-171305-c11a9951",
+    "result": "A project-bound manager accepted an unowned legacy package and replaced a newer saved choice. The same fixture rejected another vehicle, a changed project ID in the same namespace and missing selector metadata without writes. Keep legacy inspection distinct from project-owned selection."
+  },
+  "openSelectionFailure": {
+    "revision": "a3c2b9c35d0adb9d7612ad0d7dbdbc0e5b23fee5",
+    "run": "api-linked-20261214-163637-a84b6516",
+    "fixture": "Synthetic delivery A selected, B requested through ModManager.ChooseBuild with File.OpenRead held on the project or preferences.",
+    "result": "Both attempts threw IOException. With the project locked B was displayed and A persisted. With preferences locked B was displayed and saved to the project while preferences still held A. Keep package selection pending."
+  },
+  "afterCompanionIntegration": {
+    "revision": "6c324d3c8e9137f4b27d3c403cae9e224ce71425",
+    "base": "eadeabe9e2698b2f0d297c16a0d4ee4ac4ff1a53",
+    "run": "api-linked-20261214-175706-dc19bec1",
+    "addInSha256": "5bbe7a1864ba0398a8ba98fd51bfa3e10ae2396b40f441db111fa160ca70f0ac",
+    "registerSha256": "4d268a71957956b3c28649489d1c0ac43b39972ec8d7624f2a7edb0da9be620f",
+    "coverage": "Compared the baseline ID set to 165 live entries in 85 contexts plus two retired anchors. No omissions or extras. Three companion controls now have public routes. Eight editor actions are interface-only. The 154 remaining planned IDs each have an owner, effect and acceptance check. The live catalog has 274 controls, including 52 public across 36 routes and 68 interface actions, with 65 operations in all.",
+    "result": "The registration-disabled Debug build passed the compiled architecture audit and 59 factories. STA checks passed 335 companion, 187 workspace, 164 driveline, 73 coilover and 12 template assertions. A single sheet group focused the saved 2 mm thickness. Multiple groups use the separate bulk handler. The 109 focused Python tests include references to both branches. Bulk save and native material readback remain open."
+  },
+  "pendingMaterialDrafts": {
+    "revision": "fd2a6469e02dd2f8f23b38dcce686ee295aba96b",
+    "run": "api-linked-20261214-180527-e6b311a1",
+    "registerSha256": "cccc9cd84de9c7eb81e5d28a843ab49de99cc3d7343697e5e741cd2e14af395c",
+    "result": "211 workspace assertions passed with the same compiled add-in. The six cases used the real editor, pending prompt, sheet action and project storage. A fixture callback replaced the live workspace CAD context. Apply changed only the prior group from 0.002 to 0.004 m, including when the later bulk dialog was cancelled. Discard and Cancel preserved the saved bytes. Cancel also retained the draft and stopped navigation.",
+    "limits": "33 button reference tests include a source-order regression for the separate coilover path. Applying pending properties saves the edit and clears the audit stamp before override validation. The override can then refuse. Live CAD readback and the override comparison remain open."
+  }
+}

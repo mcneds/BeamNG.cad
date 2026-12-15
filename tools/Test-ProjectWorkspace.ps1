@@ -294,9 +294,18 @@ public static class ProjectWorkspaceTest {
    ((IList)Field(project,"Components")).Add(visual);
    Call(page,"SetPhysicalProject",project);
    Call(page,"ShowRows",rows);
+   int materialActions=0;
+   foreach(var name in new[]{"SelectRequested","ApplyRequested","ApplyCurrentSelectionRequested","CoiloverMassRequested"}){
+    var action=page.GetType().GetEvent(name);
+    var parameters=action.EventHandlerType.GetMethod("Invoke").GetParameters()
+     .Select(p=>System.Linq.Expressions.Expression.Parameter(p.ParameterType,p.Name)).ToArray();
+    var call=System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant((Action)(()=>materialActions++)));
+    action.AddEventHandler(page,System.Linq.Expressions.Expression.Lambda(action.EventHandlerType,call,parameters).Compile());
+   }
    Check(list.Items.Count==2&&((Label)Named(page,"MaterialsSummary")).Text.Contains("1 need thickness"),
     "Materials defaults to frame and weld inputs that need attention");
    ((Button)Named(page,"SelectMissingMaterials")).PerformClick();
+   Check(materialActions==0,"selecting missing rows does not select CAD or request a material assignment");
    var details=(TextBox)Named(page,"MaterialsDetails");
    Check(list.SelectedItems.Count==2&&list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==frame)&&
     list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==weld)&&assign.Enabled,
@@ -340,6 +349,66 @@ public static class ProjectWorkspaceTest {
    Check(mm.Value==2&&!apply.Enabled&&!discard.Enabled,"Discard restores the saved millimetres");
    groups.SelectedItem=visual;
    Check(groups.SelectedItem==visual&&mm.Value==0,"another group loads its own settings");
+  }
+ }
+ // Exercise the actual editor, prompt, picker and saved project. Substitute only
+ // the workspace callback that normally requires a live CAD document.
+ static void CheckThicknessDrafts(){
+  foreach(var bulk in new[]{false,true})foreach(var answer in new[]{6,7,2}){
+   var key="material-draft-"+(bulk?"bulk":"single")+"-"+answer;
+   var document=Path.Combine(output,key+".SLDASM");
+   File.WriteAllText(document,"Offline sheet fixture");
+   var project=Fresh(document,key);
+   var groups=(IList)Field(project,"Components");
+   foreach(var id in new[]{"draft","first","second"}){
+    var part=New("Preparation.ComponentDefinition");
+    SetField(part,"Id",id);SetField(part,"Name",id);SetField(part,"Thickness",.002);
+    groups.Add(part);
+   }
+   Call(project,"Save");
+   var path=(string)Prop(project,"FilePath");var before=File.ReadAllBytes(path);
+   var initial=groups.Cast<object>().ToDictionary(g=>(string)Field(g,"Id"),g=>(double)Field(g,"Thickness"));
+   using(var form=new Form {ClientSize=new Size(800,540)}){
+    var page=(Control)New("UI.MaterialsPage");form.Controls.Add(page);Show(form);
+    Call(page,"SetPhysicalProject",project);
+    var first=AuditRow("first","first","one","Missing",required:true,surface:true);
+    var rows=Array.CreateInstance(first.GetType(),2);
+    rows.SetValue(first,0);rows.SetValue(AuditRow("second","second","two","Missing",required:true,surface:true),1);
+    Call(page,"ShowRows",rows);
+    var list=(ListView)Named(page,"MaterialsRows");
+    foreach(ListViewItem item in list.Items)item.Selected=bulk||item.Tag==first;
+    var prior=groups.Cast<object>().Single(g=>(string)Field(g,"Id")=="draft");
+    Call(page,"LoadPhysicalGroup",prior);
+    var mm=(NumericUpDown)Named(page,"SurfaceThickness");mm.Value=4;
+    var writes=0;
+    Func<object,string,bool> save=(editor,id)=>{
+     if(id!="draft")throw new Exception("Wrong draft owner");
+     editor.GetType().GetMethod("WriteTo",BindingFlags.Instance|BindingFlags.Public).Invoke(editor,new[]{prior});
+     Call(project,"Save");writes++;
+     Call(page,"PhysicalPropertiesSaved",project,true);
+     Call(page,"SetStale","Refresh the material audit.");
+     return true;
+    };
+    var callback=page.GetType().GetProperty("ApplyPropertiesRequested");
+    var args=callback.PropertyType.GetMethod("Invoke").GetParameters().Select(p=>
+     System.Linq.Expressions.Expression.Parameter(p.ParameterType,p.Name)).ToArray();
+    var invoke=System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(save),args);
+    callback.SetValue(page,System.Linq.Expressions.Expression.Lambda(callback.PropertyType,invoke,args).Compile(),null);
+    var command=(Button)Named(page,"SetMaterialSheetThickness");
+    Check(command.Enabled&&list.SelectedItems.Count==(bulk?2:1),key+" has the intended sheet selection");
+    bool opened=false;
+    Answer(answer,()=>opened=DismissCommandDialog(command,"Set sheet thickness"));
+    var after=File.ReadAllBytes(path);
+    var reopened=project.GetType().GetMethod("Load").Invoke(null,new object[]{path});
+    var saved=((IList)Field(reopened,"Components")).Cast<object>().ToArray();
+    if(answer==6)initial["draft"]=.004;
+    Check(writes==(answer==6?1:0)&&before.SequenceEqual(after)==(answer!=6)&&saved.Length==initial.Count&&saved.All(part=>
+     (double)Field(part,"Thickness")==initial[(string)Field(part,"Id")]),
+     key+" saves only an explicitly applied earlier draft");
+    var owner=(string)Field(Field(page,"physicalOwner"),"Id");
+    Check(opened==(bulk&&answer!=2)&&owner==(!bulk&&answer!=2?"first":"draft")&&
+     mm.Value==(answer==2||bulk&&answer==6?4:2),key+" distinguishes focus, cancelled bulk dialog and retained draft");
+   }
   }
  }
  static void CheckMaterialPickerScope(){
@@ -608,10 +677,77 @@ public static class ProjectWorkspaceTest {
    (bool)Field(edited,"UserEdited")&&changed==2&&File.ReadAllBytes(path).SequenceEqual(concurrent),
    "stale mount editor refusal keeps the pending original and the newer saved revision");
  }
+ static void CheckSettingsPathMerge(bool editGame){
+  var name=editGame?"edit-game":"edit-mods";
+  var game=Directory.CreateDirectory(Path.Combine(output,name,"game")).FullName;
+  var otherGame=Directory.CreateDirectory(game+"-other").FullName;
+  var inside=Directory.CreateDirectory(Path.Combine(game,"mods")).FullName;
+  var outside=Directory.CreateDirectory(Path.Combine(game+"-profile","mods")).FullName;
+  foreach(var path in new[]{game,otherGame})File.WriteAllText(Path.Combine(path,"BeamNG.drive.exe"),"inert fixture");
+  var settings=Settings(name);var file=Path.Combine(output,name+".xml");
+  var type=settings.GetType();
+  type.GetProperty("GameDirectory").SetValue(settings,otherGame,null);
+  type.GetProperty("ModsDirectory").SetValue(settings,outside,null);
+  Call(settings,"Save");
+  using(var form=new Form {Width=650,Height=700}){
+   var panel=(Control)New("UI.SettingsPanel",settings);form.Controls.Add(panel);Show(form);
+   var draft=Named(panel,editGame?"GameDirectory":"ModsDirectory");
+   draft.Text=editGame?game:inside;
+   var other=Call(settings,"Reload");
+   type.GetProperty(editGame?"ModsDirectory":"GameDirectory").SetValue(other,editGame?inside:game,null);
+   Call(other,"Save");
+   var saved=File.ReadAllBytes(file);var backup=File.ReadAllBytes(file+".bak");
+   ((Button)Named(panel,"SaveSettings")).PerformClick();
+   Check(Named(panel,"SettingsStatus").Text.Contains("outside the game installation")&&draft.Text==(editGame?game:inside)&&
+    saved.SequenceEqual(File.ReadAllBytes(file))&&backup.SequenceEqual(File.ReadAllBytes(file+".bak"))&&!File.Exists(file+".tmp"),
+    name+" refuses a merged mods path inside the installation without changing saved settings or losing the draft");
+   ((Button)Named(panel,"DiscardSettings")).PerformClick();
+   Check(draft.Text==(editGame?otherGame:outside)&&saved.SequenceEqual(File.ReadAllBytes(file)),
+    name+" discards the draft without reverting the other window's saved edit");
+   type.GetProperty(draft.Name).SetValue(settings,editGame?game:inside,null);
+   var refused=false;
+   try{Call(settings,"Save");}catch(TargetInvocationException error){
+    refused=error.InnerException is ArgumentException&&error.InnerException.Message.Contains("outside the game installation");
+   }
+   Check(refused&&saved.SequenceEqual(File.ReadAllBytes(file))&&backup.SequenceEqual(File.ReadAllBytes(file+".bak"))&&
+    (string)Prop(settings,"GameDirectory")==(editGame?game:otherGame)&&(string)Prop(settings,"ModsDirectory")==(editGame?outside:inside),
+    name+" guards a stale settings instance at the final merge");
+   var corrected=Call(settings,"Reload");
+   type.GetProperty("GameDirectory").SetValue(corrected,game,null);
+   type.GetProperty("ModsDirectory").SetValue(corrected,outside,null);
+   Call(corrected,"Save");
+   var reopened=Call(corrected,"Reload");
+   Check((string)Prop(reopened,"GameDirectory")==game&&(string)Prop(reopened,"ModsDirectory")==outside,
+    name+" saves corrected sibling folders with a common prefix");
+  }
+ }
+ static void CheckDetectedModsPath(){
+  var local=Directory.CreateDirectory(Path.Combine(output,"detected")).FullName;
+  var file=Path.Combine(Directory.CreateDirectory(Path.Combine(local,"beamng.cad")).FullName,"settings.xml");
+  var game=Directory.CreateDirectory(Path.Combine(local,"BeamNG","BeamNG.drive")).FullName;
+  File.WriteAllText(Path.Combine(game,"BeamNG.drive.exe"),"inert fixture");
+  var mods=Directory.CreateDirectory(Path.Combine(game,"current","mods")).FullName;
+  File.WriteAllText(file,"<BeamNGCadSettings version=\"2\"><ModsDirectory /></BeamNGCadSettings>");
+  var saved=File.ReadAllBytes(file);
+  var settings=Activator.CreateInstance(code.GetType("BeamNG.Cad.UI.ExporterSettings"),Flags,null,new object[]{null,local},null);
+  using(var form=new Form {Width=650,Height=700}){
+   var panel=(Control)New("UI.SettingsPanel",settings);form.Controls.Add(panel);Show(form);
+   Check(Named(panel,"ModsDirectory").Text==mods,"empty persisted mods path detects the isolated default");
+   Named(panel,"GameDirectory").Text=game;
+   ((Button)Named(panel,"SaveSettings")).PerformClick();
+   Check(Named(panel,"SettingsStatus").Text.Contains("outside the game installation")&&
+    saved.SequenceEqual(File.ReadAllBytes(file))&&!File.Exists(file+".bak")&&!File.Exists(file+".tmp")&&
+    (string)Prop(Call(settings,"Reload"),"GameDirectory")=="","game-only edit cannot contain detected mods after reload");
+  }
+ }
  public static void Offline(){
+  CheckDetectedModsPath();
+  CheckSettingsPathMerge(false);
+  CheckSettingsPathMerge(true);
   CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
   CheckMaterialsPage();
+  CheckThicknessDrafts();
   CheckMaterialPickerScope();
   var settings=Settings("offline-settings");var path=Path.Combine(output,"offline-settings.xml");
   using(var form=new Form {Width=650,Height=700}){
@@ -624,6 +760,26 @@ public static class ProjectWorkspaceTest {
    var saved=File.ReadAllBytes(path);python.Text="cancelled-draft";Answer(2,()=>Check(!(bool)Call(panel,"ResolveChanges"),"Cancel retains pending settings"));
    Answer(7,()=>Check((bool)Call(panel,"ResolveChanges"),"Discard resolves settings"));
    Check(File.ReadAllBytes(path).SequenceEqual(saved),"Discard settings leaves saved bytes unchanged");
+   var builds=(TextBox)Named(panel,"SettingsFrameOutput");
+   var previousFolder=builds.Text;var previousTool=python.Text;
+   var draftFolder=Path.Combine(output,"picked-folder");
+   var draftTool=Path.Combine(output,"picked.exe");
+   var cancelPick=false;
+   SetField(panel,"showPicker",new Func<CommonDialog,IWin32Window,DialogResult>((dialog,owner)=>{
+    if(cancelPick)return DialogResult.Cancel;
+    if(dialog is OpenFileDialog)((OpenFileDialog)dialog).FileName=draftTool;
+    else ((FolderBrowserDialog)dialog).SelectedPath=draftFolder;
+    return DialogResult.OK;
+   }));
+   Action<TextBox> browse=field=>field.Parent.Controls.OfType<Button>().Single().PerformClick();
+   browse(builds);browse(python);
+   Check(builds.Text==draftFolder&&python.Text==draftTool&&(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved)&&!Directory.Exists(draftFolder),"Browse stages paths without creating a folder or saving settings");
+   cancelPick=true;python.Text="keep pending";browse(python);
+   Check(python.Text=="keep pending","cancelling Browse preserves the pending value");
+   ((Button)Named(panel,"DiscardSettings")).PerformClick();
+   Check(builds.Text==previousFolder&&python.Text==previousTool&&!(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved),"Discard changes restores the editor without saving");
    var other=Call(settings,"Reload");other.GetType().GetProperty("LastBuildReceipt").SetValue(other,"other-panel-receipt",null);Call(other,"Save");
    ((TextBox)Named(panel,"SettingsFrameOutput")).Text=Path.Combine(output,"new-builds");
    Check((bool)Call(panel,"ApplyChanges")&&(string)Prop(Call(settings,"Reload"),"LastBuildReceipt")=="other-panel-receipt","Apply preserves another panel's unrelated settings");
@@ -746,6 +902,8 @@ public static class ProjectWorkspaceTest {
    var request=Prop(panel,"SelectedRequest");var owner=((IEnumerable)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"MvpRole")==((string)Field(request,"Role")));
    var joint=New("Preparation.JointDefinition");SetField(joint,"Id","audit-joint");SetField(joint,"Name","Reviewed fixture joint");SetField(joint,"Status","approved");SetField(joint,"Parent",(string)Field(owner,"Id"));SetField(joint,"Center",new double[]{0,0,0});
    ((IList)Field(Field(project,"JointWorkspace"),"Joints")).Add(joint);Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
+   Check(!bind.Enabled,"approved status alone cannot bind an unsupported joint");
+   SetField(joint,"Kind","revolute");SetField(joint,"Axis",new double[]{0,1,0});Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
    Check(bind.Enabled,"reviewed-joint binding is enabled for an eligible request");
    int calls=0;Action<object> handler=r=>calls++;panel.GetType().GetEvent("BindJointRequested").AddEventHandler(panel,handler);bind.PerformClick();Check(calls==1,"request binding invokes the handler");
    list.SelectedItem=list.Items.Cast<object>().Single(entry=>Field(entry,"Joint")==joint);Check(!bind.Enabled,"joint-only rows cannot invoke request binding");
@@ -1660,6 +1818,8 @@ public static class ProjectWorkspaceTest {
    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
    var pickFixture=serializer.Serialize(points.Select(position).ToArray());
    Check(submit("Capture CAD points","Tank mounts",null),"four mounting sites open one capture prompt");
+   Check(Equals(Prop(Prop(workflow,"CurrentProject"),"OpenedRevision"),Prop(ReadAttachmentProject(project,path),"OpenedRevision")),
+    "Capture advances the project revision used for the next mount edit");
    var batch=saved();
    Check(batch.Length==4&&batch.Select(a=>(string)Field(a,"Id")).Distinct().Count()==4&&batch.Zip(points,(anchor,point)=>
     (string)Field(anchor,"Kind")=="point"&&((IList)Field(anchor,"References")).Count==1&&at(anchor,position(point))).All(match=>match),

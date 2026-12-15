@@ -185,13 +185,15 @@ namespace BeamNG.Cad.Preparation
             ValidateOwner(owner,anchor);
             return anchor;
         }
-        internal void ValidateOwner(ComponentDefinition owner, MountAnchor anchor)
+        internal void ValidateOwner(ComponentDefinition owner, MountAnchor anchor) => ValidateSavedOwner(owner, anchor);
+
+        internal static void ValidateSavedOwner(ComponentDefinition owner, MountAnchor anchor)
         {
             if(anchor.ComponentId!=owner.Id)throw new InvalidOperationException("Mount owner has changed.");
             if(anchor.CoordinateSpace=="assembly"&&owner.Selections.Count==0)
                 throw new InvalidOperationException("Assign physical CAD to this group before giving it an assembly mounting point.");
             var reference=anchor.ComponentReference;
-            foreach(var bodyReference in anchor.BodyReferences)
+            foreach(var bodyReference in anchor.BodyReferences ?? new List<string>())
             if(bodyReference!=null)
             {
                 string id;using(var hash=SHA256.Create())id="body_" + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(reference+"|"+bodyReference))).Replace("-", "").ToLowerInvariant().Substring(0,24);

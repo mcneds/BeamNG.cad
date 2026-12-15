@@ -24,12 +24,12 @@ namespace BeamNG.Cad.UI
                 {
                     captureMode.Items.AddRange(new object[]{"Midpoint","Separate points"});
                     captureMode.SelectedIndex=0;
-                    if(!EditAttachmentFields(title,"Capture",("Capture as",captureMode),("Name or prefix",anchorName)))return;
+                    if(!EditAttachmentFields(title,RegisteredButton.ConfirmCapture(),("Capture as",captureMode),("Name or prefix",anchorName)))return;
                 }
-                else if(!EditAttachmentFields(title,"Capture",(capture.Count==1?"Name":"Name prefix",anchorName)))return;
+                else if(!EditAttachmentFields(title,RegisteredButton.ConfirmCapture(),(capture.Count==1?"Name":"Name prefix",anchorName)))return;
                 ids=capture.Commit(anchorName.Text,capture.CanUseMidpoint&&captureMode.SelectedIndex==0).AnchorIds;
             }
-            project.Anchors=VehicleProject.Load(project.FilePath).Anchors;
+            project=project.ReloadSameProject();
             ProjectChanged?.Invoke();
             RefreshLists();
             anchors.ClearSelected();

@@ -18,6 +18,7 @@ namespace BeamNG.Cad.UI
     {
         private sealed class CatalogRow
         {
+            public string[] operations { get; set; }
             public string id { get; set; }
             public string label { get; set; }
             public string name { get; set; }
@@ -30,12 +31,14 @@ namespace BeamNG.Cad.UI
             public string label { get; }
             public string name { get; }
             public string description { get; }
+            internal IReadOnlyList<string> Operations { get; }
             internal string Link => Page + "#" + id;
 
-            internal Entry(string id, string label, string description, string name)
+            internal Entry(string id, string label, string description, string name, string[] operations)
             {
                 if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(label) || string.IsNullOrWhiteSpace(description))
                     throw new InvalidDataException("A button needs a handbook ID, caption and description.");
+                Operations = Array.AsReadOnly(operations ?? Array.Empty<string>());
                 this.id = id;
                 this.label = label;
                 this.description = description;
@@ -49,20 +52,31 @@ namespace BeamNG.Cad.UI
         private static readonly Dictionary<string, Entry> Ids = Catalog.ToDictionary(entry => entry.id);
         internal static Entry ById(string id) => Ids[id];
         internal static Entry ForControl(Control control) =>
-            control is ComponentWorkflow.RegisteredButton button ? button.Help : Find(control.Name, control.Text);
+            control is RegisteredButton button ? button.Help : Find(control.Name, control.Text);
 
-        private static readonly Dictionary<string, Entry> Names = Catalog.Where(e => !string.IsNullOrEmpty(e.name)).ToDictionary(e => e.name);
-        private static readonly Dictionary<string, Entry> Labels = Catalog.GroupBy(e => e.label).ToDictionary(g => g.Key, g => g.First());
+        // Only non-engineering controls may opt into help by name or caption.
+        private static readonly Entry[] Ordinary = Catalog.Where(e => e.Operations.Count == 0).ToArray();
+        private static readonly Dictionary<string, Entry> Names = Ordinary.Where(e => !string.IsNullOrEmpty(e.name)).ToDictionary(e => e.name);
+        private static readonly Dictionary<string, Entry> Labels = Ordinary.GroupBy(e => e.label).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
         private readonly ToolTip hover = new ToolTip { AutoPopDelay = 16000, ShowAlways = true };
         private readonly ContextMenuStrip buttonMenu = new ContextMenuStrip();
         private Control disabledTarget;
+        private readonly Action<string, bool> navigate = Visit;
+
+        private bool OpenControl(Control control, bool copy)
+        {
+            var entry = ForControl(control);
+            if (entry == null) return false;
+            navigate(entry.Link, copy);
+            return true;
+        }
 
         private ButtonHandbook()
         {
             void OpenFromMenu(bool copy)
             {
                 var source = buttonMenu.SourceControl;
-                if (source != null) Open(ForControl(source), copy);
+                if (source != null) OpenControl(source, copy);
             }
             buttonMenu.Items.Add("Open handbook entry", null, (s,e) => OpenFromMenu(false));
             buttonMenu.Items.Add("Copy handbook link", null, (s,e) => OpenFromMenu(true));
@@ -74,7 +88,7 @@ namespace BeamNG.Cad.UI
             using var stream = typeof(ButtonHandbook).Assembly.GetManifestResourceStream("BeamNG.Cad.ButtonHelp");
             using var reader = new StreamReader(stream);
             return new JavaScriptSerializer().Deserialize<CatalogRow[]>(reader.ReadToEnd())
-                .Select(row => new Entry(row.id, row.label, row.description, row.name)).ToArray();
+                .Select(row => new Entry(row.id, row.label, row.description, row.name, row.operations)).ToArray();
         }
 
         internal static Entry Find(string name, string label)
@@ -87,12 +101,20 @@ namespace BeamNG.Cad.UI
         internal static bool Open(Entry entry, bool copy)
         {
             if (entry == null) return false;
-            if (copy) Clipboard.SetText(entry.Link);
-            else Process.Start(new ProcessStartInfo(entry.Link) { UseShellExecute = true });
+            Visit(entry.Link, copy);
             return true;
         }
 
-        internal static ButtonHandbook Attach(Control root)
+        private static void Visit(string link, bool copy)
+        {
+            if (copy) Clipboard.SetText(link);
+            else Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
+        }
+
+        private static readonly ConditionalWeakTable<Control, ButtonHandbook> Roots = new ConditionalWeakTable<Control, ButtonHandbook>();
+        internal static ButtonHandbook Attach(Control root) => Roots.GetValue(root, AttachRoot);
+
+        private static ButtonHandbook AttachRoot(Control root)
         {
             var handbook = new ButtonHandbook();
             handbook.Bind(root);
@@ -115,9 +137,10 @@ namespace BeamNG.Cad.UI
                 }
                 Refresh();
                 button.TextChanged += (s, e) => Refresh();
+                if (button is RegisteredButton command) command.IdentityChanged += Refresh;
                 button.Disposed += (s, e) => hover.SetToolTip(button, null);
                 button.KeyDown += (s, e) => {
-                    if (e.KeyCode == Keys.F1 && Open(ForControl(button), e.Control))
+                    if (e.KeyCode == Keys.F1 && OpenControl(button, e.Control))
                         e.SuppressKeyPress = true;
                 };
             }
@@ -151,11 +174,17 @@ namespace BeamNG.Cad.UI
                 hover.Show(entry.description, parent, point.X + 12, point.Y + 18, hover.AutoPopDelay);
         }
 
+        private static readonly ConditionalWeakTable<ToolStrip, object> Strips = new ConditionalWeakTable<ToolStrip, object>();
         internal static void BindStrip(ToolStrip strip)
         {
+            Entry HelpFor(ToolStripItem item) => item is RegisteredButton.MenuCommand command
+                ? command.Help : item is RegisteredButton.StripCommand stripCommand
+                    ? stripCommand.Help : Find(item.Name, item.Text);
+            if (Strips.TryGetValue(strip, out _)) return;
+            Strips.Add(strip, new object());
             void BindItem(ToolStripItem item)
             {
-                var entry = Find(item.Name, item.Text);
+                var entry = HelpFor(item);
                 if (entry != null) {
                     item.AutoToolTip = false;
                     item.ToolTipText = entry.description + Hint;
@@ -167,7 +196,7 @@ namespace BeamNG.Cad.UI
             strip.ItemAdded += (s, e) => BindItem(e.Item);
             strip.KeyDown += (s, e) => {
                 var item = strip.Items.Cast<ToolStripItem>().FirstOrDefault(i => i.Selected);
-                if (e.KeyCode == Keys.F1 && item != null && Open(Find(item.Name, item.Text), e.Control))
+                if (e.KeyCode == Keys.F1 && item != null && Open(HelpFor(item), e.Control))
                     e.SuppressKeyPress = true;
             };
         }

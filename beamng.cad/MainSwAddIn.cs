@@ -27,7 +27,7 @@ namespace BeamNG.Cad
     [Guid("CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60")]
     [Title("beamng.cad")]
     [Description("Prepare CAD selections and generate BeamNG static frame mods")]
-    public class MainSwAddIn : SwAddInEx
+    public partial class MainSwAddIn : SwAddInEx
     {
         [Title("beamng.cad")]
         [CommandGroupInfo(1, "beamng.cad")]
@@ -123,7 +123,6 @@ namespace BeamNG.Cad
         }
         private ISwTaskPane<DockedProjectHost> projectPane;
         private ProjectWorkspace workspace;
-        private bool installing;
 
         private static EnumCommandGroupSpec CreateWorkspaceCommandSpec(IXCommandManager commandManager)
         {
@@ -138,8 +137,17 @@ namespace BeamNG.Cad
             return spec;
         }
 
-        private static bool CommandHelp(string label) =>
-            (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(ButtonHandbook.Find(null, label), false);
+        private static bool CommandHelp(ButtonHandbook.Entry entry) =>
+            (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(entry, false);
+        internal static SavedFrameReceipt ShowSavedFrame(ISldWorks app, ModelDoc2 model)
+        {
+            var selection = new FrameSelection(app, model);
+            selection.ValidateDocument();
+            var saved = PreparationFile.Read(selection.Document, false);
+            return SavedFrame.Show(app, selection.Document, selection.Configuration, model.GetUpdateStamp(),
+                saved.Frame(selection.Configuration)?.Id, saved.Revision, System.Threading.CancellationToken.None);
+        }
+
         public override void OnConnect()
         {
             var diagnosticSession = DiagnosticLog.Start();
@@ -156,18 +164,17 @@ namespace BeamNG.Cad
             CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
                 OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
-                if (CommandHelp(cmd == FrameCommands.Define ? "Define Frame" : cmd == FrameCommands.Show ? "Show Frame Selection" : "Generate Frame Mod")) return;
+                if (CommandHelp(HelpFor(cmd))) return;
                 var model = Application.Documents.Active?.Model as ModelDoc2;
                 if(model == null) throw new InvalidOperationException("Open an assembly first.");
                 if(cmd == FrameCommands.Show) {
-                    var selection = new FrameSelection(Application.Sw, model);
-                    selection.Show(PreparationFile.Load(selection.Document).Frame(selection.Configuration));
+                    ShowSavedFrame(Application.Sw, model);
                 } else {
                     OpenWorkspace(cmd==FrameCommands.Define?"Frame":"Build");
                 }
             });
             CommandManager.AddCommandGroup<ModCommands>().CommandClick += cmd => Guard(() => {
-                if (CommandHelp(cmd == ModCommands.Install ? "Manage Mod" : "Open Build Folder")) return;
+                if (CommandHelp(HelpFor(cmd))) return;
                 if(cmd == ModCommands.Install) {
                     OpenWorkspace("Delivery");
                 }
@@ -180,7 +187,7 @@ namespace BeamNG.Cad
         }
         private void Guard(Action action) { try { action(); } catch(Exception e) { Application.ShowMessageBox(e.Message, MessageBoxIcon_e.Error); } }
         private void OnButtonClick(Commands_e cmd) => Guard(() => {
-            if (!CommandHelp(cmd.ToString())) OpenWorkspace(cmd == Commands_e.Project ? "Overview" : cmd.ToString());
+            if (!CommandHelp(HelpFor(cmd))) OpenWorkspace(cmd == Commands_e.Project ? "Overview" : cmd.ToString());
         });
         private void OpenWorkspace(string stage)
         {
@@ -198,24 +205,6 @@ namespace BeamNG.Cad
         {
             try { workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null; }
             finally { DiagnosticLog.Stop(); }
-        }
-        private async void Install()
-        {
-            if(installing) return;
-            installing=true;
-            var form=new Form { Text="beamng.cad - Install Mod", Width=750, Height=350, ShowInTaskbar=false };
-            var log=new TextBox { Multiline=true, ReadOnly=true, Dock=DockStyle.Fill, ScrollBars=ScrollBars.Vertical };
-            form.Controls.Add(log);
-            FormClosingEventHandler preventClose=(s,e)=>e.Cancel=installing;
-            form.FormClosing+=preventClose;
-            CreatePopupWindow(form).Show();
-            try {
-                var settings=new ExporterSettings(null);
-                var installed=await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,settings.LastBuildReceipt,
-                    settings.GameDirectory,settings.ModsDirectory,new Progress<string>(line=>log.AppendText(line+System.Environment.NewLine)));
-                log.AppendText("Installed: "+installed+System.Environment.NewLine);
-            } catch(Exception e) { log.AppendText(e.Message); }
-            finally { installing=false;form.FormClosing-=preventClose; }
         }
     }
 }

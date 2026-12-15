@@ -51,10 +51,12 @@ import HullComparison from '../../../components/HullComparison.astro';
    document's current view: arrange the angle, zoom and visible components first.
    The manager hides during capture and shows the resulting thumbnail for review.
    You can also choose an image or **Use hull image** to make a thumbnail from the
-   build's actual hull. **Save for future builds** persists
+   build's actual hull. For a refit on an existing graph, the thumbnail
+   draws the saved beam edges. **Save for future builds** persists
    these settings; **Apply to selected build** creates a new package revision
    without regenerating geometry. Then **Install selected build** installs it.
-   **Choose build** switches to a previous receipt; folder buttons open its output
+   **Choose build** saves a matching receipt as the project's selection.
+   The folder buttons open its output
    or the configured mods folder. Enable **Reinstall / overwrite** to replace even
    an identical installed ZIP, with a backup. Installation does not launch BeamNG.
 
@@ -84,6 +86,21 @@ The mod profile is `%LOCALAPPDATA%\beamng.cad\mod-profile.json`, with managed JP
 images beside it in `mod-images`. Images are normalized to 1024x576 without
 distortion and included as `default.jpg` and `base.jpg`. Package revisions retain
 their parent receipt; original builds and geometry remain unchanged.
+
+## Change the saved frame definition
+
+**Use current selection** shows the resolved selection for confirmation.
+Reselect if the geometry changes before you confirm. A replacement keeps
+the frame ID and the hull settings shown in the editor. **Reset hull defaults**
+returns the controls to their starting values. With a saved frame, wait for
+the save and check the preparation log before switching documents. A reopened
+assembly requires a fresh review of any discarded changes.
+
+**Remove assignment** clears the frame for this configuration. Other
+configurations and the frame group already in the vehicle project stay in
+place. Review that group before another build. See
+[frame definition edits](/reference/automation-api/#edit-the-frame-definition)
+for the revision and body checks.
 
 ## Resume and refresh saved work
 

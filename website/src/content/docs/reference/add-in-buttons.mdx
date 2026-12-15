@@ -3,6 +3,7 @@ title: SolidWorks add-in buttons
 description: What each documented control does and which public operation implements it.
 ---
 import reference from '../../../data/api-reference.json';
+import { controls } from '../../../handbook/panels';
 import ButtonLookup from '../../../components/ButtonLookup.astro';
 export const buttons = reference.buttons;
 
@@ -16,7 +17,20 @@ Hover over a button for its description. Focus a workspace or dialog button and 
   {buttons.filter(b => b.group === group).map(b => <section id={b.id} data-button-entry>
     <h3><a href={'#'+b.id}>{b.label}</a></h3>
     <p>{b.description}</p>
+    {controls.has(b.id) && <a href={'../workspace-panels/#'+b.id}>Show in workspace</a>}
     {b.operations ? <p>Public API · {b.operations.map((id,i) => <>{i > 0 ? ', ' : ''}<a href={'../automation-api/#'+id.replaceAll('.', '-')}>{id}</a></>)}</p> :
       <p>{b.coverage === 'interface' ? 'Interface control' : 'API counterpart pending'}</p>}
   </section>)}
 </section>)}
+
+## Older button links
+
+<section id="capture-draft-points">
+  <h3>Capture in the point dialog</h3>
+  The dialog confirms <a href="#capture">Capture</a>. Both individual points and a midpoint use the same saved mount operation.
+</section>
+
+<section id="convert-current-layout">
+  <h3>Convert current layout</h3>
+  The preset conversion command was removed. To replace a graph from reviewed data, use <a href="#import-reviewed-graph">Import reviewed graph</a> and review the draft before applying it.
+</section>

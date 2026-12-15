@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,9 +28,23 @@ class ApiProgressTests(unittest.TestCase):
     def test_checkpoint_fits_the_dashboard_milestone_limits(self):
         snapshot = report(self.root)["snapshot"]
         self.assertLessEqual(len(snapshot["next"].encode("utf-16-le")) // 2, 400)
-        self.assertIn(len(snapshot["milestones"]), range(1, 51))
+        checkpoint = json.loads((self.root / "checkpoint.json").read_bytes())
+        self.assertEqual(len(snapshot["milestones"]), len(checkpoint["milestones"]))
+        self.assertIn(len(snapshot["milestones"]), range(1, 1025))
         for row in snapshot["milestones"]:
             self.assertIn(len(row["label"].encode("utf-16-le")) // 2, range(1, 101))
+
+    @unittest.skipUnless(shutil.which("node"), "Dashboard validator requires Node")
+    def test_dashboard_accepts_the_full_checkpoint_and_roadmap(self):
+        root = CAMPAIGN.parents[1]
+        snapshots = [report(CAMPAIGN, inventory)["snapshot"] for inventory in (None, root)]
+        subprocess.run(["node", "--input-type=module", "-e", """
+            import {readFileSync} from 'node:fs';
+            import {validMilestones} from './tools/mochi_campaign/dashboard/public/report-contract.js';
+            for (const snapshot of JSON.parse(readFileSync(0, 'utf8'))) {
+                if (!validMilestones(snapshot)) throw new Error('Dashboard refused API checkpoint');
+            }
+        """], cwd=root, input=json.dumps(snapshots), text=True, check=True)
 
     def test_delivery_inspection_distinguishes_selected_and_installed_revisions(self):
         gate_id = "package-inspect-delivery"
@@ -68,6 +83,37 @@ class ApiProgressTests(unittest.TestCase):
         gate["receiptSha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         checkpoint.write_text(json.dumps(state))
         self.assertEqual(self.status(gate_id), "failed")
+
+    def test_companion_verdict_rejects_ambiguous_reduced_observations(self):
+        gate_id = "companion-open-linked"
+        path = self.root / "receipts" / (gate_id + ".json")
+        original = path.read_bytes()
+        checkpoint = self.root / "checkpoint.json"
+        state = json.loads(checkpoint.read_bytes())
+        gate = next(row for row in state["milestones"] if row["id"] == gate_id)
+        for case in ("duplicate", "boolean", "false guards", "repeated guard", "extra role",
+                     "blank configuration", "loading configuration"):
+            with self.subTest(case=case):
+                receipt = json.loads(original)
+                if case == "boolean":
+                    receipt["version"] = True
+                elif case == "false guards":
+                    receipt["guards"] = dict.fromkeys(receipt["guards"], False)
+                elif case == "repeated guard":
+                    receipt["guards"].append("stale_receipt")
+                elif case == "extra role":
+                    receipt["observations"]["source-button"]["previous"] = {}
+                elif case in ("blank configuration", "loading configuration"):
+                    for roles in receipt["observations"].values():
+                        for observed in roles.values():
+                            observed["configuration"] = " " if case == "blank configuration" else "??Config??"
+                raw = json.dumps(receipt).encode()
+                if case == "duplicate":
+                    raw = b'{"guards":false,' + raw[1:]
+                path.write_bytes(raw)
+                gate["receiptSha256"] = hashlib.sha256(raw).hexdigest()
+                checkpoint.write_text(json.dumps(state))
+                self.assertEqual(self.status(gate_id), "failed")
 
     def test_reopening_requires_the_correct_profile_and_source_on_each_route(self):
         path = self.root / "receipts/project-open-saved.json"

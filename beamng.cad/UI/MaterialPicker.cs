@@ -7,7 +7,6 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using BeamNG.Cad.Preparation;
-using ISldWorks = SolidWorks.Interop.sldworks.ISldWorks;
 
 namespace BeamNG.Cad.UI
 {
@@ -165,22 +164,22 @@ namespace BeamNG.Cad.UI
             DialogResult = DialogResult.OK;
         }
 
-        internal static NativeMaterialChoice Pick(Form owner, ISldWorks app, int targetCount, Action<string> report)
-            => Pick(owner, app, targetCount, report, null);
-
-        internal static NativeMaterialChoice Pick(Form owner, ISldWorks app, int targetCount, Action<string> report,
-            IReadOnlyList<string> targetScope)
+        internal static CadMaterialOption Pick(Form owner, CadMaterialReview review, Action<string> report,
+            IReadOnlyList<string> targetScope = null)
         {
             var elapsed = Stopwatch.StartNew();
-            var catalog = MaterialDatabaseCatalog.Capture(app);
-            var choices = catalog.GetChoices();
-            using (var picker = new MaterialPicker(choices, catalog.CatalogueWarnings, targetCount, targetScope))
+            var choices = review.Choices.Select(option => option.Choice).ToArray();
+            using (var picker = new MaterialPicker(choices, review.Warnings, review.Targets.Count, targetScope))
             {
                 report("Material catalogue and picker setup: " + elapsed.ElapsedMilliseconds + " ms.");
-                foreach (var warning in catalog.CatalogueWarnings) report(warning);
+                foreach (var warning in review.Warnings) report(warning);
                 elapsed.Restart();
                 var previousContext = SynchronizationContext.Current;
-                try { return picker.ShowDialog(owner) == DialogResult.OK ? picker.Choice : null; }
+                try
+                {
+                    return picker.ShowDialog(owner) == DialogResult.OK
+                        ? review.Choices.Single(option => ReferenceEquals(option.Choice, picker.Choice)) : null;
+                }
                 finally
                 {
                     SynchronizationContext.SetSynchronizationContext(previousContext);

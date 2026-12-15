@@ -4,8 +4,12 @@
       "id": "open-source-project",
       "group": "Workspace",
       "label": "Open source project",
-      "description": "Open the source assembly and project linked to the selected companion.",
-      "coverage": "planned"
+      "description": "Open the reviewed source assembly and saved project, even if the companion assembly is missing.",
+      "coverage": "public",
+      "operations": [
+        "companion.reviewWorkspace",
+        "companion.openWorkspace"
+      ]
     },
     {
       "id": "save-seat-camera",
@@ -324,8 +328,8 @@
       "id": "continue-with-imported-template",
       "group": "Workspace",
       "label": "Continue with imported template",
-      "description": "Continue editing the project using its imported physics definition.",
-      "coverage": "planned"
+      "description": "Open Appearance to choose visual assignments for the imported physics. This keeps the existing definition.",
+      "coverage": "interface"
     },
     {
       "id": "apply-settings",
@@ -338,15 +342,15 @@
       "id": "discard-changes",
       "group": "Workspace",
       "label": "Discard changes",
-      "description": "Restore the saved settings in this editor.",
-      "coverage": "planned"
+      "description": "Restore the settings shown at the last load or Apply. Saved files stay unchanged.",
+      "coverage": "interface"
     },
     {
       "id": "browse",
       "group": "Workspace",
       "label": "Browse…",
-      "description": "Choose the file or directory required by this setting.",
-      "coverage": "planned"
+      "description": "Put a file or folder path in this editor. Apply settings saves it.",
+      "coverage": "interface"
     },
     {
       "id": "close",
@@ -434,8 +438,11 @@
       "group": "Materials and joints",
       "name": "ShowMaterialBodyInSolidWorks",
       "label": "Show in SolidWorks",
-      "description": "Select one material audit row to highlight its individual body in the assembly.",
-      "coverage": "planned"
+      "description": "Highlight one audited body in the active assembly. Refresh after a model or assignment change.",
+      "coverage": "public",
+      "operations": [
+        "material.showCadBody"
+      ]
     },
     {
       "id": "edit",
@@ -775,22 +782,34 @@
       "id": "set-material-for-current-cad-selection",
       "group": "Materials and joints",
       "label": "Set material for current CAD selection",
-      "description": "Choose a material for the selected CAD bodies.",
-      "coverage": "planned"
+      "description": "Review solid bodies in the current selection and apply a material to their source parts. Save changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "set-material-for-saved-component",
       "group": "Materials and joints",
       "label": "Set material for saved component",
-      "description": "Apply a material to the component's saved body selection.",
-      "coverage": "planned"
+      "description": "Review the saved component's solid bodies. Instances sharing the same part configuration share the change.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "refresh-materials",
       "group": "Materials and joints",
       "label": "Refresh materials",
-      "description": "Read current material assignments and update the review.",
-      "coverage": "planned"
+      "description": "Read SolidWorks materials on the saved bodies. Review assignment sources, SI properties and any missing or stale targets.",
+      "coverage": "public",
+      "operations": [
+        "material.auditCad",
+        "material.readCadGroup"
+      ]
     },
     {
       "id": "review-materials",
@@ -803,43 +822,60 @@
       "id": "assign-to-cad-selection",
       "group": "Materials and joints",
       "label": "Assign to CAD selection…",
-      "description": "Choose and apply a physical material to the current CAD selection.",
-      "coverage": "planned"
+      "description": "Review the selected bodies and the part scope of any surfaces. Save the changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "select-shown-missing-materials",
       "group": "Materials and joints",
       "label": "Select shown missing materials",
-      "description": "Select the displayed bodies with missing material assignments.",
-      "coverage": "planned"
+      "description": "Select eligible rows with missing assignments in this filtered list. Choose Assign material to change the parts.",
+      "coverage": "interface"
     },
     {
       "id": "assign-material",
       "group": "Materials and joints",
       "label": "Assign material…",
-      "description": "Choose a material for the selected review rows.",
-      "coverage": "planned"
+      "description": "Check the selected audit rows and the part configurations shared by surfaces before applying. Save the changes in SolidWorks.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "set-sheet-thickness",
       "group": "Materials and joints",
       "label": "Set sheet thickness…",
-      "description": "Edit sheet thickness used for the selected physical component.",
-      "coverage": "planned"
+      "description": "Focus the thickness editor for one group or set a shared thickness in millimetres for several groups.",
+      "coverage": "public",
+      "operations": [
+        "material.setSheetThickness"
+      ]
     },
     {
       "id": "coilover-mass-material",
       "group": "Materials and joints",
       "label": "Coilover mass material…",
-      "description": "Choose the mass material for the selected coilover group.",
-      "coverage": "planned"
+      "description": "Choose a project mass override for selected coilover bodies. Native CAD materials stay unchanged.",
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "apply-thickness",
       "group": "Materials and joints",
       "label": "Apply thickness",
-      "description": "Save the edited thickness on the selected sheet component.",
-      "coverage": "planned"
+      "description": "Save the entered thickness in metres for all sheets in the reviewed groups.",
+      "coverage": "public",
+      "operations": [
+        "material.setSheetThickness"
+      ]
     },
     {
       "id": "check-contact",
@@ -901,36 +937,52 @@
       "id": "bind-reviewed-joint",
       "group": "Materials and joints",
       "label": "Bind reviewed joint",
-      "description": "Use the reviewed mate-derived joint as the selected datum.",
-      "coverage": "planned"
+      "description": "Choose an approved joint on the selected hardpoint or driveline endpoint owner. Review the point and axis before saving.",
+      "coverage": "public",
+      "operations": [
+        "joint.bindReviewed",
+        "driveline.bindJoint"
+      ]
     },
     {
       "id": "bind-joint-centre-and-axis",
       "group": "Materials and joints",
       "label": "Bind joint centre and axis",
-      "description": "Bind the selected joint's center and axis to the driveline endpoint.",
-      "coverage": "planned"
+      "description": "Bind this approved joint to the endpoint. A separate axis point still determines direction.",
+      "coverage": "public",
+      "operations": [
+        "driveline.bindJoint"
+      ]
     },
     {
       "id": "bind-selected-joint",
       "group": "Materials and joints",
       "label": "Bind selected joint",
-      "description": "Use the selected joint for the active binding.",
-      "coverage": "planned"
+      "description": "Use the joint centre or keep the existing captured or mirrored point on this joint.",
+      "coverage": "public",
+      "operations": [
+        "joint.bindReviewed"
+      ]
     },
     {
       "id": "mirror-from-opposite-side",
       "group": "Materials and joints",
       "label": "Mirror from opposite side",
-      "description": "Create a datum from the reviewed point on the opposite side.",
-      "coverage": "planned"
+      "description": "Link the empty hardpoint to the opposite captured point across BeamNG X = 0.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "remove-mirrored-point",
       "group": "Materials and joints",
       "label": "Remove mirrored point",
-      "description": "Remove the derived datum so another reference can be supplied.",
-      "coverage": "planned"
+      "description": "Remove the selected mirror link and retain the original captured point.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "approve-joint",
@@ -964,15 +1016,21 @@
       "id": "mirror-left-to-right",
       "group": "Materials and joints",
       "label": "Mirror left → right",
-      "description": "Generate right-side datums from the reviewed left-side references.",
-      "coverage": "planned"
+      "description": "Fill empty right hardpoints from reviewed left captures. Keep existing bindings.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "mirror-right-to-left",
       "group": "Materials and joints",
       "label": "Mirror right → left",
-      "description": "Generate left-side datums from the reviewed right-side references.",
-      "coverage": "planned"
+      "description": "Fill empty left hardpoints from reviewed right captures. Keep existing bindings.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "save-parameters",
@@ -997,17 +1055,24 @@
     },
     {
       "id": "apply-driveline-changes",
+      "name": "DrivelineApply",
       "group": "Driveline and suspension",
       "label": "Apply driveline changes",
-      "description": "Commit the edited powertrain graph to the vehicle project.",
-      "coverage": "planned"
+      "description": "Save the edited graph to the reviewed project. Remove unused shaft measurements and save canvas positions separately. Check graph before building.",
+      "coverage": "public",
+      "operations": [
+        "driveline.applyGraph"
+      ]
     },
     {
       "id": "fill-missing-4wd-sample-ratios",
       "group": "Driveline and suspension",
       "label": "Fill missing 4WD sample ratios",
-      "description": "Fill only missing reduction ratios with the four-wheel-drive example values.",
-      "coverage": "planned"
+      "description": "Restore only missing ratios in the original 4WD sample. Keep explicit ratios, including 1:1.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "graph",
@@ -1020,50 +1085,60 @@
       "id": "new-empty-graph",
       "group": "Driveline and suspension",
       "label": "New empty graph",
-      "description": "Start a driveline draft with no devices or connections.",
-      "coverage": "planned"
-    },
-    {
-      "id": "convert-current-layout",
-      "group": "Driveline and suspension",
-      "label": "Convert current layout",
-      "description": "Create an editable device graph from the current driveline layout.",
-      "coverage": "planned"
+      "description": "Start an empty version 3 draft. Resolve pending edits before replacing the current draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ]
     },
     {
       "id": "import-reviewed-graph",
       "group": "Driveline and suspension",
       "label": "Import reviewed graph",
-      "description": "Import a reviewed driveline definition into the editor.",
-      "coverage": "planned"
+      "description": "Read a standalone graph or the driveline in a reviewed definition. Check its saved owners before replacing the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ]
     },
     {
       "id": "add-device",
       "group": "Driveline and suspension",
       "label": "Add device",
-      "description": "Add the selected kind of device to the current graph.",
-      "coverage": "planned"
+      "description": "Add a device and its ports to the draft. Use the selected physical CAD group when dropping a group.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "save-settings",
       "group": "Driveline and suspension",
       "label": "Save settings",
-      "description": "Save the values for the selected driveline device.",
-      "coverage": "planned"
+      "description": "Update device and port names and finite settings in the draft. Clear a setting by leaving its field empty.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineSaveSettings"
     },
     {
       "id": "add-launch-clutch",
       "group": "Driveline and suspension",
       "label": "Add launch clutch…",
-      "description": "Insert a launch clutch in the selected power flow.",
-      "coverage": "planned"
+      "description": "Insert a launch clutch after the engine and retain the downstream connection in the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineRepairLaunchClutch"
     },
     {
       "id": "name-and-settings",
       "group": "Driveline and suspension",
       "label": "Name and settings…",
-      "description": "Open the selected device's name and parameter editor.",
-      "coverage": "planned"
+      "description": "Open the selected device's editor. Save settings updates the draft. Apply driveline changes saves it to the project.",
+      "coverage": "interface"
     },
     {
       "id": "measure-shaft",
@@ -1111,22 +1186,30 @@
       "id": "use-a-wheel-halfshaft",
       "group": "Driveline and suspension",
       "label": "Use a wheel halfshaft",
-      "description": "Bind the highlighted connection to a wheel halfshaft.",
-      "coverage": "planned"
+      "description": "Replace the selected torque connection to a wheel with an ideal halfshaft in the draft.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineUseHalfshaft"
     },
     {
       "id": "split-section",
       "group": "Driveline and suspension",
       "label": "Split section",
-      "description": "Divide the selected driveline section at a new connection.",
-      "coverage": "planned"
+      "description": "Divide the selected fixed-axis section at a new shared centre. Assign the new section separately.",
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ],
+      "name": "DrivelineSplitSection"
     },
     {
       "id": "inspect-device",
       "group": "Driveline and suspension",
       "label": "Inspect device",
-      "description": "Show the graph device that owns the selected endpoint.",
-      "coverage": "planned"
+      "description": "Show the device that owns this socket in the inspector. The draft graph stays unchanged.",
+      "coverage": "interface"
     },
     {
       "id": "show-cad",
@@ -1181,14 +1264,14 @@
       "id": "keep-current-values",
       "group": "Driveline and suspension",
       "label": "Keep current values",
-      "description": "Keep the existing spring values during measurement review.",
-      "coverage": "planned"
+      "description": "Close the review and keep the current spring dimensions. The captured CAD reference remains saved.",
+      "coverage": "interface"
     },
     {
       "id": "use-measured-values",
       "group": "Driveline and suspension",
       "label": "Use measured values",
-      "description": "Use the CAD measurements as the spring geometry inputs.",
+      "description": "Copy the measured dimensions into this spring's editor. Review the turns before choosing Save spring geometry settings.",
       "coverage": "planned"
     },
     {
@@ -1279,29 +1362,38 @@
       "id": "use-saved-frame",
       "group": "Frame",
       "label": "Use saved frame",
-      "description": "Use the frame assignment stored for this assembly configuration.",
-      "coverage": "planned"
+      "description": "Save the reviewed solid bodies and hull settings in the source project for this configuration. Calibrate the frame again before building.",
+      "coverage": "public",
+      "operations": [
+        "frame.useSaved"
+      ]
     },
     {
       "id": "define-edit-frame",
       "group": "Frame",
       "label": "Define / edit frame...",
-      "description": "Open the frame assignment editor.",
-      "coverage": "planned"
+      "description": "Open or activate the Frame editor to review the selection. Use saved frame separately to assign the group.",
+      "coverage": "interface"
     },
     {
       "id": "use-current-selection",
       "group": "Frame",
       "label": "Use current selection",
-      "description": "Replace the frame body assignment with the current CAD selection.",
-      "coverage": "planned"
+      "description": "Review the selected solid bodies and save the frame beside this assembly. Keep the current frame ID and hull settings.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "show-saved-selection",
       "group": "Frame",
       "label": "Show saved selection",
-      "description": "Highlight the saved frame assignment in SolidWorks.",
-      "coverage": "planned"
+      "description": "Highlight the saved frame in this assembly. Reopen Frame if the selection changed on disk.",
+      "coverage": "public",
+      "operations": [
+        "frame.showSaved"
+      ]
     },
     {
       "id": "move-selection-to-tabs",
@@ -1321,15 +1413,22 @@
       "id": "load-frame-data",
       "group": "Frame",
       "label": "Load frame data",
-      "description": "Load saved preparation data for the current frame.",
-      "coverage": "planned"
+      "description": "Resolve lightweight components in the reviewed frame and inspect solid body materials without replacing the current selection.",
+      "coverage": "public",
+      "operations": [
+        "frame.loadSaved",
+        "material.readCadGroup"
+      ]
     },
     {
       "id": "remove-assignment",
       "group": "Frame",
       "label": "Remove assignment",
-      "description": "Remove the frame assignment for this configuration and invalidate its preview.",
-      "coverage": "planned"
+      "description": "Remove the saved frame for this configuration and invalidate its preview. The separate project group stays in place.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "choose-build-directory",
@@ -1342,8 +1441,12 @@
       "id": "set-material-for-saved-frame",
       "group": "Frame",
       "label": "Set material for saved frame",
-      "description": "Choose the CAD material for the saved frame selection.",
-      "coverage": "planned"
+      "description": "Review the saved frame's solid bodies and assign a CAD material. Save the changed parts and prepare again.",
+      "coverage": "public",
+      "operations": [
+        "material.reviewCadAssignment",
+        "material.applyCadAssignment"
+      ]
     },
     {
       "id": "live-proxy-preview",
@@ -1454,8 +1557,11 @@
       "id": "reset-hull-defaults",
       "group": "Frame",
       "label": "Reset hull defaults",
-      "description": "Restore the hull preparation controls to their default values.",
-      "coverage": "planned"
+      "description": "Restore the hull defaults. With a saved frame, the editor saves these settings after a short delay.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "start-preview",
@@ -1645,8 +1751,11 @@
       "id": "choose-build",
       "group": "Build and delivery",
       "label": "Choose build...",
-      "description": "Select a completed package receipt to inspect or customize.",
-      "coverage": "planned"
+      "description": "Verify the selected receipt and ZIP, then remember that build for the open project. Refresh if the project changed.",
+      "coverage": "public",
+      "operations": [
+        "package.selectBuild"
+      ]
     },
     {
       "id": "follow-latest-package",
@@ -1669,15 +1778,21 @@
       "id": "choose-image",
       "group": "Build and delivery",
       "label": "Choose image...",
-      "description": "Select an image to use as the vehicle thumbnail.",
-      "coverage": "planned"
+      "description": "Fit an image into a new selector JPEG without stretching it. Save the profile to keep the reference.",
+      "coverage": "public",
+      "operations": [
+        "package.createPreview"
+      ]
     },
     {
       "id": "use-hull-image",
       "group": "Build and delivery",
       "label": "Use hull image",
-      "description": "Use the saved hull rendering as the package image.",
-      "coverage": "planned"
+      "description": "Render the selected build's hull as a selector JPEG. Check the parent build if the hull is missing, or choose an image.",
+      "coverage": "public",
+      "operations": [
+        "package.createPreview"
+      ]
     },
     {
       "id": "capture-solidworks-viewport",
@@ -1690,29 +1805,40 @@
       "id": "remove-image",
       "group": "Build and delivery",
       "label": "Remove image",
-      "description": "Remove the selected thumbnail override.",
-      "coverage": "planned"
+      "description": "Clear the draft thumbnail. Save the profile to remember the change. The image file and existing ZIP stay in place.",
+      "coverage": "interface"
     },
     {
       "id": "save-for-future-builds",
       "group": "Build and delivery",
       "label": "Save for future builds",
-      "description": "Save customization choices as defaults for subsequent builds.",
-      "coverage": "planned"
+      "description": "Save the vehicle profile and preview reference. Reopen the manager if another window edited the profile. Apply separately to update the selected package.",
+      "coverage": "public",
+      "operations": [
+        "package.saveProfile"
+      ]
     },
     {
       "id": "apply-to-selected-build",
       "group": "Build and delivery",
       "label": "Apply to selected build",
-      "description": "Apply the reviewed customization to the selected package.",
-      "coverage": "planned"
+      "description": "Save the profile, create a new package from the reviewed build and select it. The parent and installed ZIP stay in place. Review the child before installing.",
+      "coverage": "public",
+      "operations": [
+        "package.saveProfile",
+        "package.applyProfile",
+        "package.selectBuild"
+      ]
     },
     {
       "id": "install-selected-build",
       "group": "Build and delivery",
       "label": "Install selected build",
-      "description": "Install the selected completed package in the configured mods directory.",
-      "coverage": "planned"
+      "description": "Install the reviewed ZIP in the configured mods folder. Replacement keeps a backup. A matching ZIP stays in place unless you request reinstall. Refresh after another edit.",
+      "coverage": "public",
+      "operations": [
+        "package.install"
+      ]
     },
     {
       "id": "refresh-status",
@@ -1822,24 +1948,31 @@
       "id": "remove-driveline-selection",
       "group": "Driveline and suspension",
       "label": "Remove graph selection",
-      "description": "Remove the selected device or connection from the driveline draft.",
+      "description": "Remove the selected graph record. Removing a device also removes its connected routes. Apply to save the draft.",
       "name": "DrivelineRemoveSelected",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "driveline.editDraft"
+      ]
     },
     {
       "id": "refresh-companion-geometry",
       "group": "Components",
-      "label": "Refresh selected geometry from source",
-      "description": "Recopy the selected source bodies and update the companion revision.",
+      "label": "Refresh assigned geometry too",
+      "description": "Include assigned geometry when you next choose Update companion assembly. Checking this box leaves the current revision unchanged.",
       "name": "RefreshCompanionGeometry",
-      "coverage": "planned"
+      "coverage": "interface"
     },
     {
       "id": "load-4wd-sample",
       "group": "Driveline and suspension",
       "label": "Load 4WD sample",
-      "description": "Load the sample four-wheel-drive graph into the driveline editor.",
-      "coverage": "planned"
+      "description": "Load the 4WD draft with project ratios. Leave ambiguous housings and all shaft sections unassigned.",
+      "coverage": "public",
+      "operations": [
+        "driveline.prepareDraft"
+      ],
+      "name": "DrivelineSample"
     },
     {
       "id": "fit",
@@ -1852,8 +1985,11 @@
       "id": "check-graph",
       "group": "Driveline and suspension",
       "label": "Check graph",
-      "description": "Resolve pending graph edits and check the driveline for invalid connections.",
-      "coverage": "planned"
+      "description": "Resolve pending edits and refresh referenced CAD points. Check torque paths for invalid connections before saving the refreshed points and route report.",
+      "coverage": "public",
+      "operations": [
+        "driveline.checkGraph"
+      ]
     },
     {
       "id": "delete-weld",
@@ -1874,7 +2010,10 @@
       "group": "SolidWorks command bar",
       "label": "Show Frame Selection",
       "description": "Highlight the saved frame selection in the active assembly configuration.",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "frame.showSaved"
+      ]
     },
     {
       "id": "generate-frame-mod-command",
@@ -1926,13 +2065,6 @@
       "coverage": "interface"
     },
     {
-      "id": "capture-draft-points",
-      "label": "Capture",
-      "description": "Add the selected CAD points to the attachment draft using the chosen point names.",
-      "group": "Materials and joints",
-      "coverage": "planned"
-    },
-    {
       "id": "scan-native-mates",
       "label": "Scan native mates",
       "description": "Read assembly mates from the active configuration for joint review.",
@@ -1972,14 +2104,20 @@
       "label": "Use SolidWorks material for selected bodies",
       "description": "Use the native material assignment for the selected coilover bodies.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "reset-selected-coilover-groups-to-solidworks-materials",
       "label": "Reset selected coilover groups to SolidWorks materials",
-      "description": "Clear material overrides on the selected coilover groups.",
+      "description": "Clear every override in the selected groups, including old entries for reassigned bodies. Resolve duplicate physical ownership first.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "sketch-points-view",
@@ -2049,28 +2187,41 @@
       "label": "Steel (7,850 kg/m³)",
       "description": "Use this density for the selected coilover bodies when calculating mass.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "6061-aluminum-2-700-kg-m",
       "label": "6061 aluminum (2,700 kg/m³)",
       "description": "Use this density for the selected coilover bodies when calculating mass.",
       "group": "Materials and joints",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "material.setCoiloverMaterial"
+      ]
     },
     {
       "id": "locate-existing-companion",
       "group": "Workspace",
       "label": "Locate existing companion...",
-      "description": "Choose a working-assembly.json receipt, review the source and companion pair, and save the selected link.",
-      "coverage": "planned"
+      "description": "Review the original working-assembly.json and current source choice before saving both companion links. Review again if either selection changes.",
+      "coverage": "public",
+      "operations": [
+        "companion.attach"
+      ]
     },
     {
       "id": "open-current-companion",
       "group": "Workspace",
       "label": "Open current companion",
-      "description": "Activate the companion assembly and project currently selected by the source project.",
-      "coverage": "planned"
+      "description": "Open the companion selected by the source project. If the link changes, reopen Project and review the destination.",
+      "coverage": "public",
+      "operations": [
+        "companion.reviewWorkspace",
+        "companion.openWorkspace"
+      ]
     },
     {
       "id": "show-project-file-in-folder",
@@ -2247,6 +2398,389 @@
           ],
           "handledBy": "headless",
           "reply": "pinned offline artifact or validation error"
+        }
+      },
+      {
+        "id": "driveline.prepareDraft",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256. Choose empty, sample or import. For import supply standalone graph JSON or a reviewed definition with a driveline. For sample supply the full working parameter map or use saved values."
+        ],
+        "acceptedProvenance": [
+          "Use the saved physical groups for the reviewed project. The 4WD sample assigns unique housings and leaves ambiguous groups and shaft sections open."
+        ],
+        "outputs": [
+          "Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."
+        }
+      },
+      {
+        "id": "driveline.editDraft",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256. Supply a version 3 graph with lengths in metres. Choose add with a type and optional group, ratios with optional working parameters, or settings, clutch, halfshaft, split or remove with a record kind and ID. Settings replace names and editable parameter values."
+        ],
+        "acceptedProvenance": [
+          "Use the current graph and saved owners. Identify ports within the selected device. Keep existing record IDs when editing links and sections."
+        ],
+        "outputs": [
+          "Project ID, vehicle namespace and revision, action, input graph hash where applicable, draft graph JSON and SHA-256, selected record kind and ID when created or edited. No project or layout writes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the returned draft or correct the identified input. Use driveline.applyGraph separately to save changes."
+        }
+      },
+      {
+        "id": "driveline.checkGraph",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Configured component worker"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, document path, configuration, update stamp, cancellation token and optional settings path."
+        ],
+        "acceptedProvenance": [
+          "A saved graph with physical owners from this assembly. Refresh its referenced CAD anchors before checking the torque path."
+        ],
+        "outputs": [
+          "Project and graph identities, refreshed anchor IDs, device, shaft and route counts, checked report path and SHA-256. Live measurements and vehicle motion require their own checks."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "SolidWorks automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Return the checked report and saved project hash or identify a stale input, unresolved reference or connection to repair."
+        }
+      },
+      {
+        "id": "driveline.applyGraph",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.DrivelineEdit.Apply",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, project ID and SHA-256, graph JSON version 1 to 3 with devices, endpoints, shafts and connections. Supply lengths in metres and device settings as a JSON object."
+        ],
+        "acceptedProvenance": [
+          "Reviewed graph draft against the opened project. Assigned groups, moving members and saved datums must belong to this project. Unassigned sockets can remain in a draft."
+        ],
+        "outputs": [
+          "Project identity and revisions, normalized graph version and SHA-256, joint workspace mode, retained and removed anchor IDs and pending cleanup files. Canvas positions are separate."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Driveline editor",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved graph receipt or explain which owner, reference or revision to review. Check graph separately before building."
+        }
+      },
+      {
+        "id": "material.auditCad",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Supply the saved project path, ID and SHA-256. Use the active saved assembly, configuration and update stamp."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Review all saved material targets, unavailable groups, assignment sources, SI values, project mass overrides and thickness issues."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.readCadGroup",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Supply role component and the saved project path, ID, SHA-256 and group ID, or role frame and the saved frame ID."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Read the saved group and inspect its material fingerprint and body properties in SI units."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.showCadBody",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Pass the current project audit and one of its resolved body rows from the same SolidWorks session."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Select and verify the audited body. Report its identity and restore the previous selection on failure."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.reviewCadAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Assembly, configuration, update stamp and scope. Use the project path, identity and SHA-256 for an audit with original rows, selection, solidSelection or component. Give a group ID for component or frame."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Reviewed occurrence IDs, unique targets, part inheritance scope and available database entries with hashes. No material changes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "material.applyCadAssignment",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [
+          "Owning SolidWorks STA",
+          "Active source assembly"
+        ],
+        "inputs": [
+          "Version 1 and cancellation token. Original review and one material option from that review on the same STA. Recheck project and frame revisions, CAD ownership and material source before applying."
+        ],
+        "acceptedProvenance": [
+          "Current saved owners in the active assembly and configuration. Refresh after any change to the model or project."
+        ],
+        "outputs": [
+          "Confirmed writes, unchanged and unconfirmed targets, cancellation, affected occurrences, possible writes and diagnostics. Use Save All in SolidWorks to persist changes."
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks automation",
+            "Materials editor"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "joint.bindReviewed",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Bind",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Request ID, component ID, approved joint ID and point mode. Supply the retained anchor or mirror request ID when keeping a point."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new hardpoint, joint centre in metres, axis, workspace mode, catalog hash and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
+        }
+      },
+      {
+        "id": "driveline.bindJoint",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Endpoint ID, component ID and approved joint ID. The saved moving member and any separate axis reference must be compatible."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new endpoint binding, approved joint centre in metres, axis, member and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
+        }
+      },
+      {
+        "id": "joint.mirrorPoints",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Mirror",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Use add or remove with a destination request ID. Use leftToRight or rightToLeft to fill empty opposite hardpoints."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new binding links across BeamNG X = 0, owners, workspace mode and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
+        }
+      },
+      {
+        "id": "material.setSheetThickness",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, distinct group IDs and thickness in metres (0.00001 to 1)."
+        ],
+        "acceptedProvenance": [
+          "Groups using CAD mass with sheet mass enabled. The bulk dialog converts millimetres to metres."
+        ],
+        "outputs": [
+          "Previous and saved thickness in metres per group and the saved project hash."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Materials page",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved mass inputs or identify a stale or invalid selection"
+        }
+      },
+      {
+        "id": "material.setCoiloverMaterial",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, ID and SHA-256, group IDs mapped to selected body IDs, scope bodies or groups and an override key or null."
+        ],
+        "acceptedProvenance": [
+          "Use steel or aluminum_6061 for selected bodies on coilover groups using CAD mass. Each affected current body needs a single physical owner. Pass null to reset selected bodies or all bodies of selected groups."
+        ],
+        "outputs": [
+          "Previous and saved override keys per body and the saved project hash. Whole-group reset flags cleared overrides for former members with RetiredOverride. Other groups and native materials remain unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Materials page",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved mass inputs or identify a stale or invalid selection"
         }
       },
       {
@@ -2697,6 +3231,34 @@
         }
       },
       {
+        "id": "companion.attach",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
+        "dependencies": [
+          "Shipped .NET assembly and saved project pair"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1 requesting project path and SHA-256, original working-assembly.json path, optional expected project ID and namespace",
+          "Inspect the source, working and prior selection revisions before Commit"
+        ],
+        "acceptedProvenance": [
+          "Completed root receipt for the requesting source or current working project with both saved assembly associations intact"
+        ],
+        "outputs": [
+          "Version 1 receipt with the reviewed project and profile hashes, original selection, working receipt and link paths, previous and resulting link hashes"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks project workspace",
+            "standalone Components setup",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Save both reviewed companion links and return their verified revisions"
+        }
+      },
+      {
         "id": "companion.openLinked",
         "host": "solidworks",
         "entryPoint": "BeamNG.Cad.Preparation.CompanionOpening.Open",
@@ -2724,6 +3286,61 @@
           ],
           "handledBy": "solidworks",
           "reply": "Activate the linked current assembly and return the saved working project that belongs to it"
+        }
+      },
+      {
+        "id": "companion.reviewWorkspace",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionOpening.ReviewWorkspace",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, requesting saved project path and SHA-256, destination source or current",
+          "Optional expected project ID and namespace"
+        ],
+        "acceptedProvenance": [
+          "Unlinked source or a verified member of the linked family. Current follows the source project's selected family, which can differ from the requesting copy's family."
+        ],
+        "outputs": [
+          "Version 1 review with request, source and target saved identities, profile revisions, family and selected receipt hashes"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Project workspace",
+            "managed automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Inspect the destination before activating it. Pass the returned review to companion.openWorkspace."
+        }
+      },
+      {
+        "id": "companion.openWorkspace",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.CompanionOpening.OpenWorkspace",
+        "dependencies": [
+          "Shipped .NET assembly and SolidWorks"
+        ],
+        "liveContext": [
+          "SolidWorks session on its owning STA"
+        ],
+        "inputs": [
+          "Version 1 review returned by companion.reviewWorkspace"
+        ],
+        "acceptedProvenance": [
+          "The requesting project, verified source association, selected destination and saved revisions must still match the review."
+        ],
+        "outputs": [
+          "Version 1 receipt with the verified review, activated assembly and active CAD configuration"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Project workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Activate the reviewed project assembly or identify the link or saved revision to review again."
         }
       },
       {
@@ -2922,6 +3539,128 @@
           ],
           "handledBy": "solidworks",
           "reply": "Return the saved appearance assignment and its project revision"
+        }
+      },
+      {
+        "id": "frame.useSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "Saved source project path, identity and SHA-256"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Previous and saved component body IDs, group ID, project revisions and required fresh calibration",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Previous and saved component body IDs, group ID, project revisions and required fresh calibration"
+        }
+      },
+      {
+        "id": "frame.loadSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Load",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "No project is needed"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Resolved solid body IDs, selection summary and material.readCadGroup receipt in SI units. Restore the previous selection",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Resolved solid body IDs, selection summary and material.readCadGroup receipt in SI units. Restore the previous selection"
+        }
+      },
+      {
+        "id": "frame.showSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Show",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "No project is needed"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Highlighted selection count and expanded body IDs. Restore the original selection on failure",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "SolidWorks command bar",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Highlighted selection count and expanded body IDs. Restore the original selection on failure"
+        }
+      },
+      {
+        "id": "frame.editDefinition",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA",
+          "Current solid geometry for capture"
+        ],
+        "inputs": [
+          "Version 1, document, configuration, update stamp, preparation SHA-256, frame ID and cancellation token",
+          "Choose capture, hull or remove. Pass FrameHullSettings for hull. Omit both pins only when the file and frame do not exist."
+        ],
+        "acceptedProvenance": [
+          "Saved preparation beside the reviewed assembly and the active selection for capture"
+        ],
+        "outputs": [
+          "Inspect Summary, CapturedBodyIds and Hull before Commit on the same STA. Discard the edit to cancel.",
+          "Frame ID, active configuration, old and new reference counts, preparation revisions and hull settings with distances in metres"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Read the saved definition or recover from the named ownership or revision blocker."
         }
       },
       {
@@ -3143,7 +3882,7 @@
         ],
         "liveContext": [],
         "inputs": [
-          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. Optional receipt hash and project ID pin the requested inputs."
+          "Open a selected build receipt or call Latest on a saved project. Supply the mods folder to compare its installed ZIP. The inspection reports the resolved Windows paths for the receipt and existing mods folder. Optional receipt hash and project ID pin the requested inputs."
         ],
         "acceptedProvenance": [
           "Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."
@@ -3158,6 +3897,140 @@
           ],
           "handledBy": "headless",
           "reply": "Return the observed build and installation identity"
+        }
+      },
+      {
+        "id": "package.createPreview",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, full source path and SHA-256. Supply package.inspectDelivery for a hull rendering."
+        ],
+        "acceptedProvenance": [
+          "A chosen image or work/mochi_hull.off from the selected build's frame. Verify parent receipt pins, project ownership, archives, exported JBeam source for legacy parents and any recorded calibration hull hash. Fixed-graph refits can contain beam pairs."
+        ],
+        "outputs": [
+          "Owner, project and source revisions, parent receipt hashes, managed 1024 by 576 pixel JPEG path and hash. Save the profile separately."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Mod Manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return a new selector image or identify the source to review again"
+        }
+      },
+      {
+        "id": "package.saveProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, project.openSaved review, name, brand, author, description and configuration. Supply a JPEG path and SHA-256 or clear both."
+        ],
+        "acceptedProvenance": [
+          "The reviewed project owns its adjacent profile, including a reviewed absence. Name and configuration are required. Each field accepts up to 2000 characters. A JPEG may be up to 10 MB."
+        ],
+        "outputs": [
+          "Project identity and revision, previous and saved profile hashes, saved fields, preview path and hash, retained cleanup files. Existing packages stay unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Mod Manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved profile or identify the input to review again"
+        }
+      },
+      {
+        "id": "package.selectBuild",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass the version 1 explicit PackageDeliveryInspection.Open result for a saved project and the reviewed build. Supply version 1 to Commit."
+        ],
+        "acceptedProvenance": [
+          "The project revision, receipt and ZIP must still match the inspection. The build must identify the same project and namespace. Reopen changed files before selecting again."
+        ],
+        "outputs": [
+          "Previous receipt path, reviewed selection and saved project hash. Only the manager remembers recent paths in preferences. The package and installation stay unchanged."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the saved selection or identify the stale, unrelated or unwritable input"
+        }
+      },
+      {
+        "id": "package.applyProfile",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and saved project profile"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass a version 1 delivery inspection, Python executable, output root, SHA-256 of the saved profile and the preview SHA-256 or null. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Inspect the parent against its owning project. The project, parent receipt, ZIP, profile and preview must still match. Resolve missing or changed inputs before trying again."
+        ],
+        "outputs": [
+          "Parent and explicit child inspections, profile path and hashes. Each application creates a separate child. Call package.selectBuild to remember that child as the manager does. Installation is separate."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the checked child and its parent or identify the rejected input"
+        }
+      },
+      {
+        "id": "package.install",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+        "dependencies": [
+          "Shipped .NET assembly",
+          "Python 3.10 or later",
+          "Completed package and game installation"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Pass the version 1 package.inspectDelivery result for the intended mods directory, the Python executable and game directory. Set reinstall to back up and replace even a matching ZIP. Supply version 1."
+        ],
+        "acceptedProvenance": [
+          "Use absolute paths. The project, build and archive must match the review. For a project, require the project ID and namespace on the build. The worker checks the previously installed hash or absence under the mods lock. Inspect a changed destination again."
+        ],
+        "outputs": [
+          "The installation.json path and SHA-256, action, installed ZIP path and SHA-256, optional backup path and previous hash, game directory and reviewed build. This checks disk contents only. Inspect the files before retrying an unverified result."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Delivery manager",
+            "offline automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Return the verified installation or identify the changed file, duplicate vehicle or recovery action"
         }
       },
       {

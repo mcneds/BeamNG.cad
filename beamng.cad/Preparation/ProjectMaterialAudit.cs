@@ -154,43 +154,11 @@ namespace BeamNG.Cad.Preparation
                         try
                         {
                             row.IsSurface = pair.Item2.GetType() == (int)swBodyType_e.swSheetBody;
-                            row.NeedsThickness = row.IsSurface && NeedsAuditThickness(group);
-                            if (row.IsSurface && group.Component?.IsFixedDrivelineHousing == true &&
-                                group.Component.SurfaceMassMode == "ignore" &&
-                                (string.IsNullOrEmpty(group.Component.MassPolicy) || group.Component.MassPolicy == "cad"))
-                            {
-                                row.MaterialOptional = true;
-                                row.MaterialUse = "Surface mass excluded";
-                            }
                             row.TargetKey = FrameSelection.MaterialBodyKey(pair.Item1, pair.Item2);
                             row.Material = reader.Read(pair.Item1, pair.Item2, entry.Key);
-                            if (group.Component?.MassPolicy=="cad" && CoiloverMassMaterial.IsCoilover(group.Component.MvpRole) &&
-                                (!row.IsSurface || group.Component.SurfaceMassMode!="ignore"))
-                            {
-                                var saved=group.Component.CoiloverMassMaterials?.FirstOrDefault(e=>e.BodyId==entry.Key);
-                                row.ProjectMassMaterial=CoiloverMassMaterial.Label(saved?.Material);
-                                if (row.ProjectMassMaterial!=null)row.MaterialOptional=true;
-                            }
-                            if (row.ProjectMassMaterial==null)
-                            {
-                                var fallback=group.Component?.UnassignedBodyMaterial(row.Material,row.IsSurface);
-                                row.ProjectMassMaterial=BodyMaterialFallback.Label(fallback?.Material);
-                                if (row.ProjectMassMaterial!=null)row.MaterialOptional=true;
-                            }
-                            if (row.IsSurface && row.ProjectMassMaterial==null &&
-                                group.Component?.UseSheetMaterialFallback(row.Material)==true)
-                            {
-                                row.ProjectMassMaterial=ComponentDefinition.Steel4130SheetMaterialLabel;
-                                row.MaterialOptional=true;
-                            }
                             if (pair.Item1.GetModelDoc2() is ModelDoc2 part)
                                 row.OwningPartSaved = !part.GetSaveFlag() && !string.IsNullOrWhiteSpace(part.GetPathName());
-                            row.Issue = row.ProjectMassMaterial==null ? row.Material.Error : null;
-                            if (row.NeedsThickness)
-                            {
-                                var issue = group.IsWelded ? SheetThicknessIssue : ComponentSheetThicknessIssue;
-                                row.Issue = row.Issue == null ? issue : row.Issue + System.Environment.NewLine + issue;
-                            }
+                            DescribeMaterial(group, row);
                         }
                         catch (Exception error) when (IsReadError(error))
                         {
@@ -290,6 +258,53 @@ namespace BeamNG.Cad.Preparation
             catch (Exception error) when (IsReadError(error))
             {
                 issues.Add(group + ": " + error.Message);
+            }
+        }
+
+        internal static MaterialAuditRow DescribeSnapshot(ComponentDefinition component, FrameAssignment frame,
+            BodyMaterial material, bool surface)
+        {
+            var group = new Group(component, component == null ? frame : null);
+            var row = new MaterialAuditRow { GroupId = group.Id, GroupName = group.Name, Material = material,
+                MaterialUse = group.MaterialUse, MaterialOptional = group.MaterialOptional, IsSurface = surface };
+            DescribeMaterial(group, row);
+            return row;
+        }
+
+        private static void DescribeMaterial(Group group, MaterialAuditRow row)
+        {
+            row.NeedsThickness = row.IsSurface && NeedsAuditThickness(group);
+            if (row.IsSurface && group.Component?.IsFixedDrivelineHousing == true &&
+                group.Component.SurfaceMassMode == "ignore" &&
+                (string.IsNullOrEmpty(group.Component.MassPolicy) || group.Component.MassPolicy == "cad"))
+            {
+                row.MaterialOptional = true;
+                row.MaterialUse = "Surface mass excluded";
+            }
+            if (group.Component?.MassPolicy=="cad" && CoiloverMassMaterial.IsCoilover(group.Component.MvpRole) &&
+                (!row.IsSurface || group.Component.SurfaceMassMode!="ignore"))
+            {
+                var saved=group.Component.CoiloverMassMaterials?.FirstOrDefault(e=>e.BodyId==row.BodyId);
+                row.ProjectMassMaterial=CoiloverMassMaterial.Label(saved?.Material);
+                if (row.ProjectMassMaterial!=null)row.MaterialOptional=true;
+            }
+            if (row.ProjectMassMaterial==null)
+            {
+                var fallback=group.Component?.UnassignedBodyMaterial(row.Material,row.IsSurface);
+                row.ProjectMassMaterial=BodyMaterialFallback.Label(fallback?.Material);
+                if (row.ProjectMassMaterial!=null)row.MaterialOptional=true;
+            }
+            if (row.IsSurface && row.ProjectMassMaterial==null &&
+                group.Component?.UseSheetMaterialFallback(row.Material)==true)
+            {
+                row.ProjectMassMaterial=ComponentDefinition.Steel4130SheetMaterialLabel;
+                row.MaterialOptional=true;
+            }
+            row.Issue = row.ProjectMassMaterial==null ? row.Material.Error : null;
+            if (row.NeedsThickness)
+            {
+                var issue = group.IsWelded ? SheetThicknessIssue : ComponentSheetThicknessIssue;
+                row.Issue = row.Issue == null ? issue : row.Issue + System.Environment.NewLine + issue;
             }
         }
 

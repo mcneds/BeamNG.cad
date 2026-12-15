@@ -37,7 +37,7 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidOperationException("The graph already has a device of this type.");
         }
 
-        private static string CheckOwner(Driveline graph, DriveDevice device, ComponentDefinition owner)
+        internal static string CheckOwner(Driveline graph, DriveDevice device, ComponentDefinition owner)
         {
             if (owner == null) return device.Wheel;
             if (owner.Representation == "visual_only" || owner.Template == "calibrated_frame" ||
@@ -308,7 +308,11 @@ namespace BeamNG.Cad.Preparation
                 var b = DeviceAt(graph, link.B);
                 if (a == null || b == null || (link.Kind != "direct" && link.Kind != "internal"))
                     throw new InvalidOperationException("Select a torque connection between device ports.");
-                var input = a.Ports.Any(p => p.Endpoint == link.A && p.Direction == "input") ? a : b;
+                bool reversed = a.Ports.Any(port => port.Endpoint == link.A && port.Direction == "input");
+                var input = RequirePort(graph, reversed ? link.A : link.B, "input");
+                var output = RequirePort(graph, reversed ? link.B : link.A, "output");
+                if (output.Type == "wheel")
+                    throw new InvalidOperationException("Connect a device output to a wheel input.");
                 if (input.Type == "clutch") throw new InvalidOperationException("Connect the clutch directly to the engine.");
                 shaft = new DriveShaft { Name = owner?.Name ?? "Shaft section", A = link.A, B = link.B,
                     Representation = input.Type == "wheel" ? "ideal" : "fixed_axis" };

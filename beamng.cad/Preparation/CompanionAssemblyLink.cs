@@ -17,7 +17,14 @@ namespace BeamNG.Cad.Preparation
             [DataMember] public string Receipt;
             [DataMember(EmitDefaultValue=false)] public string SourceProject;
         }
-        private static string LinkPath(string project)=>project+".companion.json";
+        internal static string LinkPath(string project)=>project+".companion.json";
+        internal static byte[] LinkBytes(string receiptPath, string sourceProject)
+        {
+            using var stream = new MemoryStream();
+            new DataContractJsonSerializer(typeof(Link)).WriteObject(stream,
+                new Link { Receipt=receiptPath, SourceProject=sourceProject });
+            return stream.ToArray();
+        }
         public static AssociationAssembly.Receipt Read(string path)
         {
             var value=ReadIdentity(path);
@@ -106,7 +113,15 @@ namespace BeamNG.Cad.Preparation
         public static void Register(string receiptPath)
         {
             receiptPath=Path.GetFullPath(receiptPath);var receipt=Read(receiptPath);
-            WriteLinks(receiptPath,receipt);
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => { WriteLinks(receiptPath,receipt); return true; });
+        }
+        // Link writers may already hold project locks. Acquire only the two sidecar
+        // locks here, always after project locks and in the same order across processes.
+        internal static T WithLinkLocks<T>(string source, string working, Func<T> action)
+        {
+            var paths = new[] { LinkPath(Path.GetFullPath(source)), LinkPath(Path.GetFullPath(working)) };
+            Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
+            return VehicleProject.WithProjectLock(paths[0], () => VehicleProject.WithProjectLock(paths[1], action));
         }
         private static void WriteLinks(string receiptPath,AssociationAssembly.Receipt receipt)
         {
@@ -115,6 +130,10 @@ namespace BeamNG.Cad.Preparation
             JsonFile.Write(LinkPath(receipt.SourceProject),link);
         }
         internal static void RegisterRevision(string receiptPath, AssociationAssembly.Receipt receipt)
+        {
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => { WriteRevision(receiptPath,receipt); return true; });
+        }
+        private static void WriteRevision(string receiptPath, AssociationAssembly.Receipt receipt)
         {
             // Every revision in this working folder uses the same root receipt. Its
             // source may since have selected a different working folder.
@@ -128,8 +147,11 @@ namespace BeamNG.Cad.Preparation
             receiptPath=Path.GetFullPath(receiptPath);
             // Links point to the still-valid previous receipt until the final
             // atomic replacement succeeds. A link write failure cannot advance it.
-            RegisterRevision(receiptPath,receipt);
-            JsonFile.Write(receiptPath,receipt);
+            WithLinkLocks(receipt.SourceProject, receipt.Project, () => {
+                WriteRevision(receiptPath,receipt);
+                JsonFile.Write(receiptPath,receipt);
+                return true;
+            });
         }
         // Each update saves a snapshot beside its revised assembly. Only the receipt in
         // the original working folder advances when another update is completed.
@@ -195,7 +217,7 @@ namespace BeamNG.Cad.Preparation
         {
             var receipt=Read(receiptPath);
             if(!ComponentAssignments.SameDocument(receipt.SourceProject,project.FilePath)&&!ComponentAssignments.SameDocument(receipt.Project,project.FilePath))
-                throw new InvalidOperationException("That companion belongs to another project.");
+                throw new InvalidOperationException("unrelated_link: choose the original working folder for the selected project.");
             var root = RootReceipt(receiptPath, receipt);
             if (!ComponentAssignments.SameDocument(root, receiptPath))
                 throw new InvalidDataException("This is a revision snapshot. Select the current companion receipt: " + root);
@@ -212,11 +234,6 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidDataException("The saved project " + projectPath + " belongs to " +
                     project.SourceDocument + ". The companion receipt identifies " + assemblyPath + ".");
             return project;
-        }
-
-        public static void Attach(VehicleProject project,string receiptPath)
-        {
-            WriteLinks(Path.GetFullPath(receiptPath), ReviewAttachment(project, receiptPath));
         }
 
         internal static string Serialized(object value,Type type)

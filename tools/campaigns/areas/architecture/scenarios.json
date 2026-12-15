@@ -3,7 +3,7 @@
     "id": "saved-project",
     "owner": "beamng.cad/Preparation/VehicleProject.cs",
     "fixture": "tools/Test-CompanionState.ps1",
-    "rule": "Load compatible project bytes and pin the selected project before applying an edit. Saved-project opening reports the identity of the bytes loaded and the adjacent profile without saving; a remembered selection must still match its project and source assembly. Linked companion opening verifies the saved family receipt and activates its target on the owning SolidWorks thread.",
+    "rule": "Load compatible project bytes and pin the selected project before applying an edit. Saved-project opening reports the identity of the bytes loaded and the adjacent profile without saving; a remembered selection must still match its project and source assembly. Companion attachment pins the reviewed receipt, both project revisions and prior link states before committing either selection. Linked companion opening verifies the saved family receipt and activates its target on the owning SolidWorks thread.",
     "loophole": "Mutable project fields can be populated directly; deserialization supplies no live CAD identity.",
     "counterexample": "Reopen a legacy saved project and try to overwrite a conflicting newer edit, or open a remembered selection whose project ID, namespace, profile hash or source assembly no longer matches. A replaced companion family receipt must refuse before changing the active document.",
     "operations": {
@@ -11,7 +11,10 @@
       "project.importPhysicsTemplate": "BeamNG.Cad.Preparation.PhysicsTemplateImport.ApplyAsync",
       "project.resetImportedTemplate": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
       "project.openSaved": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
-      "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open"
+      "companion.attach": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
+      "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open",
+      "companion.reviewWorkspace": "BeamNG.Cad.Preparation.CompanionOpening.ReviewWorkspace",
+      "companion.openWorkspace": "BeamNG.Cad.Preparation.CompanionOpening.OpenWorkspace"
     },
     "records": [
       "Preparation.VehicleProject",
@@ -24,6 +27,7 @@
       "Preparation.FreshProjectCreation.Review": "Create",
       "Preparation.SavedProjectOpening.Open": null,
       "Preparation.SavedProjectOpening.Resume": null,
+      "Preparation.CompanionAttachment.Review": "Commit",
       "Preparation.CompanionOpening.Open": null
     }
   },
@@ -31,10 +35,20 @@
     "id": "vehicle-configuration",
     "owner": "beamng.cad/Preparation/VehicleConfiguration.cs",
     "fixture": "tools/LimitStrapFixture.cs",
-    "rule": "Seat and brake edits require the saved project pin. Caliper faces and both strap ends must belong to the selected physical components. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
+    "rule": "Seat and brake edits require the saved project pin. Save checks edited settings and their bindings against the prior revision. Changed contacts and strap definitions require the live owner's validation for this save. Offline brake receipts consume a validated saved measurement. Live face identity requires a new native capture.",
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
-    "counterexample": "Replace a mount reference after reopening the assembly, or pick a face on another body.",
+    "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.auditCad": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+      "material.readCadGroup": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+      "material.showCadBody": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "material.reviewCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "material.applyCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+      "joint.bindReviewed": "BeamNG.Cad.Preparation.JointBindings.Bind",
+      "driveline.bindJoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+      "joint.mirrorPoints": "BeamNG.Cad.Preparation.JointBindings.Mirror",
+      "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+      "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
       "component.measureCaliperFaces": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",
@@ -58,6 +72,10 @@
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+      "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+      "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
+      "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
+      "frame.editDefinition": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"
     },
@@ -70,6 +88,7 @@
     "factories": {
       "Preparation.ComponentGroupCreation.Begin": "Create",
       "Preparation.CompanionBodyExclusion.Begin": "Commit",
+      "Preparation.FrameDefinitionEdit.Begin": "Commit",
       "Preparation.PhysicalAssignmentEdit.Begin": "Commit"
     }
   },
@@ -145,7 +164,12 @@
     "rule": "Hardpoints, mates, shafts and ports carry stable owners through native editing and compilation.",
     "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
     "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
-    "operations": {},
+    "operations": {
+      "driveline.prepareDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+      "driveline.editDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+      "driveline.checkGraph": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
+      "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
+    },
     "records": [
       "Preparation.JointWorkspace",
       "Preparation.RackMotionSettings",
@@ -253,6 +277,7 @@
       "FramePipeline.ModCalibrationRecord"
     ],
     "workers": [
+      "alpha_worker.py",
       "calibration_worker.py",
       "generation/AlphaWrap.py",
       "generation/BeamNGVehicleInfoGenerator.py",
@@ -288,13 +313,22 @@
       "build.run": "harness_jobs.py build.run",
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
-      "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open"
+      "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+      "package.applyProfile": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync"
     },
     "managed": {
       "variant.build": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync"
     },
     "records": [
+      "FramePipeline.InstallationRecord",
       "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModCalibrationInputs",
+      "FramePipeline.ModIdentityExport",
+      "FramePipeline.ModParentPins",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"
     ],
@@ -314,7 +348,7 @@
     "fixture": "tests/test_vehicle_scoring_contracts.py",
     "rule": "New repeat credit requires VerifiedVehicleRecording bound to the planned package, dispatched attempt, original scorer result, exact telemetry and requested Drive launch. VerifiedVehicleCheck validates complete independent scored evidence before qualification publication.",
     "loophole": "Previously credited v1/v2 records remain readable under their stored pins. Reusing an uncredited record or promoting old scores requires current admission evidence; direct database or source changes remain outside the cooperative Python boundary.",
-    "counterexample": "Use failed or truthy completion, a passing score without its named checks, a substituted trace or runtime, or an undispatched instance. No rejected repeat receives credit; unsupported qualification preserves the prior build receipt.",
+    "counterexample": "Change both the result and the receipt to claim a passing score on a failed trace, substitute the spawn or completion record, omit named checks, or change the runtime. The job owner must reproduce the score before granting new credit. Unsupported qualification preserves the prior build receipt.",
     "operations": {
       "test.plan": "harness_jobs.py test.plan",
       "test.run": "harness_jobs.py test.run",
@@ -334,7 +368,7 @@
     "owner": "beamng.cad/FramePipeline/sweep_jobs.py",
     "fixture": "tests/test_api_extensions.py",
     "rule": "Pin the ordered overrides and bind each child job and its evidence to the parent.",
-    "loophole": "PreparedSweep now freezes the ordered request before insertion. Selected packages and the scorer environment are external inputs that must remain pinned at child execution.",
+    "loophole": "PreparedSweep freezes the ordered request. The store rechecks each selected package on new submission. Execution rechecks package identity and scorer environment before testing. The store and its child links remain trusted local data.",
     "counterexample": "Try to submit an empty sweep plan or credit a child for a different ratio.",
     "operations": {
       "sweep.run": "harness_jobs.py sweep.run",
@@ -426,8 +460,8 @@
     "id": "ui-handbook",
     "owner": "beamng.cad/UI/ButtonHandbook.cs",
     "fixture": "tests/test_button_reference.py",
-    "rule": "A migrated native action uses the same catalog identity for dispatch, hover help and its handbook anchor.",
-    "loophole": "Only Components Capture uses the generated native action factory in this milestone. Other WinForms controls retain their existing construction and caption lookup; no whole-UI constructor ban is asserted.",
+    "rule": "A public engineering control uses its registered identity for dispatch, hover help, F1 and handbook links.",
+    "loophole": "Ordinary and planned controls can use named or caption help. New patterns for constructing public controls need a placement check and a managed fixture. Native selection and commit checks remain with the operation owner.",
     "counterexample": "Rename a control or remove its description; verify the migrated action retains its anchor or fails the build.",
     "operations": {},
     "records": []

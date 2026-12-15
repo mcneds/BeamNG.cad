@@ -252,13 +252,19 @@ def reaction_nodes(graph,owner,cvt_owner):
     alignment=abs(delta@axis)/np.maximum(length,1e-12)
     score=np.where(alignment>.995,length**2*np.minimum(mass[pairs[:,0]],mass[pairs[:,1]]),0.)
     if score.max()<=0:raise ValueError('Engine representation has no separated node pair along its crank axis toward the CVT')
-    a,b=map(int,pairs[np.argmax(score)])
-    if np.dot(xyz[b]-xyz[a],axis)<0:a,b=b,a
-    line=xyz[b]-xyz[a]
-    area=np.linalg.norm(np.cross(line,xyz-xyz[a]),axis=1)
-    third=int(np.argmax(area**2*mass))
-    if area[third]<np.linalg.norm(np.ptp(xyz,axis=0))**2*.01:raise ValueError('Engine representation has no usable torque reaction triangle')
-    return [names[a],names[b],names[third]]
+    # CAD mass fitting can perturb equivalent scores at roundoff scale.
+    # Resolve relative ties by the already sorted names, as for wheel and
+    # brake reactions, instead of moving a loaded node between symmetric sites.
+    tied=np.flatnonzero(np.isclose(score,score.max(),rtol=1e-10,atol=0.))
+    minimum_area=np.linalg.norm(np.ptp(xyz,axis=0))**2*.01
+    for a,b in pairs[tied]:
+        if np.dot(xyz[b]-xyz[a],axis)<0:a,b=b,a
+        line=xyz[b]-xyz[a]
+        area=np.linalg.norm(np.cross(line,xyz-xyz[a]),axis=1)
+        arm_score=area**2*mass
+        usable=np.flatnonzero(np.isclose(arm_score,arm_score.max(),rtol=1e-10,atol=0.)&(area>=minimum_area))
+        if len(usable):return [names[a],names[b],names[int(usable[0])]]
+    raise ValueError('Engine representation has no usable torque reaction triangle')
 
 
 def joint_supports(graph,owner,position):

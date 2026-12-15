@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -37,21 +36,40 @@ namespace BeamNG.Cad.FramePipeline
         [DataMember] public string format=null;
         [DataMember] public int version=0;
         [DataMember] public ProjectIdentity identity=null;
+        [DataMember] public ModIdentityExport identity_export=null;
+        [DataMember] public ModParentPins component_provenance_sha256=null;
         [DataMember] public string status=null;
         [DataMember] public string zip_file=null;
         [DataMember] public string zip_sha256=null;
         [DataMember(EmitDefaultValue=false)] public string component_manifest_sha256=null;
         [DataMember(EmitDefaultValue=false)] public string physics_sha256=null;
         [DataMember] public string parent_receipt=null;
+        [DataMember(EmitDefaultValue=false)] public ModProfile customization=null;
         [DataMember] public string generation_status=null;
         [DataMember] public string recording_status=null;
         [DataMember] public string qualification_status=null;
         [DataMember] public ModCalibrationRecord calibration=null;
     }
+    [DataContract] internal sealed class ModIdentityExport
+    {
+        [DataMember] public string source_sha256=null;
+    }
     [DataContract] internal sealed class ModCalibrationRecord
     {
+        [DataMember] public ModCalibrationInputs input_sha256=null;
         [DataMember(Name="case")] public string MaterialCase=null;
         [DataMember] public string generation=null;
+    }
+    [DataContract] internal sealed class ModCalibrationInputs
+    {
+        [DataMember(Name="mochi_hull.off")] public string Hull=null;
+    }
+    [DataContract] internal sealed class ModParentPins
+    {
+        [DataMember(Name="provenance/frame-receipt.json")] public string Frame=null;
+        [DataMember(Name="provenance/baseline-receipt.json")] public string Baseline=null;
+        [DataMember(Name="provenance/wheel-reuse-baseline-receipt.json")] public string WheelBaseline=null;
+        internal string Parent => WheelBaseline ?? Baseline ?? Frame;
     }
     [DataContract] internal sealed class ModSelectorInfo
     {
@@ -112,52 +130,71 @@ namespace BeamNG.Cad.FramePipeline
                 using(var process=new Process {StartInfo=start})
                 {
                     process.OutputDataReceived+=(s,e)=> {if(e.Data!=null)progress?.Report(e.Data);};
-                    process.ErrorDataReceived+=(s,e)=> {if(e.Data!=null)progress?.Report(e.Data);};
+                    string lastError=null;
+                    process.ErrorDataReceived+=(s,e)=> {if(!string.IsNullOrWhiteSpace(e.Data)){lastError=e.Data;progress?.Report(e.Data);}};
                     token.ThrowIfCancellationRequested();process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
                     using(token.Register(()=> {try{if(!process.HasExited)process.Kill();}catch(InvalidOperationException){}}))process.WaitForExit();
-                    token.ThrowIfCancellationRequested();if(process.ExitCode!=0)throw new InvalidOperationException("Could not update the mod package. See the log.");
+                    if(token.IsCancellationRequested)
+                        throw new OperationCanceledException("Revision cancelled. Check for partial output at "+output,token);
+                    if(process.ExitCode!=0)throw new InvalidOperationException("customization_failed: "+
+                        (lastError??"Review the worker log.")+" Check for partial output at "+output);
                 }
                 return Path.Combine(output,"static_frame_build.json");
             },token);
         }
         public static string ImportImage(string source,string profilePath)
         {
-            using(var original=Image.FromFile(source))using(var target=new Bitmap(1024,576))using(var graphics=Graphics.FromImage(target))
+            using var input=File.OpenRead(source);
+            Image decoded;
+            try { decoded=Image.FromStream(input,false,true); }
+            catch(ArgumentException error)
+            {
+                throw new InvalidDataException("invalid_preview: choose a readable JPEG, PNG or BMP image.",error);
+            }
+            using(var original=decoded)using(var target=new Bitmap(1024,576))using(var graphics=Graphics.FromImage(target))
             {
                 graphics.Clear(Color.FromArgb(35,40,46));graphics.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                var scale=Math.Min(1024d/original.Width,576d/original.Height);var w=(int)(original.Width*scale);var h=(int)(original.Height*scale);
+                var scale=Math.Min(1024d/original.Width,576d/original.Height);var w=Math.Max(1,(int)(original.Width*scale));var h=Math.Max(1,(int)(original.Height*scale));
                 graphics.DrawImage(original,(1024-w)/2,(576-h)/2,w,h);return SaveImage(target,profilePath);
             }
         }
         private static string SaveImage(Bitmap image,string profilePath)
         {
             var assets=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(profilePath)),"mod-images");Directory.CreateDirectory(assets);
-            var path=Path.Combine(assets,Guid.NewGuid().ToString("N")+".jpg");image.Save(path,ImageFormat.Jpeg);return path;
+            var path=Path.Combine(assets,Guid.NewGuid().ToString("N")+".jpg");
+            using var buffer=new MemoryStream();
+            image.Save(buffer,ImageFormat.Jpeg);
+            using(var file=File.Open(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                try { buffer.WriteTo(file);file.Flush(); }
+                catch { file.Dispose();File.Delete(path);throw; }
+            }
+            return path;
         }
         public static string HullImage(string receipt,string profilePath)
         {
-            string hull=null;var current=receipt;
-            for(var i=0;i<32 && File.Exists(current);i++)
+            using var lineage=new HullLineage();
+            return RenderHull(lineage.Resolve(PackageDeliveryInspection.Open(receipt,null)),profilePath);
+        }
+        internal static string RenderHull(string hull,string profilePath)
+        {
+            (System.Windows.Media.Media3D.Point3D[] Vertices,int[] Indices) surface;
+            try { surface=PreviewSurface.ReadWireframe(hull); }
+            catch(Exception error) when(error is InvalidDataException||error is FormatException||
+                error is IndexOutOfRangeException||error is OverflowException)
             {
-                var candidate=Path.Combine(Path.GetDirectoryName(current),"work","mochi_hull.off");
-                if(File.Exists(candidate)){hull=candidate;break;}
-                current=JsonFile.Read<ModBuildRecord>(current).parent_receipt;
+                throw new InvalidDataException("invalid_hull: restore a complete OFF mesh or choose an image.",error);
             }
-            if(hull==null)throw new FileNotFoundException("The source hull for this build is unavailable. Choose an image instead.");
-            var lines=File.ReadAllLines(hull).Select(l=>l.Split('#')[0].Trim()).Where(l=>l.Length>0).ToArray();
-            if(lines[0]!="OFF")throw new InvalidDataException("Unsupported hull preview.");
-            Func<string,string[]> split=s=>s.Split((char[])null,StringSplitOptions.RemoveEmptyEntries);
-            var counts=split(lines[1]).Select(int.Parse).ToArray();
-            var points=lines.Skip(2).Take(counts[0]).Select(l=>split(l).Select(v=>double.Parse(v,CultureInfo.InvariantCulture)).ToArray())
-                .Select(p=>new[]{p[0]-.65*p[2],p[1]+.25*p[2]+.15*p[0]}).ToArray();
+            var points=surface.Vertices.Select(p=>new[]{p.X-.65*p.Z,p.Y+.25*p.Z+.15*p.X}).ToArray();
             var minX=points.Min(p=>p[0]);var maxX=points.Max(p=>p[0]);var minY=points.Min(p=>p[1]);var maxY=points.Max(p=>p[1]);
             var scale=Math.Min(900/Math.Max(maxX-minX,.000001),460/Math.Max(maxY-minY,.000001));
             Func<int,PointF> project=i=>new PointF((float)(512+(points[i][0]-(minX+maxX)/2)*scale),(float)(278-(points[i][1]-(minY+maxY)/2)*scale));
             using(var image=new Bitmap(1024,576))using(var g=Graphics.FromImage(image))using(var pen=new Pen(Color.FromArgb(245,165,50),2))using(var font=new Font("Segoe UI",15))
             {
                 g.Clear(Color.FromArgb(35,40,46));g.SmoothingMode=SmoothingMode.AntiAlias;
-                foreach(var line in lines.Skip(2+counts[0]).Take(counts[1]))
-                {var face=split(line).Select(int.Parse).ToArray();for(var i=1;i<=face[0];i++)g.DrawLine(pen,project(face[i]),project(face[i==face[0]?1:i+1]));}
+                var indices=surface.Indices;
+                for(var edge=0;edge<indices.Length;edge+=2)
+                    g.DrawLine(pen,project(indices[edge]),project(indices[edge+1]));
                 g.DrawString("CAD frame hull",font,Brushes.White,20,535);return SaveImage(image,profilePath);
             }
         }

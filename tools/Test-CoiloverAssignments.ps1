@@ -253,9 +253,14 @@ public static class CoiloverAssignmentsTest {
    var measured=New(code,"CoiloverHelixSpec");
    Put(measured,"MeanDiameterM",.068d);Put(measured,"WireDiameterM",.0055d);Put(measured,"Turns",7.375d);Put(measured,"Winding","right");
    var tenderMean=(NumericUpDown)Find(appearance,"TenderMeanDiameter");
+   var beforeMeasurementChoice=File.ReadAllBytes(path);
    ReviewSpring((Control)editor,form,"main_original",measured,"KeepSpringGeometry");
    Check(mean.Value==64.75m&&wire.Value==6m&&winding.SelectedIndex==1&&tenderMean.Value==61m,
     "keeping current values preserves both stages and manual edits");
+   Check(beforeMeasurementChoice.SequenceEqual(File.ReadAllBytes(path))&&
+    (double)Get(Get(savedProcedure,"Main"),"MeanDiameterM")==.0625d&&
+    (double)Get(Get(savedProcedure,"Tender"),"MeanDiameterM")==.061d,
+    "Keep current values closes measurement review without changing either saved spring or the project file");
    ReviewSpring((Control)editor,form,"main_original",measured,"UseMeasuredSpringGeometry");
    Check(mean.Value==68m&&wire.Value==5.5m&&turns.Value==7.375m&&winding.SelectedIndex==0&&copy.Checked&&tenderMean.Value==61m,
     "confirmed measurements update only the requested stage and preserve appearance copying");

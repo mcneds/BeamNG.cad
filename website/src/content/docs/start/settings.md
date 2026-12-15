@@ -7,6 +7,8 @@ sidebar:
 
 Open **beamng.cad → Settings** before your first generation.
 
+**Browse…** puts the selected file or folder into the editor. Cancelling the picker keeps the pending value. **Discard changes** restores the values shown when you opened Settings or last applied changes. Choose **Apply settings** to save your edits.
+
 When tool paths are missing, opening Settings starts a background check. Use **Detect tools** to run it again. It checks configured paths, Python launcher entries, active virtual environments, common installation folders, PATH, and Steam libraries. Python candidates are tested for the worker packages they can load. A single interpreter can cover multiple roles. An existing selection that fails its check is reported so you can browse to its replacement. Check the suggested paths and choose **Apply settings** to keep them.
 
 | Setting | What to select |
@@ -22,6 +24,8 @@ When tool paths are missing, opening Settings starts a background check. Use **D
 | Harness profile | A separate profile for owned verification sessions |
 
 Use the BeamNG launcher's **Manage User Folder / Open in Explorer** action to find the active profile. Do not select a mods directory inside the game installation.
+
+When you change either BeamNG path, **Apply settings** checks the two folders together. If another window saved the other path, the check uses that newer value. It also accounts for a detected default mods folder. If the folders overlap, the editor keeps your draft and leaves the saved settings unchanged. Choose the active profile's `mods` folder outside the installation and apply again.
 
 ## Example local paths
 
@@ -45,6 +49,8 @@ Resolve missing dependencies before preparing a frame.
 ## Saved settings and project state
 
 Settings live at `%LOCALAPPDATA%\beamng.cad\settings.xml`, with a backup of the preceding save. Legacy TrueMeshExporter settings are read if the new file is absent. Selected projects are tracked separately per assembly.
+
+Each save uses its own temporary file. When a project selection changes, the add-in saves the per-assembly choices and settings together. If another program locks either destination or its `.bak` backup, close that program and retry. The existing files and backups stay in place. If the add-in reports a recovery error, inspect the retained files before retrying. A project saved separately can already contain earlier edits.
 
 Keep the assembly's `.truemesh-prep.json` and `.beamng-project.json` companions with its CAD files. Build receipts and exported geometry live in the selected build directory; moving only the project JSON can leave its referenced files unavailable.
 

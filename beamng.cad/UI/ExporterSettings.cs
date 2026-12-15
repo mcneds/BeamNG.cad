@@ -16,6 +16,7 @@ namespace BeamNG.Cad.UI
     {
         private readonly string m_Path;
         private readonly bool defaultStore;
+        private readonly string local;
         private Dictionary<string,string> loaded;
         private sealed class Choice
         {
@@ -41,9 +42,10 @@ namespace BeamNG.Cad.UI
         public string LastBuildReceipt { get; set; } = "";
         public string LastProjectPath { get; set; } = "";
         public string LoadError { get; private set; }
-        public ExporterSettings(string path)
+        public ExporterSettings(string path) : this(path, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) { }
+        private ExporterSettings(string path, string local)
         {
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            this.local = local;
             defaultStore = path == null;
             m_Path = path ?? Path.Combine(local, "beamng.cad", "settings.xml");
             var source = m_Path;
@@ -58,12 +60,12 @@ namespace BeamNG.Cad.UI
             }
             catch (Exception e) when (e is IOException || e is System.Xml.XmlException || e is UnauthorizedAccessException)
             { LoadError = "Could not load settings: " + e.Message; }
-            if (path == null) PopulateDefaults(local);
+            if (path == null) PopulateDefaults();
             loaded=Values().ToDictionary(p=>p.Name,p=>(string)p.GetValue(this));
         }
         private static System.Reflection.PropertyInfo[] Values() => typeof(ExporterSettings).GetProperties()
             .Where(p => p.PropertyType == typeof(string) && p.Name != nameof(LoadError)).ToArray();
-        public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path);
+        public ExporterSettings Reload()=>new ExporterSettings(defaultStore ? null : m_Path, local);
         private static Dictionary<string,Choice> ReadProjects(XElement root)
         {
             if(root==null||root.Name!="BeamNGCadProjects"||(string)root.Attribute("version")!="1")throw new InvalidDataException("Unsupported saved project selection format.");
@@ -126,44 +128,111 @@ namespace BeamNG.Cad.UI
             var selected=VehicleProject.ForDocument(document,LastProjectPath);
             SelectProject(selected);Save();return selected;
         }
-        private void PopulateDefaults(string local)
+        private string EffectiveModsDirectory(string configured)
+        {
+            if (!defaultStore || !string.IsNullOrEmpty(configured)) return configured;
+            var mods = Path.Combine(local, "BeamNG", "BeamNG.drive", "current", "mods");
+            return Directory.Exists(mods) ? mods : configured;
+        }
+        private void PopulateDefaults()
         {
             if (HarnessProfile.Length == 0) HarnessProfile = Path.Combine(local, "beamng.cad", "verification-profile");
-            var mods = Path.Combine(local, "BeamNG", "BeamNG.drive", "current", "mods");
-            if (ModsDirectory.Length == 0 && Directory.Exists(mods)) ModsDirectory = mods;
+            ModsDirectory = EffectiveModsDirectory(ModsDirectory);
             if (FrameOutput.Length == 0) FrameOutput = Path.Combine(local, "beamng.cad", "builds");
         }
+        // A build choice only updates the two recent paths. Preserve unrelated
+        // edits, including pending project choices in another modeless window.
+        internal string SelectionModsDirectory(ExporterSettings latest) =>
+            ModsDirectory == loaded[nameof(ModsDirectory)] ? latest.ModsDirectory : ModsDirectory;
+
+        internal Action PlanBuildSelection(SavedFileBatch files, string receipt, string project, string reviewedMods)
+        {
+            using var pin = File.Exists(m_Path) ? File.OpenRead(m_Path) : null;
+            var latest = Reload();
+            if (LoadError != null || latest.LoadError != null)
+                throw new InvalidDataException("invalid_settings: reopen and repair preferences before selecting a package.");
+            if (SelectionModsDirectory(latest) != reviewedMods ||
+                latest.LastBuildReceipt != loaded[nameof(LastBuildReceipt)] ||
+                (project != null && latest.LastProjectPath != loaded[nameof(LastProjectPath)]))
+                throw new InvalidDataException("stale_settings: reopen the manager to review the other window's selection.");
+            var root = pin == null
+                ? new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
+                    Values().Select(p => new XElement(p.Name, (string)p.GetValue(latest) ?? "")))
+                : XDocument.Load(m_Path).Root;
+            root.SetElementValue(nameof(LastBuildReceipt), receipt);
+            if (project != null) root.SetElementValue(nameof(LastProjectPath), project);
+            files.Plan(m_Path, pin == null ? null : SavedFileBatch.Pin(m_Path), SerializeSettings(root));
+            // Adopt the exact snapshot that was committed, only after the entire batch
+            // succeeds. Keep unrelated edits in this window pending for its own Save.
+            latest.LastBuildReceipt = receipt;
+            if (project != null) latest.LastProjectPath = project;
+            return () => {
+                foreach (var property in Values())
+                {
+                    var key = property.Name;
+                    var value = (string)property.GetValue(latest);
+                    if (key == nameof(LastBuildReceipt) || (project != null && key == nameof(LastProjectPath)) ||
+                        (string)property.GetValue(this) == loaded[key])
+                        property.SetValue(this, value);
+                    loaded[key] = value;
+                }
+            };
+        }
+
+        private static byte[] SerializeSettings(XElement root)
+        {
+            using var bytes = new MemoryStream();
+            new XDocument(root).Save(bytes);
+            return bytes.ToArray();
+        }
+
         public void Save()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
             // Modeless windows hold independent settings snapshots. Preserve fields
             // changed by another window when this instance did not edit them.
-            if(File.Exists(m_Path))
+            var preferencesPin = changedProjects.Count == 0 ? null : SavedFileBatch.Pin(m_Path);
+            var latest = File.Exists(m_Path) ? XDocument.Load(m_Path).Root : null;
+            var properties = Values();
+            var pathsEdited = GameDirectory != loaded[nameof(GameDirectory)] || ModsDirectory != loaded[nameof(ModsDirectory)];
+            var merged = properties.ToDictionary(p => p.Name, p =>
             {
-                var latest=XDocument.Load(m_Path).Root;
-                foreach(var property in Values())
-                    if(loaded.TryGetValue(property.Name,out var previous) && previous==(string)property.GetValue(this) && latest.Element(property.Name)!=null)
-                        property.SetValue(this,(string)latest.Element(property.Name));
+                var value = (string)p.GetValue(this);
+                return loaded[p.Name] == value ? (string)latest?.Element(p.Name) ?? value : value;
+            });
+            // Refuse an unsafe pair before changing the open editor, settings or project choices.
+            var game = merged[nameof(GameDirectory)];
+            var mods = EffectiveModsDirectory(merged[nameof(ModsDirectory)]);
+            if (pathsEdited && !string.IsNullOrWhiteSpace(game) && !string.IsNullOrWhiteSpace(mods))
+            {
+                game = Path.GetFullPath(game.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                mods = Path.GetFullPath(mods.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (mods.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("The mods folder must be outside the game installation.");
             }
+            var root = new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
+                properties.Select(p => new XElement(p.Name, merged[p.Name] ?? "")));
             // Keep per-document choices separately so an already-running older
             // add-in cannot erase them when saving its legacy settings format.
             if(changedProjects.Count>0)
             {
+                var projectsPin = SavedFileBatch.Pin(ProjectsPath);
                 var projects=ReadProjects();
                 foreach(var choice in changedProjects)projects[choice.Key]=choice.Value;
                 var selection=new XElement("BeamNGCadProjects",new XAttribute("version","1"),
                     new XElement("SelectedProjects",projects.OrderBy(p=>p.Key,StringComparer.OrdinalIgnoreCase)
                         .Select(p=>new XElement("Project",new XAttribute("document",p.Key),new XAttribute("path",p.Value.Path),p.Value.Id==null?null:new XAttribute("id",p.Value.Id),p.Value.Namespace==null?null:new XAttribute("namespace",p.Value.Namespace)))));
-                new XDocument(selection).Save(ProjectsPath+".tmp");
-                if(File.Exists(ProjectsPath))File.Replace(ProjectsPath+".tmp",ProjectsPath,ProjectsPath+".bak");
-                else File.Move(ProjectsPath+".tmp",ProjectsPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
+                var files = new SavedFileBatch(
+                    () => new InvalidDataException("stale_settings: reopen the project and check the latest selection."),
+                    "settings_recovery_required");
+                files.Plan(ProjectsPath, projectsPin, SerializeSettings(selection));
+                files.Plan(m_Path, preferencesPin, SerializeSettings(root));
+                var retained = files.Commit(() => { });
+                if (retained.Length > 0)
+                    System.Diagnostics.Trace.TraceWarning("Settings saved. Check retained files " + string.Join(", ", retained));
             }
-            var temporary = m_Path + ".tmp";
-            var root = new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
-                Values().Select(p => new XElement(p.Name, (string)p.GetValue(this) ?? "")));
-            new XDocument(root).Save(temporary);
-            if (File.Exists(m_Path)) File.Replace(temporary, m_Path, m_Path + ".bak");
-            else File.Move(temporary, m_Path);
+            else SavedFile.Write(m_Path, new XDocument(root).Save);
+            foreach (var property in properties) property.SetValue(this, merged[property.Name]);
             LoadError = null;
             loaded=Values().ToDictionary(p=>p.Name,p=>(string)p.GetValue(this));
             changedProjects.Clear();

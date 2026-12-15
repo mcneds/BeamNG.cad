@@ -2745,7 +2745,7 @@
                                                                },
                                                                {
                                                                    "kind":  "button",
-                                                                   "id":  "show-in-solidworks",
+                                                                   "id":  "show-material-body-in-solidworks",
                                                                    "text":  "Show in SolidWorks",
                                                                    "enabled":  false,
                                                                    "padding":  [
