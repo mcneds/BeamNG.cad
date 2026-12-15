@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using BeamNG.Cad.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -58,12 +59,25 @@ namespace BeamNG.Cad.UI
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
             };
             BuildStorage.ConfigureScratch(start, store);
-            using var process = Process.Start(start);
-            var stdout = process.StandardOutput.ReadToEndAsync();
-            var stderr = process.StandardError.ReadToEndAsync();
-            await Task.WhenAll(stdout, stderr, Task.Run(() => process.WaitForExit()));
-            if (string.IsNullOrWhiteSpace(stdout.Result)) throw new IOException(stderr.Result);
-            return stdout.Result.Trim();
+            using var operation = DiagnosticLog.BeginIfRunning(DiagnosticOperationKind.WorkerProcess, DiagnosticStage.JobCommand);
+            try
+            {
+                using var process = Process.Start(start);
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                await Task.WhenAll(stdout, stderr, Task.Run(() => process.WaitForExit()));
+                operation?.ReturnCode(DiagnosticStage.WorkerExit, process.ExitCode);
+                if (string.IsNullOrWhiteSpace(stdout.Result)) throw new IOException(stderr.Result);
+                // The CLI also returns structured job state on a nonzero exit.
+                if (process.ExitCode == 0) operation?.Complete();
+                else operation?.Fail(null);
+                return stdout.Result.Trim();
+            }
+            catch (Exception error)
+            {
+                operation?.Fail(error);
+                throw;
+            }
         }
 
         private async Task Submit()

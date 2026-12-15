@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Start with the current operation's **Log** and receipt. For an interrupted companion copy, open **Settings → Diagnostics** and export the retained session.
+Start with the current operation's **Log** and receipt. For an interrupted companion copy, worker failure or save error, open **Settings → Diagnostics** and export the retained session.
 
 | Symptom | Check and recovery |
 | --- | --- |
@@ -41,7 +41,7 @@ Never reuse old geometry just because an STL exists. Do not use example hardpoin
 ## Export companion diagnostics
 
 1. Install a development build or release that includes **beamng.cad → Settings → Diagnostics**. Diagnostics begin when the add-in loads.
-2. After the next suitable companion-creation attempt, open **Settings → Diagnostics → Refresh status**. If SolidWorks exited, reopen it and load the add-in first.
+2. After the affected operation, open **Settings → Diagnostics → Refresh status**. If SolidWorks exited, reopen it and load the add-in first.
 3. Choose **Export Diagnostics...** and save the ZIP outside the logs folder before making further attempts. **Open Logs Folder** also lets you inspect the local records.
 4. Review the ZIP before sharing it with the action you attempted, the add-in build and the SolidWorks version/service pack. Nothing is uploaded automatically.
 
@@ -50,6 +50,12 @@ Sessions normally live in `%LOCALAPPDATA%\BeamNG.cad\Logs`. If the `BeamNG.cad` 
 Each session has a random identity and rolling JSONL files. Defaults retain up to 16 sessions, four 1 MiB segments per session, and remove inactive sessions older than 14 days when a new session starts. Live sessions are preserved. If diagnostics are unavailable, authoring continues and Settings shows that state.
 
 The export contains timestamps, operation identities, fixed stage names, anonymous group/body and appearance/entity/property indices, native return codes, HRESULTs, durations, assembly version/module identity, available source revision, numeric SolidWorks revision, OS version and runtime version. Exception stack context uses module IDs, metadata tokens and IL offsets. It excludes exception text, CAD geometry, component names, persistent references, project/file paths, credentials, worker output and arbitrary files. Old `companion-progress.log` files are not included.
+
+To investigate a worker failure, find the `WorkerProcess` records in the exported session and follow one `operation_id` in sequence. The first stage identifies the launcher or worker family. For a gated Python worker, `WorkerRunning` marks the attempt to release its start gate. A missing `WorkerExit` means the add-in did not record an exit. Check whether the task is still running before retrying.
+
+The `error_code` on `WorkerExit` is the process exit code. A zero exit alone cannot confirm a valid package or a passing vehicle test. Check the build receipt, installation record or job result. A `ProgressFailed` record means the progress callback threw. Its code is an HRESULT and the worker can still succeed.
+
+For a `SavedFileWrite` failure, look for `OpenTemporaryFile`, `SerializeFile` or `PublishFile`. A separate `CleanupTemporaryFile` entry means a temporary file may remain. Keep the original and any backup until you verify the saved project. These records cover the shared file writer during an active add-in session. Separate command-line runs and multi-file transactions can have their own evidence.
 
 A flushed `native_enter` without a matching return identifies a last attempted call. It does not establish the cause of an interruption. A session without a shutdown record may reflect termination, an add-in unload failure or unavailable logging. Rotation can remove earlier context; the ZIP summary flags truncated or omitted records.
 

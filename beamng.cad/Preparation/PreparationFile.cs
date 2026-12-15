@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using BeamNG.Cad.Diagnostics;
 namespace BeamNG.Cad.Preparation
 {
     [DataContract] internal sealed class PreparationFile
@@ -204,18 +205,33 @@ namespace BeamNG.Cad.Preparation
         {
             path = Path.GetFullPath(path);
             var directory = Path.GetDirectoryName(path);
-            Directory.CreateDirectory(directory);
-            var temporary = Path.Combine(directory, Path.GetRandomFileName());
-            var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            string temporary = null;
+            var stage = DiagnosticStage.OpenTemporaryFile;
             try
             {
-                using (stream) serialize(stream);
+                Directory.CreateDirectory(directory);
+                var candidate = Path.Combine(directory, Path.GetRandomFileName());
+                using (var stream = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    temporary = candidate;
+                    stage = DiagnosticStage.SerializeFile;
+                    serialize(stream);
+                }
+                stage = DiagnosticStage.PublishFile;
                 if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
                 else File.Move(temporary, path);
             }
-            catch
+            catch (Exception failure)
             {
-                File.Delete(temporary);
+                // Only remove a file we created. Cleanup must not replace the save error.
+                using var operation = DiagnosticLog.BeginIfRunning(DiagnosticOperationKind.SavedFileWrite, stage);
+                try { if (temporary != null) File.Delete(temporary); }
+                catch (Exception cleanup) when (cleanup is IOException || cleanup is UnauthorizedAccessException ||
+                                                cleanup is System.Security.SecurityException)
+                {
+                    operation?.ReturnCode(DiagnosticStage.CleanupTemporaryFile, cleanup.HResult);
+                }
+                operation?.Fail(failure);
                 throw;
             }
         }

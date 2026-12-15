@@ -105,6 +105,19 @@ public static class FrameDocumentContextTest {
    Check(Equals(Prop(workspace,"CurrentStage"),"Driveline")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id")&&
     Find(editor,"DrivelineCaptureCentre").Visible&&canvas.AccessibleDescription.Contains("FL output"),
     "Review driveline graph opens the exact socket despite duplicate names and a shared shaft ID");
+   var wheelPath=(string)Prop(project,"FilePath");
+   var beforeWheel=File.ReadAllBytes(wheelPath);
+   Call(editor,"SelectItem",Call(editor,"RecordKey","endpoint","left-in"));
+   Application.DoEvents();
+   var wheelSetup=(Button)Find(editor,"DrivelineOpenWheelSuspension");
+   Check(wheelSetup.Visible&&wheelSetup.Enabled,"wheel endpoint routes to the suspension owner");
+   wheelSetup.PerformClick();Application.DoEvents();
+   Check(Equals(Prop(workspace,"CurrentStage"),"Joints")&&Find(workspace,"SuspensionSetup").Visible&&
+    File.ReadAllBytes(wheelPath).SequenceEqual(beforeWheel)&&!(bool)Prop(editor,"HasChanges"),
+    "opening wheel suspension setup changes no saved bytes or driveline datum");
+   next.PerformClick();Application.DoEvents();
+   Check(Equals(Prop(workspace,"CurrentStage"),"Driveline")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id"),
+    "the same outstanding socket remains after returning from suspension setup");
    Action refresh=()=>{Call(project,"Save");Call(Get(workspace,"components"),"ReloadProject");Application.DoEvents();};
    SupplyDrivelineDatum(Prop(editor,"Draft"),"shared-id");Set(editor,"graphDirty",true);
    Check(AnswerDialog(2,next.PerformClick)&&(bool)Prop(editor,"HasChanges")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id"),
@@ -239,7 +252,12 @@ public static class FrameDocumentContextTest {
     var inspection=Find(workspace,"AssignmentInspection");
     Check(inspection.Visible&&inspection.Height>=inspection.PreferredSize.Height&&componentDetails.SelectedTab.Contains(inspection),
      "narrow CAD assignment retains the saved geometry inspection controls");
+    var springPath=(string)Prop(editorProject,"FilePath");
+    var beforeSpring=File.ReadAllBytes(springPath);
     springAction.PerformClick();Application.DoEvents();
+    Check(File.ReadAllBytes(springPath).SequenceEqual(beforeSpring)&&
+     Equals(Prop(editor,"SelectedSuspensionSetupOwnerId"),springId),
+     "opening spring suspension setup keeps the saved revision and selects the requested owner");
     var inspector=(TabControl)Find(workspace,"JointInspector");
     var setup=(TabPage)Find(workspace,"SuspensionSetup");
     var setupGroup=(ComboBox)Find(workspace,"SuspensionSetupGroup");

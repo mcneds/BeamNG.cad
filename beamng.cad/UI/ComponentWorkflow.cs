@@ -133,7 +133,7 @@ namespace BeamNG.Cad.UI
             components.DoubleClick+=(s,e)=>assignmentInspection.ShowCurrent();
             var assignment=DetailPage(details,"CAD assignment");
             var partButtons=Section(assignment,"Assign a physical group","Select a component row and pick bodies in SolidWorks. Use Set to selected to replace its CAD, Add to component to append, or Remove selected to subtract. Clear bodies empties the CAD assignment and keeps the component.");
-            Button(partButtons,"Moving pieces / split for mates",()=>Run(EditMovingMembers));
+            partButtons.Controls.Add(RegisteredButton.OpenMovingMembers(this));
             partButtons.Controls.Add(openSuspensionSetup);
             openSuspensionSetup.Click+=(s,e)=>OpenSelectedSuspensionSetup();
             Labeled(partButtons,"Role",mvpRole);
