@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Require a single physical owner for each scanned occurrence before approval. Preserve a replaced point's ID only after checking all other references and leave rack parameters with Suspension Setup. [Decision](evidence/joint-decisions.json)
 - Measure a shaft in torque order even when graph edges are stored in reverse order. Recheck the cylinder and both caps on save and compare the editor in millimetres with the receipt in metres. [Decision](evidence/driveline-datums.json)
 - Compare changed preference fields against the reviewed values. Resolve game and mods directory aliases after merging concurrent edits. Reserve preferences, project choices and both backups when choosing a build directory. Refresh the Frame picker review whenever preferences reload. [Decision](evidence/settings-apply-paths.json)
 - Frame attachment choices are keyed by group ID. Save hidden drafts together and keep the fastener for a return to separate mode. Refresh the merge baseline after a save and report pending welds even when a later batch changes another group. [Decision](evidence/frame-attachment-batch.json)

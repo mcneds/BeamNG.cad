@@ -625,6 +625,7 @@ var point = JointBindings.CapturePoint(app, review, document, configuration,
 review = SavedProjectOpening.Open(path, projectId, point.SavedProjectSha256);
 var motion = JointBindings.Approve(app, review, document, configuration,
     stamp, jointId, token, version: 1);
+review = SavedProjectOpening.Open(path, projectId, motion.SavedProjectSha256);
 ```
 
 Recapturing replaces the binding with a direct point. A private mount retains
