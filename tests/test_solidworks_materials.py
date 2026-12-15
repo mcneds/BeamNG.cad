@@ -37,6 +37,11 @@ class MaterialTests(unittest.TestCase):
             record = dict(format='beamng.cad.neutral-materials', version=1, units='SI', bodies=[body])
             write_json(path, record)
             self.assertEqual(load_snapshot(path, ['a'])['a'], body)
+            for name in ('  ', {'name': 'steel'}, True, ['steel'], None):
+                with self.subTest(name=name):
+                    write_json(path, dict(record, bodies=[dict(body, name=name)]))
+                    with self.assertRaisesRegex(ValueError, 'invalid neutral material name'):
+                        load_snapshot(path)
             for change in (dict(provenance='  '), dict(provenance=True), dict(source_kind='cad')):
                 write_json(path, dict(record, bodies=[dict(body, **change)]))
                 with self.assertRaisesRegex(ValueError, 'neutral material provenance'):

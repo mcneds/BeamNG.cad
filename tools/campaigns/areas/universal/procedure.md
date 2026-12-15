@@ -226,7 +226,7 @@ Use the assigned project from [Guided point assignments](#guided-point-assignmen
 
 Include a `material` object in each measured body record before attaching properties. Specify a name, provenance, `model` of `linear_isotropic`, density in `density_kg_m3`, elastic and shear moduli in `young_pa` and `shear_pa`, `poisson`, `yield_pa` and `ultimate_pa`. Density must match the reviewed body. The [material adapter](../../../../beamng.cad/Standalone/neutral_materials.py) records the body, configuration and source hashes as reviewed neutral inputs. The add-in's native material editor still requires a SolidWorks assignment.
 
-Supply engineering settings for the reviewed project, including `project_snapshot`, the vehicle identity and the `hull`, `profile` and `vehicle_info` records shown in [the example](produce_roadster.py). The supported frame convention maps source (x, y, z) to vehicle (x, ?z, y) after import. Set `$project`, `$settings`, `$blender` and `$cgal` to the respective file paths. Use a new output folder for each stage.
+Supply engineering settings for the reviewed project, including `project_snapshot`, the vehicle identity and the `hull`, `profile` and `vehicle_info` records shown in [the example](produce_roadster.py). The importer uses your declared source axes and origin. The worker maps normalized assembly coordinates `(x, y, z)` to vehicle coordinates `(x, -z, y)`. Set `$project`, `$settings`, `$blender` and `$cgal` to the respective file paths. Use a new output folder for each stage.
 
 ```powershell
 $generator = 'beamng.cad/Standalone/neutral_generation.py'
@@ -267,7 +267,7 @@ if ($LASTEXITCODE) { throw 'Control generation failed' }
 python -B "$area/compare_vehicle.py" "$build/result/vehicle" "$run/control" "$run/fresh.json"
 ```
 
-The analytic control exports directly from the public recipe without the neutral importer. The [comparison](compare_vehicle.py) reports both physical hashes and requires identical payload names and file bytes. For physical snapshots it ignores only declaration provenance and template category ordering. Discrete fields and template coordinates must match exactly. For other floating-point arithmetic it allows the larger of 10??? in field units and 10??? of the reference magnitude to cover numerical roundoff. This tolerance cannot excuse a changed package entry. ZIP timestamps are outside the comparison.
+The analytic control exports directly from the public recipe without the neutral importer. The [comparison](compare_vehicle.py) reports both physical hashes and requires identical payload names and file bytes. For physical snapshots it ignores only declaration provenance and template category ordering. Discrete fields and template coordinates must match exactly. For other floating-point arithmetic it allows the larger of `1e-15` in field units and `1e-12` times the reference magnitude to cover numerical roundoff. This tolerance cannot excuse a changed package entry. ZIP timestamps are outside the comparison.
 
 Repeat the comparison with a separately rebuilt [historical benchmark](../../../benchmarks/README.md) vehicle directory containing `static_frame_build.json`, using a fresh report path. Keep its producer check and result distinct. A difference in even one support beam fails the historical comparison.
 
@@ -295,4 +295,4 @@ python -B "$area/compare_bracing.py" "$build/staged/generation/source/mochi_raw.
 python -B "$area/compare_bracing.py" "$run/control-frame/generation/source/mochi_raw.jbeam" "$run/control-graph.json"
 ```
 
-The Windows CI [material check](check_materials.py) exercises body coverage, missing properties, provenance, inconsistent density, invalid stiffness and tensile strength before mesh preparation. Keep the full generation, bundle and historical graph checks in a development environment with Blender and CGAL.
+The Windows CI [material check](check_materials.py) exercises body coverage, missing properties, invalid names, provenance, inconsistent density, invalid stiffness and tensile strength before mesh preparation. Keep the full generation, bundle and historical graph checks in a development environment with Blender and CGAL.

@@ -36,6 +36,9 @@ def load_snapshot(path, body_ids=None):
         if not isinstance(identity, str) or not identity or identity in result:
             raise ValueError('Missing or duplicate material body identity')
         result[identity] = item
+        name = item.get('name')
+        if neutral and (not isinstance(name, str) or not name or name != name.strip() or not name.isprintable()):
+            errors.append(label + ': invalid neutral material name')
         provenance = item.get('provenance')
         if neutral and (item.get('source_kind') != 'reviewed_neutral' or
                         not isinstance(provenance, str) or not provenance.strip()):

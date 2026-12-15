@@ -24,6 +24,12 @@ def prepare_materials(neutral, project, configuration, hull):
         raise ValueError("Name the reviewed assembly configuration")
     entries = neutral["properties"]["bodies"]
     by_body = {worker_id(row["occurrence"], row["body"]): row for row in entries}
+    for key, body in by_body.items():
+        material = body.get("material")
+        if not isinstance(material, dict) or not valid_name(material.get("provenance")):
+            raise ValueError(f"Review material and provenance for {key}")
+        if not valid_name(material.get("name")):
+            raise ValueError(f"Review material name for {key}")
     source = digest(neutral["properties"])
     for component in project["Components"]:
         folder = Path(component["GeometryDirectory"])
@@ -37,9 +43,7 @@ def prepare_materials(neutral, project, configuration, hull):
         for mesh in package["Meshes"]:
             mesh.update(Configuration=configuration, SourceDocument=project["SourceDocument"])
             body = by_body[mesh["Id"]]
-            material = body.get("material")
-            if not isinstance(material, dict) or not valid_name(material.get("provenance")):
-                raise ValueError(f"Review material and provenance for {mesh['Id']}")
+            material = body["material"]
             if material.get("density_kg_m3") != mesh["DensityKgM3"]:
                 raise ValueError(f"Reviewed material density disagrees with mass properties for {mesh['Id']}")
             records.append(dict(material, body_id=mesh["Id"], body=mesh["Body"], component=component["Id"],

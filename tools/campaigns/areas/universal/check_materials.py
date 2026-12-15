@@ -47,6 +47,8 @@ def run(assigned, output):
     assert len(covered) == 62
     invalid = [
         ("missing", None, "Review material and provenance"),
+        ("blank_name", {"name": "  "}, "Review material name"),
+        ("object_name", {"name": {"name": "steel"}}, "Review material name"),
         ("provenance", {"provenance": " "}, "Review material and provenance"),
         ("density", {"density_kg_m3": 10}, "density disagrees"),
         ("modulus", {"young_pa": -1}, "invalid material property"),
@@ -60,6 +62,8 @@ def run(assigned, output):
         else:
             body["material"].update(update)
         refusal(lambda: stage(name, project), message)
+        if name in ("blank_name", "object_name"):
+            assert not list((output / name).rglob("material-snapshot.json"))
     changed = copy.deepcopy(neutral)
     changed["properties"]["bodies"][0]["material"]["young_pa"] *= .9
     assert inputs(changed) != fingerprint
