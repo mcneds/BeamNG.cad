@@ -146,6 +146,8 @@ class CaptureEditTests(unittest.TestCase):
             request = dict(self.request, changes=[change])
             jsonschema.validate(request, schema)
             receipt = self.derive(name, request)
+            self.assertEqual((self.root / name / "definition.json").read_bytes(),
+                             (self.manifest.parent / "definition.json").read_bytes())
             expected = None if change == off else dict(ComponentId="engine", HeightM=change["heightM"])
             saved = query(self.root / name / "capture.json", receipt["snapshot"], "seat-camera")
             self.assertEqual(saved["value"]["settings"], expected)

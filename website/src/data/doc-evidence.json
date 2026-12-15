@@ -362,7 +362,7 @@
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
         "website/scripts/deploy.mjs": "fe7b4a8c9a6adc49d52292f85f7d9f545cf8139843073f11e3623adb6b6d2904",
-        "website/scripts/doc-evidence.mjs": "a04edcc193a7797a65c4ea245b43bfdd9fe9d4ddd216139f309f2ea132a9e1c8",
+        "website/scripts/doc-evidence.mjs": "5b506ad008392e73e734eb68e67888f09ec02271df95cb4949656d538d0641ee",
         "website/scripts/math-rendering.mjs": "f4961192d489f9221bda24839f564b83b4c8e4e1cc40dba2a3d9d479a8cb2b7c",
         "website/scripts/math-rendering.test.mjs": "1d1fcfd198ce4ae82dffd482878d9edb18c8e71071d5590d1ad030e879cab12d",
         "website/scripts/preview-artifact.mjs": "48055a99c48f642e71c65193e017cd5504d0081aee6dee960d2688d1042d3042",
@@ -1182,6 +1182,50 @@
         "website/src/lib/suspension-model-example.ts": "07a3f8c04aca9ab813352b40383d32a508cd6a358f519b5aa5226bc922e2068d",
         "website/tests/dynamics-math.spec.ts": "4f5076eedf68c207ae892cd62fc4d3578c6ffea00627157fca4363f2465849f7",
         "website/tests/physical-models.spec.ts": "9aff923b91ad2494214bd0b9466f38975c6ced0fa5fb8f4469b3772ac45fced5"
+      }
+    },
+    "vehicle-workspace": {
+      "label": "Offline vehicle workspace and seat editor",
+      "sources": [
+        "beamng.cad/Standalone/Workspace.cs",
+        "beamng.cad/Standalone/workspace.py",
+        "beamng.cad/Standalone/PointBrowser.cs",
+        "beamng.cad/Standalone/neutral.py",
+        "beamng.cad/Standalone/point_assignments.py",
+        "beamng.cad/Standalone/PointAssignmentPanel.cs",
+        "beamng.cad/Shared/Application/SeatCameraRules.cs",
+        "beamng.cad/Shared/Controls/SeatCameraEditor.cs",
+        "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs",
+        "beamng.cad/Preparation/VehicleConfiguration.cs",
+        "beamng.cad/FramePipeline/capture_variant.py",
+        "tools/campaigns/areas/universal/check_assignments.py",
+        "tools/campaigns/areas/universal/Test-HostCamera.ps1",
+        "tools/campaigns/areas/universal/Test-AddinSeatEdit.ps1",
+        "tools/campaigns/areas/universal/stage_host_roadster.py",
+        "tools/campaigns/areas/universal/check_host_camera.py"
+      ],
+      "pages": [
+        "contributors/vehicle-workspace"
+      ],
+      "refresh": "Review file inputs and ownership, rerun assignment and host checks and compare the camera displacement.",
+      "reviewed": "2026-12-15",
+      "hashes": {
+        "beamng.cad/FramePipeline/capture_variant.py": "72b894ab6e5ecd006f44dcfaa3176b0ace80f0c5877de3b7b726d16275b5c424",
+        "beamng.cad/Preparation/VehicleConfiguration.cs": "33ecb60d8f6e1fe1deea4435495b90fc0d90beee692dad75a6b0c5832b551a6d",
+        "beamng.cad/Shared/Application/SeatCameraRules.cs": "b84c28c0f5665816edbf6e4b9d3f3829f0398604970c4685feb1c892a70b12fe",
+        "beamng.cad/Shared/Controls/SeatCameraEditor.cs": "d8c6b48351699a020a811c89e004f65a55184f8b677a96a04295dedff23ff154",
+        "beamng.cad/Standalone/PointAssignmentPanel.cs": "8a2fad3271f1536e5e80367ffa423811376c49372a82e511775d1b58e65ffa73",
+        "beamng.cad/Standalone/PointBrowser.cs": "f3b0c5e3eabde979983fb1edf8927da5249897eff3ec2ea7f7997ec79ac841cc",
+        "beamng.cad/Standalone/Workspace.cs": "030b6b4a51473acafb012a9d8a486a107708a57bc15d1e2a2010781a3bf06d24",
+        "beamng.cad/Standalone/neutral.py": "a9434e2ee28836190fa3d9123b02e39c9dc304cacd6fbd2e635d68101676872e",
+        "beamng.cad/Standalone/point_assignments.py": "eebe6853cdde7c1fd43b802b27f3281250fc4cf859f928f0cb2448a68015a5c6",
+        "beamng.cad/Standalone/workspace.py": "91f78db87a321108fec922211269795f59d28d52216e0bd2107ee34d6a281ed8",
+        "beamng.cad/UI/ProjectWorkspace.SeatCamera.cs": "25ec6a8c615dd66e0675a0bedc9532fef9599972a68adf03584207b7e2c35789",
+        "tools/campaigns/areas/universal/Test-AddinSeatEdit.ps1": "e2cd4a55dd70915799007030f98b13f07eb215221d997f46b95f6b10b46657fe",
+        "tools/campaigns/areas/universal/Test-HostCamera.ps1": "63cbb64766463a57d8aae399453d32b1449b845a6bb5b36e1a92871c951ead4a",
+        "tools/campaigns/areas/universal/check_assignments.py": "49b19f126b1e6ab2daa25d797ebe9118dbd4bbe5776860bf09d91c9af4fbc3b6",
+        "tools/campaigns/areas/universal/check_host_camera.py": "ad2de6690769bc30b74291284ae938270bd9b3844bc9e63e95db945e287b643a",
+        "tools/campaigns/areas/universal/stage_host_roadster.py": "6b14fb918c97405be69508484a0bc68edd08ad6cfe977b5240171aeb5ca60039"
       }
     }
   }

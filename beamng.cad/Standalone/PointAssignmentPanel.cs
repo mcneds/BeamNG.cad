@@ -30,6 +30,7 @@ namespace BeamNG.Cad.Standalone
         private readonly Button exact;
         private readonly Button mirror;
         private readonly Button reuse;
+        private readonly ToolTip hints = new ToolTip();
         internal event Action<object> Finished;
 
         internal PointAssignmentPanel(PointRequest[] rows, NamedPoint[] points, Func<NamedPoint> selection,
@@ -44,18 +45,30 @@ namespace BeamNG.Cad.Standalone
                 FlowDirection = FlowDirection.TopDown, WrapContents = false };
             Controls.AddRange(new Control[] { requests, summary, actions });
 
-            Button Add(string name, string text, Action action)
+            void Explain(Control control, string help)
+            {
+                control.AccessibleDescription = help;
+                hints.SetToolTip(control, help);
+            }
+
+            Button Add(string name, string text, string help, Action action)
             {
                 var button = new Button { Name = name, Text = text, AutoSize = true };
+                Explain(button, help);
                 button.Click += (sender, e) => action();
                 actions.Controls.Add(button);
                 return button;
             }
 
-            exact = Add("MatchNames", "Accept name matches", () => Accept("point"));
-            mirror = Add("MirrorPoints", "Mirror across vehicle X = 0", () => Accept("mirror"));
-            reuse = Add("ReuseHubs", "Reuse hubs for shaft ends", () => Accept("reuse"));
-            Add("PickPoint", "Use selected point", () =>
+            exact = Add("MatchNames", "Accept name matches",
+                "Assign the proposed CSV points whose names exactly match the requests.", () => Accept("point"));
+            mirror = Add("MirrorPoints", "Mirror across vehicle X = 0",
+                "Reflect the proposed points across vehicle X = 0. Supply a separate measurement for an asymmetric corner.",
+                () => Accept("mirror"));
+            reuse = Add("ReuseHubs", "Reuse hubs for shaft ends",
+                "Place each proposed outer shaft joint at its hub. The shaft and hub keep separate owners.",
+                () => Accept("reuse"));
+            Add("PickPoint", "Use selected point", "Assign the location selected in the tree or viewport to this request.", () =>
             {
                 var point = selection();
                 if (point == null || requests.SelectedIndex < 0)
@@ -76,7 +89,8 @@ namespace BeamNG.Cad.Standalone
             var sources = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList,
                 AccessibleName = "Reuse a resolved reference", Width = 285, Name = "ReuseSource" };
             actions.Controls.Add(sources);
-            Add("ReusePoint", "Reuse chosen reference", () =>
+            Explain(sources, "Choose an assigned reference that shares this request's position.");
+            Add("ReusePoint", "Reuse chosen reference", "Use the chosen position while keeping this request's owner.", () =>
             {
                 if (sources.SelectedItem is string key && requests.SelectedIndex >= 0)
                 {
@@ -84,7 +98,7 @@ namespace BeamNG.Cad.Standalone
                     RefreshRows();
                 }
             });
-            Add("ClearPoint", "Clear selected assignment", () =>
+            Add("ClearPoint", "Clear selected assignment", "Also clear every mirror or reuse that depends on this assignment.", () =>
             {
                 if (requests.SelectedIndex < 0) return;
                 var row = rows[requests.SelectedIndex];
@@ -92,7 +106,7 @@ namespace BeamNG.Cad.Standalone
                 ClearDependents(row.Id);
                 RefreshRows();
             });
-            finish = Add("SaveAssignments", "Save reviewed assignments", () =>
+            finish = Add("SaveAssignments", "Save reviewed assignments", "Validate all assignments and save a new revision.", () =>
             {
                 if (rows.Length != assigned.Count) return;
                 Finished?.Invoke(rows.Select(row => new { id = row.Id, owner = row.Owner,
@@ -112,6 +126,12 @@ namespace BeamNG.Cad.Standalone
                         sources.Items.Add(item.Key);
             };
             RefreshRows();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) hints.Dispose();
+            base.Dispose(disposing);
         }
 
         private string Proposal(PointRequest row, string mode)
