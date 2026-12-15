@@ -41,6 +41,12 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertEqual(planned - contexts.keys(), set())
         self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
                          {"bind-reviewed-joint"})
+        commands = {b["id"]: b for b in self.buttons}
+        self.assertEqual(commands["bind-reviewed-joint"]["operations"], ["joint.bindReviewed", "driveline.bindJoint"])
+        self.assertEqual(commands["bind-selected-joint"]["operations"], ["joint.bindReviewed"])
+        self.assertEqual(commands["bind-joint-centre-and-axis"]["operations"], ["driveline.bindJoint"])
+        for key in ("mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"):
+            self.assertEqual(commands[key]["operations"], ["joint.mirrorPoints"])
         joint_sites = contexts["bind-reviewed-joint"]
         self.assertEqual(len(joint_sites), 2)
         self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
@@ -64,11 +70,11 @@ class ButtonReferenceTests(unittest.TestCase):
             "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
             "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
                 "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
-            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:preparation.Save(frame)"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:SaveHullSettings"),
             "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
-            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:preparation.Save(frame)"),
-            "remove-assignment": ("FrameWorkflow:preparation.Assignments.RemoveAll",
-                                  "FrameWorkflow:JsonFile.Write(PreparationFile.FileName"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "remove-assignment": ("FrameWorkflow:RemoveFrameAssignment", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "reset-hull-defaults": ("HullOptionsPanel:ResetHullSettings", "FrameWorkflow:OptionsChanged", "FrameWorkflow:SaveHullSettings"),
             "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
             "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
             "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
@@ -116,6 +122,21 @@ class ButtonReferenceTests(unittest.TestCase):
         dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
         self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
 
+    def test_frame_definition_edits_use_the_reviewed_selection_and_revision(self):
+        self.assertEqual({row["id"] for row in self.buttons if "frame.editDefinition" in row.get("operations", [])},
+                         {"use-current-selection", "remove-assignment", "reset-hull-defaults"})
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("return FrameDefinitionEdit.Begin(app, sourceDocument, sourceConfiguration, stamp,", workflow)
+        self.assertIn("preparation.Revision, frame?.Id, mode", workflow)
+        self.assertIn("LastFrameEdit = edit.Commit()", workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("remove"))', workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("hull"))', workflow)
+        start = workflow.index('var edit = BeginDefinition("capture")')
+        confirm = workflow.index("MessageBox.Show(this,edit.Summary", start)
+        self.assertLess(confirm, workflow.index("SaveDefinition(edit)", start))
+        for bypass in ("preparation.Save(frame)", "preparation.Assignments.RemoveAll", "JsonFile.Write(PreparationFile.FileName"):
+            self.assertNotIn(bypass, workflow)
+
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
         self.assertIn('"Verify in BeamNG",()=>RunCalibration(true)', workflow)
@@ -123,6 +144,37 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertIn('diagnostic?"full":verificationMode.SelectedIndex==0?"quick":"full"', workflow)
         builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
         self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
+
+    def test_driveline_draft_routes_and_effects(self):
+        cases = {
+            "driveline.prepareDraft": {"new-empty-graph", "load-4wd-sample", "import-reviewed-graph"},
+            "driveline.editDraft": {"fill-missing-4wd-sample-ratios", "add-device", "save-settings",
+                                    "add-launch-clutch", "use-a-wheel-halfshaft", "split-section",
+                                    "remove-driveline-selection"},
+        }
+        for operation, controls in cases.items():
+            self.assertEqual({row["id"] for row in self.buttons if operation in row.get("operations", [])}, controls)
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8")
+        drafts = (UI / "DrivelinePanel.Drafts.cs").read_text(encoding="utf-8")
+        inspector = (UI / "DrivelinePanel.Inspector.cs").read_text(encoding="utf-8")
+        palette = (UI / "DrivelinePanel.Palette.cs").read_text(encoding="utf-8")
+        self.assertIn("RegisteredButton.LoadDrivelineSample(this).AsStripButton()", panel)
+        for route in ("NewDrivelineGraph", "ImportDrivelineGraph", "FillSampleRatios"):
+            self.assertIn(f"RegisteredButton.{route}(this).AsMenuItem()", panel)
+        self.assertIn('Stage("add",', palette)
+        self.assertIn('Stage("settings",', inspector)
+        for action in ("clutch", "halfshaft", "split", "remove", "ratios"):
+            self.assertIn(f'Stage("{action}",', drafts)
+        for method in ("Prepare", "Edit"):
+            self.assertEqual(drafts.count("DrivelineDraft." + method + "("), 1)
+        self.assertEqual(drafts.count("project.Identity.Id, DraftProjectSha256"), 2)
+        source = panel + inspector + palette + drafts
+        for bypass in ("DrivelineTemplates.CreatePreAuditFourWheelDrive(", "DrivelineEditing.InsertLaunchClutch(",
+                       "DrivelineEditing.AddDevice(", "DrivelineEditing.Remove(", "DrivelineEditing.Split("):
+            self.assertNotIn(bypass, source)
+        owner = (UI.parent / "Preparation/DrivelineDraft.cs").read_text(encoding="utf-8")
+        for write in ("File.Write", ".Save(", ".PlanSave(", "DrivelineEdit.Apply("):
+            self.assertNotIn(write, owner)
 
     def test_graph_commit_uses_the_reviewed_project_revision(self):
         row = next(b for b in self.buttons if b["id"] == "apply-driveline-changes")
@@ -138,6 +190,23 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertIn("drivelinePanel.DraftProjectSha256", handler)
         self.assertIn("project = result.SavedProject", handler)
         for bypass in ("PersistProject(", ".Save(", "project.Driveline =", "File.Write", "ModPackage.Hash("):
+            self.assertNotIn(bypass, handler)
+
+    def test_graph_check_uses_the_saved_graph_and_owning_document(self):
+        row = next(button for button in self.buttons if button["id"] == "check-graph")
+        self.assertEqual(row["operations"], ["driveline.checkGraph"])
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("RegisteredButton.CheckDrivelineGraph(this).AsStripButton()", panel)
+        self.assertIn("if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();", panel)
+        workflow = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("drivelinePanel.CheckRequested += CheckDrivelineGraph;", workflow)
+        handler = workflow.split("private void CheckDrivelineGraph()", 1)[1].split("private void ObserveShaftSelection", 1)[0]
+        self.assertEqual(handler.count("DrivelineCheck.RunAsync("), 1)
+        self.assertIn("project.OpenedRevision, selection.Document, selection.Configuration, model.GetUpdateStamp()", handler)
+        self.assertIn("project = receipt.SavedProject", handler)
+        for bypass in ('WorkerRun("driveline-check"', "RefreshDrivelineReferences("):
+            self.assertNotIn(bypass, workflow)
+        for bypass in ("PersistProject(", ".Save(", "File.Write", "ModPackage.Hash("):
             self.assertNotIn(bypass, handler)
 
     def test_interface_choices_and_historical_links(self):
@@ -377,10 +446,34 @@ class ButtonReferenceTests(unittest.TestCase):
                               "ComponentAssignments.RemovePhysical(", "project.Save("):
             self.assertNotIn(private_write, assign + remove)
 
+    def test_cad_assignment_reviews_the_targets_again_before_using_the_existing_writer(self):
+        commands = {item["id"]: item for item in self.buttons}
+        for key in ("assign-material", "assign-to-cad-selection", "set-material-for-current-cad-selection",
+                    "set-material-for-saved-component", "set-material-for-saved-frame"):
+            self.assertEqual(commands[key]["operations"], ["material.reviewCadAssignment", "material.applyCadAssignment"])
+        for source in ("ProjectWorkspace.Materials", "ComponentWorkflow.Materials", "FrameWorkflow"):
+            handler = (UI / (source + ".cs")).read_text(encoding="utf-8-sig")
+            self.assertLess(handler.index("CadMaterialAssignment.Review("), handler.index("MaterialPicker.Pick("))
+            self.assertLess(handler.index("MaterialPicker.Pick("), handler.index("CadMaterialAssignment.ApplyAsync("))
+            self.assertNotIn("new BulkMaterialAssignment(", handler)
+        operation = (UI.parent / "Preparation" / "CadMaterialAssignment.cs").read_text(encoding="utf-8-sig")
+        apply = operation.split("Task<CadMaterialAssignmentReceipt> ApplyAsync", 1)[1]
+        write = apply.index("assignment.ApplyAsync(")
+        for guard in ("RequireVersion(", "VerifyHost(", "Resolve(", "RequireReviewedScope(", "context.Verify("):
+            self.assertIn(guard, apply[:write])
+        self.assertIn("CadMaterialInvalidation.Save(", apply[write:])
+
     def test_components_and_materials_highlights_have_distinct_routes(self):
         same_label = {b["name"]: b for b in self.buttons if b["label"] == "Show in SolidWorks"}
         self.assertEqual(same_label["ShowAssignedGeometry"]["operations"], ["component.showAssignment"])
-        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["coverage"], "planned")
+        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["operations"], ["material.showCadBody"])
+        refresh = next(button for button in self.buttons if button["id"] == "refresh-materials")
+        self.assertCountEqual(refresh["operations"], ["material.auditCad", "material.readCadGroup"])
+        for name, methods in {"ProjectWorkspace.Materials": ("ReadAsync", "Show"),
+                              "ComponentWorkflow.Materials": ("ReadGroup",), "FrameWorkflow": ("ReadGroup",)}.items():
+            handler = (UI / (name + ".cs")).read_text(encoding="utf-8-sig")
+            for method in methods:
+                self.assertIn("CadMaterialAudit." + method + "(", handler)
         source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
         handler = source.split("private Task ShowAssignedGeometry()", 1)[1].split("private string NewFolder", 1)[0]
         self.assertIn("ComponentAssignmentApi.Show(", handler)
@@ -484,6 +577,11 @@ class ButtonReferenceTests(unittest.TestCase):
             ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
             ("ComponentWorkflow", "", "assignSelection.Click += (s,e) => Run(Build);"),
             ("MainSwAddIn", "Show = 11", "Show = 12"),
+            ("MainSwAddIn", "ShowSavedFrame(Application.Sw, model);", "OpenWorkspace(\"Frame\");"),
+            ("MainSwAddIn", "return SavedFrame.Show(", "return Other.Show("),
+            ("FrameWorkflow", "RegisteredButton.ShowSavedSelection(this)", "new Button()"),
+            ("ComponentWorkflow", "frameAssignment.UseSavedRequested+=()=>Run(AddFrame)", ""),
+            ("RegisteredButton", "Try(ShowSavedSelection)", "Try(CaptureSelection)"),
         ]:
             altered = dict(sources)
             altered[file] = sources[file].replace(before, after, 1)
@@ -583,6 +681,24 @@ class ButtonReferenceTests(unittest.TestCase):
         for context, capture in panels.items():
             inspect(capture["panel"], context)
         self.assertEqual(sorted(missing), [])
+
+    def test_frame_assignment_and_highlight_share_the_public_owner(self):
+        entries = {b["id"]: b for b in self.buttons}
+        for anchor in ("show-frame-selection-command", "show-saved-selection"):
+            self.assertEqual(entries[anchor]["operations"], ["frame.showSaved"])
+        self.assertEqual(entries["use-saved-frame"]["operations"], ["frame.useSaved"])
+        self.assertEqual(entries["define-edit-frame"]["coverage"], "interface")
+        component = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        assign = component.split("private Task AddFrame()", 1)[1].split("private Task RemoveGeometry", 1)[0]
+        self.assertIn("SavedFrame.Assign(", assign)
+        self.assertIn("project.OpenedRevision", assign)
+        self.assertNotIn("ComponentAssignments.Physical(", assign)
+        self.assertNotIn("PreparationFile.Load(", assign)
+        panel = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("LastFrameHighlight=SavedFrame.Show(", panel)
+        self.assertEqual(entries["load-frame-data"]["operations"], ["frame.loadSaved", "material.readCadGroup"])
+        self.assertIn("SavedFrame.Load(", panel)
+        self.assertIn("CadMaterialAudit.ReadGroup(", (UI.parent / "Preparation/SavedFrame.cs").read_text())
 
     def test_native_command_descriptions_match_handbook(self):
         source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")

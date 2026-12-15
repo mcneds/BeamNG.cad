@@ -384,11 +384,163 @@ The floating Components window requires its bound source assembly. A
 `wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
 requires reviewing the selected inputs before retrying.
 
+## Reuse the saved frame
+
+Run these calls on the owning SolidWorks STA. Keep the source assembly open in
+the reviewed configuration. Read the frame ID from the matching assignment in
+`<assembly>.truemesh-prep.json` and hash the complete file before review. Keep
+that SHA-256 and the model update stamp with your request. Use the project ID
+and SHA-256 from the saved source project for **Use saved frame**.
+
+```csharp
+var shown = SavedFrame.Show(app, assembly, configuration, stamp,
+    frameId, preparationSha256, token, version: 1);
+var linked = SavedFrame.Assign(app, assembly, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    token, version: 1);
+```
+
+`frame.showSaved` reports the highlighted item count and expanded solid body
+IDs. A selected component may contain several bodies. For body picks, the
+highlight must match both the body and its occurrence. If highlighting fails,
+the operation attempts to restore the previous selection.
+
+`frame.loadSaved` resolves lightweight frame components for inspection and
+preserves the earlier selection. Call `SavedFrame.Load` with the same inputs as
+`Show`. Read `Summary`, `BodyIds` and the nested `Materials` receipt from
+`material.readCadGroup`. Loading can leave those components resolved in CAD.
+Opening the workspace alone does not request that change.
+
+`frame.useSaved` saves the reviewed selection, hull settings and frame role.
+It checks the project revision, identity and saved group before resolving
+lightweight bodies. Expanding a valid selection can leave its components
+loaded even if a later geometry check fails.
+Compare `PreviousBodyIds` with `BodyIds`, then reopen the project at
+`SavedProjectSha256`. The initial group uses the frame ID. A replacement
+retains the existing component ID. The receipt reports grid dimensions,
+orientation, symmetry, proxy ratios and offset, weld and merge distances in
+metres. Resolve conflicting body ownership or stale revisions before retrying.
+Update the source project first if you are working in a companion. Recalibrate
+before generating a physical package.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
+
+## Prepare and edit a driveline draft
+
+Use `driveline.prepareDraft` to start an empty graph, load the 4WD sample
+or import a reviewed graph. Keep the project ID and revision you read when
+opening the editor. An import accepts a standalone graph or an object with
+a `driveline` property.
+
+```csharp
+var draft = DrivelineDraft.Prepare(projectPath, projectId, openedProjectSha256,
+    "import", reviewedJson: File.ReadAllText(reviewedFile), version: 1);
+var changed = DrivelineDraft.Edit(projectPath, projectId, openedProjectSha256,
+    draft.GraphJson, "split", kind: "shaft", id: sectionId, version: 1);
+```
+
+The receipt identifies the project and action. Inspect `GraphJson` and its
+SHA-256, then use the returned JSON as the next input. A split selects the
+new shared endpoint. New records have fresh IDs. Existing records keep their
+IDs, which are local to the record kind. Supply the full ID, including
+any colon. Port IDs are case-sensitive and local to the device.
+
+For `sample`, omit `sampleParameters` to use the saved project values.
+An explicit dictionary replaces the working values. A missing ratio then
+uses the sample default. Only unique physical housings are assigned.
+Shaft sections and ambiguous groups await a choice.
+
+For version 3 graphs, use `driveline.editDraft` with one of these actions.
+
+| Action | Arguments and effect |
+| --- | --- |
+| `add` | Supply `deviceType` and optionally `componentId`. The receipt selects the new device. |
+| `settings` | Supply kind `device`, ID, `deviceName`, a name for each port ID in `portNames`, and the full dictionary of editable `parameters`. Omitting an editable value clears it. |
+| `clutch` | Supply kind `device` and a connected engine ID to insert a launch clutch. |
+| `halfshaft` | Supply kind `connection` and the ID of a direct or internal route from a device output to a wheel input. |
+| `split` | Supply kind `shaft` and a fixed-axis section ID. Assign the new section before building. |
+| `remove` | Supply the record kind and ID. Removing a device also removes its attached routes. |
+| `ratios` | Fill absent gear ratios on the original sample. Supply the working project values as `parameters` or omit them to use saved values. |
+
+Both operations leave the project, measurements and canvas files unchanged.
+Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
+when ready to save. On a stale revision, reopen the project and review the
+new owners before repeating the edit.
+
+## Check the saved torque paths
+
+Call `driveline.checkGraph` from the owning SolidWorks STA with a running
+message pump. Apply pending edits first. Use the project hash from that
+save and the active assembly's current document path, configuration and
+update stamp.
+
+```csharp
+var check = await DrivelineCheck.RunAsync(app, projectPath, projectId,
+    savedProjectSha256, documentPath, configuration, updateStamp,
+    cancellationToken, settingsPath: settingsFile, version: 1);
+```
+
+The operation resolves referenced CAD points, validates the graph and
+runs the configured component worker. Native references must still belong
+to the saved physical assignment. Auto-connect sites require the current
+geometry digest. Inferred sites require a resolved binding to an approved
+joint on that component with no open issue and the same source hash.
+A mismatch stops the
+check before it publishes a project or route report. Compare `GraphSha256` with the graph
+you saved. Inspect `ReportPath` and verify its bytes against `ReportSha256`.
+Each route identifies its source, output port, target and ordered shaft IDs.
+Use `SavedProjectSha256` for subsequent edits. A check with no referenced
+anchors leaves the project unchanged.
+
+A stale assembly or configuration requires a fresh review. Recapture any
+unresolved point on its owning component. On a disconnected route, repair
+the indicated endpoint and apply the graph again. If recovery is required,
+retain the reported files for inspection before retrying. A successful
+connectivity check leaves physical generation and in-game validation open.
+
+## Bind reviewed joints and mirror hardpoints
+
+Use the saved project identity and SHA-256 you inspected. Select the hardpoint
+by its template request ID and physical group ID. The joint must be supported,
+approved, free of open issues and owned by that group.
+
+```csharp
+var bound = JointBindings.Bind(path, projectId, projectSha256, requestId,
+    groupId, jointId, "anchor", capturedAnchorId, version: 1);
+var mirrored = JointBindings.Mirror(path, projectId, bound.SavedProjectSha256,
+    "add", oppositeRequestId);
+```
+
+For **Bind selected joint**, use `center` without a reference to use the joint
+centre. Use `anchor` with the existing captured anchor ID or `mirror` with the
+existing opposite request ID to keep the reviewed point. A mirror stays linked
+to its opposite across BeamNG X = 0. Use `remove` with the destination request
+to remove just that link. The batch actions `leftToRight` and `rightToLeft`
+fill empty requests and preserve independently captured points.
+
+Inspect `ResolvedPointMetres` for the bound site. A retained point, after any
+reflection, must lie within 0.0001 m of the spherical centre or the axis of a
+revolute, prismatic or cylindrical joint. Use `center` for a rigid joint.
+Remove dependent mirrors before replacing their source with a centre.
+
+**Bind reviewed joint** on a driveline endpoint has a separate effect.
+
+```csharp
+var port = JointBindings.BindEndpoint(path, projectId, projectSha256,
+    endpointId, componentId, approvedJointId, version: 1);
+```
+
+Start this example from the revision reviewed for the endpoint. Check the
+moving member and any required axis. A separately captured axis point must
+belong to the current member and be at least 0.00000001 m from the new centre.
+It determines `EffectiveEndpointAxis` even when `JointAxis` differs. Inspect the previous and current binding IDs, joint
+centre in metres, axis, workspace mode and saved hash. Reopen the project and
+run **Check graph** before building. A saved binding still needs native mate
+and datum checks and generation preflight.
 
 ## Save a driveline graph
 
@@ -413,6 +565,79 @@ cleanup. Projects without a reviewed template switch to authored mode.
 Reopen a changed project and review its owners before resubmitting.
 The operation saves a draft. Check the graph against the current CAD
 references before building. Canvas positions stay local to the editor.
+
+## Inspect materials on saved CAD bodies
+
+Run these calls on the owning SolidWorks STA. Use the SHA-256 of the saved project
+you opened, its identity and the update stamp of the active assembly. Keep its
+configuration active while awaiting the audit.
+
+```csharp
+var audit = await CadMaterialAudit.ReadAsync(app, path, projectId, projectSha256,
+    assemblyPath, configuration, stamp, token, version: 1);
+var component = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "component", componentId, token, path, projectId, projectSha256);
+var frame = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "frame", frameId, token);
+var body = audit.Bodies.Single(b => b.GroupId == componentId && b.BodyId == bodyId);
+var selected = CadMaterialAudit.Show(app, audit, body, token);
+```
+
+**Refresh materials** reads the project audit in Materials and the saved group in
+each editor. Check assignment source, density in kg/m³, modulus and strength in Pa,
+and the database and entry hashes before relying on a value. Missing properties
+can be null. A sheet can still need thickness. A coilover mass override changes
+the project calculation while its CAD material stays in place.
+
+**Show in SolidWorks** changes the selection. Pass a resolved row from the same
+project audit in the same session. The operation checks saved revisions, resolves
+the occurrence again and verifies the selected body. If selection fails it attempts
+to restore the previous selection. Refresh after changes. Open Frame separately
+if a saved assignment needs migration. Inspection never migrates the file or
+assigns a CAD material.
+
+## Assign a reviewed SolidWorks material
+
+On the owning STA, start with an inspection of the saved project. The review
+resolves selected occurrences into unique body overrides or part configurations.
+Compare `BodyIds`, `Targets` and `PartScope` with the intended recipients.
+Select an entry by database, name and digest. Keep the original review and
+option in the same session.
+
+```csharp
+var review = CadMaterialAssignment.Review(app, assemblyPath, configuration,
+    stamp, "audit", token, path, projectId, projectSha256,
+    audit: audit, bodies: new[] { body }, version: 1);
+var option = review.Choices.Single(entry =>
+    entry.Database == library && entry.Name == name && entry.EntrySha256 == entryHash);
+var receipt = await CadMaterialAssignment.ApplyAsync(app, review, option, token);
+```
+
+| Scope | Targets | Additional input |
+| --- | --- | --- |
+| `audit` | Rows from the current project audit | Project path, identity, SHA-256, audit and rows |
+| `selection` | Current CAD selection including eligible surfaces | Project path, identity and SHA-256 |
+| `solidSelection` | Solid bodies selected in Components | Project path, identity and SHA-256 |
+| `component` | Solid bodies of a saved group | Project path, identity, SHA-256 and group ID |
+| `frame` | Solid bodies of the saved frame | Frame ID in `groupId` |
+
+A surface can change other bodies inheriting the same part configuration in
+every occurrence. A body override takes precedence over the part material.
+Review and Apply check that each persistent body belongs to its occurrence.
+A matching name alone cannot establish that link. Apply checks the registered
+entry again and rechecks saved revisions before each write. If a revision
+changes between targets, review the remaining bodies again. If the picker is
+cancelled, discard the review.
+
+Read `Assigned`, `AlreadyAssigned`, `Unconfirmed`, `Cancelled` and `Error`.
+Cancellation during a batch can leave changes. When `MayHaveWritten` is true,
+inspect the parts even after a failed readback. For a project scope, check
+`InvalidatedGroups` for committed changes and use `SavedProjectSha256` on the next request.
+If you see a restoration error, check the active document and selection before
+continuing. If a save failed or a concurrent edit prevented invalidation, reload and re-export the affected
+geometry before building. The frame editor also checks its prepared preview.
+Use **Save All** in SolidWorks to persist the part changes, then refresh the
+audit and tagged CAD.
 
 ## Save project mass inputs
 
@@ -536,6 +761,32 @@ var receipt = AppearanceAlignment.Apply(projectPath, projectSha256, componentId,
 ```
 
 The example rotates the mesh around X, then Y, then Z and translates it by 0.120, -0.035 and 0.007 metres. The receipt includes the row-major 4 by 4 transform and the saved project hash. Run **Package saved appearances** to apply the pending transform to the visible mesh. Physical nodes and mounts retain their positions.
+
+## Edit the frame definition
+
+On the owning SolidWorks thread, pin the active assembly, configuration and
+update stamp. Read the SHA-256 of `<assembly-file>.truemesh-prep.json` and
+the frame ID for the active configuration. Use a null digest for an absent
+file and a null ID for a new frame.
+
+```csharp
+var edit = FrameDefinitionEdit.Begin(app, assemblyPath, configuration, stamp,
+    preparationSha256, frameId, "capture", token, version: 1);
+// Review edit.Summary, edit.CapturedBodyIds and edit.Hull before committing.
+var saved = edit.Commit();
+```
+
+Discard the edit to cancel. A changed selection, document or saved revision
+requires a new review. For `hull`, pass a complete `FrameHullSettings`
+as `settings`. Its default constructor supplies **Reset hull defaults**.
+Use 2 to 100 points per grid dimension and an odd width for symmetry.
+The editor accepts distances from 0 to 1000 metres and proxy divisors
+and offset ratios from 0.001 to 1000000, including both limits. These
+limits apply to both capture and hull updates. For `remove`,
+omit settings. This removes just the active frame assignment. Check the frame
+ID, reference counts, input and saved hashes and any pending cleanup.
+The project group remains a separate assignment. Prepare the hull again
+after changing the frame.
 
 ## Create a fresh CAD project
 

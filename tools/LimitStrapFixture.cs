@@ -152,7 +152,16 @@ public static class LimitStrapFixture {
   Check(Get(Static(code,"VehicleProject","Load",path),"LimitStraps")==null,"removal persisted");
   Static(code,"LimitStrap","Store",project,mounts,null,strap);
   ((IList)Get(anchors[1],"References"))[0]=Convert.ToBase64String(new byte[]{1,2,3});
+  var priorPosition=Get(anchors[1],"Position");
+  var priorStatus=(string)Get(anchors[1],"Status");
+  var priorFile=File.ReadAllBytes(path);
   try{Call(strap,"Validate",project,mounts);throw new Exception("Stale mount accepted");}
-  catch(TargetInvocationException){Check((string)Get(anchors[1],"Status")=="needs_repair","stale reference rejected");}
+  catch(TargetInvocationException error){
+   Check(error.InnerException is InvalidOperationException && error.InnerException.Message.Contains("Mount reference is missing"),
+    "stale reference rejected during native resolution");
+  }
+  Check(Object.ReferenceEquals(priorPosition,Get(anchors[1],"Position")) &&
+    (string)Get(anchors[1],"Status")==priorStatus && priorFile.SequenceEqual(File.ReadAllBytes(path)),
+    "rejected resolution preserves the last resolved mount and saved project");
  }
 }

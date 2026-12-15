@@ -8,9 +8,9 @@
   "routes": [
     {
       "controls": ["add-device", "save-settings", "add-launch-clutch", "name-and-settings", "use-a-wheel-halfshaft", "split-section", "remove-driveline-selection"],
-      "sites": ["UI/DrivelinePanel:EditGraph", "UI/DrivelinePanel.Inspector:EditInspectorSettings", "UI/DrivelinePanel.Palette:Add device"],
+      "sites": ["UI/DrivelinePanel.Drafts:DrivelineDraft.Edit", "UI/DrivelinePanel.Inspector:EditInspectorSettings", "UI/DrivelinePanel.Palette:AddDrivelineDevice", "Preparation/DrivelineDraft:SetNamesAndParameters"],
       "effect": "Edit devices, clutch, routes and shaft splits in the draft. Name and settings opens the editor. Save settings updates the draft.",
-      "check": "Compare typed device, port and wire IDs and direction before and after Apply. Delete a same-ID shaft without deleting its socket."
+      "check": "Compare ports, direction and shared centres across both drafts. Delete a shaft with the same ID as a device. Check cancellation and saved project bytes before Apply."
     },
     {
       "controls": ["apply"],
@@ -62,7 +62,7 @@
     },
     {
       "controls": ["capture-selected-cad-point", "bind-reviewed-joint", "bind-selected-joint", "scan-native-mates"],
-      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:BindHardpointJoint"],
       "effect": "Scan native mates, capture a point or midpoint and bind an approved joint centre in the joint workspace.",
       "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
     },
@@ -98,9 +98,9 @@
     },
     {
       "controls": ["check-graph"],
-      "sites": ["UI/ComponentWorkflow.Driveline:CheckRequested", "UI/DrivelinePanel:Check graph"],
-      "effect": "Resolve pending changes and possible clutch repair before checking the graph against refreshed references.",
-      "check": "Compare graph issues by endpoint and distinguish a repair offer from an applied edit. Cancel without running the check."
+      "sites": ["UI/ComponentWorkflow.Driveline:CheckRequested", "UI/DrivelinePanel:RequestGraphCheck", "Preparation/DrivelineCheck:CheckReport"],
+      "effect": "Resolve pending edits and possible clutch repair. Run driveline.checkGraph on the saved project. Publish the checked torque routes and any refreshed anchor positions together.",
+      "check": "Compare endpoint errors, directed routes, refreshed points and hashes. Stop on cancellation or a clutch offer. Reject exchanged routes, stale owners and blocked writes."
     },
     {
       "controls": ["choose-build"],
@@ -164,7 +164,7 @@
     },
     {
       "controls": ["fill-missing-4wd-sample-ratios", "new-empty-graph", "import-reviewed-graph", "load-4wd-sample"],
-      "sites": ["UI/DrivelinePanel:Adopt", "UI/DrivelinePanel:MissingSampleRatios"],
+      "sites": ["UI/DrivelinePanel.Drafts:DrivelineDraft.Prepare", "UI/DrivelinePanel.Drafts:FillRatios", "Preparation/DrivelineDraft:MissingSampleRatios"],
       "effect": "Replace the draft with an empty, reviewed or sample graph, or fill absent sample ratios.",
       "check": "Compare version and normalized graph for nested and top-level imports. Retain authored ratios and refuse ambiguous physical owners."
     },
@@ -206,7 +206,7 @@
     },
     {
       "controls": ["mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"],
-      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:Mirror from opposite side"],
+      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:MirrorPoint"],
       "effect": "Mirror one joint point or a side, or remove a mirrored point.",
       "check": "Compare source and target owners in both directions. Preserve source and independently captured targets."
     },
@@ -230,7 +230,7 @@
     },
     {
       "controls": ["prepare-actual-hull", "refit-on-existing-frame-graph"],
-      "sites": ["UI/FrameWorkflow:requestedFixedGeneration", "UI/FrameWorkflow:private async void Prepare()", "UI/FrameWorkflow:preparation.Save(frame)", "UI/FrameWorkflow:settings.Save()"],
+      "sites": ["UI/FrameWorkflow:requestedFixedGeneration", "UI/FrameWorkflow:private async void Prepare()", "UI/FrameWorkflow:SaveHullSettings", "UI/FrameWorkflow:settings.Save()"],
       "effect": "Prepare invalidates the preview and saves frame options and settings before export. Refit first selects a fixed generation.",
       "check": "Cancel the picker before preparation. On export failure or cancellation compare earlier saves separately from output. Check the fixed graph and reject stale geometry."
     },
@@ -308,7 +308,7 @@
     },
     {
       "controls": ["set-material-for-current-cad-selection", "set-material-for-saved-component", "assign-to-cad-selection", "assign-material"],
-      "sites": ["UI/ComponentWorkflow.Materials:SetComponentMaterials", "UI/ProjectWorkspace.Materials:ApplyProjectMaterials", "UI/MaterialsPage:Assign to CAD selection…"],
+      "sites": ["UI/ComponentWorkflow.Materials:SetComponentMaterials", "UI/ProjectWorkspace.Materials:ApplyProjectMaterials", "UI/MaterialsPage:AssignCadSelection", "UI/MaterialsPage:AssignAuditRows"],
       "effect": "Assign a material to the current CAD selection, saved group or audited rows.",
       "check": "Compare library, owning part, body, configuration and unsaved state. Refuse stale targets before changing any part."
     },
@@ -326,7 +326,7 @@
     },
     {
       "controls": ["refresh-materials"],
-      "sites": ["UI/ProjectWorkspace.Materials:ReadProjectMaterials", "UI/ComponentWorkflow.Materials:RefreshComponentMaterials", "UI/FrameWorkflow:RefreshMaterials", "UI/MaterialsPage:Refresh materials"],
+      "sites": ["UI/ProjectWorkspace.Materials:ReadProjectMaterials", "UI/ComponentWorkflow.Materials:RefreshComponentMaterials", "UI/FrameWorkflow:RefreshMaterials", "UI/MaterialsPage:RefreshProjectMaterials"],
       "effect": "Refresh the workspace, component or frame material audit.",
       "check": "Compare body IDs, owning configurations and inherited materials. Reject stale results after a configuration switch."
     },
@@ -350,13 +350,13 @@
     },
     {
       "controls": ["use-saved-frame", "define-edit-frame"],
-      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:AddFrame"],
-      "effect": "Open or activate the editor. Use saved frame registers the calibrated frame group and saves the project.",
+      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:SavedFrame.Assign", "Preparation/SavedFrame:ComponentAssignments.Physical("],
+      "effect": "Define opens or activates the editor. Opening may migrate legacy coordinate metadata with a backup. Only Use saved frame commits the calibrated frame assignment to the project.",
       "check": "Compare body IDs, role and hull. Refuse incompatible frame data without changing the project."
     },
     {
       "controls": ["use-current-selection"],
-      "sites": ["UI/FrameWorkflow:CaptureSelection", "UI/FrameWorkflow:selection.Capture()", "UI/FrameWorkflow:preparation.Save(frame)"],
+      "sites": ["UI/FrameWorkflow:CaptureSelection", "UI/FrameWorkflow:BeginDefinition", "UI/FrameWorkflow:SaveDefinition"],
       "effect": "Confirm and persist the CAD selection beside the document. Keep prior frame ID and hull and invalidate the preview.",
       "check": "Cancel before saving. Compare the confirmed assignment and preserve other configurations."
     },
@@ -368,13 +368,13 @@
     },
     {
       "controls": ["load-frame-data"],
-      "sites": ["UI/FrameWorkflow:selection.SnapshotBodies(frame)", "UI/FrameWorkflow:InspectSavedFrame"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Load", "Preparation/SavedFrame:CadMaterialAudit.ReadGroup"],
       "effect": "Resolve saved bodies and inspect frame data.",
       "check": "Verify configuration and report missing bodies without overwriting the assignment."
     },
     {
       "controls": ["remove-assignment"],
-      "sites": ["UI/FrameWorkflow:preparation.Assignments.RemoveAll", "UI/FrameWorkflow:JsonFile.Write(PreparationFile.FileName"],
+      "sites": ["UI/FrameWorkflow:RemoveFrameAssignment", "UI/FrameWorkflow:BeginDefinition", "UI/FrameWorkflow:SaveDefinition"],
       "effect": "Remove the active configuration's frame assignment from preparation and invalidate preview.",
       "check": "Compare remaining roles and configurations after reload. Verify stale preview and inspect write failure."
     },
@@ -404,7 +404,7 @@
     },
     {
       "controls": ["bind-reviewed-joint", "bind-joint-centre-and-axis"],
-      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:BindPortJoint"],
       "effect": "Bind a compatible reviewed joint centre and axis to the driveline endpoint selected in the inspector.",
       "check": "Compare owner and approved joint ID. Cancel the picker and reject incompatible joints without saving."
     },
@@ -434,7 +434,7 @@
     },
     {
       "controls": ["reset-hull-defaults"],
-      "sites": ["UI/FrameWorkflow:OptionsChanged", "UI/HullOptionsPanel:Reset hull defaults"],
+      "sites": ["UI/FrameWorkflow:OptionsChanged", "UI/HullOptionsPanel:ResetHullSettings", "UI/FrameWorkflow:SaveHullSettings"],
       "effect": "Reset hull options, invalidate preview and schedule preparation persistence.",
       "check": "Wait through the save timer. Check defaults and preserve other configurations."
     },
@@ -500,7 +500,7 @@
     },
     {
       "controls": ["show-material-body-in-solidworks"],
-      "sites": ["UI/ProjectWorkspace.Materials:ShowMaterialBody", "UI/MaterialsPage:Show in SolidWorks"],
+      "sites": ["UI/ProjectWorkspace.Materials:ShowMaterialBody", "UI/MaterialsPage:ShowMaterialBody"],
       "effect": "Show an audit body in CAD, distinct from component.showAssignment.",
       "check": "Compare group and body ID after configuration change. Refuse stale rows without changing selection."
     },
@@ -512,7 +512,7 @@
     },
     {
       "controls": ["show-saved-selection", "show-frame-selection-command"],
-      "sites": ["UI/FrameWorkflow:selection.Show(frame)", "MainSwAddIn:selection.Show(PreparationFile.Load"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Show", "MainSwAddIn:ShowSavedFrame(Application.Sw, model)", "Preparation/SavedFrame:selection.CheckHighlightedFrame"],
       "effect": "Reveal the saved frame selection from the panel or command bar.",
       "check": "Compare persistent references on the active configuration and refuse stale selections without writes."
     }

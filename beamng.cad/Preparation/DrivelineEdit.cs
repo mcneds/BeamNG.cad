@@ -36,13 +36,13 @@ namespace BeamNG.Cad.Preparation
             return Encoding.UTF8.GetString(stream.ToArray());
         }
 
-        private static string Digest(Driveline graph)
+        internal static string Digest(Driveline graph)
         {
             using var bytes = new MemoryStream(Encoding.UTF8.GetBytes(Encode(graph)));
             return ModPackage.Hash(bytes);
         }
 
-        private static Driveline Decode(string json)
+        internal static Driveline Decode(string json)
         {
             try
             {
@@ -152,10 +152,41 @@ namespace BeamNG.Cad.Preparation
             return removed.OrderBy(id => id, StringComparer.Ordinal).ToArray();
         }
 
-        private static void Validate(VehicleProject project, Driveline graph)
+        private static InvalidOperationException Invalid(string key, string correction) =>
+            new InvalidOperationException("invalid_graph: " + key + " — " + correction);
+
+        internal static void RequireMember(VehicleProject project, string id, ComponentDefinition owner, string member)
         {
-            InvalidOperationException Invalid(string key, string correction) =>
-                new InvalidOperationException("invalid_graph: " + key + " — " + correction);
+            if (member != null && (string.IsNullOrWhiteSpace(member) ||
+                project.JointWorkspace.Members.Count(m => m.Id == member) != 1 ||
+                !project.JointWorkspace.Members.Any(m => m.Id == member && m.ComponentId == owner.Id)))
+                throw Invalid(id, "select a moving member belonging to this group.");
+            if (member != null)
+            {
+                var selected = project.JointWorkspace.Members.Single(m => m.Id == member);
+                if (selected.BodyIds == null || owner.BodyIds == null ||
+                    selected.BodyIds.Except(owner.BodyIds).Any())
+                    throw Invalid(id, "reclassify moving pieces to match the current CAD assignment.");
+            }
+        }
+
+        internal static void RequireDatumOwner(VehicleProject project, string id, ComponentDefinition owner, string member,
+            MountAnchor anchor, bool requireBody)
+        {
+            var memberBodies = member == null ? null : project.JointWorkspace.Members.Single(m => m.Id == member).BodyIds;
+            bool Owns(string reference)
+            {
+                var body = FrameSelection.BodyIdFromReferenceKey(anchor.ComponentReference + "|" + reference);
+                return owner.BodyIds?.Contains(body) == true && (member == null || memberBodies?.Contains(body) == true);
+            }
+            var references = (anchor.BodyReferences ?? new List<string>()).Where(r => !string.IsNullOrEmpty(r)).ToArray();
+            if (requireBody && references.Length == 0 ||
+                references.Any(r => !Owns(r)))
+                throw Invalid(id, "recapture the datum on an assigned body of the group or member.");
+        }
+
+        internal static void Validate(VehicleProject project, Driveline graph)
+        {
             void Unique(IEnumerable<string> ids, string kind)
             {
                 var used = new HashSet<string>();
@@ -184,17 +215,7 @@ namespace BeamNG.Cad.Preparation
                 var matches = project.Components.Where(c => c.Id == component).ToList();
                 if (string.IsNullOrWhiteSpace(component) || matches.Count != 1 || matches[0].Representation == "visual_only")
                     throw Invalid(id, "choose one saved physical CAD group in this project.");
-                if (member != null && (string.IsNullOrWhiteSpace(member) ||
-                    project.JointWorkspace.Members.Count(m => m.Id == member) != 1 ||
-                    !project.JointWorkspace.Members.Any(m => m.Id == member && m.ComponentId == component)))
-                    throw Invalid(id, "select a moving member belonging to this group.");
-                if (member != null)
-                {
-                    var selected = project.JointWorkspace.Members.Single(m => m.Id == member);
-                    if (selected.BodyIds == null || matches[0].BodyIds == null ||
-                        selected.BodyIds.Except(matches[0].BodyIds).Any())
-                        throw Invalid(id, "reclassify moving pieces to match the current CAD assignment.");
-                }
+                RequireMember(project, id, matches[0], member);
                 return matches[0];
             }
 
@@ -204,16 +225,7 @@ namespace BeamNG.Cad.Preparation
                 if (owner == null || anchor == null || anchor.ComponentId != owner.Id || anchor.Status != "resolved" ||
                     (kind != null && anchor.Kind != kind))
                     throw Invalid(id, "recapture " + (kind ?? "the datum") + " on the assigned CAD group.");
-                var memberBodies = member == null ? null : project.JointWorkspace.Members.Single(m => m.Id == member).BodyIds;
-                bool Owns(string reference)
-                {
-                    var body = FrameSelection.BodyIdFromReferenceKey(anchor.ComponentReference + "|" + reference);
-                    return owner.BodyIds?.Contains(body) == true && (member == null || memberBodies?.Contains(body) == true);
-                }
-                var references = (anchor.BodyReferences ?? new List<string>()).Where(r => !string.IsNullOrEmpty(r)).ToArray();
-                if (kind != null && references.Length == 0 ||
-                    references.Any(r => !Owns(r)))
-                    throw Invalid(id, "recapture the datum on an assigned body of the group or member.");
+                RequireDatumOwner(project, id, owner, member, anchor, kind != null);
                 return anchor;
             }
 

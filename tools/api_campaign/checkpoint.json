@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T22:13:49Z",
-  "next": "Compare graph draft creation and editing through both callers. Account for 139 planned controls on this branch and preserve separate live CAD, companion and Drive checks.",
+  "observed": "2026-12-15T01:30:10Z",
+  "next": "Compare body moves between the frame and Tabs through the editor and client. Trace the 106 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -372,6 +372,60 @@
       "acceptance": "Match the project, receipt, mode, units and anchor set after Apply. Reject stale revisions and foreign references without writes. Retry a blocked layout without saving the graph twice.",
       "evidence": "evidence/driveline-apply-graph.json",
       "evidenceSha256": "49d443dbcec296d472ffb2498bf540a412ab9fbcc62a3abe8dec472685230c58"
+    },
+    {
+      "id": "driveline-drafts",
+      "label": "Prepare and edit driveline drafts",
+      "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation.",
+      "evidence": "evidence/driveline-drafts.json",
+      "evidenceSha256": "4ee900d0a6548874c97c1c1f33689b78087a5a65904c0a98bf46890edcc99a21"
+    },
+    {
+      "id": "driveline-check-graph",
+      "label": "Check the saved driveline torque paths",
+      "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report.",
+      "evidence": "evidence/driveline-check-graph.json",
+      "evidenceSha256": "6647720222a998759259a90a0d7d6f5da842ea068ecea408466cb7b9bf72da3b"
+    },
+    {
+      "id": "material-cad-inspection",
+      "label": "Inspect saved CAD materials and show an audited body",
+      "acceptance": "Compare project, component and frame reads with an independent client and select the same audited body on a managed assembly. Reject stale documents, owners and rows without writing files or materials. Retain native selection and readback checks.",
+      "evidence": "evidence/material-cad-inspection.json",
+      "evidenceSha256": "2480bc255bdeef9cf5b7b82fa9351b6298d14301134a376af0c49a880efdda18"
+    },
+    {
+      "id": "material-assignment-native",
+      "label": "Verify saved material assignments in SolidWorks",
+      "acceptance": "Compare the assignment scope and native material readback. Reject a changed model, configuration, update stamp or expanded target scope before assignment. Preserve prior materials on cancellation."
+    },
+    {
+      "id": "material-assignment-managed",
+      "label": "Compare the five CAD assignment controls on a managed assembly",
+      "acceptance": "Exercise production pickers and independent versioned clients with equivalent CAD state. Match target identities, inherited scope, confirmed and unconfirmed readback, saved project and backup digests. Refuse stale scopes without writes. Keep actual SolidWorks acceptance separate.",
+      "evidence": "evidence/material-assignment-managed.json",
+      "evidenceSha256": "9f6b58c2f0547b895258497d9ed5dfe4fc8c9b70dd932a5a30eaac10785f7e69"
+    },
+    {
+      "id": "joint-bind-reviewed",
+      "label": "Bind a hardpoint to a reviewed joint",
+      "acceptance": "Compare reopened binding identities for all three point modes. Reject unsupported joints, incompatible ownership, unresolved references and stale projects. Exercise the separate driveline binding independently.",
+      "evidence": "evidence/joint-bind-reviewed.json",
+      "evidenceSha256": "a07b6efcb395dadda8afe780ade7185f07a9558dc02121aa8460825636e52d3e"
+    },
+    {
+      "id": "frame-use-saved",
+      "label": "Assign a prepared frame to its source project",
+      "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate.",
+      "evidence": "evidence/frame-use-saved.json",
+      "evidenceSha256": "6f23e0fa204022c99e2d37832acfc75f6a6fb8b0d827630e27c7f52ac8368cb8"
+    },
+    {
+      "id": "frame-edit-definition",
+      "label": "Save or remove a frame definition in the active configuration",
+      "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing.",
+      "evidence": "evidence/frame-edit-definition.json",
+      "evidenceSha256": "e810d37d57845057d2e9132c9f26f0b6bc75735ac1599650a05b582d9ca9a8cc"
     },
     {
       "id": "offline-experiments",

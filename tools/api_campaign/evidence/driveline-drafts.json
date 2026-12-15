@@ -1,0 +1,163 @@
+{
+  "gate": "driveline-drafts",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "436204dd5d985103b9cc35c523c955b555f2297f",
+  "base": "dd10020706bd92f09a45be77b0fa2ec3dfd53aa3",
+  "run": "api-linked-20261214-223103-edba3065",
+  "build": "api-linked-20261214-223050-f3adeeb4",
+  "addInSha256": "1b6c9f824444ed7695b4919a95475affd02055507332c7afd7520131b939cb6d",
+  "operations": {
+    "driveline.prepareDraft": [
+      "load-4wd-sample",
+      "new-empty-graph",
+      "import-reviewed-graph"
+    ],
+    "driveline.editDraft": [
+      "fill-missing-4wd-sample-ratios",
+      "add-device",
+      "save-settings",
+      "add-launch-clutch",
+      "use-a-wheel-halfshaft",
+      "split-section",
+      "remove-driveline-selection"
+    ]
+  },
+  "fixture": "Test-DrivelineDraft.ps1 with identical project, graph and layout inputs. Separate Windows PowerShell STA processes on inactive desktops exercised the production panel and a public assembly client. Registration disabled.",
+  "projectSha256": "20e8f53332458a82c3e727c6157130e0174e531ba716cc788204abafab5ef11c",
+  "graphSha256Order": [
+    "client",
+    "panel"
+  ],
+  "graphSha256": {
+    "add": [
+      "8f4364e603831ce5f737a7d37e6edc4714a862aec0a3993c76d97e511fb23fdc",
+      "ce34d324da97fe109695ed90cba67d168a6dff2aa9e06625718b22e45a3e5a80"
+    ],
+    "clutch": [
+      "dd53333187616cf8263a76ada1472bd737752ef5a28bedec0dd3415fd4479833",
+      "b8dcbed363749ef77bbe832ee0e51d7f38fc425171f1bf6e48b9376d4ff79715"
+    ],
+    "empty": [
+      "8189bfc90eac6f6f79f2aca0cbde13bc69003ce2e969e26070523491874da5fa",
+      "8189bfc90eac6f6f79f2aca0cbde13bc69003ce2e969e26070523491874da5fa"
+    ],
+    "halfshaft": [
+      "b77eba095a0d96a85f0a5cd2167bb39a15564ea89fe948d2e277fdeb40df46e3",
+      "b77eba095a0d96a85f0a5cd2167bb39a15564ea89fe948d2e277fdeb40df46e3"
+    ],
+    "nested": [
+      "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88",
+      "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88"
+    ],
+    "ratios": [
+      "25f5e7ec5ae372fa6d8d8fb6de122201bc04eaa405fc4922f5a5f512584cbe63",
+      "25f5e7ec5ae372fa6d8d8fb6de122201bc04eaa405fc4922f5a5f512584cbe63"
+    ],
+    "remove-connection": [
+      "6283988730d1f163e197de8f89ab70edda275ee32bcaaa0fcf514eb92617d6f3",
+      "6283988730d1f163e197de8f89ab70edda275ee32bcaaa0fcf514eb92617d6f3"
+    ],
+    "remove-device": [
+      "f417c3cb7105ee44fc8919e9020b4bf793a95aba59a3ee56f779b940aa817406",
+      "f417c3cb7105ee44fc8919e9020b4bf793a95aba59a3ee56f779b940aa817406"
+    ],
+    "remove-shaft": [
+      "dc3fe0eabd74395656904d575d5efc07d8fd7f4c16152fd26b5ce7ef7e052038",
+      "dc3fe0eabd74395656904d575d5efc07d8fd7f4c16152fd26b5ce7ef7e052038"
+    ],
+    "sample": [
+      "227789ae861d3bea8066585aabc257bb11068a2db0a8efec19e1ba46ed610b54",
+      "7c956a91e94fe340603f2c4309cf5a1f43c4bc153dbbd285b5146f874db384c7"
+    ],
+    "settings": [
+      "040447942bc322a7f1ab5945fc34da0d5ce202e208b70865722c6c4020c28dd0",
+      "040447942bc322a7f1ab5945fc34da0d5ce202e208b70865722c6c4020c28dd0"
+    ],
+    "split": [
+      "dbdd908c3e9c5998a589becea8e43a43da08208608abd0d1d14bc3e27701ada6",
+      "ce6c328a93a238d9cb0c150a39d9eea54995148ff1acf45432d97b0ef8a5b133"
+    ],
+    "standalone": [
+      "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88",
+      "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88"
+    ]
+  },
+  "checks": [
+    "All 13 receipts agreed. Nine graphs were byte identical. For sample, add, clutch and split, checked the new IDs and their references one to one. Compared the selected kind and ID against the editor. The gear device and shaft share an ID. Half travel remained 0.0125 m and the selected gear ratio was 2.75.",
+    "Explicit 1:1 survived ratio repair. A second candidate for the front differential left the housing open. Standalone and nested imports agreed. The panel rejected a foreign owner while preserving pending changes. Draft, picker, device, settings and clutch cancellation retained prior work.",
+    "Fourteen client refusals included unsupported versions on both operations, wrong identity, stale hash, invalid owners, a duplicate engine, nonfinite settings, incomplete import, unknown ports and incorrect record kinds. Both callers preserved every fixture input.",
+    "Managed checks covered the driveline editor, workspace, typed commands, F1 and command bar. All 95 frame document assertions passed in api-linked-20261214-223106-89a03d9f."
+  ],
+  "remaining": "Draft operations are in memory. Use driveline.applyGraph separately to persist. Live assembly selections, shaft measurements, compilation and Drive acceptance remain separate.",
+  "reviewCorrections": {
+    "applicationRevision": "b664cd459689f564e9231154378084c47f771a18",
+    "base": "dd10020706bd92f09a45be77b0fa2ec3dfd53aa3",
+    "run": "api-linked-20261214-224140-e6d4239b",
+    "addInSha256": "d6d0e80cf2ebfb9776868d68bf9bb345ce058ba97894384b3e99c4d1ed181a86",
+    "project": "20e8f53332458a82c3e727c6157130e0174e531ba716cc788204abafab5ef11c",
+    "hashes": {
+      "add": [
+        "c1361acf668af440623eba3a92a12daa19ecc2e4cdfb4432a7818c14ed03b1db",
+        "e07fcf627a5809a47fb8c20e4e9375205a4c4e1ba4a0882ecc115bc19b20544e"
+      ],
+      "clutch": [
+        "4016cd68abb016f75384911b49a585e508bb9422b62898a27382fad7faa6c69f",
+        "f748f39a6798e01e55a43ab3496daa04e8cba0c74f4372ae97a09da63bdd1009"
+      ],
+      "empty": [
+        "8189bfc90eac6f6f79f2aca0cbde13bc69003ce2e969e26070523491874da5fa",
+        "8189bfc90eac6f6f79f2aca0cbde13bc69003ce2e969e26070523491874da5fa"
+      ],
+      "halfshaft": [
+        "b77eba095a0d96a85f0a5cd2167bb39a15564ea89fe948d2e277fdeb40df46e3",
+        "b77eba095a0d96a85f0a5cd2167bb39a15564ea89fe948d2e277fdeb40df46e3"
+      ],
+      "nested": [
+        "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88",
+        "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88"
+      ],
+      "ratios": [
+        "25f5e7ec5ae372fa6d8d8fb6de122201bc04eaa405fc4922f5a5f512584cbe63",
+        "25f5e7ec5ae372fa6d8d8fb6de122201bc04eaa405fc4922f5a5f512584cbe63"
+      ],
+      "remove-connection": [
+        "6283988730d1f163e197de8f89ab70edda275ee32bcaaa0fcf514eb92617d6f3",
+        "6283988730d1f163e197de8f89ab70edda275ee32bcaaa0fcf514eb92617d6f3"
+      ],
+      "remove-device": [
+        "f417c3cb7105ee44fc8919e9020b4bf793a95aba59a3ee56f779b940aa817406",
+        "f417c3cb7105ee44fc8919e9020b4bf793a95aba59a3ee56f779b940aa817406"
+      ],
+      "remove-shaft": [
+        "dc3fe0eabd74395656904d575d5efc07d8fd7f4c16152fd26b5ce7ef7e052038",
+        "dc3fe0eabd74395656904d575d5efc07d8fd7f4c16152fd26b5ce7ef7e052038"
+      ],
+      "sample": [
+        "34321f54b38d7fc13cd348074882d979621fc869902e62a02456482362313470",
+        "bd683daae4e8e36fdf52ad0a49dfa5e71393107bfea2d721a8085d07341f0449"
+      ],
+      "settings": [
+        "040447942bc322a7f1ab5945fc34da0d5ce202e208b70865722c6c4020c28dd0",
+        "040447942bc322a7f1ab5945fc34da0d5ce202e208b70865722c6c4020c28dd0"
+      ],
+      "settings-scoped": [
+        "dd8cd4e599851b882bb6a2058d03f87e65ffcf2d7b97eae80af51ac7fa3e0724",
+        "dd8cd4e599851b882bb6a2058d03f87e65ffcf2d7b97eae80af51ac7fa3e0724"
+      ],
+      "split": [
+        "92bf4e932489e3aee3c1579a7782e21d2b10f1016ebfb6d7c70cfc62993b407e",
+        "83bc8ee89fb8a0527fbb29618cd2950e16ab25230e9bb49a478e6e1fb35790bf"
+      ],
+      "standalone": [
+        "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88",
+        "4277ceb83acbe62d961303d95c6355dc950415f7b4ce4af63656e13d3e6d9e88"
+      ]
+    },
+    "checks": [
+      "The previous build accepted a case-insensitive map with an extra port, converted two outputs and changed the wrong device in runs api-linked-20261214-224035-a69dece4, api-linked-20261214-224036-81ab0501 and api-linked-20261214-224113-95a67855 respectively.",
+      "All 14 paired draft receipts matched using the same client and panel hash order. Editing device:part retained the distinct part record. IN and in kept separate labels. All 17 client refusals passed. The panel refused both same-direction halfshaft attempts and retained the selected connection and draft. Inputs remained unchanged.",
+      "The same registration-disabled build passed 124 Apply assertions, 95 frame checks, the managed editor and workspace and all 83 command factories. Independent reads in api-linked-20261214-224314-216ed743 verified all eight saved graph and receipt pairs."
+    ]
+  }
+}

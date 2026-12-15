@@ -1,10 +1,14 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace BeamNG.Cad.UI
 {
     internal sealed partial class ComponentWorkflow
     {
+        void IComponentWorkflowCommands.AssignComponentSelection() => Run(() => SetComponentMaterials(true));
+        void IComponentWorkflowCommands.AssignComponentMaterial() => Run(() => SetComponentMaterials(false));
+        void IComponentWorkflowCommands.RefreshComponentMaterials() => Run(RefreshComponentMaterials);
         void IComponentWorkflowCommands.BrakeComponentSettings() => Run(EditBrakeComponent);
         void IComponentWorkflowCommands.SetCaliperContactFaces() => Run(() => MeasureCaliper(false));
         void IComponentWorkflowCommands.RemeasureCaliperFaces() => Run(() => MeasureCaliper(true));
@@ -71,13 +75,56 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class JointWorkspacePanel
+    {
+        void IJointWorkspacePanelCommands.BindHardpointJoint() => WithRequest(BindJointRequested);
+        void IJointWorkspacePanelCommands.MirrorPoint() => WithRequest(MirrorRequested);
+        void IJointWorkspacePanelCommands.RemovePointMirror() => WithRequest(RemoveMirrorRequested);
+        void IJointWorkspacePanelCommands.MirrorLeftToRight() => MirrorSideRequested?.Invoke('L');
+        void IJointWorkspacePanelCommands.MirrorRightToLeft() => MirrorSideRequested?.Invoke('R');
+    }
+
     internal sealed partial class DrivelinePanel
     {
+        void IDrivelinePanelCommands.BindPortJoint() => BindEndpoint();
+        void IDrivelinePanelCommands.LoadDrivelineSample() => RunEditor(LoadSample);
+        void IDrivelinePanelCommands.NewDrivelineGraph() => RunEditor(NewGraph);
+        void IDrivelinePanelCommands.ImportDrivelineGraph() => RunEditor(ImportReviewed);
+        void IDrivelinePanelCommands.FillSampleRatios() => RunEditor(FillRatios);
+        void IDrivelinePanelCommands.AddLaunchClutch() => RunEditor(RepairClutch);
+        void IDrivelinePanelCommands.UseWheelHalfshaft() => RunEditor(UseHalfshaft);
+        void IDrivelinePanelCommands.SplitDrivelineSection() => RunEditor(SplitSelected);
+        void IDrivelinePanelCommands.RemoveDrivelineSelection() => RemoveSelected();
+        void IDrivelinePanelCommands.CheckDrivelineGraph() => RunEditor(RequestGraphCheck);
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
+    }
+
+    internal sealed partial class HullOptionsPanel
+    {
+        void IHullOptionsPanelCommands.ResetHullDefaults() => ResetHullSettings();
+    }
+
+    internal sealed partial class FrameAssignmentPanel
+    {
+        void IFrameAssignmentPanelCommands.UseSavedFrame() => UseSavedRequested?.Invoke();
+    }
+
+    internal sealed partial class FrameWorkflow
+    {
+        void IFrameWorkflowCommands.LoadFrameData() => Try(LoadFrameData);
+        void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
+        void IFrameWorkflowCommands.CaptureFrameSelection() => Try(CaptureSelection);
+        void IFrameWorkflowCommands.RemoveFrameAssignment() => Try(RemoveFrameAssignment);
+        void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
+        void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
     }
 
     internal sealed partial class MaterialsPage
     {
+        void IMaterialsPageCommands.AssignAuditRows() => ApplyRequested?.Invoke(SelectedRows());
+        void IMaterialsPageCommands.AssignCadSelection() => ApplyCurrentSelectionRequested?.Invoke();
+        void IMaterialsPageCommands.RefreshProjectMaterials() => RefreshRequested?.Invoke();
+        void IMaterialsPageCommands.ShowMaterialBody() => SelectRequested?.Invoke(SelectedRows().Single());
         void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();
         void IMaterialsPageCommands.CoiloverMassMaterial() => ShowMassMenu();
     }

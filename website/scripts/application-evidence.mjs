@@ -16,13 +16,13 @@ const workflows = {
   },
   'materials-appearance': {
     label: 'Materials and appearance',
-    files: /^(?:Appearance|AssociationAssembly\.Appearances|BulkMaterial|CoiloverAppearance|ComponentWorkflow\.Materials|Material|NativeAppearance|ProjectMaterial|ProjectMassEdit|ProjectWorkspace\.Materials|SolidWorks(?:Appearance|Material)|VisualAssignment)/,
+    files: /^(?:Appearance|AssociationAssembly\.Appearances|BulkMaterial|CadMaterial|CoiloverAppearance|ComponentWorkflow\.Materials|Material|NativeAppearance|ProjectMaterial|ProjectMassEdit|ProjectWorkspace\.Materials|SolidWorks(?:Appearance|Material)|VisualAssignment)/,
     pages: ['guides/appearance', 'guides/calibration', 'guides/components', 'guides/coilovers'],
     refresh: 'Check material assignment, body appearance and CAD material capture in the guides.'
   },
   'frame-preparation': {
     label: 'Frame preparation and preview',
-    files: /^(?:Frame|FixtureReview|GpuFrame|Hull|Preview|StaticFrame|PreparationFile|AxisMapping|ComponentWorkflow\.(?:Preview|VehicleCalibration)|VehicleCalibrationApi|preview_search_worker)/,
+    files: /^(?:Frame|SavedFrame|FixtureReview|GpuFrame|Hull|Preview|StaticFrame|PreparationFile|AxisMapping|ComponentWorkflow\.(?:Preview|VehicleCalibration)|VehicleCalibrationApi|preview_search_worker)/,
     pages: ['guides/frame', 'guides/calibration'],
     refresh: 'Review frame selection, hull preview, fixture review and the calibration controls.'
   },

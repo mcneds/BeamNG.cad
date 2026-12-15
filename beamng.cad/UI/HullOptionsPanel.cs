@@ -6,16 +6,16 @@ using BeamNG.Cad.Preparation;
 namespace BeamNG.Cad.UI
 {
     // Geometry settings only: reusable by future component assignment workflows.
-    internal sealed class HullOptionsPanel : UserControl
+    internal sealed partial class HullOptionsPanel : UserControl
     {
-        private readonly NumericUpDown width=Number("HullWidth",2,100,3,0);
-        private readonly NumericUpDown height=Number("HullHeight",2,100,5,0);
-        private readonly NumericUpDown length=Number("HullLength",2,100,7,0);
-        private readonly NumericUpDown offset=Number("HullOffset",0,1000,0.01m,4);
-        private readonly NumericUpDown weld=Number("HullWeld",0,1000,0.15m,4);
-        private readonly NumericUpDown divisor=Number("HullProxyDivisor",0.001m,1000000,7,3);
-        private readonly NumericUpDown ratio=Number("HullProxyOffsetRatio",0.001m,1000000,100,3);
-        private readonly NumericUpDown merge=Number("HullSymmetryMergeDistance",0,1000,0.0001m,5);
+        private readonly NumericUpDown width=Number("HullWidth",HullOptions.MinimumGrid,HullOptions.MaximumGrid,3,0);
+        private readonly NumericUpDown height=Number("HullHeight",HullOptions.MinimumGrid,HullOptions.MaximumGrid,5,0);
+        private readonly NumericUpDown length=Number("HullLength",HullOptions.MinimumGrid,HullOptions.MaximumGrid,7,0);
+        private readonly NumericUpDown offset=Number("HullOffset",0,HullOptions.MaximumDistance,0.01m,4);
+        private readonly NumericUpDown weld=Number("HullWeld",0,HullOptions.MaximumDistance,0.15m,4);
+        private readonly NumericUpDown divisor=Number("HullProxyDivisor",HullOptions.MinimumProxy,HullOptions.MaximumProxy,7,3);
+        private readonly NumericUpDown ratio=Number("HullProxyOffsetRatio",HullOptions.MinimumProxy,HullOptions.MaximumProxy,100,3);
+        private readonly NumericUpDown merge=Number("HullSymmetryMergeDistance",0,HullOptions.MaximumDistance,0.0001m,5);
         private readonly CheckBox symmetry=new CheckBox { Name="HullSymmetry",Text="Enforce X symmetry",AutoSize=true };
         private readonly CheckBox flip=new CheckBox { Name="HullSymmetryBisectFlip",Text="Use opposite source half",AutoSize=true };
         private bool loading;
@@ -47,13 +47,17 @@ namespace BeamNG.Cad.UI
             var flipRow=table.RowCount++;table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.Controls.Add(flip,0,flipRow);table.SetColumnSpan(flip,2);
             Row(table,"Seam merge (m)",merge,"Merge mirrored vertices at the X centre of the selection bounds.");
-            var reset=new Button { Name="ResetHullDefaults",Text="Reset hull defaults",AutoSize=true };
+            var reset=RegisteredButton.ResetHullDefaults(this);
             var resetRow=table.RowCount++;table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.Controls.Add(reset,0,resetRow);table.SetColumnSpan(reset,2);
-            reset.Click+=(s,e)=> { Value=new HullOptions(); Changed(); };
             foreach(var number in new[]{width,height,length,offset,weld,divisor,ratio,merge}) number.ValueChanged+=(s,e)=>Changed();
             symmetry.CheckedChanged+=(s,e)=>Changed();flip.CheckedChanged+=(s,e)=>Changed();
             Value=new HullOptions();
+        }
+        private void ResetHullSettings()
+        {
+            Value = new FrameHullSettings().Options();
+            Changed();
         }
         private void Changed()
         {

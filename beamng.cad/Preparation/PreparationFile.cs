@@ -12,12 +12,22 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public int Version = 1;
         [DataMember] public string SourceDocument;
         [DataMember] public List<FrameAssignment> Assignments = new List<FrameAssignment>();
+        internal string Revision { get; private set; }
         public static string FileName(string assembly) => assembly + ".truemesh-prep.json";
-        public static PreparationFile Load(string assembly)
+        public static PreparationFile Load(string assembly) => Read(assembly, true);
+
+        internal static PreparationFile Read(string assembly, bool migrate)
         {
             var path = FileName(assembly);
             if (!File.Exists(path)) return new PreparationFile { SourceDocument = assembly };
-            var file = JsonFile.Read<PreparationFile>(path);
+            PreparationFile file;
+            using (var stream = File.OpenRead(path))
+            {
+                file = JsonFile.Read<PreparationFile>(path);
+                if (file == null || file.Assignments == null || file.Assignments.Any(a => a == null || a.Hull == null))
+                    throw new InvalidDataException("missing_frame: repair the saved frame definition and hull settings.");
+                file.Revision = FramePipeline.ModPackage.Hash(stream);
+            }
             if (file.Format != "beamng-cad-preparation" || file.Version != 1) throw new InvalidDataException("Unsupported preparation file.");
             if (!string.Equals(Path.GetFullPath(file.SourceDocument), Path.GetFullPath(assembly), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Preparation file belongs to another assembly. Define the frame selection for this document.");
@@ -25,6 +35,8 @@ namespace BeamNG.Cad.Preparation
             // retain their original mapping and provenance.
             if (file.Assignments.Any(a => a.Hull.Orientation != AxisMapping.Standard || a.Hull.CoordinateConvention != AxisMapping.Convention))
             {
+                if (!migrate)
+                    throw new InvalidDataException("stale_frame: open Frame to review and migrate the saved frame before using the saved selection.");
                 File.Copy(path, path + ".coordinates-" + Guid.NewGuid().ToString("N") + ".bak");
                 foreach (var assignment in file.Assignments)
                 {
@@ -32,6 +44,7 @@ namespace BeamNG.Cad.Preparation
                     assignment.Hull.CoordinateConvention = AxisMapping.Convention;
                 }
                 JsonFile.Write(path, file);
+                file.Revision = FramePipeline.ModPackage.Hash(path);
             }
             return file;
         }
@@ -40,6 +53,7 @@ namespace BeamNG.Cad.Preparation
         {
             Assignments.RemoveAll(a => a.Configuration == frame.Configuration && a.Role == frame.Role);
             Assignments.Add(frame); JsonFile.Write(FileName(SourceDocument), this);
+            Revision = FramePipeline.ModPackage.Hash(FileName(SourceDocument));
         }
     }
     [DataContract] internal sealed class FrameAssignment
@@ -62,6 +76,17 @@ namespace BeamNG.Cad.Preparation
     }
     [DataContract] internal sealed class HullOptions
     {
+        internal const int MinimumGrid = 2, MaximumGrid = 100, MaximumDistance = 1000, MaximumProxy = 1000000;
+        internal const decimal MinimumProxy = 0.001m;
+
+        internal void ValidateForEditor()
+        {
+            Validate();
+            if (new[] { Offset, Weld, SymmetryMergeDistance }.Any(v => v > MaximumDistance))
+                throw new InvalidDataException("Use hull distances from 0 to 1000 metres.");
+            if (new[] { ProxyDivisor, ProxyOffsetRatio }.Any(v => v < (double)MinimumProxy || v > MaximumProxy))
+                throw new InvalidDataException("Use a proxy divisor and offset ratio from 0.001 to 1000000.");
+        }
         [DataMember] public int Width = 3;
         [DataMember] public int Height = 5;
         [DataMember] public int Length = 7;
@@ -86,7 +111,7 @@ namespace BeamNG.Cad.Preparation
         }
         public void Validate()
         {
-            if (new[] { Width, Height, Length }.Any(v => v < 2 || v > 100))
+            if (new[] { Width, Height, Length }.Any(v => v < MinimumGrid || v > MaximumGrid))
                 throw new InvalidDataException("Grid dimensions must be integers from 2 to 100.");
             if (Symmetry && Width % 2 == 0)
                 throw new InvalidDataException("X symmetry needs an odd width grid (3, 5, 7, ...).");
