@@ -1,8 +1,17 @@
 # Reproduce a portable vehicle benchmark
 
-**Analytic Roadster v1** is a complete synthetic vehicle capture for offline
-generation. It uses the existing capture contract, calibrated frame and normal
-whole-vehicle worker. It needs no SolidWorks, BeamNG, private CAD or team data.
+**Analytic Roadster v1** is a public, complete synthetic vehicle development
+fixture. Its portable capture provides representative engineering data for
+application logic, configuration editors, automation and generation tests. The
+verified workflow uses the existing capture contract, calibrated frame and
+normal whole-vehicle worker without SolidWorks, BeamNG, private CAD or team data.
+
+Use the capture to inspect inputs and exercise supported operations. A
+Roadster-backed offline editor workflow is a separate development objective
+([#105](https://github.com/mcneds/BeamNG.cad/issues/105)); it is not yet a
+verified way to open every add-in panel. Live CAD operations still require
+SolidWorks. Native response characterization is tracked in
+[#103](https://github.com/mcneds/BeamNG.cad/issues/103).
 
 The [fixture directory](../../tests/fixtures/benchmarks/analytic-roadster-v1/)
 contains the procedural recipe, analytic expectations, portable capture,

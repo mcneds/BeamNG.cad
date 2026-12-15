@@ -5,10 +5,18 @@ sidebar:
   order: 7
 ---
 
-Use **Analytic Roadster v1** to inspect and regenerate a complete synthetic
-vehicle without a running CAD or simulation application. Its capture includes
-component geometry and properties, resolved template hardpoints and joints,
-engineering settings, frame calibration and expected numerical outputs.
+Use **Analytic Roadster v1** as a public engineering development fixture for
+application logic, configuration editors, automation and generation tests. Its
+capture includes component geometry and properties, resolved template hardpoints
+and joints, engineering settings, frame calibration and expected numerical
+outputs.
+
+The verified workflow inspects and regenerates these inputs without a running
+CAD or simulation application. Connecting the complete capture to representative
+application editors is tracked in
+[#105](https://github.com/mcneds/BeamNG.cad/issues/105); live CAD operations
+still require SolidWorks. Roadster simulation response characterization is
+tracked separately in [#103](https://github.com/mcneds/BeamNG.cad/issues/103).
 
 Start with the [reproduction instructions](https://github.com/mcneds/BeamNG.cad/tree/main/tools/benchmarks)
 and [versioned fixture](https://github.com/mcneds/BeamNG.cad/tree/main/tests/fixtures/benchmarks/analytic-roadster-v1).
