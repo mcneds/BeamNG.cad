@@ -1,0 +1,24 @@
+{
+  "id": "universal",
+  "version": 1,
+  "goal": "Author vehicles from STL files and named points with the same engineering controls and workers used by the SolidWorks add-in.",
+  "acceptance": "A clean standalone build imports and reimports a neutral Roadster, preserves reviewed ownership and generates equivalent physics through the calibrated production pipeline. Both hosts demonstrate the same engineering change.",
+  "paths": [
+    "tools/campaigns/areas/universal/*"
+  ],
+  "sharedPaths": [
+    "beamng.cad/Preparation/MvpCatalog.cs",
+    "beamng.cad/UI/JointWorkspacePanel.cs",
+    "beamng.cad/Preparation/JointBindings.cs"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": true,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "tools/campaigns/areas/universal/procedure.md",
+  "checkpoint": "tools/campaigns/areas/universal/checkpoint.md"
+}

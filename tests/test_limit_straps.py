@@ -23,10 +23,14 @@ def analytic(row):
     assert options['beamLimitSpring'] == 20000 and options['beamPrecompression'] == 1
     assert options['beamShortBound'] == 1
     assert all(options[key] == 0 for key in ('beamSpring', 'beamDamp', 'boundZone', 'beamLimitDamp', 'beamLimitDampRebound'))
-    engagement = .4 + options['longBoundRange']
+    # The limit gates force, but the spring acts from the rest length.
+    assert options['beamPrecompressionTime'] == 0
+    rest = .4 + options['precompressionRange']
+    engagement = rest + options['longBoundRange']
     assert abs(engagement - .45) < 1e-8
-    for span, expected in ((.42, 0), (.46, 200)):
-        assert abs(options['beamLimitSpring'] * max(0, span-engagement) - expected) < 1e-8
+    for span, expected in ((.30, 0), (.42, 0), (.45, 0), (.4501, 2), (.46, 200)):
+        force = options['beamLimitSpring'] * (span - rest) if span > engagement else 0
+        assert abs(force - expected) < 1e-8
 
 
 def example():
@@ -44,6 +48,7 @@ class LimitStrapTests(unittest.TestCase):
         analytic(compile_rows(project, *pins())[0])
         project['LimitStraps'][0].update(ExtensionDampingNsPerM=123, TautLengthM=.4)
         options = compile_rows(project, *pins())[0][2]
+        self.assertEqual(options['precompressionRange'], 0)
         self.assertEqual((options['beamLimitDamp'], options['beamLimitDampRebound'], options['longBoundRange']), (0, 123, 0))
 
     def test_reject_invalid_settings_and_references(self):
@@ -90,7 +95,8 @@ class LimitStrapTests(unittest.TestCase):
             project.update(Anchors=authored['Anchors'], LimitStraps=[strap])
             part = generate(project, frame, spec)[1]
             row = part['beams'].pop()
-            self.assertAlmostEqual(row[2]['longBoundRange'], .05, delta=1e-8)
+            self.assertEqual(row[2]['longBoundRange'], 0)
+            self.assertAlmostEqual(row[2]['precompressionRange'], .05, delta=1e-8)
             self.assertEqual(part, base)
 
 
