@@ -253,6 +253,50 @@
       "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
     },
     {
+      "id": "member.inspect",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Inspect",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["The saved physical group in the active assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Current revision, assembly, configuration, update stamp, project path and ID, component ID and cancellation token"],
+      "acceptedProvenance": ["Physical group and persistent body occurrences from the inspected project revision"],
+      "outputs": ["Review the ordered physical body IDs and labels, saved member IDs and supported classifications"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Review the ordered physical body IDs and labels, saved member IDs and supported classifications"}
+    },
+    {
+      "id": "member.assignDraft",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Assign",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["The saved physical group in the active assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Current inspection, complete body-to-kind draft, selected body IDs and desired kind"],
+      "acceptedProvenance": ["Physical group and persistent body occurrences from the inspected project revision"],
+      "outputs": ["Read the updated classification rows without writing the project"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Read the updated classification rows without writing the project"}
+    },
+    {
+      "id": "member.show",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Show",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["The saved physical group in the active assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Current inspection, reviewed body IDs and zoom choice"],
+      "acceptedProvenance": ["Physical group and persistent body occurrences from the inspected project revision"],
+      "outputs": ["Check the selected body and occurrence identities and requested zoom"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Check the selected body and occurrence identities and requested zoom"}
+    },
+    {
+      "id": "member.save",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Save",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["The saved physical group in the active assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Current inspection and complete body-to-kind draft. Empty kinds leave bodies unassigned"],
+      "acceptedProvenance": ["Saved member selections must resolve to the reviewed bodies and occurrences. Preserve referenced visual parents, rack housings and driveline datum owners."],
+      "outputs": ["Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"}
+    },
+    {
       "id": "joint.bindReviewed",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Bind",
