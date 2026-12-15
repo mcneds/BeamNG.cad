@@ -56,8 +56,11 @@ function Save-SeatCameraCapture($Session, [string]$Destination) {
     }
     $file = [IO.Path]::GetTempFileName()
     try {
-        [IO.File]::WriteAllText($file, ($request | ConvertTo-Json -Depth 4 -Compress))
-        $pin = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($request | ConvertTo-Json -Depth 4 -Compress))
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $pin = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
+        finally { $sha.Dispose() }
+        [IO.File]::WriteAllBytes($file, $bytes)
         Invoke-SeatCaptureCommand @('derive', $Session.Manifest, '--snapshot', $Session.Snapshot,
             '--edits', $file, '--edits-sha256', $pin, '--output', $Destination)
     } finally { Remove-Item -LiteralPath $file }
