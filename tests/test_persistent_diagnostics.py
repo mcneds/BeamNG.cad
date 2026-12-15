@@ -8,6 +8,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -744,6 +745,120 @@ class PersistentDiagnosticsTests(unittest.TestCase):
         self.assertEqual(len(exported), len(rows), "The historical telemetry is valid and should remain inspectable")
         manifest = json.loads(entries["summary.json"])
         self.assertEqual(manifest["sessions"][0]["unfinished_operations"], 0)
+
+    def test_lifecycle_observer_preserves_thread_errors_and_shutdown(self):
+        disabled = self.base / "occupied"
+        disabled.touch()
+        for directory in (self.root, disabled):
+            result = self.run_probe("observe", directory)
+            self.assertEqual(result, dict(original=True, inline=True, detached=True, stopped=True))
+        _, entries, rows = self.export()
+        self.assertNotIn(b"SensitiveCustomer", b"".join(entries.values()))
+        self.assertEqual([r["stage"] for r in rows if r["kind"] == "stage"], ["RegisterCommands", "Disconnect"])
+        self.assertEqual([r["outcome"] for r in rows if r["kind"] == "operation_end"], ["failed", "completed"])
+        self.assertEqual(rows[-1]["kind"], "session_end")
+
+    def test_package_output_requires_a_nonempty_receipt(self):
+        receipt = self.base / "static_frame_build.json"
+        self.assertIsNone(self.run_probe("receipt", self.base)["receipt"])
+        receipt.touch()
+        self.assertIsNone(self.run_probe("receipt", self.base)["receipt"])
+        receipt.write_text("{}", encoding="utf-8")
+        self.assertEqual(self.run_probe("receipt", self.base)["receipt"], str(receipt))
+
+    @unittest.skipUnless(os.name == "nt", "The production worker uses Windows job objects")
+    def test_worker_exit_cancellation_and_progress_failure_are_attributed(self):
+        folder = self.base / SECRET
+        folder.mkdir()
+        script = folder / "component_worker.py"
+        for mode, code, result, terminal, exit_code in (
+            ("broken", "for i in range(1000): print('private')", "returned", "completed", 0),
+            ("crash", "import os; os._exit(37)", "failed", "failed", 37),
+            ("cancel", "import time; time.sleep(60)", "cancelled", "cancelled", 1),
+            ("missing", "", "launch_error", "failed", None),
+        ):
+            with self.subTest(mode=mode):
+                script.write_text(f"import sys\nprint('{SECRET}', file=sys.stderr)\n{code}\n", encoding="utf-8")
+                python = sys.executable if mode != "missing" else folder / "absent.exe"
+                reply = self.run_probe("worker", self.root, python, script, mode)
+                self.assertEqual(reply["result"], result)
+                _, entries, rows = self.export()
+                self.assertNotIn(SECRET.encode(), b"".join(entries.values()))
+                events = [r for r in rows if r["session_id"] == reply["id"] and r.get("operation_id")]
+                self.assertEqual(len({r["operation_id"] for r in events}), 1)
+                self.assertTrue(all(r["operation"] == "WorkerProcess" for r in events))
+                self.assertEqual(events[1]["stage"], "ComponentWorker")
+                self.assertEqual([r["outcome"] for r in events if r["kind"] == "operation_end"], [terminal])
+                self.assertEqual([r["error_code"] for r in events if r.get("stage") == "WorkerExit"],
+                                 [] if exit_code is None else [exit_code])
+                self.assertEqual(sum(r.get("stage") == "ProgressFailed" for r in events), int(mode == "broken"))
+                self.assertEqual(any(r.get("stage") == "WorkerRunning" for r in events), mode != "missing")
+
+    @unittest.skipUnless(os.name == "nt", "The production worker uses Windows job objects")
+    def test_cooperative_cancellation_bounds_orphan_pipe_drain(self):
+        script = self.base / "calibration_worker.py"
+        script.write_text("""
+from pathlib import Path
+import subprocess, sys, time
+child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(45)'],
+                 stdout=sys.stdout, stderr=sys.stderr)
+Path(__file__ + '.ready').write_text(str(child.pid))
+while not Path(__file__ + '.cancel').exists():
+    time.sleep(0.02)
+""", encoding="utf-8")
+        started = time.monotonic()
+        result = self.run_probe("worker", self.root, sys.executable, script, "grace")
+        self.assertEqual(result["result"], "cancelled")
+        self.assertLess(time.monotonic() - started, 29, "Child kept the worker pipes past cancellation grace")
+        import ctypes
+        child_pid = int(Path(str(script) + ".ready").read_text())
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(0x00100000, False, child_pid)  # SYNCHRONIZE
+        if handle:
+            try:
+                self.assertEqual(kernel.WaitForSingleObject(ctypes.c_void_p(handle), 2000), 0)
+            finally:
+                kernel.CloseHandle(ctypes.c_void_p(handle))
+        else:
+            self.assertEqual(ctypes.get_last_error(), 87)  # PID already released
+        _, _, events = self.export()
+        self.assertEqual([r["outcome"] for r in events if r["kind"] == "operation_end"], ["cancelled"])
+        self.assertEqual([r["error_code"] for r in events if r.get("stage") == "WorkerExit"], [0])
+
+    @unittest.skipUnless(os.name == "nt", "The production worker uses Windows job objects")
+    def test_worker_interruption_retains_running_stage(self):
+        script = self.base / (SECRET + ".py")
+        marker = self.base / "ready.json"
+        script.write_text(f"from pathlib import Path\nimport time\nPath({str(marker)!r}).write_text('{{}}')\ntime.sleep(60)",
+                          encoding="utf-8")
+        process, _ = self.start_waiting_probe(("worker", self.root, sys.executable, script, "hold"), marker)
+        process.kill()
+        process.communicate(timeout=10)
+        _, entries, rows = self.export()
+        summary, = json.loads(entries["summary.json"])["sessions"]
+        self.assertEqual(summary["state"], "Interrupted")
+        self.assertEqual(summary["last_stage"], "WorkerRunning")
+        self.assertEqual(summary["unfinished_operations"], 1)
+        self.assertEqual(rows[-1]["operation_id"], summary["last_operation_id"])
+        self.assertNotIn(SECRET.encode(), b"".join(entries.values()))
+
+    def test_incomplete_shutdown_cannot_mask_interruption(self):
+        writer = self.write()
+        rows = self.records(writer["directory"])
+        self.assertEqual(rows[-1]["kind"], "session_end")
+        for key in ("outcome", "stage"):
+            with self.subTest(key=key):
+                damaged = copy.deepcopy(rows)
+                del damaged[-1][key]
+                segment = next(Path(writer["directory"]).glob("events-*.jsonl"))
+                segment.write_text("".join(json.dumps(row) + "\n" for row in damaged), encoding="utf-8")
+                self.assertEqual(self.summaries()[writer["id"]]["state"], "Interrupted")
+                _, entries, exported = self.export()
+                summary = json.loads(entries["summary.json"])["sessions"][0]
+                self.assertEqual(summary["state"], "Interrupted")
+                self.assertEqual(summary["skipped_records"], 1)
+                self.assertNotEqual(exported[-1]["kind"], "session_end")
 
     def test_export_reconstructs_only_allowlisted_fields_and_safe_values(self):
         writer = self.write()

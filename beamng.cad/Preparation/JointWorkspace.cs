@@ -28,12 +28,16 @@ namespace BeamNG.Cad.Preparation
             foreach(var mate in Mates)mate.Entities=mate.Entities??new List<NativeMateEntity>();
             foreach(var member in Members){member.Selections=member.Selections??new List<SelectionReference>();member.BodyIds=member.BodyIds??new List<string>();}
         }
-        public void Invalidate(IEnumerable<string> owners,string reason)
+        public (string[] JointIds, string[] Requests) Invalidate(IEnumerable<string> owners,string reason)
         {
             var changed=new HashSet<string>(owners);
-            foreach(var joint in Joints.Where(j=>changed.Contains(j.Parent)||changed.Contains(j.Child))) {joint.Status="needs_repair";joint.Issue=reason;}
-            foreach(var binding in Bindings.Where(b=>changed.Contains(b.ComponentId)))binding.Status="needs_repair";
+            var affected=Joints.Where(j=>changed.Contains(j.Parent)||changed.Contains(j.Child)).ToArray();
+            var jointIds=new HashSet<string>(affected.Select(j=>j.Id).Where(id=>!string.IsNullOrEmpty(id)));
+            var bindings=Bindings.Where(b=>changed.Contains(b.ComponentId)||jointIds.Contains(b.JointId)).ToArray();
+            foreach(var joint in affected) {joint.Status="needs_repair";joint.Issue=reason;}
+            foreach(var binding in bindings)binding.Status="needs_repair";
             ScanHash=null;
+            return (jointIds.ToArray(),bindings.Select(b=>b.Request).ToArray());
         }
 
         internal JointWorkspace CopyForScan()=>(JointWorkspace)MemberwiseClone();
