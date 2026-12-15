@@ -23,7 +23,7 @@
     ]
   },
   "checks": [
-    "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+    "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt and removed IDs. The surviving groups had no physical or appearance assignments in this fixture.",
     "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
     "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
     "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
@@ -51,7 +51,7 @@
       ]
     },
     "checks": [
-      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt and removed IDs. The surviving groups had no physical or appearance assignments in this fixture.",
       "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
       "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
       "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
@@ -80,11 +80,47 @@
       ]
     },
     "checks": [
-      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt and removed IDs. The surviving groups had no physical or appearance assignments in this fixture.",
       "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
       "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
       "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
     ],
     "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
+  },
+  "draftSelectionGuard": {
+    "applicationRevision": "e9e683a2bfb44d8961ceeb50e21797fd5343553c",
+    "base": "b1843cc4344918bfa8feb6a77d4c7c8981b24169",
+    "run": "api-linked-20261215-174420-117c2932",
+    "assemblySha256": "3facebc822ccb0c5d5d1c83e95bff218ebc3648711c0aebd8403e7e785c8574a",
+    "fixture": "tools/api_campaign/Test-ProjectRemoval.ps1",
+    "receiptSha256": {
+      "anchors.receipt.json": "e9156de6a916e8342be46658b8c649dfeb28110ee21b615110af84331d0c54f2",
+      "connection.receipt.json": "8cb2eb71397bd7863d23f39a60f08db1ba92ed077e97dfe724c368d7cd5556e6",
+      "component.receipt.json": "65257dd20e14effdf2d8dbe89c9af266227cf4edb71a8d20708360676f79e286"
+    },
+    "operations": {
+      "project.removeSelection": [
+        "remove",
+        "remove-component"
+      ],
+      "component.excludeCopiedBodies": [
+        "remove-and-hide",
+        "recover-and-hide"
+      ]
+    },
+    "checks": [
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
+      "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
+      "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes.",
+      "With a search matching two independent groups, clicked Remove component on the second and accepted its pending rename out of the filter. The prior build deleted the first group. The fixed editor refused changed_selection. Only the accepted edit was saved. Both groups, their point IDs, connection endpoints and physical and appearance assignments survived. The backup matched the original bytes.",
+      "Seeded distinct nonempty CAD and appearance selections on each group. Compared the surviving group's persistent body and component references, physical body ID, source documents, configurations and group ID to the original after each of the three independent client calls and production clicks."
+    ],
+    "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build.",
+    "regression": {
+      "priorApplicationRevision": "fb427a3458514c35fcd85858bdbf665e00c2a749",
+      "run": "api-linked-20261215-174309-961f08c7",
+      "observed": "The wrong group was removed before the fix."
+    }
   }
 }
