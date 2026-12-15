@@ -937,36 +937,52 @@
       "id": "bind-reviewed-joint",
       "group": "Materials and joints",
       "label": "Bind reviewed joint",
-      "description": "Use the reviewed mate-derived joint as the selected datum.",
-      "coverage": "planned"
+      "description": "Choose an approved joint on the selected hardpoint or driveline endpoint owner. Review the point and axis before saving.",
+      "coverage": "public",
+      "operations": [
+        "joint.bindReviewed",
+        "driveline.bindJoint"
+      ]
     },
     {
       "id": "bind-joint-centre-and-axis",
       "group": "Materials and joints",
       "label": "Bind joint centre and axis",
-      "description": "Bind the selected joint's center and axis to the driveline endpoint.",
-      "coverage": "planned"
+      "description": "Bind this approved joint to the endpoint. A separate axis point still determines direction.",
+      "coverage": "public",
+      "operations": [
+        "driveline.bindJoint"
+      ]
     },
     {
       "id": "bind-selected-joint",
       "group": "Materials and joints",
       "label": "Bind selected joint",
-      "description": "Use the selected joint for the active binding.",
-      "coverage": "planned"
+      "description": "Use the joint centre or keep the existing captured or mirrored point on this joint.",
+      "coverage": "public",
+      "operations": [
+        "joint.bindReviewed"
+      ]
     },
     {
       "id": "mirror-from-opposite-side",
       "group": "Materials and joints",
       "label": "Mirror from opposite side",
-      "description": "Create a datum from the reviewed point on the opposite side.",
-      "coverage": "planned"
+      "description": "Link the empty hardpoint to the opposite captured point across BeamNG X = 0.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "remove-mirrored-point",
       "group": "Materials and joints",
       "label": "Remove mirrored point",
-      "description": "Remove the derived datum so another reference can be supplied.",
-      "coverage": "planned"
+      "description": "Remove the selected mirror link and retain the original captured point.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "approve-joint",
@@ -1000,15 +1016,21 @@
       "id": "mirror-left-to-right",
       "group": "Materials and joints",
       "label": "Mirror left → right",
-      "description": "Generate right-side datums from the reviewed left-side references.",
-      "coverage": "planned"
+      "description": "Fill empty right hardpoints from reviewed left captures. Keep existing bindings.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "mirror-right-to-left",
       "group": "Materials and joints",
       "label": "Mirror right → left",
-      "description": "Generate left-side datums from the reviewed right-side references.",
-      "coverage": "planned"
+      "description": "Fill empty left hardpoints from reviewed right captures. Keep existing bindings.",
+      "coverage": "public",
+      "operations": [
+        "joint.mirrorPoints"
+      ]
     },
     {
       "id": "save-parameters",
@@ -2607,6 +2629,84 @@
           ],
           "handledBy": "solidworks",
           "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "joint.bindReviewed",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Bind",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Request ID, component ID, approved joint ID and point mode. Supply the retained anchor or mirror request ID when keeping a point."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new hardpoint, joint centre in metres, axis, workspace mode, catalog hash and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
+        }
+      },
+      {
+        "id": "driveline.bindJoint",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Endpoint ID, component ID and approved joint ID. The saved moving member and any separate axis reference must be compatible."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new endpoint binding, approved joint centre in metres, axis, member and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
+        }
+      },
+      {
+        "id": "joint.mirrorPoints",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Mirror",
+        "dependencies": [
+          "Shipped .NET assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project path, identity and SHA-256. Use add or remove with a destination request ID. Use leftToRight or rightToLeft to fill empty opposite hardpoints."
+        ],
+        "acceptedProvenance": [
+          "Current saved project, its active template selections and reviewed physical owners."
+        ],
+        "outputs": [
+          "Previous and new binding links across BeamNG X = 0, owners, workspace mode and saved revision."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Offline automation",
+            "Joint and driveline editors"
+          ],
+          "handledBy": "headless",
+          "reply": "Check the saved binding and revision, or review the identified owner and retry."
         }
       },
       {

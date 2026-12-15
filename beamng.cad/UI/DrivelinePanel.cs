@@ -315,7 +315,11 @@ namespace BeamNG.Cad.UI
             ShaftCentreRequested?.Invoke(id);
         }
         private void ClearEndpointAxis(string id) { if (SavedEndpoint(id,true)) ClearAxisRequested?.Invoke(id); }
-        private void BindEndpoint(string id) { if (SavedEndpoint(id,true)) BindRequested?.Invoke(id); }
+        private void BindEndpoint()
+        {
+            var endpoint = draft?.Endpoints.SingleOrDefault(e => SelectedRecord("endpoint", e.Id));
+            if (endpoint != null && SavedEndpoint(endpoint.Id, true)) BindRequested?.Invoke(endpoint.Id);
+        }
         private void HighlightEndpoint(string id) { if (SavedEndpoint(id,false)) HighlightRequested?.Invoke(id); }
 
         internal void FocusGraphItem(string kind, string id)

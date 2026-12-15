@@ -275,10 +275,10 @@ namespace BeamNG.Cad.UI
             jointsPanel.ScanRequested+=()=>Run(ScanJoints);
             jointsPanel.NativeMateRequested+=()=>Run(()=>{sketchPointTools.Reset();PrepareNativeMate();return Task.CompletedTask;});
             jointsPanel.CaptureRequested+=request=>Run(()=>{CaptureJointPoint(request);return Task.CompletedTask;});
-            jointsPanel.MirrorRequested+=request=>Run(()=>MirrorJointPoints(targetId:request.Id));
-            jointsPanel.MirrorSideRequested+=side=>Run(()=>MirrorJointPoints(sourceSide:side));
-            jointsPanel.RemoveMirrorRequested+=request=>Run(()=>RemoveMirroredPoint(request));
-            jointsPanel.BindJointRequested+=request=>Run(()=>{BindJointCenter(request);return Task.CompletedTask;});
+            jointsPanel.MirrorRequested += MirrorRequestedPoint;
+            jointsPanel.MirrorSideRequested += MirrorRequestedSide;
+            jointsPanel.RemoveMirrorRequested += RemoveRequestedMirror;
+            jointsPanel.BindJointRequested += BindRequestedJoint;
             jointsPanel.ApproveRequested+=id=>Run(()=>{ApproveJoint(id);return Task.CompletedTask;});
             jointsPanel.PositioningRequested+=id=>Run(async()=>{var value=project.JointWorkspace.Joints.Single(j=>j.Id==id);foreach(var mate in project.JointWorkspace.Mates.Where(m=>value.MateIds.Contains(m.Id)))mate.PositioningOnly=value.Status!="positioning_only";await ScanJoints();});
             jointsPanel.ValidateRequested+=()=>Run(CheckJointDefinition);
