@@ -279,6 +279,29 @@ public static class FrameAttachmentCheck
 
     static void CheckEligibility(MaterialAssemblyFixture cad)
     {
+        foreach(var scenario in new[]{"duplicate visual frame","fixed frame","welded frame"})
+        {
+            var path=Prepare(cad);
+            var data=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
+            if(scenario=="duplicate visual frame")
+            {
+                var components=((System.Collections.IEnumerable)data["Components"]).Cast<object>();
+                data["Components"]=components.Concat(new object[]{new {Id="extra",Name="Extra",
+                    Template="calibrated_frame",Representation="visual_only",Configuration="Default"}}).ToArray();
+            }
+            else Group(data,"frame")["FrameAttachment"]=scenario=="fixed frame"?"fixed":"welded";
+            File.WriteAllText(path,Json.Serialize(data));
+            var review=Inspect(cad,path);
+            Require(review.Rows.Count==2 && review.Rows.All(r=>!r.HasFixedOwner && !r.CanWeld),
+                "Inspection accepted "+scenario);
+            var backup=Digest(path+".bak");
+            foreach(var mode in new[]{"fixed","welded"})
+            {
+                Reject(()=>AttachmentModes.Save(review,new Dictionary<string,string>{{"floor",mode}}),"missing_frame");
+                Require(Digest(path)==review.ProjectSha256 && Digest(path+".bak")==backup,"Changed files for "+scenario);
+            }
+        }
+        Console.WriteLine("PASS refuse duplicate and self-attached frames on inspection and both save modes");
         foreach(var scenario in new[]{"missing","legacy","old graph","wheel","foreign","valid"})
         {
             var path=Prepare(cad);

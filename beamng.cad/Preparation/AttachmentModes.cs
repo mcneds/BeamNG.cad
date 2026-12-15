@@ -98,12 +98,8 @@ namespace BeamNG.Cad.Preparation
                 var owner = components[choice.Key];
                 if (owner.Configuration != review.Configuration)
                     throw new InvalidOperationException("wrong_configuration: refresh the physical group in the reviewed configuration.");
-                if (choice.Value != null && !project.Components.Any(c=>c.Template=="calibrated_frame" &&
-                    c.Representation!="visual_only" && c.Configuration==review.Configuration &&
-                    ComponentAssignments.State(project,c,false)=="saved"))
-                    throw new InvalidOperationException("missing_frame: assign the calibrated frame in this assembly and configuration.");
                 try { ValidateFrameAttachment(project,owner,choice.Value); }
-                catch (InvalidOperationException error) {
+                catch (InvalidOperationException error) when (!error.Message.StartsWith("missing_frame:",StringComparison.Ordinal)) {
                     throw new InvalidOperationException("invalid_attachment: " + row.Name + " - " + error.Message,error);
                 }
                 if (row.Mode != choice.Value) changes.Add(choice.Key,choice.Value);
@@ -157,6 +153,15 @@ namespace BeamNG.Cad.Preparation
             (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
                 Driveline.IsHousingRole(c.MvpRole));
 
+        private static ComponentDefinition AssignedFrame(VehicleProject project,string configuration)
+        {
+            var frames = project.Components.Where(c=>c.Template=="calibrated_frame").ToArray();
+            if (frames.Length!=1 || string.IsNullOrWhiteSpace(configuration)) return null;
+            var frame = frames[0];
+            return frame.Representation!="visual_only" && string.IsNullOrEmpty(frame.FrameAttachment) &&
+                frame.Configuration==configuration && ComponentAssignments.State(project,frame,false)=="saved" ? frame : null;
+        }
+
         private static bool OwnsHousing(VehicleProject project,ComponentDefinition c) =>
             !Driveline.IsHousingRole(c.MvpRole) || project.JointWorkspace.Mode=="authored" &&
             project.Driveline?.Version==Driveline.FixedAxisVersion &&
@@ -176,8 +181,8 @@ namespace BeamNG.Cad.Preparation
             if(mode==null)return;
             if(!FrameAttachmentCandidate(component)||mode!="fixed"&&mode!="welded")
                 throw new InvalidOperationException("Choose an attachment mode available for this group.");
-            if(project.Components.Count(c=>c.Template=="calibrated_frame"&&c.Representation!="visual_only")!=1)
-                throw new InvalidOperationException("Assign one physical calibrated frame first.");
+            if(AssignedFrame(project,component.Configuration)==null)
+                throw new InvalidOperationException("missing_frame: assign exactly one physical calibrated frame in this configuration and remove any attachment on the frame itself.");
             if(mode=="welded"&&!WeldablePanel(component))
                 throw new InvalidOperationException("Assign one panel body and use CAD material mass before welding.");
             if(mode=="fixed"&&!OwnsHousing(project,component))
@@ -211,8 +216,7 @@ namespace BeamNG.Cad.Preparation
             var physical = new HashSet<string>(project.Components.Where(c => c.Representation != "visual_only" &&
                 (!string.IsNullOrWhiteSpace(c.Configuration) && c.Configuration == configuration) &&
                 ComponentAssignments.State(project, c, false) == "saved").Select(c => c.Id));
-            var frames = project.Components.Where(c => c.Template == "calibrated_frame").ToArray();
-            var frame = frames.Length == 1 && physical.Contains(frames[0].Id) ? frames[0] : null;
+            var frame = AssignedFrame(project,configuration);
             var links = SavedFastenerLinks(project, physical, out missingChild);
 
             var children = links.Where(l => l.Issue == null).ToLookup(l => l.Parent, l => l.Child);
