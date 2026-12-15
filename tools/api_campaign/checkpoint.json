@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T00:42:31Z",
+  "observed": "2026-12-15T00:44:03Z",
   "next": "Compare frame selection capture, reset and removal through the editor and client. Trace the 109 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -418,7 +418,7 @@
       "label": "Assign a prepared frame to its source project",
       "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate.",
       "evidence": "evidence/frame-use-saved.json",
-      "evidenceSha256": "904e6d6868dad475896789705579274ec8f093a4a1a0ea5a6edc5229ff6d4e44"
+      "evidenceSha256": "9112f1e4009f9bb9cfddb6ca0e2df65ae37e33ee984d7b250945fd69e714a577"
     },
     {
       "id": "offline-experiments",

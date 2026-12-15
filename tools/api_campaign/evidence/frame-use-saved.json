@@ -67,5 +67,43 @@
       "The Load frame data button and independent client each resolved a lightweight component once. Matched the complete receipt, expanded solid ID, density 7850 kg/m3 and restored selection. Changed preparation refused before loading from both callers."
     ],
     "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance."
+  },
+  "integrated": {
+    "applicationRevision": "d43d38ec2bc82b8cd6c5a3e3f4d42d753bfb2404",
+    "base": "fc063a40fc23d6f2b855393ed6acde2de0a96d53",
+    "run": "api-linked-20261215-004254-8e2ad064",
+    "assemblySha256": "4ba1b49b28689abe5554480334c44856429383740abdf35c1f98d290ddefb0fd",
+    "fixture": "tools/api_campaign/Test-SavedFrame.ps1",
+    "receiptSha256": {
+      "show.receipt.json": "dabe3a738b855ac6dcee1bc24a6927ff8b1919b07f502138b8cee56d77466074",
+      "frame.receipt.json": "c8b0c23bf6a4bbe1bac3910f0b4fd2494e93fbe13073c1c32d2ba79a0d50ad74",
+      "load.receipt.json": "90491a49b24b2ae68856986751c88c0f8f1fc35d0315cfe1499d03194ae2042a",
+      "replacement.receipt.json": "315250cde3ea9c0546e3228211ded7d7035b7040a081aff0fb8e824dd83f1b89"
+    },
+    "operations": {
+      "frame.showSaved": [
+        "show-saved-selection",
+        "show-frame-selection-command"
+      ],
+      "frame.useSaved": [
+        "use-saved-frame"
+      ],
+      "frame.loadSaved": [
+        "load-frame-data"
+      ],
+      "material.readCadGroup": [
+        "load-frame-data"
+      ]
+    },
+    "interface": {
+      "define-edit-frame": "Opens or activates Frame. Opening the editor can migrate legacy coordinates with a backup. Use saved frame separately to assign the group."
+    },
+    "checks": [
+      "Registration disabled. Managed assembly on an inactive Windows desktop with three solids, one saved group and one frame. Compared the production Frame button, the SolidWorks command handler and an independent client against the same selection. Matched the full serialized receipt and selected body. A failed highlight restored the earlier selection.",
+      "Compared the Components button and the public client on restored input bytes. Reopened the saved JSON for both initial assignment and replacement. The replacement retained the group ID and changed the frame ID and physical body. Matched project and backup digests and complete receipts including grid 5 by 7 by 9, offset 0.012 m, weld 0.17 m, symmetry, orientation, seam 0.0003 m and proxy ratios.",
+      "Refused unsupported versions, a working copy, foreign body, conflicting physical owner, changed configuration, document stamp, identity, wrong frame ID, stale preparation and project pins. Checked that legacy input did not migrate and a stale editor could not change the saved project or backup.",
+      "The Load frame data button and independent client each resolved a lightweight component once. Matched the complete receipt, expanded solid ID, density 7850 kg/m3 and restored selection. Changed preparation refused before loading from both callers."
+    ],
+    "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance."
   }
 }
