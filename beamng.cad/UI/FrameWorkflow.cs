@@ -238,12 +238,11 @@ namespace BeamNG.Cad.UI
             actions.Controls.Add(RegisteredButton.RemoveFrameAssignment(this));
             controls.Controls.Add(actions);
             var storage=new FlowLayoutPanel {AutoSize=true,MaximumSize=new Size(680,0)};
-            var buildPath=new TextBox {Name="BuildDirectory",ReadOnly=true,Width=470,Text=settings.FrameOutput};
+            PickBuildDirectory = BrowseBuildDirectory;
+            ShowBuildPreferences();
             storage.Controls.Add(new Label {Text="Build directory",AutoSize=true});storage.Controls.Add(buildPath);
-            AddButton(storage,"Choose build directory...",()=>{
-                using(var picker=new FolderBrowserDialog {Description="Store new CAD exports, builds and test evidence here",SelectedPath=settings.FrameOutput,ShowNewFolderButton=true})
-                    if(picker.ShowDialog(this)==DialogResult.OK){settings.FrameOutput=BuildStorage.EnsureDirectory(picker.SelectedPath);settings.Save();buildPath.Text=settings.FrameOutput;status.Text="New builds will use "+settings.FrameOutput+". Existing generations keep their current paths.";}
-            });controls.Controls.Add(storage);
+            storage.Controls.Add(RegisteredButton.ChooseBuildDirectory(this));
+            controls.Controls.Add(storage);
             var saveReports=new CheckBox {Name="SaveBuildReports",Text="Save full build report (failures are always kept)",AutoSize=true,Checked=settings.SaveBuildReports=="true"};
             saveReports.CheckedChanged+=(s,e)=>{settings.SaveBuildReports=saveReports.Checked?"true":"false";settings.Save();};controls.Controls.Add(saveReports);
             var selectionTab=new TabPage("Selected geometry") {AutoScroll=true};
@@ -346,6 +345,48 @@ namespace BeamNG.Cad.UI
             };
             Busy(false);
         }
+        internal PreferenceReceipt LastPreferenceReceipt { get; private set; }
+        internal Func<string,string> PickBuildDirectory { get; set; }
+        private readonly TextBox buildPath = new TextBox { Name="BuildDirectory", ReadOnly=true, Width=470 };
+        private PreferenceReview outputReview;
+
+        private void ShowBuildPreferences()
+        {
+            outputReview = WorkstationPreferences.Review(settings);
+            buildPath.Text = outputReview.Values["FrameOutput"];
+        }
+
+        private void RefreshBuildPreferences()
+        {
+            settings = settings.Reload();
+            ShowBuildPreferences();
+        }
+
+        private string BrowseBuildDirectory(string initial)
+        {
+            using var picker = new FolderBrowserDialog {
+                Description="Store new CAD exports, builds and test evidence here",
+                SelectedPath=initial, ShowNewFolderButton=true
+            };
+            return picker.ShowDialog(this)==DialogResult.OK ? picker.SelectedPath : null;
+        }
+
+        private void ChooseBuildDirectory()
+        {
+            LastPreferenceReceipt = null;
+            var reviewed = outputReview;
+            var selected = PickBuildDirectory(buildPath.Text);
+            if (selected == null) return;
+            if (!ReferenceEquals(outputReview, reviewed) || !ReferenceEquals(settings, reviewed.Owner))
+                throw new InvalidOperationException("stale_settings: review the refreshed build directory and choose again.");
+            var receipt = WorkstationPreferences.Apply(reviewed,
+                new Dictionary<string,string> { ["FrameOutput"]=selected }, checkBuildDirectory:true);
+            LastPreferenceReceipt = receipt;
+            ShowBuildPreferences();
+            status.Text = "New builds will use " + buildPath.Text + ". Existing generations keep their current paths.";
+            if (receipt.CleanupPending.Length > 0) status.Text += " Check retained originals " + string.Join(", ",receipt.CleanupPending);
+        }
+
         private Button AddButton(Control parent,string label,Action action)
         { var button=new Button { Text=label,AutoSize=true };button.Click+=(s,e)=>Try(action);parent.Controls.Add(button);return button; }
         internal void UseProjectMaterials(Action<bool> open)
@@ -894,7 +935,7 @@ namespace BeamNG.Cad.UI
             saveTimer.Stop();cancellation=new CancellationTokenSource();Busy(true);InvalidatePreview();
             try
             {
-                settings=new ExporterSettings(null); selection.ValidateDocument();if(frame==null)throw new InvalidOperationException("Define the frame selection first.");
+                RefreshBuildPreferences(); selection.ValidateDocument();if(frame==null)throw new InvalidOperationException("Define the frame selection first.");
                 SaveOptions();frame.Hull.Validate();SaveHullSettings();settings.Save();
                 var outputRoot=BuildStorage.EnsureDirectory(settings.FrameOutput);
                 var reusableHull=preparedHullForReuse??FindLatestPreparedHull(outputRoot);
@@ -1054,7 +1095,7 @@ namespace BeamNG.Cad.UI
             mountPlanProblem=null;materialProblem=null;fixturesApproved=false;
             cancellation=new CancellationTokenSource();Busy(true);
             try{
-                settings=new ExporterSettings(null);
+                RefreshBuildPreferences();
                 generation=null;
                 ValidateGeneration();
                 if(model.GetUpdateStamp()!=preparedStamp){InvalidatePreview();throw new InvalidOperationException("CAD changed since preparation. Prepare the frame again.");}
@@ -1125,7 +1166,7 @@ namespace BeamNG.Cad.UI
             var selected=(string)materialCase.SelectedItem;
             cancellation=new CancellationTokenSource();Busy(true);
             try{
-                settings=new ExporterSettings(null);
+                RefreshBuildPreferences();
                 var project=settings.ProjectForDocument(selection.Document);
                 await CheckWeldSnapshot(Path.Combine(generation,"source"),project,cancellation.Token);
                 settings.LastBuildReceipt=await CalibrationBuilder.PackageProjectAsync(settings,generation,selected,project,ProgressLog(),cancellation.Token);

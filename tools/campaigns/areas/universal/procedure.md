@@ -122,3 +122,31 @@ rows = list(points.values()) + mounts + ends
 print(len(points), len(left), len(mounts), len(ends), len(rows), len(set(map(tuple, rows))))
 print(sum(v["outer"] == points[v["corner"] + ".hub"] for v in d["halfshafts"].values()))
 ```
+
+## Neutral import
+
+Build the [standalone workspace](#standalone-viewport) and use the Roadster Python environment. Export one binary STL per body in a common assembly coordinate system. The [importer](../../../../beamng.cad/Standalone/neutral.py) accepts a single-body occurrence as a top-level STL or a multibody occurrence as a directory of STLs. Use stable names for occurrences and bodies. Names must be unique ignoring case within their scope.
+
+Put a UTF-8 `points.csv` with header `name,x,y,z` alongside the occurrences. Use the same units and coordinate system as the STLs. Distinct names retain coincident locations separately. Choose m, mm, cm or in, the vehicle origin in source units, and right-handed unit directions for vehicle +X, +Y and +Z expressed in source coordinates. The example maps the usual SolidWorks assembly axes. An optional `--axis "Front axle" "FR.hub" "FL.hub"` records a direction from the first named point to the second.
+
+Run the [neutral check](check_neutral.py) to create an example. It compares all vertices and points to the sealed Roadster, opens the controls, tests rotated millimetres, and exercises replacement and rejection. The example uses a fresh destination outside the source folder on a filesystem supporting hard links.
+
+```powershell
+python -B "$area/check_neutral.py" "$run/neutral" "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Neutral check failed' }
+$source = Join-Path $run 'neutral/source-relocated'
+$project = Join-Path $run 'inspection.json'
+$cli = 'beamng.cad/Standalone/neutral.py'
+$receipt = python -B $cli import $source $project --units m --origin 0 0 0 --vehicle-x 1 0 0 --vehicle-y 0 0 -1 --vehicle-z 0 1 0 --axis 'Front axle' FR.hub FL.hub | ConvertFrom-Json
+python -B $cli open $project --snapshot $receipt.snapshot --executable "$bin/VehicleWorkspace.exe"
+```
+
+The saved project contains the meshes, point list and coordinate choices. A raw marker shows **Unassigned** until an engineering role is reviewed. Choose an ID when markers overlap. The viewer supports up to 200,000 triangles and a 16 MiB serialized scene. The CSV limit is 1 MiB.
+
+To compare another export, keep the coordinate basis and stable names. The receipt lists added, removed and changed bodies and points. A successful reimport writes a new snapshot under the same project identity.
+
+```powershell
+$replacement = $source  # Substitute the directory of the new export.
+$nextProject = Join-Path $run 'replacement.json'
+python -B $cli reimport $project $replacement $nextProject --snapshot $receipt.snapshot
+```

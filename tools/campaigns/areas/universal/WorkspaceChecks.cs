@@ -37,6 +37,38 @@ internal static class WorkspaceChecks
             System.Reflection.BindingFlags.NonPublic).Invoke(button, new object[] { EventArgs.Empty });
     }
 
+    private static void CheckNeutral(VehicleScene data)
+    {
+        using (var form = new Workspace(data))
+        {
+            var view = form.View;
+            view.Measure(new System.Windows.Size(800, 600));
+            view.Arrange(new System.Windows.Rect(0, 0, 800, 600));
+            view.UpdateLayout();
+            var components = form.Components;
+            var markers = form.PointTree;
+            Check(components.Handle != IntPtr.Zero && markers.Handle != IntPtr.Zero, "Neutral tree handles");
+            Check(form.ShowPoints.Checked && markers.Nodes.Count == 70, "Neutral inventory");
+            Check(form.Controls.Find("EditSeatCamera", true).Length == 0, "Neutral session exposed capture editing");
+            var floor = components.Nodes["panel_floor"];
+            components.SelectedNode = floor;
+            var hub = markers.Nodes["FL.hub"];
+            var shaft = markers.Nodes["fl_halfshaft.outer_joint"];
+            var reference = (NamedPoint)hub.Tag;
+            markers.SelectedNode = hub;
+            Check(reference.Owner == null && components.SelectedNode == floor, "Raw point inferred an owner");
+            Check(view.Project(reference.Location, out var pixel), "Missing raw marker");
+            view.Pick(pixel);
+            Check(markers.SelectedNode == null && form.Candidates.Items.Contains(hub.Tag)
+                && form.Candidates.Items.Contains(shaft.Tag), "Raw coincident IDs were merged");
+            form.Candidates.SelectedItem = shaft.Tag;
+            Check(markers.SelectedNode == shaft && components.SelectedNode == floor, "Explicit raw choice");
+            CheckMarker(view, (NamedPoint)shaft.Tag);
+            components.Nodes["fl_halfshaft"].Checked = false;
+            Check(markers.Nodes[shaft.Name] == shaft, "Hiding a group hid an unassigned reference");
+        }
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -48,6 +80,11 @@ internal static class WorkspaceChecks
                 a.Name.StartsWith("Xarial", StringComparison.OrdinalIgnoreCase) ||
                 a.Name.Equals("beamng.cad", StringComparison.OrdinalIgnoreCase)), "Unexpected native dependency");
             var data = VehicleScene.Read();
+            if (data.Neutral)
+            {
+                CheckNeutral(data);
+                return 0;
+            }
             var first = data.Components.Single(c => c.Id == "frame");
             var other = data.Components.Single(c => c.Id == "panel_floor");
             first.Name = other.Name = "Duplicate";

@@ -372,6 +372,8 @@ jobs:
           dotnet build "$area/WorkspaceChecks.csproj" -p:XCadRegDll=false -o "$env:RUNNER_TEMP/workspace"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_workspace.py" "$env:RUNNER_TEMP/roadster-workspace" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_neutral.py" "$env:RUNNER_TEMP/roadster-neutral" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
       - name: Reject native dependencies in shared and standalone builds
         shell: powershell
         run: ./tools/campaigns/areas/standalone/Test-IndependentBuild.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'independent-build')
@@ -382,6 +384,7 @@ jobs:
           path: |
             ${{ runner.temp }}/roadster-seat-camera/result.json
             ${{ runner.temp }}/roadster-workspace/result.json
+            ${{ runner.temp }}/roadster-neutral/result.json
             ${{ runner.temp }}/analytic-roadster/result.json
             ${{ runner.temp }}/analytic-roadster/receipts
             ${{ runner.temp }}/analytic-roadster/logs

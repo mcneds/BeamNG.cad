@@ -10,7 +10,7 @@ The next campaign goal is the [Phase 1 clean Windows install and prepared-vehicl
 
 ## Phase 0 evidence
 
-The [source inventory](baseline.md) was taken at 2c57678. Phase 0 started from 856800a. The inventory identified 26 headless operations with managed add-in entry points and no declared live session. Extracting the seat rule leaves project persistence in the add-in assembly. The current installer still requires its Addin feature.
+The [source inventory](baseline.md) was taken at 2c57678. Phase 0 started from 856800a. The inventory identified 26 headless operations with managed add-in entry points and no declared live session. At abb5baa, the workstation settings change brought the catalog to 97 operations, including 28 headless managed entries with no declared live session. The 274 controls included 110 public, 92 planned and 72 interface actions. Extracting the seat rule leaves project persistence in the add-in assembly. The current installer still requires its Addin feature.
 
 | Responsibility | Owner after Phase 0 | Verification |
 | --- | --- | --- |
