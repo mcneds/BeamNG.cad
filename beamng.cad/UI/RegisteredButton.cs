@@ -38,6 +38,9 @@ namespace BeamNG.Cad.UI
         void IComponentWorkflowCommands.SetToSelected() => Run(AddComponent);
         void IComponentWorkflowCommands.AssignWholeComponents() => Run(() => AddAssignment(true));
         void IComponentWorkflowCommands.AddToComponent() => Run(() => AssignGeometry(false, true));
+        void IComponentWorkflowCommands.RemoveComponent() => RunRemoval(RemoveComponent, () => new[] { Selected?.Id });
+        void IComponentWorkflowCommands.RemoveMountPoints() => RunRemoval(RemoveMountPoints, MountTargets);
+        void IComponentWorkflowCommands.RemoveConnection() => RunRemoval(RemoveConnection, ConnectionTarget);
         void IComponentWorkflowCommands.RemoveSelected() => Run(() => RemoveGeometry(false));
         void IComponentWorkflowCommands.ClearBodies() => Run(() => RemoveGeometry(true));
         void IComponentWorkflowCommands.NewComponent() => Run(NewTaggedGroup);

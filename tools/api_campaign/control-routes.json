@@ -44,7 +44,7 @@
     },
     {
       "controls": ["apply-vehicle-setup", "remove-component", "apply-component-changes"],
-      "sites": ["UI/ComponentWorkflow.VehicleSetup:ApplySuspension", "UI/ComponentWorkflow:SaveParameters", "UI/ComponentWorkflow:RemoveComponent", "UI/ComponentWorkflow.Drafts:Apply component changes"],
+      "sites": ["UI/ComponentWorkflow.VehicleSetup:ApplySuspension", "UI/ComponentWorkflow:SaveParameters", "UI/ComponentWorkflow:RunRemoval", "UI/ComponentWorkflow:RemoveComponent", "UI/ComponentWorkflow.Drafts:Apply component changes"],
       "effect": "Save vehicle setup or component parameters, or remove a group and its references.",
       "check": "Compare group IDs, physical units and affected references after reload. Reject pending conflicts and stale projects without losing the draft."
     },
@@ -152,7 +152,7 @@
     },
     {
       "controls": ["remove"],
-      "sites": ["UI/ComponentWorkflow.Attachments:RemoveMountPoints", "UI/ComponentWorkflow:RemoveConnection"],
+      "sites": ["UI/ComponentWorkflow:RunRemoval", "UI/ComponentWorkflow.Attachments:RemoveMountPoints", "UI/ComponentWorkflow:RemoveConnection", "UI/ComponentWorkflow:ProjectRemoval.Apply"],
       "effect": "Deleting mounts removes incident connections. Deleting a connection prunes only unused automatic anchors at its ends.",
       "check": "Reject removal of strap anchors. Preserve manual and shared anchors on connection deletion and restore both collections on save failure."
     },
@@ -248,7 +248,7 @@
     },
     {
       "controls": ["recover-and-hide", "remove-and-hide"],
-      "sites": ["UI/ComponentWorkflow.CompanionBodyRemoval:IsRecovery"],
+      "sites": ["UI/ComponentWorkflow.CompanionBodyRemoval:IsRecovery", "UI/ComponentWorkflow.CompanionBodyRemoval:CompanionBodyExclusion.Begin"],
       "effect": "Confirm exclusion of copied bodies or recover a prior removal through component.excludeCopiedBodies.",
       "check": "Exercise both confirmations against the client. Compare hidden bodies and saved assignments. Cancel or reject foreign ownership without writes."
     },
