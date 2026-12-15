@@ -111,7 +111,7 @@
         "beamng.cad/FramePipeline/CalibrationBuilder.cs": "ae2699269ea462abdb65cae59e141a4e84001ae5a627905e5beb71e9ba44d07b",
         "beamng.cad/FramePipeline/JointReview.cs": "c2fec4cdcc584cbf408e30ec2c4e5affbde5fd0f84c222773d33aff083e69d56",
         "beamng.cad/FramePipeline/ModPackage.cs": "46184bca9a39df473791848194cb0716a1a81f73794cf4094cce43464866ee8a",
-        "beamng.cad/FramePipeline/OwnedWorker.cs": "f652c645d322bd14e6e4cb08606f3cac293d31d8659e394e8bde861ef589d9e8",
+        "beamng.cad/FramePipeline/OwnedWorker.cs": "8162483fb2c3df3776edcb2240bf4616dd78603d8cd8a5ac919dcf07e181d253",
         "beamng.cad/FramePipeline/StaticFrameBuilder.cs": "6479ebf5ef988149426f343fb7615386fce2f2d0d88a6b7aea300f301e331109",
         "beamng.cad/FramePipeline/alpha_worker.py": "554b2afd026a7777ca65f52aa05cd65200e4092b87a308ec2e884dae36fb355c",
         "beamng.cad/FramePipeline/angular_arms.py": "48075068fd1da1eb3f58bdf1cd9fd63c9f9738a7ea580d6f2d50162f30e251e9",

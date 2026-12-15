@@ -20,7 +20,8 @@ namespace BeamNG.Cad.FramePipeline
                 token.ThrowIfCancellationRequested();
                 // run_path on a file does not add its directory to sys.path as
                 // direct script execution does. Workers import sibling modules.
-                var bootstrap = "import sys,runpy,os;sys.stdin.readline().strip()=='GO' or sys.exit(1);sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(os.path.abspath(sys.argv[0])));runpy.run_path(sys.argv[0],run_name='__main__')";
+                // Framework can prefix the redirected GO line with a UTF-8 BOM on CP65001.
+                var bootstrap = "import sys,runpy,os;sys.stdin.buffer.readline().decode('utf-8-sig').strip()=='GO' or sys.exit(1);sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(os.path.abspath(sys.argv[0])));runpy.run_path(sys.argv[0],run_name='__main__')";
                 var start = new ProcessStartInfo(python, "-X utf8 -u -c " + Quote(bootstrap) + " " + Quote(script) + " " + arguments)
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 if(scratchRoot!=null)BuildStorage.ConfigureScratch(start,scratchRoot);
