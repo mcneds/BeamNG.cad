@@ -2,7 +2,12 @@
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') { throw 'Use Windows PowerShell with -STA.' }
 Add-Type -AssemblyName System.Windows.Forms
 $application = Join-Path $PSScriptRoot '..\..\..\..\beamng.cad'
-$seatEditorType = Add-Type -Path (Join-Path $application 'UI\SeatCameraEditor.cs') -PassThru -WarningAction SilentlyContinue -ReferencedAssemblies System.Windows.Forms,System.Drawing,System.Core
+$sources = @(
+    (Join-Path $application 'Shared\Application\SeatCameraRules.cs')
+    (Join-Path $application 'Shared\Controls\SeatCameraEditor.cs')
+)
+$seatEditorType = Add-Type -Path $sources -PassThru -WarningAction SilentlyContinue -ReferencedAssemblies System.Windows.Forms,System.Drawing,System.Core |
+    Where-Object FullName -eq 'BeamNG.Cad.UI.SeatCameraEditor'
 $captureCli = Join-Path $application 'FramePipeline\vehicle_capture.py'
 
 function Invoke-SeatCaptureCommand([string[]]$Arguments) {

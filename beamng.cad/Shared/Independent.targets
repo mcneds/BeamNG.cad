@@ -1,0 +1,19 @@
+<Project>
+  <!-- Check resolved inputs, including unused dependencies that disappear from compiled metadata. -->
+  <Target Name="CheckIndependentReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_ForeignReference Include="@(ReferencePath)"
+        Condition="'%(ReferencePath.FrameworkFile)' != 'true'
+          and '%(ReferencePath.Filename)' != 'BeamNG.Cad.Application'
+          and '%(ReferencePath.Filename)' != 'BeamNG.Cad.Controls'" />
+      <_ForeignReference Include="@(ReferencePath)"
+        Condition="'$(MSBuildProjectName)' == 'BeamNG.Cad.Application'
+          and ('%(ReferencePath.Filename)' == 'System.Windows.Forms'
+            or '%(ReferencePath.Filename)' == 'PresentationFramework'
+            or '%(ReferencePath.Filename)' == 'PresentationCore'
+            or '%(ReferencePath.Filename)' == 'BeamNG.Cad.Controls')" />
+    </ItemGroup>
+    <Error Condition="'@(_ForeignReference)' != ''" Code="BCAD001"
+      Text="$(MSBuildProjectName) cannot reference @(_ForeignReference->'%(Filename)', ', ') in a CAD-independent build." />
+  </Target>
+</Project>

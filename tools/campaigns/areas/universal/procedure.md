@@ -46,7 +46,7 @@ powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $mani
 
 | Boundary | Offline | SolidWorks add-in |
 | --- | --- | --- |
-| Controls | [SeatCameraEditor](../../../../beamng.cad/UI/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
+| Controls | [SeatCameraEditor](../../../../beamng.cad/Shared/Controls/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
 | Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
 | Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
 

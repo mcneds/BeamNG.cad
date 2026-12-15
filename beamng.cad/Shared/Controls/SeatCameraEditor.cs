@@ -1,3 +1,4 @@
+using BeamNG.Cad.Engineering;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,7 +8,7 @@ using System.Windows.Forms;
 namespace BeamNG.Cad.UI
 {
     // Only resolved project values cross this boundary. The host owns save and cancellation.
-    internal sealed class SeatCameraEditor : FlowLayoutPanel
+    public sealed class SeatCameraEditor : FlowLayoutPanel
     {
         private readonly ComboBox seat;
         private readonly NumericUpDown height;
@@ -20,11 +21,8 @@ namespace BeamNG.Cad.UI
         {
             var groups = names.OrderBy(item => item.Value).ThenBy(item => item.Key, StringComparer.Ordinal).ToList();
             ids = groups.Select(item => item.Key).ToArray();
-            int index = Array.IndexOf(ids, owner);
-            if (owner != null && index < 0)
-                throw new InvalidOperationException("The saved seat component is missing. Review project assignments.");
-            if (double.IsNaN(heightM) || heightM < 0 || heightM > 3)
-                throw new ArgumentOutOfRangeException("heightM", "Seat height must be between 0 and 3 metres.");
+            if (owner != null) SeatCameraRules.RequireOwner(ids, owner);
+            SeatCameraRules.ValidateHeight(heightM);
 
             AutoSize = true;
             FlowDirection = FlowDirection.TopDown;
@@ -39,9 +37,9 @@ namespace BeamNG.Cad.UI
             foreach (var group in groups)
                 seat.Items.Add(repeated.Contains(group.Value) || group.Value == "Off" ?
                     group.Value + " [" + group.Key + "]" : group.Value);
-            seat.SelectedIndex = index + 1;
+            seat.SelectedIndex = owner == null ? 0 : Array.IndexOf(ids, owner) + 1;
             height = new NumericUpDown { AccessibleName = "Height above seat center (mm)",
-                Maximum = 3000, Value = (decimal)(heightM * 1000), Enabled = seat.SelectedIndex > 0 };
+                Maximum = SeatCameraRules.MaximumHeightM * 1000, Value = (decimal)(heightM * 1000), Enabled = seat.SelectedIndex > 0 };
             seat.SelectedIndexChanged += (s, e) => height.Enabled = seat.SelectedIndex > 0;
             Controls.Add(new Label { AutoSize = true, Text = seat.AccessibleName });
             Controls.Add(seat);
@@ -51,11 +49,10 @@ namespace BeamNG.Cad.UI
                 Text = "Height is measured from the center of the group's CAD bounds. Build the complete vehicle to add the Seat view. You can adjust its height in BeamNG under Vehicle Configuration > Tuning." });
         }
 
-        internal void SelectComponent(string id)
+        public void SelectComponent(string id)
         {
-            int index = Array.IndexOf(ids, id);
-            if (index < 0) throw new InvalidOperationException("The selected component is missing.");
-            seat.SelectedIndex = index + 1;
+            SeatCameraRules.RequireOwner(ids, id);
+            seat.SelectedIndex = Array.IndexOf(ids, id) + 1;
         }
 
         public void Attach(Form dialog, Button save)

@@ -235,6 +235,14 @@
       ]
     },
     {
+      "path": "beamng.cad/Shared/",
+      "role": "build",
+      "responsibility": "CAD-independent application rules and Windows controls consumed by both hosts",
+      "verificationProfiles": [
+        "full"
+      ]
+    },
+    {
       "path": "beamng.cad/Standalone/",
       "role": "build",
       "responsibility": "Standalone Windows workspace, linked controls and offline capture adapter",
