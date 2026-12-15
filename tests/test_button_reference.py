@@ -434,6 +434,8 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertLess(handler.index("FrameBodyMove.Begin("), handler.index("MessageBox.Show("))
         self.assertLess(handler.index("MessageBox.Show("), handler.index("LastBodyMove = move.Commit()"))
         self.assertIn("frame.Id, preparation.Revision, current.FilePath, current.Identity.Id, current.OpenedRevision", handler)
+        self.assertIn("settings.Reload().ResumeSaved(sourceDocument).Project", handler)
+        self.assertNotIn("ProjectForDocument(", handler)
         for bypass in ("ComponentAssignments.Physical(", ".Save(", "File.Replace(", "File.Write", "JsonFile.Write("):
             self.assertNotIn(bypass, handler)
 

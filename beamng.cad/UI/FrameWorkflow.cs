@@ -793,7 +793,7 @@ namespace BeamNG.Cad.UI
                     throw new InvalidOperationException("pending_hull: save the hull settings or reload the frame before moving bodies.");
             }
             RequireSavedHull();
-            VehicleProject Current() => CurrentProject?.Invoke() ?? settings.ProjectForDocument(sourceDocument);
+            VehicleProject Current() => CurrentProject?.Invoke() ?? settings.Reload().ResumeSaved(sourceDocument).Project;
             var current = Current();
             var move = FrameBodyMove.Begin(app, sourceDocument, sourceConfiguration, model.GetUpdateStamp(),
                 frame.Id, preparation.Revision, current.FilePath, current.Identity.Id, current.OpenedRevision,

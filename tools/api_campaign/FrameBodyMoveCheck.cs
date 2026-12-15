@@ -174,10 +174,91 @@ public static class FrameBodyMoveCheck
         }
     }
 
+    static void Standalone(string folder,IntPtr handle)
+    {
+        var root=Directory.CreateDirectory(Path.Combine(folder,"standalone")).FullName;
+        var cad=new MaterialAssemblyFixture(root,handle);
+        var path=Prepare(root,cad,true);
+        Select(cad,1);
+        Func<string[]> state=()=>Directory.GetFiles(root,"*",SearchOption.AllDirectories).OrderBy(file=>file)
+            .Select(file=>file+" "+Digest(file)).ToArray();
+        var before=state();
+        using(var editor=(Form)New("UI.FrameWorkflow",cad.App,cad.App.ActiveDoc,New("UI.ExporterSettings",Path.Combine(root,"empty.xml"))))
+        {
+            editor.Show();
+            Application.DoEvents();
+            Confirm(editor,true,false,null);
+            Require(Get(editor,"LastBodyMove")==null,"Cancelled move produced a receipt");
+        }
+        Require(before.SequenceEqual(state()),"Cancel created settings, choices, profile or project");
+        File.Move(path,path+".original");
+        before=state();
+        using(var editor=(Form)New("UI.FrameWorkflow",cad.App,cad.App.ActiveDoc,New("UI.ExporterSettings",Path.Combine(root,"absent.xml"))))
+        {
+            editor.Show();
+            Application.DoEvents();
+            Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Move selection to Tabs"));
+            Require(((Control)Field(editor,"status")).Text.Contains("missing_project"),"Missing project was not refused");
+        }
+        Require(before.SequenceEqual(state()),"Missing project created a project, profile or preferences");
+        Console.WriteLine("PASS standalone cancellation and missing project without writes");
+    }
+
+    static void Dependencies(MaterialAssemblyFixture cad,string project,string prep,bool toTabs)
+    {
+        var files=new[]{project,prep,project+".bak",prep+".bak"};
+        Func<string,string> pin=file=>File.Exists(file)?Digest(file):null;
+        var bytes=File.ReadAllBytes(project);
+        var input=File.ReadAllBytes(prep);
+        var owner=toTabs?"structure":"supports";
+        Func<FrameBodyMove> begin=()=>FrameBodyMove.Begin(cad.App,cad.Document,"Default",12,"frame",
+            Digest(prep),project,Owner,Digest(project),toTabs?"tabs":"frame",CancellationToken.None);
+        Action<string> refused=code=>{
+            var expected=files.Select(pin).ToArray();
+            Reject(()=>begin(),code);
+            Require(expected.SequenceEqual(files.Select(pin)),"Rejected "+code+" changed a project or preparation revision");
+        };
+        Select(cad,1);
+        var source=File.ReadAllText(project);
+        File.WriteAllText(project,source.Replace("\"MvpRole\":\"frame\"","\"MvpRole\":\"accessory\""));
+        refused("ambiguous_frame");
+        File.WriteAllText(project,source.Replace("\"Id\":\"supports\"","\"Id\":\"frame\""));
+        refused("wrong_owner");
+        var data=Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(source);
+        Func<string,object> anchors=reference=>new[]{new {Id="datum",ComponentId=owner,ComponentReference=reference,
+            BodyReferences=new string[]{null},Status="resolved",Position=new double[]{0,0,0}}};
+        data["Anchors"]=anchors("AA==");
+        File.WriteAllText(project,Json.Serialize(data));
+        Require(begin().MovedBodyIds.Length==1,"A retained occurrence lost its mount");
+        cad.SecondOccurrence=true;
+        Func<string,string> split=text=>text.Replace("\"Reference\":\"Ag==\",\"ComponentReference\":\"AA==\"",
+            "\"Reference\":\"Ag==\",\"ComponentReference\":\"BQ==\"")
+            .Replace(BodyId("Ag=="),"body_"+Hash(Encoding.UTF8.GetBytes("BQ==|Ag==")).Substring(0,24));
+        File.WriteAllText(prep,split(File.ReadAllText(prep)));
+        data["Anchors"]=anchors("BQ==");
+        File.WriteAllText(project,split(Json.Serialize(data)));
+        refused("point_in_use");
+        data.Remove("Anchors");
+        foreach(var scan in new object[]{
+            new {Placements=new[]{new {ComponentId=owner,ComponentReference="BQ=="}}},
+            new {Mates=new[]{new {Id="hinge",Entities=new[]{new {ComponentId=owner,ComponentReference="BQ=="}}}}}
+        })
+        {
+            data["JointWorkspace"]=scan;
+            File.WriteAllText(project,split(Json.Serialize(data)));
+            refused("scan_in_use");
+        }
+        cad.SecondOccurrence=false;
+        File.WriteAllBytes(project,bytes);
+        File.WriteAllBytes(prep,input);
+        Console.WriteLine("PASS frame role, ID and occurrence-dependent record guards");
+    }
+
     public static void Run(string folder)
     {
         using(var host=new Form())
         {
+            Standalone(folder,host.Handle);
             var cad=new MaterialAssemblyFixture(folder,host.Handle);
             var app=cad.App;
             var prep=cad.Document+".truemesh-prep.json";
@@ -186,6 +267,7 @@ public static class FrameBodyMoveCheck
             {
                 string destination=toTabs?"tabs":"frame";
                 var project=Prepare(folder,cad,toTabs);
+                Dependencies(cad,project,prep,toTabs);
                 if(toTabs)CheckRollback(prep,project);
                 var before=new[]{File.ReadAllBytes(prep),File.ReadAllBytes(project)};
                 var pins=new[]{Digest(prep),Digest(project)};
@@ -276,10 +358,32 @@ public static class FrameBodyMoveCheck
             Func<string,FrameBodyMove> review=target=>FrameBodyMove.Begin(app,cad.Document,"Default",12,"frame",
                 Digest(prep),path,Owner,Digest(path),target,CancellationToken.None);
             var create=review("tabs");
+            var beforeSplit=File.ReadAllBytes(path);
+            initial["JointWorkspace"]=new {Placements=new[]{new {ComponentId="structure",ComponentReference="AA=="}}};
+            File.WriteAllText(path,Json.Serialize(initial));
+            var splitPin=Digest(path);
+            var splitPrep=Digest(prep);
+            Reject(()=>review("tabs"),"scan_in_use");
+            Require(Digest(path)==splitPin && Digest(prep)==splitPrep,"Split a scanned occurrence");
+            File.WriteAllBytes(path,beforeSplit);
             var created=create.Commit();
             Require(created.TabsGroupId==create.TabsGroupId && created.TabsBodyIds.Single()==BodyId("Ag==") &&
                 created.FrameBodyIds.Single()==BodyId("AQ=="),"New fixed group");
             var withTabs=File.ReadAllBytes(path);
+            foreach(var scan in new object[]{
+                new {Placements=new[]{new {ComponentId=created.TabsGroupId,ComponentReference="other"}}},
+                new {Mates=new[]{new {Id="hinge",Entities=new[]{new {ComponentId=created.TabsGroupId,ComponentReference="other"}}}}}
+            })
+            {
+                var anchored=Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(path));
+                anchored["JointWorkspace"]=scan;
+                File.WriteAllText(path,Json.Serialize(anchored));
+                var protectedFiles=new[]{path,prep,path+".bak",prep+".bak"};
+                var hashes=protectedFiles.Select(Digest).ToArray();
+                Reject(()=>review("frame"),"scan_in_use");
+                Require(hashes.SequenceEqual(protectedFiles.Select(Digest)),"Removed an owner of a saved native scan");
+                File.WriteAllBytes(path,withTabs);
+            }
             var withFrame=Digest(prep);
             var model=Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(path));
             var group=(System.Collections.Generic.Dictionary<string,object>)((System.Collections.IList)model["Components"])[1];

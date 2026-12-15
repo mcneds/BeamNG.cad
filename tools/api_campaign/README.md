@@ -332,6 +332,11 @@ Select the same solids in the active configuration for the editor and an
 independent client, restoring original files at the same paths between trials.
 Compare receipts, restored CAD selection, persistent occurrence identities and
 both reopened groups. Repeat for a suppressed occurrence and a weld support.
+Place a datum on a component and try transferring its last body. Compare
+the retained datum when a body remains. Try splitting a scanned occurrence
+and emptying a Tabs group with saved mate and placement records. Confirm
+each refusal leaves both files and backups intact. From a fresh preferences
+store, cancel a transfer and check for unintended project or profile creation.
 Require refusal without partial changes. Reprepare and calibrate separately.
 
 ### Compare project mass edits

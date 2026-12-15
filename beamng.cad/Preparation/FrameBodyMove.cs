@@ -85,10 +85,9 @@ namespace BeamNG.Cad.Preparation
             var frames = preparation.Assignments.Where(f => f.Role == "frame" && f.Configuration == configuration).ToArray();
             if (preparation.Revision != digest || frames.Length != 1 || frames[0].Id != frameId) throw Stale();
             frame = frames[0];
-            var owners = project.Components.Where(c => c.Template == "calibrated_frame" || c.MvpRole == "frame").ToArray();
-            if (owners.Length != 1 || owners[0].Template != "calibrated_frame" || owners[0].Representation == "visual_only")
+            frameGroup = SavedFrame.FrameOwner(project, frame.Id);
+            if (frameGroup == null || frameGroup.Representation == "visual_only")
                 throw new InvalidOperationException("missing_frame: use the saved frame in Components before moving bodies.");
-            frameGroup = owners[0];
             var tabs = project.Components.Where(c => string.Equals(c.Name, "Tabs", StringComparison.OrdinalIgnoreCase)).ToArray();
             if (tabs.Length > 1 || (tabs.Length == 0 && !toTabs) ||
                 tabs.Any(c => c == frameGroup || !c.FixedToFrame || c.Representation == "visual_only"))
@@ -164,6 +163,14 @@ namespace BeamNG.Cad.Preparation
                 throw new InvalidOperationException("stale_owner: review the CAD assignment for " + group.Name + " in Components.");
         }
 
+        private static HashSet<string> ChangedOwners(ComponentDefinition owner, IEnumerable<string> after)
+        {
+            var changed = new HashSet<string>(owner.Selections.Select(row =>
+                row.Kind == "component" ? row.Reference : row.ComponentReference));
+            changed.SymmetricExceptWith(after);
+            return changed;
+        }
+
         private void CheckDependencies(VehicleProject project, Dictionary<string, SelectionReference> selected)
         {
             var locked = new HashSet<string>(project.JointWorkspace.Members.SelectMany(m => m.BodyIds ?? new List<string>()));
@@ -180,7 +187,28 @@ namespace BeamNG.Cad.Preparation
                 (used.Contains(a.Id) || a.GeneratedSource != "auto_connect") &&
                 a.BodyReferences?.Any(r => references.Contains(a.ComponentReference + "|" + r)) == true))
                 throw new InvalidOperationException("body_in_use: reassign the saved weld, moving member or CAD point before moving this body.");
-            if (toTabs || moved.Length != tabsBodies.Count) return;
+            var from = toTabs ? frameBodies : tabsBodies;
+            var to = toTabs ? tabsBodies : frameBodies;
+            var movedOccurrences = new HashSet<string>(selected.Values.Select(row => row.ComponentReference));
+            var retained = new HashSet<string>(from.Where(row => !selected.ContainsKey(row.Key))
+                .Select(row => row.Value.ComponentReference));
+            if (project.Anchors.Any(point => point.ComponentId == source.Id && movedOccurrences.Contains(point.ComponentReference) &&
+                !retained.Contains(point.ComponentReference) && (used.Contains(point.Id) || point.GeneratedSource != "auto_connect")))
+                throw new InvalidOperationException("point_in_use: reassign the mounting point before moving the last body of its occurrence.");
+
+            // Splitting an occurrence changes the scanner's unique owner even
+            // when the original group still contains some of the same part.
+            var occurrences = ChangedOwners(source, retained);
+            occurrences.UnionWith(ChangedOwners(toTabs ? tabsGroup : frameGroup,
+                to.Values.Select(row => row.ComponentReference).Concat(movedOccurrences)));
+            var removeTabs = !toTabs && moved.Length == tabsBodies.Count;
+            bool Obsolete(string owner, string reference) =>
+                (removeTabs && owner == tabsGroup.Id) || occurrences.Contains(reference) ||
+                (occurrences.Count > 0 && string.IsNullOrEmpty(reference) && (owner == frameGroup.Id || owner == tabsGroup.Id));
+            if (project.JointWorkspace.Placements.Any(item => Obsolete(item.ComponentId, item.ComponentReference)) ||
+                project.JointWorkspace.Mates.SelectMany(mate => mate.Entities).Any(item => Obsolete(item.ComponentId, item.ComponentReference)))
+                throw new InvalidOperationException("scan_in_use: move the bodies in the source project before scanning mates, then rescan and review the affected joints.");
+            if (!removeTabs) return;
 
             var id = tabsGroup.Id;
             if (project.Anchors.Any(a => a.ComponentId == id && (used.Contains(a.Id) || a.GeneratedSource != "auto_connect")) ||

@@ -806,7 +806,11 @@ Choose `tabs` to move selected bodies into fixed Tabs or `frame` to return
 them. Discard the review to cancel. A first move can create Tabs. Returning
 the last body removes that group if its other references have been cleared.
 Keep one structural body in Frame. Reassign affected welds, joint members
-and points before moving their supporting bodies.
+and points before moving their supporting bodies. An occurrence-level
+mount needs at least one body from that occurrence in its original group.
+If a saved mate or placement depends on ownership that would change,
+the operation refuses the move. Make the change in the source project
+before scanning mates and review the new scan.
 
 Compare both saved SHA-256 digests, the body IDs in each group and any
 pending cleanup. A changed selection, file or CAD revision requires a new
