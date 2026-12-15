@@ -10,6 +10,9 @@ export const definitions={
   'vehicle-workspace': {
     label: 'Offline vehicle workspace and seat editor',
     sources: ['beamng.cad/Standalone/Workspace.cs', 'beamng.cad/Standalone/workspace.py',
+      'beamng.cad/Standalone/Desktop.cs', 'beamng.cad/Standalone/desktop.py',
+      'installer/Build-Desktop.ps1', 'installer/Desktop.wxs', 'installer/stage_desktop.py',
+      'tools/campaigns/areas/standalone/DesktopChecks.cs', 'tools/campaigns/areas/standalone/check_export.py',
       'beamng.cad/Standalone/PointBrowser.cs', 'beamng.cad/Standalone/neutral.py',
       'beamng.cad/Standalone/point_assignments.py', 'beamng.cad/Standalone/PointAssignmentPanel.cs',
       'beamng.cad/Shared/Application/SeatCameraRules.cs', 'beamng.cad/Shared/Controls/SeatCameraEditor.cs',

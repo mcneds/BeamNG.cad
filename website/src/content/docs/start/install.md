@@ -22,6 +22,15 @@ The installer registers the add-in for **64-bit SolidWorks on Windows**. The dow
 
 If you installed the offline handbook, open **BeamNG.cad Handbook** from the Windows Start menu or **Open offline handbook** from add-in Settings. The local server opens the bundled pages in your browser. Search and diagrams work offline. Close the server window when you finish.
 
+### Open a prepared vehicle without SolidWorks
+
+The **BeamNG.cad Desktop** development installer includes the Windows viewer, Python runtime and vehicle workers. In a successful [Windows installer run](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), download the artifact beginning `BeamNG.cad-Desktop-`. Extract it, run `BeamNG.cad.Desktop.msi` and open **BeamNG.cad Desktop** from Start.
+
+1. Choose **Open capture** and select the prepared vehicle's `capture.json`. Keep the capture folder and its contents together. For the sample vehicle, extract the included `capture.zip` to a new folder first.
+2. Choose **View and edit**. Pick a component in the tree or the view. **Hide selected** and **Show all** control visibility. Turn on **Named points** and choose between overlapping points by name and owner.
+3. For the Analytic Roadster, select the accessory, choose **Seat camera**, then **Use selected component**. Enter the height in millimetres. Choose **Save copy and close** and name a new folder beside the original capture. The desktop reopens the saved copy.
+4. Choose **Export vehicle** and name a fresh export folder. Wait for the ZIP path or choose **Cancel**. The folder also contains the build receipt `capture-build.json`. If a source file changed, reopen the capture before trying again.
+
 ### Try a development build
 
 Open the [Windows installer workflow](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), choose a successful packaging run for the commit or pull request you want, and download its **Artifacts** entry beginning `BeamNG.cad-development-`. Extract the archive and run its MSI. Artifact and MSI names include `pr-N`, `main` or `manual`, the run number, attempt and shortened built commit. A manual run remains a development build even when it targets a release tag.

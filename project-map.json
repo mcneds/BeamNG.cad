@@ -245,7 +245,7 @@
     {
       "path": "beamng.cad/Standalone/",
       "role": "build",
-      "responsibility": "Standalone Windows workspace, linked controls and offline capture adapter",
+      "responsibility": "Windows desktop, shared viewport and prepared capture editing and export",
       "verificationProfiles": [
         "full"
       ]
@@ -325,7 +325,7 @@
     {
       "path": "installer/",
       "role": "build",
-      "responsibility": "Windows MSI, optional embedded handbook server and installer lifecycle checks",
+      "responsibility": "Desktop and add-in Windows installers, worker staging, optional handbook and lifecycle checks",
       "verificationProfiles": [
         "full"
       ]
