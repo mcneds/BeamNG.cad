@@ -245,5 +245,71 @@
       "run": "api-linked-20261215-154028-e6ddfb83",
       "result": "Same handbook tree after integration. Passed 69 pages, scoped evidence and 306 browser checks. Two WebGPU checks skipped. Wider historical evidence drift remains separate."
     }
+  },
+  "sharedControlsIntegration": {
+    "applicationRevision": "da6b892ff1d2757018466b9dde66843c793f9a8f",
+    "base": "24a2f86d01b5dd075255907173174bfd39f40cf9",
+    "run": "api-linked-20261215-160056-31c32e53",
+    "assemblySha256": "84459a8bd21a5a9c5c527bd716f3068f9b13ee66c9143373e06d3ca91fdb6fe4",
+    "fixture": "tools/api_campaign/Test-DrivelineDatums.ps1",
+    "receiptSha256": {
+      "CaptureInput.receipt.json": "c8519f1809cbf98ba8e17a5d9662c26bf56776dc03c3d77109c9bd984b8ab251",
+      "CaptureAxis.receipt.json": "326387c32b5c567bbd5110e57d45850916c543bade240faaf925a34e80aaff5a",
+      "MeasureShaft.receipt.json": "65ea98c68a96cbbb9519fc7ea2b7776b98319871ac440f34162a6dd7c5332ace",
+      "CaptureMidpoint.receipt.json": "16ae80526e7d9c1109ca0e56be843e214782da6bb0023563a81c338faff17139",
+      "ClearAxis.receipt.json": "56b9d7953833cb484ac7721bce364191552fa200a42d7b0a34f3b92e0caf74a8",
+      "CaptureOutput.receipt.json": "f6c66e9ef1c4d1a5e5d266ede688c233df72aeabb01cc579487f19a8eeb9a90b",
+      "CaptureCentre.receipt.json": "b3a4b1399c996107b82d2a5c38735835ded833bf2f435e80da908068952e4c2a",
+      "CaptureReactionAxis.receipt.json": "096705aa6584084ba65f3d20bbae10557aa068c44ae8d84ee570e108b2dbed39"
+    },
+    "operations": {
+      "component.showAssignment": [
+        "show-cad"
+      ],
+      "driveline.editDatum": [
+        "clear-axis-point",
+        "capture-input",
+        "capture-output",
+        "capture-reaction-axis-point",
+        "capture-port-centre",
+        "capture-port-centre-as-midpoint",
+        "capture-port-axis-point"
+      ],
+      "driveline.measureShaft": [
+        "measure-shaft",
+        "capture-shaft-axis",
+        "capture-input-cap",
+        "capture-output-cap",
+        "save-shaft-measurement",
+        "cancel-measurement"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, registration disabled, managed assembly. Compared eight saves after resetting project and backup. Matched all fields and receipts after mapping independently assigned anchor IDs and checking the corresponding revisions. Reused assignment inspection to compare the selected body, zoom request and prior selection after wrong-document refusal.",
+      "Measured a cylinder and ordered caps at -0.25 and +0.25 metres on X. Verified 250 mm in the editor and input-to-output direction [1,0,0] despite reversed graph edge storage. Verified draft cancellation and no early save. Compared port centre, midpoint, both torque ends, manual reaction axis and optional clearing.",
+      "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes.",
+      "After preview, moved or suppressed the retained CAD reference, moved it onto the new point, or resolved it to another occurrence. Both the editor and client refused all four cases for a retained centre and for a retained axis. Compared project and backup bytes and checked for CAD writes.",
+      "Compared the shaft edit's path, project ID, namespace and revision through both callers. After selecting three datums, switched the standalone editor to a fork for the same assembly and shaft ID. Checked the session closed, picks cleared, stale commits failed and neither project nor backup changed."
+    ],
+    "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification.",
+    "companionRegression": {
+      "fixture": "tools/Test-CompanionState.ps1",
+      "receipts": {
+        "managed-source": {
+          "apiSha256": "72d433bccfe9998bb95cbaf387d73f1705abb26b1598fd1666575eb98628f06a",
+          "buttonSha256": "72d433bccfe9998bb95cbaf387d73f1705abb26b1598fd1666575eb98628f06a"
+        },
+        "managed-previous": {
+          "apiSha256": "85adba9474ac6d01b47b2c6f5841a06ebc6603261c5c94bad7fd16655863ca9f",
+          "buttonSha256": "85adba9474ac6d01b47b2c6f5841a06ebc6603261c5c94bad7fd16655863ca9f"
+        }
+      },
+      "scope": "Compared both managed callers and preserved project files. Live activation remains open."
+    },
+    "sharedControls": {
+      "fixture": "tools/campaigns/areas/standalone/Test-SeatBoundary.ps1",
+      "run": "api-linked-20261215-160119-a5713e01",
+      "result": "Compiled editor, identity, height bounds, receipt, refused updates and Off passed on the same add-in build after shared controls landed."
+    }
   }
 }
