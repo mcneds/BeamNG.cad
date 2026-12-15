@@ -59,7 +59,10 @@ must redo the CAD mate.
 
 After review, hardpoint bindings resolve either a captured CAD point or a
 reviewed joint centre. Keeping a captured point on a joint preserves its actual
-site and checks that it lies on the joint's axis or spherical centre. The
+site. Keep the point within 0.0001 m of the spherical centre or the axis of
+a revolute, prismatic or cylindrical joint. Check a mirror after reflecting
+the source across X = 0. Remove dependent mirrors before replacing their
+source with a joint centre. Use the centre for a rigid joint. The
 compiler checks required roles, unique owners, current references and whether
 the selected template preserves the reviewed motion. An approved joint that is
 neither used by the definition nor explicitly marked **Positioning only** is
@@ -207,6 +210,10 @@ remains free. You do not need to draw BeamNG nodes manually.
    centre without capturing a separate point. A captured point without a joint
    binding can supply the supported template's geometry; it does not create a
    new native joint. Off-axis bound points and stale joint approvals block generation.
+   **Mirror from opposite side** links an empty request to a captured point
+   across BeamNG X = 0. Both batch directions preserve existing bindings.
+   **Remove mirrored point** clears the destination link. Compare the saved
+   IDs in [the joint binding receipt](../../reference/automation-api/#bind-reviewed-joints-and-mirror-hardpoints).
    **Highlight CAD** selects the saved native geometry. The skeleton shows what
    is requested; its example coordinates are never assigned to your car. Changes
    to native mates trigger review again, including at build time.
