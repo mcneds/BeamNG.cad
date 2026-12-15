@@ -79,6 +79,11 @@ completed build receipt keeps its original contents.
 | Did the model pass its numerical checks? | For frame calibration, review the fit to the CAD reference and the geometry checks. For vehicle scenarios, read `suiteVerdict`, `numericalAcceptance` and each attempt's `checks` and `metrics` to see which limits it met or missed. |
 | What is qualified? | A passing full suite covers the tested driving scenarios. Its `physicalQualification` remains `not_qualified`. CAD hardpoint accuracy and clearance through full travel need separate review; real material rupture and separation need physical evidence. |
 
+If an API variant spawns but the recorder fails before it reports the loaded
+revision, the harness marks the recording `rejected` and keeps the recorder's
+original failure reason. Check that reason before retrying. A spawn record
+alone cannot confirm which revision or ratio ran.
+
 The pilot command above records its decision in the build receipt. A failed
 ordinary vehicle check marks that qualification as failed, and a later passing
 pilot cannot restore full driving acceptance. Keep the manifest and failed run

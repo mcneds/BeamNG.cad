@@ -256,7 +256,7 @@
         "dependencies/cad-calibration/Test Harness/frame_harness/skin.py": "7426413065c2b96252104779e9a659e6f71ac2cd82cfb3861ecba34fa8f9f645",
         "dependencies/cad-calibration/Test Harness/frame_harness/torsion.py": "88bd88304945fd3cbfe3198da4b56b415651b9b6599f7f5245fb3c1a50df964c",
         "dependencies/cad-calibration/Test Harness/frame_harness/tube_reference.py": "22575122d08e628f555c62e916da24385c5c3b6e1ab5408443958184ed1b3135",
-        "dependencies/cad-calibration/Test Harness/frame_harness/vehicle.py": "d146e325dd25d6d93bfd07b527857d56347e0606d30b4fca3947134d93e60f0d",
+        "dependencies/cad-calibration/Test Harness/frame_harness/vehicle.py": "e90decc9527df078fb0b459fba670f1763517565453ae8e38af544e58abe3cfa",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_assessment.py": "d44fd1faff1df760098381c94a89c07f00e8e4bf75c478045b6ff49221d4daf3",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_diagnostics.py": "a56d4e1c538c8b70106d69458fc150a9827c223e8a3da4ebaf0c5619e0d69975",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_motion.py": "0a6829e0f685b758ce2906323d2f9693b6d4a7690a4527c66d20c1ab68054671",
