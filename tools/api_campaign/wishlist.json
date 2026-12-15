@@ -576,6 +576,20 @@
       "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure."
     },
     {
+      "id": "member-classification",
+      "title": "Inspect and classify the moving pieces of a physical component",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Components, spring and rack editors and CAD automation",
+      "direction": "Physical component selection to reviewed body membership and saved joint workspace",
+      "decision": "Which bodies share each moving piece and which mate bindings need review after a change?",
+      "input": "Version, document, configuration and stamp, project identity and revision, component ID, body IDs and classification draft",
+      "output": "Inspected body and member identities, selected occurrences, draft, saved membership, affected joints and binding requests",
+      "source": "beamng.cad/Preparation/MovingMembers.cs",
+      "milestone": "member-classification",
+      "acceptance": "Compare inspection, zoom, assignment and saved classifications through the component, spring and rack entry points and a public client. Preserve IDs and unchanged scans. Refuse invalid ownership and stale revisions without changing the project or backup."
+    },
+    {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
       "state": "available",
@@ -770,6 +784,20 @@
       "source": "tools/api_campaign/offline_experiments.py",
       "acceptance": "Run the synthetic example through real stdio MCP; reject malformed mappings, changed pins and unsupported qualification; reproduce outputs from an independent checkout.",
       "milestone": "offline-experiments"
+    },
+    {
+      "id": "capture-seat-camera",
+      "title": "Edit the seat camera on a pinned capture",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Offline WinForms editor and capture clients",
+      "direction": "editor to capture.derive to vehicle worker",
+      "decision": "Can a reviewed view be changed without reopening the CAD assembly?",
+      "input": "Pinned capture, component ID and height in metres or explicit off",
+      "output": "Derived capture retaining original inputs and edit provenance",
+      "source": "beamng.cad/FramePipeline/capture_variant.py",
+      "milestone": "portable-contract",
+      "acceptance": "Reject stale snapshots, missing owners and invalid heights. Reopen two Roadster edits and measure their displacement in the packaged camera."
     }
   ]
 }

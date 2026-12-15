@@ -1,7 +1,6 @@
 # Persistent diagnostic regression probe
 
-The probe compiles the add-in's `Diagnostics/*.cs` directly into a console
-executable. Windows runs the suite on .NET Framework 4.7.2, matching the production
+The probe compiles the add-in's `Diagnostics/*.cs`, gated worker launcher, progress adapter, build storage and static package helper into a console executable. Windows runs the suite on .NET Framework 4.7.2, matching the production
 target framework. Other hosts use .NET 8. Both compile with C# 8 and have no
 SolidWorks, BeamNG, COM registration, or CAD fixture dependency.
 
@@ -34,6 +33,19 @@ terminal record.
 Return-value checks reject inspection or serialization of private payloads and
 verify that delegates finish on their caller's thread. Export tests also keep an
 independent writer rotating throughout inspection, then stop it through a marker.
+
+Windows cases use a disposable Python process to exercise actual job ownership,
+abrupt host exit, progress callback failures and cooperative cancellation with
+inherited pipes. A child sleeps past the grace period so the suite can check
+that cancellation bounds the drain. The probe uses an isolated session and
+never starts a default log in the user's profile.
+
+After building the add-in with COM registration disabled, run
+`tools/DiagnosticProbe/Test-SaveFailure.ps1` in Windows PowerShell with
+`-AssemblyPath` pointing to the compiled DLL and `-WorkDirectory` naming
+a new fixture folder. It makes a temporary file read-only during a failed
+save and checks exception identity, retained bytes and diagnostic attribution.
+See the [coverage and qualification record](audit.md).
 
 The `hold` and `inspection-hold` commands intentionally wait forever. The Python
 harness owns their processes and terminates and reaps them in cleanup, including

@@ -211,7 +211,7 @@ class ButtonReferenceTests(unittest.TestCase):
 
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
-        for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
+        for anchor in ("open-suspension-setup", "inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
                        "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
             self.assertEqual(inventory[anchor], "interface", anchor)
         for anchor in ("save-settings", "apply-driveline-changes", "use-measured-values",
@@ -451,6 +451,22 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("ProjectForDocument(", handler)
         for bypass in ("ComponentAssignments.Physical(", ".Save(", "File.Replace(", "File.Write", "JsonFile.Write("):
             self.assertNotIn(bypass, handler)
+
+    def test_moving_body_commands_share_the_inspection_and_member_save(self):
+        for operation, ids in {
+            "member.inspect": {"moving-pieces-split-for-mates", "set-up-coilover-parts-and-springs",
+                               "classify-steering-rack-parts"},
+            "member.assignDraft": {"assign-to-selected-bodies"},
+            "member.show": {"zoom-to-selected-bodies"},
+            "member.save": {"save-classifications"},
+        }.items():
+            self.assertEqual({b["id"] for b in self.buttons if operation in b.get("operations", [])}, ids)
+        panel = (UI / "MovingMembersPanel.cs").read_text(encoding="utf-8-sig")
+        for call in ("MovingMembers.Inspect(", "MovingMembers.Assign(Reviewed()", "MovingMembers.Show(Reviewed()",
+                     "MovingMembers.Save(Reviewed()", "Save();SplitRequested?.Invoke()"):
+            self.assertIn(call, panel)
+        for bypass in ("JointWorkspace.Members.RemoveAll", "project.Save(", ".ViewZoomToSelection(", ".SnapshotBodies("):
+            self.assertNotIn(bypass, panel)
 
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}

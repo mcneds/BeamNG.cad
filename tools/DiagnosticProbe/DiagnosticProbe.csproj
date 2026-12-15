@@ -10,6 +10,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="../../beamng.cad/FramePipeline/BuildStorage.cs" Link="FramePipeline/BuildStorage.cs" />
+    <Compile Include="../../beamng.cad/FramePipeline/StaticFrameBuilder.cs" Link="FramePipeline/StaticFrameBuilder.cs" />
+    <Compile Include="../../beamng.cad/FramePipeline/OwnedWorker.cs" Link="FramePipeline/OwnedWorker.cs" />
+    <Compile Include="../../beamng.cad/FramePipeline/WorkerProgress.cs" Link="FramePipeline/WorkerProgress.cs" />
     <!-- Compile the shipped persistence code, without SolidWorks or add-in packages. -->
     <Compile Include="../../beamng.cad/Diagnostics/*.cs" Link="Diagnostics/%(Filename)%(Extension)" />
   </ItemGroup>

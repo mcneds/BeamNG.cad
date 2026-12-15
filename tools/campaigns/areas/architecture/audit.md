@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 91 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 14 factory methods across twelve session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 28 routes in `ARCHITECTURE.md`, 28 scenario families, 95 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 14 factory methods across twelve session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The draft controls call `driveline.prepareDraft` and `driveline.editDraft` for in-memory edits. The panel and client comparison preserves input files, scoped identities and connection direction.
 
@@ -89,7 +89,12 @@ Normal Windows add-in builds generate the registered factory before compilation 
 
 ```console
 python tools/campaigns/areas/architecture/audit.py --assembly beamng.cad/bin/ci/beamng.cad.dll
+python tools/check-project-map.py --output beamng.cad/bin/ci
 ```
+
+Check a fresh build directory. The [add-in project](../../../../beamng.cad/beamng.cad.csproj) must copy [replay.html](../../../../dependencies/cad-calibration/Test%20Harness/frame_harness/replay.html) beside [report.py](../../../../dependencies/cad-calibration/Test%20Harness/frame_harness/report.py). The [inventory](../../../../tools/check-project-map.py) checks that destination. Run full verification with report retention through the built calibration worker to exercise the template. A source checkout can hide an omission from the bundle.
+
+Read the study status and each original result before packaging. A worker can exit successfully after saving an instrument failure. The [qualification reader](../../../../dependencies/cad-calibration/Test%20Harness/frame_harness/acceptance.py) checks the original recordings and the reviewed image hashes before granting a qualified package. See the [checkpoint](checkpoint.md) for the native runs and [publication tests](../../../../tests/test_frame_qualification.py) for refusals.
 
 The Windows CI fixture compiles independently authored saved records, helpers and closed or writable sessions, then runs the same assembly inspector and admission check. Run `powershell.exe -NoProfile -STA -File tools/Test-ButtonHandbook.ps1 -BuildDirectory beamng.cad/bin/ci` against that build. It checks concrete factory delegates, clicks the compiled controls with isolated command receivers, exercises dialog results and intercepts F1 and menu navigation before browser or clipboard access. These checks do not launch SolidWorks or BeamNG. Existing compiled workspace and handbook panel gates remain required.
 

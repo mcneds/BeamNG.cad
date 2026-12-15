@@ -19,7 +19,7 @@ python -B vehicle_capture.py derive MOVED_CAPTURE/capture.json --snapshot SNAPSH
 python -B vehicle_capture.py build CHILD_CAPTURE/capture.json --snapshot CHILD_SNAPSHOT --output NEW_BUILD --cgal CGAL_PYTHON
 ```
 
-Relocation preserves the snapshot. Derivation returns a child snapshot, keeps the original inputs and records a replayable edit request. Supported edits cover final-drive ratio, non-frame component mass, surface thickness/mass mode and explicit removal of selected vehicle calibration. Geometry, body ownership and mount changes require their capture or calibration owner. Validation uses the production worker's input checks; generation and runtime verification remain separate steps.
+Relocation preserves the snapshot. Derivation returns a child snapshot, keeps the original inputs and records a replayable edit request. Supported edits cover final-drive ratio, non-frame component mass, surface thickness/mass mode, the seat camera and explicit removal of selected vehicle calibration. For the seat camera, select the captured component ID and height in metres or supply a null component ID to switch it off. The [offline editor](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#offline-seat-camera) uses the same WinForms fields as the add-in. Geometry, body ownership and mount changes require their capture or calibration owner. Validation uses the production worker's input checks; generation and runtime verification remain separate steps.
 
 The [portable development guide](https://github.com/mcneds/BeamNG.cad/blob/main/tools/api_campaign/portable-development.md) includes complete inputs, exact edit requests, refusal cases and reproducibility checks. The [edit schema](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/capture_edits.schema.json) defines the supported fields. Use `inspect --attribute joints` or `inspect --component COMPONENT_ID --body BODY_ID` to query resolved engineering data through the same CLI.
 
@@ -501,6 +501,43 @@ unresolved point on its owning component. On a disconnected route, repair
 the indicated endpoint and apply the graph again. If recovery is required,
 retain the reported files for inspection before retrying. A successful
 connectivity check leaves physical generation and in-game validation open.
+
+## Classify moving bodies
+
+Use the owning SolidWorks thread and the active assembly configuration. Open
+**Moving pieces / split for mates** for a physical group. The coilover and
+steering editors use the same inspection with the selected suspension owner.
+
+```csharp
+var review = MovingMembers.Inspect(app, projectPath, projectId, projectSha256,
+    assemblyPath, configuration, stamp, componentId, token, version: 1);
+var draft = review.Bodies.ToDictionary(body => body.BodyId, body => body.Kind);
+var selected = new[] { reviewedBodyId };
+var highlight = MovingMembers.Show(review, selected, zoom: true);
+var changed = MovingMembers.Assign(review, draft, selected, "housing");
+var saved = MovingMembers.Save(review,
+    changed.Bodies.ToDictionary(body => body.BodyId, body => body.Kind));
+```
+
+Use the returned body IDs and `Choices`. Selecting a row highlights the
+corresponding occurrence. Zoom is optional. **Assign to selected bodies**
+updates the draft. **Save classifications** requires an entry for every body.
+Use an empty kind for a body still awaiting classification. Check
+`SavedSha256`, each member ID and the lists of joints and bindings for repair.
+A membership change invalidates the mate scan and marks both ends of each
+affected joint for binding repair. Inspect again after saving. Clearing a
+classification keeps that body unassigned even when a coilover appearance
+uses it. Repair mismatched saved selections in the owning CAD occurrence.
+Reassign visual children, fixed rack housings and driveline references before
+removing a member. If a visual child uses the whole group, give it another
+physical parent before creating the first moving members. After saving,
+choose the intended parent member for that child.
+Move a measured datum to a retained body before transferring
+the body that supports it.
+
+A companion split requires a complete classification and at least two pieces.
+Creating that revision, checking the separated CAD instances and verifying
+mate motion are separate steps.
 
 ## Bind reviewed joints and mirror hardpoints
 

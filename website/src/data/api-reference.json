@@ -561,8 +561,11 @@
       "id": "moving-pieces-split-for-mates",
       "group": "Components",
       "label": "Moving pieces / split for mates",
-      "description": "Classify independently moving pieces before authoring their mates.",
-      "coverage": "planned"
+      "description": "Inspect each assigned CAD body and its moving piece. Save classifications before creating a companion revision.",
+      "coverage": "public",
+      "operations": [
+        "member.inspect"
+      ]
     },
     {
       "id": "remove-component",
@@ -751,15 +754,21 @@
       "id": "assign-to-selected-bodies",
       "group": "Components",
       "label": "Assign to selected bodies",
-      "description": "Apply the selected moving-piece classification to the selected bodies.",
-      "coverage": "planned"
+      "description": "Apply the moving piece to the selected rows. Save classifications to update the project.",
+      "coverage": "public",
+      "operations": [
+        "member.assignDraft"
+      ]
     },
     {
       "id": "save-classifications",
       "group": "Components",
       "label": "Save classifications",
-      "description": "Save body membership for the component's moving pieces.",
-      "coverage": "planned"
+      "description": "Save physical moving pieces. Reassign dependent datums and visual children first. Changed membership requires a fresh mate scan and review of bindings at both ends.",
+      "coverage": "public",
+      "operations": [
+        "member.save"
+      ]
     },
     {
       "id": "create-moving-companion-revision",
@@ -772,8 +781,11 @@
       "id": "zoom-to-selected-bodies",
       "group": "Components",
       "label": "Zoom to selected bodies",
-      "description": "Frame the selected physical bodies in SolidWorks.",
-      "coverage": "planned"
+      "description": "Select the reviewed bodies in SolidWorks and zoom to their owning occurrences.",
+      "coverage": "public",
+      "operations": [
+        "member.show"
+      ]
     },
     {
       "id": "refresh-colours-from-original-cad",
@@ -1233,8 +1245,11 @@
       "id": "set-up-coilover-parts-and-springs",
       "group": "Driveline and suspension",
       "label": "Set up coilover parts and springs",
-      "description": "Open coilover member classification and spring geometry settings.",
-      "coverage": "planned"
+      "description": "Inspect the selected spring and damper bodies. Review moving pieces separately from generated spring geometry.",
+      "coverage": "public",
+      "operations": [
+        "member.inspect"
+      ]
     },
     {
       "id": "capture-selection",
@@ -1282,8 +1297,8 @@
       "id": "open-suspension-setup",
       "group": "Driveline and suspension",
       "label": "Open Suspension Setup",
-      "description": "Open the selected wheel or spring's suspension setup.",
-      "coverage": "planned"
+      "description": "Go to Suspension Setup. Resolve pending edits separately. Opening the page captures no wheel datum and saves no spring settings.",
+      "coverage": "interface"
     },
     {
       "id": "apply-spring-settings",
@@ -1345,8 +1360,11 @@
       "id": "classify-steering-rack-parts",
       "group": "Driveline and suspension",
       "label": "Classify steering rack parts",
-      "description": "Assign bodies to the fixed and moving rack members.",
-      "coverage": "planned"
+      "description": "Inspect the steering rack bodies for the active configuration before assigning the housing and rack.",
+      "coverage": "public",
+      "operations": [
+        "member.inspect"
+      ]
     },
     {
       "id": "save-rack-settings",
@@ -2286,6 +2304,12 @@
         "edit": "capture.derive"
       },
       {
+        "id": "seatCamera",
+        "target": "captured vehicle seat camera",
+        "input": "Captured componentId and heightM from 0 to 3 metres, or a null componentId alone to turn the camera off",
+        "edit": "capture.derive"
+      },
+      {
         "id": "calibration.clear",
         "target": "captured vehicle calibration selection",
         "input": "Explicit removal of the selected vehicle calibration when changing physical inputs",
@@ -2664,6 +2688,122 @@
           ],
           "handledBy": "solidworks",
           "reply": "Inspect the receipt or correct the identified assignment and refresh."
+        }
+      },
+      {
+        "id": "member.inspect",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Inspect",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "The saved physical group in the active assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Current revision, assembly, configuration, update stamp, project path and ID, component ID and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Physical group and persistent body occurrences from the inspected project revision"
+        ],
+        "outputs": [
+          "Review the ordered physical body IDs and labels, saved member IDs and supported classifications"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Review the ordered physical body IDs and labels, saved member IDs and supported classifications"
+        }
+      },
+      {
+        "id": "member.assignDraft",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Assign",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "The saved physical group in the active assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Current inspection, complete body-to-kind draft, selected body IDs and desired kind"
+        ],
+        "acceptedProvenance": [
+          "Physical group and persistent body occurrences from the inspected project revision"
+        ],
+        "outputs": [
+          "Read the updated classification rows without writing the project"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Read the updated classification rows without writing the project"
+        }
+      },
+      {
+        "id": "member.show",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Show",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "The saved physical group in the active assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Current inspection, reviewed body IDs and zoom choice"
+        ],
+        "acceptedProvenance": [
+          "Physical group and persistent body occurrences from the inspected project revision"
+        ],
+        "outputs": [
+          "Check the selected body and occurrence identities and requested zoom"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Check the selected body and occurrence identities and requested zoom"
+        }
+      },
+      {
+        "id": "member.save",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.MovingMembers.Save",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "The saved physical group in the active assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Current inspection and complete body-to-kind draft. Empty kinds leave bodies unassigned"
+        ],
+        "acceptedProvenance": [
+          "Saved member selections must resolve to the reviewed bodies and occurrences. Preserve referenced visual parents, rack housings and driveline datum owners."
+        ],
+        "outputs": [
+          "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"
         }
       },
       {

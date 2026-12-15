@@ -4,8 +4,26 @@ using System.Windows.Forms;
 
 namespace BeamNG.Cad.UI
 {
+    internal sealed partial class MovingMembersPanel
+    {
+        void IMovingMembersPanelCommands.AssignMovingBodies() => Try(AssignBodies);
+        void IMovingMembersPanelCommands.ZoomMovingBodies() => Try(() => ShowBodies(true));
+        void IMovingMembersPanelCommands.SaveMovingMembers() => Try(Save);
+    }
+
+    internal sealed partial class CoiloverPanel
+    {
+        void ICoiloverPanelCommands.OpenSpringMembers() => SplitRequested?.Invoke();
+    }
+
+    internal sealed partial class RackSetupPanel
+    {
+        void IRackSetupPanelCommands.OpenRackMembers() => ClassifyRequested?.Invoke();
+    }
+
     internal sealed partial class ComponentWorkflow
     {
+        void IComponentWorkflowCommands.OpenMovingMembers() => Run(EditMovingMembers);
         void IComponentWorkflowCommands.AssignComponentSelection() => Run(() => SetComponentMaterials(true));
         void IComponentWorkflowCommands.AssignComponentMaterial() => Run(() => SetComponentMaterials(false));
         void IComponentWorkflowCommands.RefreshComponentMaterials() => Run(RefreshComponentMaterials);
