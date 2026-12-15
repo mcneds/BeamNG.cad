@@ -83,6 +83,14 @@ Click a body or select its component in the tree. Checkboxes control visibility.
 
 The [frame preview](../../../../beamng.cad/UI/FramePreviewWindow.cs) supplies shared WPF navigation. The [reference skeleton](../../../../beamng.cad/UI/ReferenceSkeleton.cs) links example markers to requests and remains a guide for point selection. The standalone host draws the actual verified mesh inventory with the production STL reader, using assembly metres converted to vehicle coordinates by `X-ZY`. It accepts up to 200,000 triangles and requires geometry for every component. A viewport pick changes display selection only. The saved camera owner comes from the editor. Native selection, associative refresh and physical qualification require separate checks.
 
+### Named points
+
+Turn on **Named points** to see the verified template locations over the vehicle. The list and the viewport refer to the same IDs. Select a row to highlight its owner and show the coordinates in vehicle metres. Click a marker to select it in the list. Markers remain visible through surfaces. When markers overlap, choose the intended ID above the point list. Orbiting, zooming or changing visibility clears a pending choice. A point checkbox hides just that marker. Hiding a component also hides its points.
+
+The [point browser](../../../../beamng.cad/Standalone/PointBrowser.cs) displays the [worker's resolved definition](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py). Suspension IDs come from the selected catalog requests. Shaft ends use the shaft owner and joint name. The worker identifies reviewed fixed mounts by owner and ordered slot within a snapshot. Those slots cannot establish identity across new imports. The overlay never writes a binding or merges locations. If a required location or unique physical owner is missing, inspection of verified bodies remains available with a warning and no markers.
+
+The same check above exercises every Roadster location from the tree and at its projected pixel. It requires a choice at all four hub and outer shaft pairs, samples highlighted pixels, checks visibility and repeats selection after camera changes. A separate re-pinned copy lacks a front hub. It must show no points while retaining all 33 components.
+
 ## Point-entry comparison
 
 Use the same configuration for both runs. First supply every coordinate explicitly. Then supply one suspension side and confirm mirrors, retaining explicit exceptions. Count supplied coordinate rows, manual assignment actions, reviewed proposals, unresolved requests and wrong owners separately. Require fewer supplied rows with identical resolved assignments and geometry, zero unresolved requirements and zero wrong owners. Include fixed mounts and driveline endpoints in the full-vehicle comparison. A smaller suspension list alone cannot establish whole-vehicle parity.

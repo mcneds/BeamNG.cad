@@ -7,7 +7,7 @@ from check_seat_camera import ARCHIVE_SHA, FIXTURE, ROOT, digest, unpack_capture
 
 sys.path.insert(0, str(ROOT / "beamng.cad/Standalone"))
 from capture_manifest import CaptureError
-from workspace import open_workspace, scene
+from workspace import named_points, open_workspace, scene
 
 
 def expect_refusal(manifest, pin, code):
@@ -29,6 +29,53 @@ def run(output, checks):
     files = {p: digest(p) for p in parent.parent.rglob("*") if p.is_file()}
     pin = files[parent]
     expect_refusal(parent, "0" * 64, "snapshot_mismatch")
+    project = json.loads((parent.parent / "project.json").read_bytes())
+    definition = json.loads((parent.parent / "definition.json").read_bytes())
+    points = named_points(project, definition)
+    if len(points) != 70 or len({tuple(p["position"]) for p in points}) != 66:
+        raise ValueError("Point multiplicity changed")
+    by_id = {p["id"]: p for p in points}
+    catalog = json.loads((ROOT / "beamng.cad/FramePipeline/template_catalog.json").read_bytes())
+    roles = {row["id"]: row["role"] for group in catalog["mvp_template_sets"] for option in group["options"]
+             if option["id"] == definition["templates"][group["id"]] for row in option.get("joint_requests", [])}
+    if len(roles) != 36:
+        raise ValueError("Unexpected Roadster suspension inventory")
+    for corner, joints in definition["hardpoints"].items():
+        for key, position in joints.items():
+            record = by_id[f"{corner}.{key}"]
+            # This fixture names the physical components after their catalog roles.
+            if record["position"] != position or record["owner"] != roles[record["id"]]:
+                raise ValueError("A suspension point moved or changed owner")
+    wheel = next(c for c in project["Components"] if c["Id"] == "fl_wheel")
+    wheel["Representation"] = "visual_only"
+    try:
+        named_points(project, definition)
+    except ValueError as error:
+        if "physical owner" not in str(error):
+            raise
+    else:
+        raise AssertionError("A visual wheel was accepted as a hub owner")
+    wheel["Representation"] = "physical"
+    for owner, rows in definition["fixed_mounts"].items():
+        for index, position in enumerate(rows):
+            record = by_id[f"{owner}_{index}"]
+            if record["owner"] != owner or record["position"] != position:
+                raise ValueError("The fixed mount moved or changed owner")
+    for family, suffixes in (("halfshafts", ("inner_joint", "outer_joint")),
+                             ("shafts", ("input_joint", "output_joint"))):
+        for owner, shaft in definition[family].items():
+            for end, suffix in zip(("inner", "outer"), suffixes):
+                record = by_id[owner + "." + suffix]
+                if record["owner"] != owner or record["position"] != shaft[end]:
+                    raise ValueError("The shaft endpoint moved or changed owner")
+    definition["halfshafts"]["foreign"] = definition["halfshafts"].pop("fl_halfshaft")
+    try:
+        named_points(project, definition)
+    except ValueError as error:
+        if "Unknown physical owner" not in str(error):
+            raise
+    else:
+        raise AssertionError("Missing endpoint owner was accepted")
     child = output / "edited"
     receipt = open_workspace(checks, parent, pin, child)
     if receipt["parentSnapshot"] != pin or receipt["snapshot"] != digest(child / "capture.json"):
@@ -47,8 +94,22 @@ def run(output, checks):
     del data["vehicleBindings"]["geometry"][project["Components"][0]["GeometryDirectory"]]
     manifest.write_text(json.dumps(data), encoding="utf-8")
     expect_refusal(manifest, digest(manifest), "missing_binding")
+    # A valid capture can still have an incomplete template. Keep the mesh and
+    # editor available, but never draw a plausible subset of the requested points.
+    manifest = unpack_capture(archive, output / "incomplete")
+    data = json.loads(manifest.read_bytes())
+    path = manifest.parent / "definition.json"
+    definition = json.loads(path.read_bytes())
+    del definition["hardpoints"]["FL"]["hub"]
+    path.write_text(json.dumps(definition), encoding="utf-8")
+    next(row for row in data["files"] if row["path"] == path.name)["sha256"] = digest(path)
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    incomplete = scene(manifest, digest(manifest))
+    if incomplete["points"] or not incomplete["pointError"] or len(incomplete["components"]) != 33:
+        raise ValueError("Incomplete points must leave verified bodies available without markers")
     result = dict(archive_sha256=ARCHIVE_SHA, parent_snapshot=pin, edited_snapshot=receipt["snapshot"],
-                  components=33, bodies=62, triangles=28224, center_hit="panel_floor")
+                  components=33, bodies=62, triangles=28224, center_hit="panel_floor",
+                  named_points=len(points), coincident_pairs=4)
     (output / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print("PASS", result)
 
