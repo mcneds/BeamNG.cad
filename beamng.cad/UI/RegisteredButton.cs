@@ -101,6 +101,8 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class FrameWorkflow
     {
+        void IFrameWorkflowCommands.MoveBodiesToTabs() => Try(() => MoveFrameBodies(true));
+        void IFrameWorkflowCommands.MoveBodiesToFrame() => Try(() => MoveFrameBodies(false));
         void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
         void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
     }

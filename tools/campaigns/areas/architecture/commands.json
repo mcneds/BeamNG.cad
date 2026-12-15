@@ -8,6 +8,7 @@
     "component.alignAppearance": ["headless","BeamNG.Cad.Preparation.AppearanceAlignment.Apply"],
     "component.captureMountPoints": ["solidworks","BeamNG.Cad.Preparation.MountPointCapture.Begin"],
     "component.createGroup": ["headless","BeamNG.Cad.Preparation.ComponentGroupCreation.Begin"],
+    "frame.moveBodies": ["solidworks","BeamNG.Cad.Preparation.FrameBodyMove.Begin"],
     "component.editPhysicalAssignment": ["solidworks","BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin"],
     "component.estimateFromCad": ["solidworks","BeamNG.Cad.Preparation.ComponentEstimateApi.EstimateAsync"],
     "component.excludeCopiedBodies": ["solidworks","BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin"],
@@ -57,6 +58,8 @@
     "variant.build": ["standalone","vehicle_capture.py build"]
   },
   "routes": {
+    "MoveBodiesToTabs": {"id":"move-selection-to-tabs","operations":["frame.moveBodies"],"view":"FrameWorkflow","target":"Try(()=>MoveFrameBodies(true))"},
+    "MoveBodiesToFrame": {"id":"move-selection-to-frame","operations":["frame.moveBodies"],"view":"FrameWorkflow","target":"Try(()=>MoveFrameBodies(false))"},
     "LoadDrivelineSample": {"id":"load-4wd-sample","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","name":"DrivelineSample","target":"RunEditor(LoadSample)"},
     "NewDrivelineGraph": {"id":"new-empty-graph","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","target":"RunEditor(NewGraph)"},
     "ImportDrivelineGraph": {"id":"import-reviewed-graph","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","target":"RunEditor(ImportReviewed)"},

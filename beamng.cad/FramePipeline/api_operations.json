@@ -818,6 +818,17 @@
       "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Return the saved appearance assignment and its project revision"}
     },
     {
+      "id": "frame.moveBodies",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.FrameBodyMove.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Saved assembly and configuration on the owning STA", "Selected physical bodies owned by one of the two groups"],
+      "inputs": ["Version 1, document, configuration, stamp, frame and project IDs, project path, preparation and project SHA-256 digests, destination tabs or frame, and cancellation token"],
+      "acceptedProvenance": ["Saved calibrated frame and matching project assignment in the source assembly", "Fixed physical Tabs group or initial move from Frame"],
+      "outputs": ["Review Summary, FrameGroupId, TabsGroupId and MovedBodyIds before Commit on the same STA. Discard the review to cancel.", "Both saved revisions, both group IDs, moved and remaining physical body IDs, and pending cleanup"],
+      "direction": {"requestFrom": ["SolidWorks Frame editor", "native automation"], "handledBy": "solidworks", "reply": "Inspect both saved assignments or correct the named ownership or revision conflict."}
+    },
+    {
       "id": "component.editPhysicalAssignment",
       "host": "solidworks",
       "entryPoint": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",

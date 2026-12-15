@@ -105,6 +105,8 @@ $hints = @{
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
     'remove-selected'='copied bodies'
+    'move-selection-to-tabs'='at least one body'
+    'move-selection-to-frame'='empty Tabs group'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))

@@ -362,8 +362,8 @@
     },
     {
       "controls": ["move-selection-to-tabs", "move-selection-to-frame"],
-      "sites": ["UI/FrameWorkflow:MoveFrameBodies", "UI/FrameWorkflow:updates.Save(saved)", "UI/FrameWorkflow:current.Save()"],
-      "effect": "Move bodies in either direction. Save preparation first and then the project.",
+      "sites": ["UI/FrameWorkflow:MoveFrameBodies", "UI/FrameWorkflow:FrameBodyMove.Begin", "UI/FrameWorkflow:move.Commit()"],
+      "effect": "Review the selected bodies and commit the preparation and project together. Verify both saved groups.",
       "check": "Change the CAD stamp or either file during review and require refusal. Fail the project save and verify preparation rollback."
     },
     {
