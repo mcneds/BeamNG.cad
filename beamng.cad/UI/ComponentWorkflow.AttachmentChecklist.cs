@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Windows.Forms;
 using BeamNG.Cad.Preparation;
+using AttachmentRow = BeamNG.Cad.Preparation.AttachmentModes.AttachmentRow;
 
 namespace BeamNG.Cad.UI
 {
@@ -26,9 +27,8 @@ namespace BeamNG.Cad.UI
                 attachmentChecklist.Close();
             if (attachmentChecklist == null)
             {
-                var window = new AttachmentChecklist(project.FilePath, configuration);
+                var window = new AttachmentChecklist(project.FilePath, configuration, RegisteredButton.SaveFrameAttachments(this));
                 var contextTimer = new Timer { Interval = 250 };
-                window.SaveRequested += choices => SaveAttachmentModes(window, choices);
                 window.WeldsRequested += id => OpenAttachmentWelds(window, id);
                 window.Disposed += (s, e) =>
                 {
@@ -91,8 +91,36 @@ namespace BeamNG.Cad.UI
                 window.Close();
                 return;
             }
-            window.Configure(AttachmentRows(project, configuration, out var missingChild), missingChild, initialId);
-            window.SetBusy(IsBusy);
+            try
+            {
+                if (window.HasDrafts && (window.Review?.ProjectSha256 != project.OpenedRevision ||
+                    window.Review.UpdateStamp != model.GetUpdateStamp()))
+                {
+                    window.SetFeedback("The project or assembly changed. Close Frame attachments and review the groups again.", true);
+                    return;
+                }
+                var review = AttachmentModes.Inspect(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
+                    model.GetPathName(), configuration, model.GetUpdateStamp(), System.Threading.CancellationToken.None);
+                window.Review = review;
+                window.Configure(review.Rows.ToArray(), review.MissingChildren, initialId);
+                window.SetBusy(IsBusy);
+            }
+            catch (Exception error) when (error is InvalidOperationException || error is COMException ||
+                error is IOException || error is UnauthorizedAccessException || error is SerializationException ||
+                error is ArgumentException)
+            {
+                window.SetFeedback(error.Message, true);
+            }
+        }
+
+        internal FrameAttachmentReceipt LastAttachmentSave { get; private set; }
+
+        private void SaveAttachmentDrafts()
+        {
+            LastAttachmentSave = null;
+            var window = attachmentChecklist;
+            if (window != null && !window.IsDisposed && window.HasDrafts)
+                SaveAttachmentModes(window, window.DraftChoices());
         }
 
         private void SaveAttachmentModes(AttachmentChecklist window, IReadOnlyDictionary<string,string> choices)
@@ -112,53 +140,20 @@ namespace BeamNG.Cad.UI
                     status.Text = "The CAD context changed. Open Frame attachments again.";
                     return;
                 }
+                var review = window.Review;
                 if (!ResolveDraft() || IsBusy || window.IsDisposed || !ReferenceEquals(window, attachmentChecklist)) return;
                 if (!TryAttachmentConfiguration(out configuration) || !AttachmentContextMatches(window, configuration))
                 {
                     window.Close();
                     return;
                 }
-                var eligible = AttachmentRows(project, configuration, out _).ToDictionary(r => r.Id);
-                var componentsById = project.Components.ToDictionary(c => c.Id);
-                var changes = new Dictionary<string,string>();
-                foreach (var choice in choices)
-                {
-                    if (!eligible.TryGetValue(choice.Key, out var row))
-                    {
-                        var name = componentsById.TryGetValue(choice.Key, out var owner) ? owner.Name : choice.Key;
-                        throw new InvalidOperationException(name + " is unavailable in Frame attachments. Refresh the current CAD assignments.");
-                    }
-                    if (choice.Value == row.Mode) continue;
-                    try { ValidateFrameAttachment(componentsById[choice.Key], choice.Value); }
-                    catch (InvalidOperationException error) { throw new InvalidOperationException(row.Name + " — " + error.Message, error); }
-                    changes.Add(choice.Key, choice.Value);
-                }
-                if (changes.Count == 0)
-                {
-                    window.ClearSavedDrafts(choices);
-                    RefreshAttachmentChecklist();
-                    return;
-                }
-                ValidateAttachmentSupports(changes);
-                var previous = changes.Keys.ToDictionary(id => id, id => (componentsById[id].FrameAttachment, componentsById[id].WeldReviewFingerprint));
-                foreach (var change in changes)
-                {
-                    var component = componentsById[change.Key];
-                    component.FrameAttachment = change.Value;
-                    if (component.WeldedToFrame && string.IsNullOrEmpty(component.WeldReviewFingerprint))
-                        component.WeldReviewFingerprint = ComponentDefinition.WeldReviewRequired;
-                }
-                try { PersistProject(); }
-                catch
-                {
-                    foreach (var entry in previous)
-                    {
-                        var component = componentsById[entry.Key];
-                        (component.FrameAttachment, component.WeldReviewFingerprint) = entry.Value;
-                    }
-                    throw;
-                }
-                savedCount = changes.Count;
+                if (review == null || project.OpenedRevision != review.ProjectSha256 || project.Identity.Id != review.ProjectId)
+                    throw new InvalidOperationException("stale_project: reopen Frame attachments and review the current groups.");
+                LastAttachmentSave = AttachmentModes.Save(review, choices);
+                project.AcceptFrameAttachments(LastAttachmentSave);
+                savedCount = LastAttachmentSave.ChangedIds.Length;
+                log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(LastAttachmentSave) +
+                    System.Environment.NewLine);
                 var message = "Saved " + savedCount + " attachment change" + (savedCount == 1 ? "." : "s.");
                 window.ClearSavedDrafts(choices);
                 status.Text = message;
@@ -167,149 +162,11 @@ namespace BeamNG.Cad.UI
                 window.SetFeedback(message);
             }
             catch (Exception error) when (error is InvalidOperationException || error is COMException ||
-                error is IOException || error is UnauthorizedAccessException || error is SerializationException)
+                error is IOException || error is UnauthorizedAccessException || error is SerializationException ||
+                error is ArgumentException)
             {
                 var prefix = savedCount > 0 ? "Attachment changes saved. Refresh failed. " : "";
                 window.SetFeedback(prefix + error.Message, error: true);
-            }
-        }
-
-        private static AttachmentRow[] AttachmentRows(VehicleProject project, string configuration, out int missingChild)
-        {
-            var physical = new HashSet<string>(project.Components.Where(c => c.Representation != "visual_only" &&
-                (string.IsNullOrEmpty(configuration) || string.IsNullOrEmpty(c.Configuration) || c.Configuration == configuration) &&
-                ComponentAssignments.State(project, c, false) == "saved").Select(c => c.Id));
-            var frames = project.Components.Where(c => c.Template == "calibrated_frame").ToArray();
-            var frame = frames.Length == 1 && physical.Contains(frames[0].Id) ? frames[0] : null;
-            var links = SavedFastenerLinks(project, physical, out missingChild);
-
-            var children = links.Where(l => l.Issue == null).ToLookup(l => l.Parent, l => l.Child);
-            var reachable = new HashSet<string>();
-            if (frame != null)
-            {
-                var pending = new Queue<string>();
-                reachable.Add(frame.Id);
-                pending.Enqueue(frame.Id);
-                while (pending.Count > 0)
-                    foreach (var child in children[pending.Dequeue()])
-                        if (reachable.Add(child)) pending.Enqueue(child);
-            }
-
-            var workspace = JointWorkspace.ForCurrentAssembly(project);
-            var mechanical = new HashSet<string>(workspace.Members.Select(m => m.ComponentId));
-            foreach (var joint in workspace.Joints.Where(j => j.Status == "approved" && j.Kind != "rigid"))
-            {
-                mechanical.Add(joint.Parent);
-                mechanical.Add(joint.Child);
-            }
-            if (project.Driveline != null)
-            {
-                var housings = new HashSet<string>(project.Components.Where(c => Driveline.IsHousingRole(c.MvpRole)).Select(c => c.Id));
-                var drivelineOwners = project.Driveline.Devices.Select(d => d.Component)
-                    .Concat(project.Driveline.Endpoints.Select(e => e.Component));
-                mechanical.UnionWith(drivelineOwners.Where(id => !housings.Contains(id)));
-                mechanical.UnionWith(project.Driveline.Shafts.Select(d => d.Component));
-            }
-
-            var incoming = links.ToLookup(l => l.Child);
-            return project.Components.Where(c => physical.Contains(c.Id) && FrameAttachmentCandidate(c) && !mechanical.Contains(c.Id))
-                .Select(c => DescribeAttachment(c, incoming[c.Id].Select(l => l.Issue).ToArray(), frame != null,
-                    incoming[c.Id].Count(l => reachable.Contains(l.Parent))))
-                .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-        }
-
-        private static List<(string Parent, string Child, string Issue, double[] Position)> SavedFastenerLinks(
-            VehicleProject project, HashSet<string> physical, out int missingChild)
-        {
-            var owners = project.Components.ToLookup(c => c.Id);
-            var anchors = project.Anchors.ToLookup(a => a.Id);
-            var links = new List<(string, string, string, double[])>();
-            missingChild = 0;
-            foreach (var connection in project.Connections)
-            {
-                var child = anchors[connection.AnchorB].FirstOrDefault();
-                var childOwner = child == null ? null : owners[child.ComponentId].FirstOrDefault();
-                if (childOwner == null) { missingChild++; continue; }
-                if (!physical.Contains(childOwner.Id) || childOwner.FixedToFrame || childOwner.WeldedToFrame) continue;
-                var parent = anchors[connection.AnchorA].FirstOrDefault();
-                var parentOwner = parent == null ? null : owners[parent.ComponentId].FirstOrDefault();
-                var issue = SavedFastenerIssue(connection, parent, child, parentOwner, physical);
-                links.Add((parentOwner?.Id, childOwner.Id, issue, child.Position));
-            }
-            return links;
-        }
-
-        private static string SavedFastenerIssue(MountConnection connection, MountAnchor parent, MountAnchor child,
-            ComponentDefinition parentOwner, HashSet<string> physical)
-        {
-            if (parent == null) return connection.Name + ": parent point is missing.";
-            if (parentOwner == null || !physical.Contains(parentOwner.Id))
-                return connection.Name + ": assign the parent group's physical CAD in this configuration.";
-            if (parentOwner.FixedToFrame || parentOwner.WeldedToFrame)
-                return connection.Name + ": move the parent point to the frame or another separate component.";
-            if (parent.ComponentId == child.ComponentId) return connection.Name + ": both points belong to the same group.";
-            if (!SavedFastenerPosition(parent)) return connection.Name + ": repair parent point " + parent.Name + ".";
-            if (!SavedFastenerPosition(child)) return connection.Name + ": repair child point " + child.Name + ".";
-            if (parent.Position.Zip(child.Position, (a, b) => (a - b) * (a - b)).Sum() > 1e-6)
-                return connection.Name + ": bring the saved points within 1 mm of each other.";
-            if (connection.Template != "fixed" && connection.Template != "breakable_fastener")
-                return connection.Name + ": select a supported fastener type.";
-            return null;
-        }
-
-        private static bool SavedFastenerPosition(MountAnchor point) => point?.Status == "resolved" && point.Position?.Length == 3 &&
-            point.Position.All(v => !double.IsNaN(v) && !double.IsInfinity(v));
-
-        private static AttachmentRow DescribeAttachment(ComponentDefinition component, string[] issues, bool hasFrame, int connectedParents)
-        {
-            if (string.IsNullOrWhiteSpace(component.MvpRole))
-                return new AttachmentRow(component, "Needs role", "Assign a role in Components to identify how this group should be joined.", true);
-            if (component.FixedToFrame || component.WeldedToFrame)
-            {
-                if (!hasFrame) return new AttachmentRow(component, "Needs repair", "Assign one physical calibrated frame in this configuration.", true);
-                if (component.WeldedToFrame && component.WeldReviewFingerprint == ComponentDefinition.WeldReviewRequired)
-                    return new AttachmentRow(component, "Review welds", "Open Welds to check and approve its frame contact.", true);
-                return component.FixedToFrame
-                    ? new AttachmentRow(component, "Fixed to frame", "Saved as a fixed frame attachment.", false)
-                    : new AttachmentRow(component, "Weld declared", "Open Welds to inspect the matched contact.", false);
-            }
-            var issue = issues.FirstOrDefault(i => i != null);
-            if (issue != null)
-            {
-                var remaining = issues.Count(i => i != null) - 1;
-                if (remaining > 0) issue += $" {remaining} other saved connection{(remaining == 1 ? " needs" : "s need")} repair.";
-                return new AttachmentRow(component, "Needs repair", issue, true);
-            }
-            if (issues.Length == 0)
-            {
-                if (Driveline.IsHousingRole(component.MvpRole))
-                    return new AttachmentRow(component, "Unjoined", "Choose Fixed to frame for a rigid housing without individual mounting sites.", true);
-                return new AttachmentRow(component, "Unjoined", "Saved mode is Separate component. This group has no fasteners yet.", true);
-            }
-            if (connectedParents == 0)
-                return new AttachmentRow(component, "Needs repair", hasFrame ? "Saved fasteners have no parent path to the frame." :
-                    "Assign one physical calibrated frame in this configuration.", true);
-            if (connectedParents < issues.Length)
-                return new AttachmentRow(component, "Needs repair", "A saved fastener has a parent with no path to the frame.", true);
-            return new AttachmentRow(component, "Saved fasteners", $"{issues.Length} saved fastener{(issues.Length == 1 ? "" : "s")} on a parent path to the frame.", false);
-        }
-
-        private sealed class AttachmentRow
-        {
-            public readonly string Id, Name, Role, Status, Detail, Mode;
-            public readonly bool NeedsAttention, CanWeld, CanReviewWeld;
-
-            public AttachmentRow(ComponentDefinition component, string status, string detail, bool needsAttention)
-            {
-                Id = component.Id;
-                Name = component.Name ?? "Unnamed component";
-                Role = component.MvpRole ?? "";
-                Status = status;
-                Detail = detail;
-                NeedsAttention = needsAttention;
-                Mode = string.IsNullOrEmpty(component.FrameAttachment) ? null : component.FrameAttachment;
-                CanWeld = !Driveline.IsHousingRole(component.MvpRole) && AutoConnectPanel(component);
-                CanReviewWeld = CanWeld && component.BodyIds?.Count == 1;
             }
         }
 
@@ -325,7 +182,7 @@ namespace BeamNG.Cad.UI
             private readonly Label detail = new Label { Name = "AttachmentChecklistDetail", AutoSize = true };
             private readonly ComboBox mode = new ComboBox { Name = "FrameAttachmentMode", AccessibleName = "Attachment mode",
                 DropDownStyle = ComboBoxStyle.DropDownList, DisplayMember = nameof(AnchorItem.Label), Dock = DockStyle.Fill };
-            private readonly Button save = new Button { Name = "FrameAttachmentSave", Text = "Save all", AutoSize = true };
+            private readonly Button save;
             private readonly Button welds = new Button { Name = "OpenAttachmentWelds", Text = "Open Welds", AutoSize = true, Enabled = false };
             private readonly Label feedback = new Label { Name = "FrameAttachmentFeedback", AutoSize = true, Visible = false };
             private readonly Dictionary<string,string> drafts = new Dictionary<string,string>();
@@ -335,12 +192,15 @@ namespace BeamNG.Cad.UI
 
             public string ProjectPath { get; }
             public string Configuration { get; }
-            public event Action<IReadOnlyDictionary<string,string>> SaveRequested;
+            public FrameAttachmentReview Review { get; set; }
+            public bool HasDrafts => drafts.Count > 0;
+            public IReadOnlyDictionary<string,string> DraftChoices() => new Dictionary<string,string>(drafts);
             public event Action<string> WeldsRequested;
             private ListViewItem SelectedItem => list.SelectedItems.Count == 0 ? null : list.SelectedItems[0];
 
-            public AttachmentChecklist(string projectPath, string configuration)
+            public AttachmentChecklist(string projectPath, string configuration, Button save)
             {
+                this.save = save;
                 ProjectPath = projectPath;
                 Configuration = configuration;
                 Text = "Frame attachments";
@@ -395,10 +255,6 @@ namespace BeamNG.Cad.UI
                 filter.SelectedIndexChanged += (s, e) => RefreshRows();
                 list.SelectedIndexChanged += (s, e) => { if (!rebuildingRows) ShowSelected(); };
                 mode.SelectedIndexChanged += (s, e) => UpdateDraft();
-                save.Click += (s, e) =>
-                {
-                    if (save.Enabled) SaveRequested?.Invoke(new Dictionary<string,string>(drafts));
-                };
                 welds.Click += (s, e) =>
                 {
                     if (welds.Enabled && SelectedItem?.Tag is AttachmentRow row) WeldsRequested?.Invoke(row.Id);
@@ -516,10 +372,10 @@ namespace BeamNG.Cad.UI
                     mode.Enabled = row != null;
                     if (row == null) return;
                     mode.Items.Add(new AnchorItem { Label = "Separate component" });
-                    mode.Items.Add(new AnchorItem { Id = "fixed", Label = "Fixed to frame" });
+                    if (row.HasFixedOwner) mode.Items.Add(new AnchorItem { Id = "fixed", Label = "Fixed to frame" });
                     if (row.CanWeld) mode.Items.Add(new AnchorItem { Id = "welded", Label = "Weld to frame" });
                     var choice = drafts.TryGetValue(row.Id, out var pending) ? pending : row.Mode;
-                    mode.SelectedItem = mode.Items.Cast<AnchorItem>().FirstOrDefault(item => item.Id == choice) ?? mode.Items[0];
+                    mode.SelectedItem = mode.Items.Cast<AnchorItem>().FirstOrDefault(item => item.Id == choice);
                 }
                 finally { loadingMode = false; }
             }

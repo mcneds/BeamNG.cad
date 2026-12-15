@@ -32,6 +32,8 @@ for (const [anchor, id, label] of [
   ['assign-to-selected-bodies', 'member.assignDraft', 'Assign to selected bodies'],
   ['zoom-to-selected-bodies', 'member.show', 'Zoom to selected bodies'],
   ['save-classifications', 'member.save', 'Save classifications'],
+  ['frame-attachments', 'frame.inspectAttachments', 'Frame attachments…'],
+  ['save-all', 'frame.saveAttachments', 'Save all'],
   ['bind-selected-joint', 'joint.bindReviewed', 'Bind selected joint'],
   ['bind-joint-centre-and-axis', 'driveline.bindJoint', 'Bind joint centre and axis'],
   ['mirror-from-opposite-side', 'joint.mirrorPoints', 'Mirror from opposite side'],

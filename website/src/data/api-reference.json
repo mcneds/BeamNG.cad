@@ -667,8 +667,11 @@
       "id": "frame-attachments",
       "group": "Components",
       "label": "Frame attachments…",
-      "description": "Review how components attach to the calibrated frame.",
-      "coverage": "planned"
+      "description": "Review saved fasteners and attachment modes for physical groups in this configuration. Save all commits the pending choices.",
+      "coverage": "public",
+      "operations": [
+        "frame.inspectAttachments"
+      ]
     },
     {
       "id": "apply-component-changes",
@@ -681,8 +684,11 @@
       "id": "save-all",
       "group": "Components",
       "label": "Save all",
-      "description": "Commit the frame attachment decisions in the checklist.",
-      "coverage": "planned"
+      "description": "Apply every pending choice together, including filtered groups. Review all panels still awaiting weld approval.",
+      "coverage": "public",
+      "operations": [
+        "frame.saveAttachments"
+      ]
     },
     {
       "id": "open-welds",
@@ -939,8 +945,8 @@
       "id": "fastener-settings",
       "group": "Materials and joints",
       "label": "Fastener settings…",
-      "description": "Edit the selected fastener's mechanical parameters.",
-      "coverage": "planned"
+      "description": "Show or hide the fastener parameters. Save validates the mounting points and stores the connection.",
+      "coverage": "interface"
     },
     {
       "id": "capture-selected-cad-point",
@@ -2804,6 +2810,64 @@
           ],
           "handledBy": "solidworks",
           "reply": "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"
+        }
+      },
+      {
+        "id": "frame.inspectAttachments",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.AttachmentModes.Inspect",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Saved project and active source assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Project path, ID, SHA-256, assembly, configuration, update stamp and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Saved physical assignments, role, mass policy, fasteners and moving groups in the reviewed project"
+        ],
+        "outputs": [
+          "Group IDs, roles, saved modes, weld eligibility, unresolved fasteners and paths to the calibrated frame"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Group IDs, roles, saved modes, weld eligibility, unresolved fasteners and paths to the calibrated frame"
+        }
+      },
+      {
+        "id": "frame.saveAttachments",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.AttachmentModes.Save",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Saved project and active source assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1",
+          "Review from frame.inspectAttachments and a map from reviewed group IDs to fixed, welded or null for a separate component"
+        ],
+        "acceptedProvenance": [
+          "Saved physical assignments, role, mass policy, fasteners and moving groups in the reviewed project"
+        ],
+        "outputs": [
+          "Changed group IDs, weld reviews, saved modes, support status, input and saved revisions and cleanup details"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Changed group IDs, weld reviews, saved modes, support status, input and saved revisions and cleanup details"
         }
       },
       {
