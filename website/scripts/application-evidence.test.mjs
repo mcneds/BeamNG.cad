@@ -19,6 +19,8 @@ test('workflow ownership covers shared pages, partial classes and new UI files',
     'UI/PreviewShaders/view.frag':'frame-preparation',
     'UI/ComponentAssignmentList.cs':'cad-assignments',
     'UI/ModManager.cs':'package-delivery',
+    'Shared/Application/SeatCameraRules.cs':'vehicle-connections',
+    'Shared/Controls/SeatCameraEditor.cs':'vehicle-connections',
     'UI/NewPanel.cs':'application'
   })) assert.equal(applicationGroupForSource('beamng.cad/'+file),group);
   assert.equal(groupFor('guides/companion.mdx'),'project-companions');

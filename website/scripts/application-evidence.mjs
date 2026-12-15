@@ -1,6 +1,6 @@
 // The remaining application group owns the shared shell, settings and new,
 // unclassified UI sources. More specific workflow patterns take precedence.
-export const applicationRoots = ['beamng.cad/Diagnostics', 'beamng.cad/Preparation', 'beamng.cad/UI', 'beamng.cad/MainSwAddIn.cs'];
+export const applicationRoots = ['beamng.cad/Diagnostics', 'beamng.cad/Preparation', 'beamng.cad/UI', 'beamng.cad/Shared', 'beamng.cad/MainSwAddIn.cs'];
 const workflows = {
   'project-companions': {
     label: 'Projects and companion assemblies',
@@ -28,7 +28,7 @@ const workflows = {
   },
   'vehicle-connections': {
     label: 'Vehicle joints, mounts and driveline',
-    files: /^(?:AssociationAssembly\.Coilover|Attachment|Coilover|ComponentWorkflow\.(?:Attachment|AutoConnect|Brakes|Driveline|Fastener|Joints|LimitStrap|Rack|RegisteredActions|Steering|Suspension|Weld)|Driveline|driveline_presets|Fastener|ImportedTemplate|Joint|LimitStrap|Mount|MovingMembers|NativeMate|ProjectWorkspace\.SeatCamera|SeatCameraEditor|RackSetup|SteeringWheel|Template|VehicleConfiguration|WeldPath)/,
+    files: /^(?:AssociationAssembly\.Coilover|Attachment|Coilover|ComponentWorkflow\.(?:Attachment|AutoConnect|Brakes|Driveline|Fastener|Joints|LimitStrap|Rack|RegisteredActions|Steering|Suspension|Weld)|Driveline|driveline_presets|Fastener|ImportedTemplate|Joint|LimitStrap|Mount|MovingMembers|NativeMate|ProjectWorkspace\.SeatCamera|SeatCamera(?:Editor|Rules)|RackSetup|SteeringWheel|Template|VehicleConfiguration|WeldPath)/,
     pages: ['guides/components', 'guides/joints', 'guides/mounts', 'guides/coilovers', 'guides/suspension', 'guides/shafts'],
     refresh: 'Review mate authoring, attachment points, suspension setup and driveline editing.'
   },
@@ -51,7 +51,7 @@ export const applicationDefinitions = Object.fromEntries(Object.entries(workflow
 
 export function applicationGroupForSource(path) {
   // Match a shader by its owning directory and partial C# classes by filename.
-  const name = path.split('/').slice(2).join('/') || path.split('/').at(-1);
+  const name = path.split('/').slice(path.startsWith('beamng.cad/Shared/') ? 3 : 2).join('/') || path.split('/').at(-1);
   // A specialized partial (e.g. AssociationAssembly.Appearances) belongs to its
   // editing workflow, even when other partials implement the companion lifecycle.
   for (const [id, workflow] of Object.entries(workflows)) {
