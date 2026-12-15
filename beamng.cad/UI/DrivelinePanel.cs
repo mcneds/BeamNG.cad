@@ -120,6 +120,11 @@ namespace BeamNG.Cad.UI
         {
             bool switched = !ReferenceEquals(project,value) && (value==null || project==null ||
                 !string.Equals(project.FilePath,value.FilePath,StringComparison.OrdinalIgnoreCase));
+            if (switched || DraftProjectSha256 != value?.OpenedRevision)
+            {
+                measuringShaft = null;
+                shaftPicks = null;
+            }
             project = value;
             if (HasChanges && !force && !switched) return;
             LastDraftReceipt = null;
