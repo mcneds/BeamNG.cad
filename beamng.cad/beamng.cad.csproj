@@ -14,6 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="Shared/Application/BeamNG.Cad.Application.csproj" />
+    <ProjectReference Include="Shared/Controls/BeamNG.Cad.Controls.csproj" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
