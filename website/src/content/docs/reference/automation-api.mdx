@@ -779,7 +779,10 @@ var saved = edit.Commit();
 Discard the edit to cancel. A changed selection, document or saved revision
 requires a new review. For `hull`, pass a complete `FrameHullSettings`
 as `settings`. Its default constructor supplies **Reset hull defaults**.
-Grid dimensions are counts and distance fields are in metres. For `remove`,
+Use 2 to 100 points per grid dimension and an odd width for symmetry.
+The editor accepts distances from 0 to 1000 metres and proxy divisors
+and offset ratios from 0.001 to 1000000, including both limits. These
+limits apply to both capture and hull updates. For `remove`,
 omit settings. This removes just the active frame assignment. Check the frame
 ID, reference counts, input and saved hashes and any pending cleanup.
 The project group remains a separate assignment. Prepare the hull again

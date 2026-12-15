@@ -133,7 +133,7 @@ namespace BeamNG.Cad.Preparation
             if (replacement != null)
             {
                 replacement.Hull = settings?.Options() ?? existing?.Hull ?? new HullOptions();
-                try { replacement.Hull.Validate(); }
+                try { replacement.Hull.ValidateForEditor(); }
                 catch (InvalidDataException error)
                 {
                     throw new InvalidDataException("invalid_hull: " + error.Message, error);

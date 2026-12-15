@@ -122,14 +122,17 @@ namespace BeamNG.Cad.Preparation
                             throw new InvalidOperationException(allowSheets?"Select a solid or surface body; wire bodies are not supported.":"Frame/material selection requires solid bodies. For surface panels use Components / mounts with a surface weight option.");
                         var matches=candidates[selected.Name].ToArray();
                         if(string.IsNullOrEmpty(selected.Name) || matches.Length!=1)throw new InvalidOperationException("Cannot uniquely map the selected body in its owning component. Reselect it after resolving the component.");
-                        // Use the owning instance's body, not the part-context body
-                        // returned by a cut-list folder shared by several instances.
+                        // Cut-list folders can return a part-context body shared by
+                        // instances. Direct geometry already identifies an occurrence.
+                        if (!(item is Feature) && Reference(selected) != Reference(matches[0]))
+                            throw new InvalidOperationException("foreign_body: reselect the body on its owning occurrence. " + pick.Description);
                         frame.Selections.Add(new SelectionReference {Kind="body",Reference=Reference(matches[0]),ComponentReference=pick.Component,Name=owner.Name2+" / "+matches[0].Name});
                         count++;
                     }
                     if(count==0)throw new InvalidOperationException("This selection has no solid or surface body geometry. Reference sketches, axes and planes have no mesh to assign. No assignment changed.");
                 }
-                catch(Exception e){throw new InvalidOperationException(pick.Description+": "+e.Message,e);}
+                catch(Exception e) when (!e.Message.StartsWith("foreign_body:",StringComparison.Ordinal))
+                {throw new InvalidOperationException(pick.Description+": "+e.Message,e);}
             }
             frame.Selections=frame.Selections.GroupBy(s=>s.Kind+"|"+s.ComponentReference+"|"+s.Reference).Select(g=>g.First()).ToList();
             return frame;

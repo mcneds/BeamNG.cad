@@ -186,8 +186,18 @@ public static class FrameDefinitionCheck
             Reject(()=>changed.Commit(),"stale_selection");
             var foreign=begin("capture");
             cad.ForeignOccurrence=true;
+            Reject(()=>begin("capture"),"foreign_body");
             Reject(()=>foreign.Commit(),"foreign_body");
             cad.ForeignOccurrence=false;
+            var lightweight=begin("capture");
+            Select(cad,0);
+            cad.SelectionMark=37;
+            cad.Lightweight=true;
+            Reject(()=>lightweight.Commit(),"stale_selection");
+            Require(cad.Loads==1 && ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]) &&
+                cad.SelectionMark==37 && Digest(path)==pin && !File.Exists(path+".bak"),
+                "Loading a reviewed occurrence lost the changed selection, mark or saved revision");
+            cad.SelectionMark=0;
             Select(cad,1);
             var stale=begin("remove");
             cad.Stamp++;
@@ -222,6 +232,39 @@ public static class FrameDefinitionCheck
                 File.WriteAllBytes(path,input);
             }
             Require(!File.Exists(path+".bak") && pin==Digest(path),"Refusal changed files");
+            foreach(var mode in new[]{"hull","capture"})
+            foreach(var invalid in new[]{
+                new FrameHullSettings {ProxyDivisor=0.0005},new FrameHullSettings {ProxyOffsetRatio=0.0005},
+                new FrameHullSettings {ProxyDivisor=1000001},new FrameHullSettings {ProxyOffsetRatio=1000001},
+                new FrameHullSettings {OffsetMetres=1000.01},new FrameHullSettings {WeldMetres=1000.01},
+                new FrameHullSettings {SymmetryMergeDistanceMetres=1000.01}})
+            {
+                Reject(()=>FrameDefinitionEdit.Begin(app,cad.Document,"Default",12,pin,"frame",mode,token,invalid),"invalid_hull");
+                Require(!File.Exists(path+".bak") && pin==Digest(path),"Invalid settings changed files");
+            }
+            foreach(var mode in new[]{"hull","capture"})
+            foreach(var high in new[]{false,true})
+            {
+                File.WriteAllBytes(path,input);
+                var grid=high?100:2;
+                var distance=high?1000:0;
+                var proxy=high?1000000:0.001;
+                var limits=new FrameHullSettings {Width=grid,Height=grid,Length=grid,Symmetry=false,
+                    WeldMetres=distance,OffsetMetres=distance,SymmetryMergeDistanceMetres=distance,
+                    ProxyDivisor=proxy,ProxyOffsetRatio=proxy};
+                var saved=FrameDefinitionEdit.Begin(app,cad.Document,"Default",12,pin,"frame",mode,token,limits).Commit();
+                using(var editor=(Form)New("UI.FrameWorkflow",app,app.ActiveDoc,settings))
+                {
+                    editor.Show();
+                    Application.DoEvents();
+                    Func<string,decimal> number=name=>((NumericUpDown)editor.Controls.Find("Hull"+name,true).Single()).Value;
+                    Require(number("Width")==grid && number("Height")==grid && number("Length")==grid &&
+                        number("Offset")==distance && number("Weld")==distance && number("SymmetryMergeDistance")==distance &&
+                        number("ProxyDivisor")== (decimal)proxy && number("ProxyOffsetRatio")== (decimal)proxy &&
+                        Digest(path)==saved.SavedSha256 && Digest(path+".bak")==pin,"Cannot reopen "+mode+" limits");
+                }
+            }
+            Console.WriteLine("PASS reopened both hull limits for capture and hull updates");
             foreach(var mode in new[]{"capture","hull","remove"})
             {
                 File.WriteAllBytes(path,input);
