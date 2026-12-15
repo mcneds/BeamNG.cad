@@ -272,6 +272,9 @@ def replace_sources(path, snapshot, folder, output):
     after = source_project(folder, Transform(**before["transform"]), before["axes"])
     after["projectId"] = before["projectId"]
     changes = source_changes(before, after)
+    if "setup" in before:
+        from point_assignments import retained_choices
+        changes["assignmentReview"] = retained_choices(before, after, changes)
     return dict(save_project(after, output), parentSnapshot=snapshot, changes=changes)
 
 
@@ -292,6 +295,12 @@ def main():
     refresh.add_argument("folder", type=Path)
     refresh.add_argument("output", type=Path)
     refresh.add_argument("--snapshot", required=True)
+    assign = commands.add_parser("assign", help="Review references against tagged components and templates")
+    assign.add_argument("project", type=Path)
+    assign.add_argument("setup", type=Path)
+    assign.add_argument("output", type=Path)
+    assign.add_argument("--snapshot", required=True)
+    assign.add_argument("--executable", type=Path, default=HERE / "bin/Debug/net472/VehicleWorkspace.exe")
     inspect = commands.add_parser("open", help="Open a saved project in the vehicle workspace")
     inspect.add_argument("project", type=Path)
     inspect.add_argument("--snapshot", required=True)
@@ -305,6 +314,21 @@ def main():
         elif args.action == "reimport":
             receipt = replace_sources(args.project, args.snapshot, args.folder, args.output)
             print(json.dumps(receipt))
+        elif args.action == "assign":
+            from point_assignments import review_rows, resolve
+            project = load_project(args.project, args.snapshot)
+            setup = json.loads(read_source(args.setup))
+            scene = display(project)
+            scene["requests"] = review_rows(project, setup)
+            payload = workspace_payload(scene)
+            result = subprocess.run([str(args.executable.resolve())], input=payload, stdout=subprocess.PIPE, check=True)
+            if not result.stdout:
+                return
+            choices = json.loads(result.stdout)
+            _, values = resolve(project, setup, choices)
+            project.update(setup=setup, selections=choices)
+            project.pop("repair", None)
+            print(json.dumps(dict(save_project(project, args.output), resolved=len(values))))
         else:
             payload = workspace_payload(reopen(args.project, args.snapshot))
             result = subprocess.run([str(args.executable.resolve())], input=payload, stdout=subprocess.PIPE, check=True)
