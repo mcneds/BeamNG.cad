@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T01:12:24Z",
+  "observed": "2026-12-15T01:43:32Z",
   "next": "Compare frame attachment decisions by group and check saved support paths. Trace the 102 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -425,7 +425,7 @@
       "label": "Inspect and classify the moving pieces of a physical component",
       "acceptance": "Compare inspection, zoom, assignment and saved classifications through the component, spring and rack entry points and a public client. Preserve IDs and unchanged scans. Refuse invalid ownership and stale revisions without changing the project or backup.",
       "evidence": "evidence/member-classification.json",
-      "evidenceSha256": "d295c407b5ab50c98c1af2beb58ee4a2df02957cd817f383c4f19e2aceeb1193"
+      "evidenceSha256": "3535d0cb8f048e2ba6faf1e929f263ac530c9c52dfcb46e77a4f910eec9b29e5"
     },
     {
       "id": "offline-experiments",
