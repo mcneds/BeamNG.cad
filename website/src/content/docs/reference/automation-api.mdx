@@ -903,7 +903,7 @@ can supply a default path when reopened.
 
 **Apply settings** stores a future build path without creating it.
 **Choose build directory** also creates the directory if needed and probes
-write access. Keep the build directory outside the settings XML, the per-assembly selection XML and their backups. The effective mods directory must resolve outside the installation. Check `BuildDirectoryChecked`, `ChangedFields`, the effective
+write access. Keep the build directory outside the settings XML, the per-assembly selection XML and their backups. The configured path must resolve to a folder named `mods` outside the installation. The receipt retains the selected alias. Check `BuildDirectoryChecked`, `ChangedFields`, the effective
 `Values` and any `CleanupPending` paths. Compare `ReviewedSha256`,
 `PreviousSha256` and `SavedSha256` to distinguish intervening edits from
 your own save. A new settings file has no previous digest.

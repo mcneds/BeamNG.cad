@@ -4,12 +4,13 @@ if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Run in Win
 if(Test-Path -LiteralPath $Destination){throw 'Use an unused directory for preferences fixtures.'}
 $root=(New-Item -ItemType Directory -Path $Destination).FullName
 $aliases=Join-Path $root 'aliases'
-foreach($subfolder in 'game/mods','user/mods','inside','outside','stores') {
+foreach($subfolder in 'game/mods','user/mods','user/packages','inside','outside','misleading','stores') {
     $null=New-Item -ItemType Directory -Path (Join-Path $aliases $subfolder)
 }
 foreach($entry in @{
     'inside/mods'='game/mods'
-    'outside/mods'='user/mods'
+    'outside/destination'='user/mods'
+    'misleading/mods'='user/packages'
     'game-alias'='game'
     'store-alias'='stores'
 }.GetEnumerator()) {

@@ -108,8 +108,7 @@ namespace BeamNG.Cad.Preparation
                     if (!Absolute(value)) error="Choose an absolute path.";
                     else if (item.Key=="GameDirectory" && !File.Exists(System.IO.Path.Combine(value,"BeamNG.drive.exe")))
                         error="Choose the folder containing BeamNG.drive.exe.";
-                    else if (item.Key=="ModsDirectory" && (!Directory.Exists(value) ||
-                        !string.Equals(new DirectoryInfo(value).Name,"mods",StringComparison.OrdinalIgnoreCase)))
+                    else if (item.Key=="ModsDirectory" && !Directory.Exists(value))
                         error="Choose an existing BeamNG user mods folder.";
                     else if (item.Key.EndsWith("Executable",StringComparison.Ordinal) && !File.Exists(value))
                         error="Choose an existing executable.";

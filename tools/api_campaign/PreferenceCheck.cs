@@ -306,7 +306,8 @@ public static class PreferenceCheck
     {
         var aliases=Path.Combine(folder,"aliases");
         var game=Path.Combine(aliases,"game-alias");
-        var outside=Path.Combine(aliases,"outside","mods");
+        var outside=Path.Combine(aliases,"outside","destination");
+        var misleading=Path.Combine(aliases,"misleading","mods");
         var inside=Path.Combine(aliases,"inside","mods");
         var original=File.ReadAllBytes(path);
         var backup=File.ReadAllBytes(path+".bak");
@@ -319,6 +320,8 @@ public static class PreferenceCheck
             "Legitimate external aliases must retain the configured path");
         Reject(()=>WorkstationPreferences.Apply(current,new Dictionary<string,string>{{"ModsDirectory",inside}}),
             "The mods folder must be outside the game installation.");
+        Reject(()=>WorkstationPreferences.Apply(current,new Dictionary<string,string>{{"ModsDirectory",misleading}}),
+            "invalid_path");
         Require(before==Inventory(folder),"Refused client alias changed preferences or backups");
 
         File.WriteAllBytes(path,original);
@@ -342,9 +345,14 @@ public static class PreferenceCheck
             Require(Get(panel,"LastPreferenceReceipt")==null && (bool)Get(panel,"HasPendingChanges") &&
                 panel.Controls.Find("SettingsStatus",true).Single().Text.Contains("outside") &&
                 before==Inventory(folder),"Settings panel accepted a mods alias inside the resolved installation");
+            modsField.Text=misleading;
+            Click(host,apply);
+            Require(Get(panel,"LastPreferenceReceipt")==null && (bool)Get(panel,"HasPendingChanges") &&
+                panel.Controls.Find("SettingsStatus",true).Single().Text.Contains("invalid_path") &&
+                before==Inventory(folder),"A junction named mods concealed an invalid destination");
             ((Button)panel.Controls.Find("DiscardSettings",true).Single()).PerformClick();
         }
-        Console.WriteLine("PASS reject mods inside the resolved installation and accept an external alias");
+        Console.WriteLine("PASS resolve mods name and installation boundary while preserving the accepted alias");
     }
 
     public static void Run(string folder)

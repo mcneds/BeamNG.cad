@@ -245,11 +245,14 @@ namespace BeamNG.Cad.UI
                 throw new ArgumentException("invalid_path: choose a build folder outside the preferences and project selection files and their backups.", nameof(output));
         }
 
-        private static void ValidateDirectories(string game, string mods)
+        private static void ValidateDirectories(string game, string mods, bool requireModsName)
         {
-            if (string.IsNullOrWhiteSpace(game) || string.IsNullOrWhiteSpace(mods)) return;
-            game = ResolveExistingAncestors(Path.GetFullPath(game.Trim()));
+            if (string.IsNullOrWhiteSpace(mods)) return;
             mods = ResolveExistingAncestors(Path.GetFullPath(mods.Trim()));
+            if (requireModsName && !string.Equals(new DirectoryInfo(mods).Name, "mods", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("invalid_path: select a folder that resolves to a directory named mods.", nameof(ModsDirectory));
+            if (string.IsNullOrWhiteSpace(game)) return;
+            game = ResolveExistingAncestors(Path.GetFullPath(game.Trim()));
             if (SameOrBelow(mods, game))
                 throw new ArgumentException("The mods folder must be outside the game installation.");
         }
@@ -277,7 +280,7 @@ namespace BeamNG.Cad.UI
                 changed = edits.Keys.Where(name => current[name] != edits[name]).OrderBy(name => name, StringComparer.Ordinal).ToArray();
                 foreach (var name in changed) typeof(ExporterSettings).GetProperty(name).SetValue(latest, edits[name]);
                 if (edits.ContainsKey(nameof(GameDirectory)) || edits.ContainsKey(nameof(ModsDirectory)))
-                    ValidateDirectories(latest.GameDirectory, latest.ModsDirectory);
+                    ValidateDirectories(latest.GameDirectory, latest.ModsDirectory, requireModsName:true);
                 if (changed.Length > 0)
                 {
                     var root = pin == null
@@ -297,7 +300,7 @@ namespace BeamNG.Cad.UI
                 var readback = WorkstationPreferences.Snapshot(saved);
                 if (edits.Any(edit => edit.Value.Length > 0 && readback[edit.Key] != edit.Value)) throw Conflict();
                 if (edits.ContainsKey(nameof(GameDirectory)) || edits.ContainsKey(nameof(ModsDirectory)))
-                    ValidateDirectories(saved.GameDirectory, saved.ModsDirectory);
+                    ValidateDirectories(saved.GameDirectory, saved.ModsDirectory, requireModsName:true);
                 if (edits.TryGetValue(nameof(FrameOutput), out var output) && output.Length != 0)
                     ValidateBuildDirectory(saved.FrameOutput);
                 if (checkBuildDirectory) FramePipeline.BuildStorage.EnsureDirectory(saved.FrameOutput);
@@ -335,7 +338,7 @@ namespace BeamNG.Cad.UI
             // Refuse an unsafe pair before changing the open editor, settings or project choices.
             var game = merged[nameof(GameDirectory)];
             var mods = EffectiveModsDirectory(merged[nameof(ModsDirectory)]);
-            if (pathsEdited) ValidateDirectories(game, mods);
+            if (pathsEdited) ValidateDirectories(game, mods, requireModsName:false);
             var root = new XElement("BeamNGCadSettings", new XAttribute("version", "2"),
                 properties.Select(p => new XElement(p.Name, merged[p.Name] ?? "")));
             // Keep per-document choices separately so an already-running older
