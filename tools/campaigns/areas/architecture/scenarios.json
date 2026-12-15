@@ -176,10 +176,15 @@
     "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
     "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
     "operations": {
+      "driveline.editDatum": "BeamNG.Cad.Preparation.DrivelineDatums.Apply",
+      "driveline.measureShaft": "BeamNG.Cad.Preparation.ShaftMeasurementEdit.Begin",
       "driveline.prepareDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
       "driveline.editDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
       "driveline.checkGraph": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
       "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
+    },
+    "factories": {
+      "Preparation.ShaftMeasurementEdit.Begin": ["Preview", "Capture", "Cancel", "Commit"]
     },
     "records": [
       "Preparation.JointWorkspace",

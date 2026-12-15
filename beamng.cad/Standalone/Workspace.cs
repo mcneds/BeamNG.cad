@@ -22,6 +22,8 @@ namespace BeamNG.Cad.Standalone
         public string PointError { get; set; }
         public CameraSettings Camera { get; set; }
         public string Configuration { get; set; }
+        public bool Neutral { get; set; }
+        public PointRequest[] Requests { get; set; }
 
         internal sealed class Component
         {
@@ -86,7 +88,8 @@ namespace BeamNG.Cad.Standalone
             var tools = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true };
             var fit = new Button { Text = "Fit view", AutoSize = true };
             var show = new Button { Text = "Show all", AutoSize = true };
-            tools.Controls.AddRange(new Control[] { fit, visibility, show, edit });
+            tools.Controls.AddRange(new Control[] { fit, visibility, show });
+            if (!data.Neutral) tools.Controls.Add(edit);
             var browser = new SplitContainer { Dock = DockStyle.Left, Width = 260,
                 Orientation = Orientation.Horizontal, Size = new System.Drawing.Size(260, 620),
                 SplitterDistance = 350, Panel2Collapsed = true };
@@ -165,6 +168,27 @@ namespace BeamNG.Cad.Standalone
                     MaximumSize = new System.Drawing.Size(480, 0) });
             else
                 AddPointBrowser(data.Points, browser, tools);
+            ShowPoints.Checked = data.Neutral && data.Points?.Length > 0;
+            if (data.Neutral && data.Requests?.Length > 0)
+            {
+                var guide = new PointAssignmentPanel(data.Requests, data.Points,
+                    () => PointTree.SelectedNode?.Tag as NamedPoint,
+                    owner =>
+                    {
+                        var target = Components.Nodes[owner];
+                        target.Checked = true;
+                        Components.SelectedNode = target;
+                        target.EnsureVisible();
+                    });
+                guide.Finished += choices =>
+                {
+                    using (var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
+                        output.Write(new JavaScriptSerializer().Serialize(choices));
+                    Close();
+                };
+                properties.Controls.Add(guide);
+                properties.Visible = true;
+            }
         }
 
         private static MeshGeometry3D Mesh(VehicleScene.Body body)

@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="beamng.cad/beamng.cad.csproj" />
+  <Project Path="beamng.cad/Shared/Application/BeamNG.Cad.Application.csproj" />
+  <Project Path="beamng.cad/Shared/Controls/BeamNG.Cad.Controls.csproj" />
 </Solution>

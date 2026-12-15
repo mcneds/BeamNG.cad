@@ -387,6 +387,7 @@ namespace BeamNG.Cad.UI
         }
         private void RefreshLists()
         {
+            if (shaftEdit != null && !MeasurementMatchesProject()) ResetShaftMeasurement();
             drivelinePanel.Configure(project);
             RefreshVehicleCalibration();
             activeProject.Text=project.Components.Count+" groups | Project: "+project.FilePath;
@@ -1167,6 +1168,7 @@ namespace BeamNG.Cad.UI
         }
         private void SwitchProject(VehicleProject value)
         {
+            if (shaftEdit != null) ResetShaftMeasurement();
             InvalidateHullPreview(hullPreviewOwner);project=value;
             settings.SelectProject(project);settings.LastBuildReceipt=project.LastBuildReceipt;settings.Save();ProjectChanged?.Invoke();
             RefreshSuspensionChoices();

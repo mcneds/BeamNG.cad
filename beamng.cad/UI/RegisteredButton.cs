@@ -109,6 +109,20 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class DrivelinePanel
     {
+        void IDrivelinePanelCommands.ShowDrivelineCad() => RunEditor(ShowEndpointOwner);
+        void IDrivelinePanelCommands.ClearDrivelineAxis() => RunEditor(ClearOptionalAxis);
+        void IDrivelinePanelCommands.CaptureDriveInput() => RunEditor(CaptureInputCentre);
+        void IDrivelinePanelCommands.CaptureDriveOutput() => RunEditor(CaptureOutputCentre);
+        void IDrivelinePanelCommands.CaptureReactionAxis() => RunEditor(CaptureReactionPoint);
+        void IDrivelinePanelCommands.CapturePortCentre() => RunEditor(CaptureSelectedCentre);
+        void IDrivelinePanelCommands.CapturePortMidpoint() => RunEditor(CaptureSelectedMidpoint);
+        void IDrivelinePanelCommands.CapturePortAxis() => RunEditor(CaptureSelectedAxis);
+        void IDrivelinePanelCommands.MeasureDrivelineShaft() => RunEditor(BeginMeasurement);
+        void IDrivelinePanelCommands.CaptureShaftAxis() => RunEditor(CaptureCylinder);
+        void IDrivelinePanelCommands.CaptureShaftInputCap() => RunEditor(CaptureInputCap);
+        void IDrivelinePanelCommands.CaptureShaftOutputCap() => RunEditor(CaptureOutputCap);
+        void IDrivelinePanelCommands.SaveShaftMeasurement() => RunEditor(CommitMeasurement);
+        void IDrivelinePanelCommands.CancelShaftMeasurement() => RunEditor(CancelMeasurement);
         void IDrivelinePanelCommands.BindPortJoint() => BindEndpoint();
         void IDrivelinePanelCommands.LoadDrivelineSample() => RunEditor(LoadSample);
         void IDrivelinePanelCommands.NewDrivelineGraph() => RunEditor(NewGraph);
