@@ -27,5 +27,30 @@
   "regressions": [
     "15 managed saved-project identity/profile checks and the shared offline client. Companion state and UI workspace tests. Synthetic build selection from A to B, preserving installed A and verifying locked-file, conflict and recovery branches.",
     "Separate process settings persistence, frame document context, assignment write/read, saved frame, frame definition and Frame/Tabs transfers. Verified compiled routes and typed controls."
-  ]
+  ],
+  "integratedFrame": {
+    "applicationRevision": "eec452eb67f1b182143484792e62af884890b4c9",
+    "base": "24495889b800ecabd85c3b6e9a4e2a4d0967a7ee",
+    "run": "api-linked-20261215-135035-605abed1",
+    "assemblySha256": "2d8a514039b339244a4b2b0e86458dfc2942cd72a03a1f96ecbb7e1cf43a824e",
+    "fixture": "tools/api_campaign/Test-WorkstationPreferences.ps1",
+    "receiptSha256": {
+      "apply.receipt.json": "25cb48846bebb49a374f3271a2b336d091d9d6ad7a34fb90fb64e009cea1432b",
+      "build.receipt.json": "2a8400c472de2d1ccf052d0c76289ec1fe043803f6fe39f0391d2403c74665c1"
+    },
+    "operations": {
+      "settings.inspect": [],
+      "settings.apply": [
+        "apply-settings",
+        "choose-build-directory"
+      ]
+    },
+    "checks": [
+      "Managed Windows forms on a private desktop with registration disabled. Compared Apply settings against a public client on the same XML. Exact receipt, fields, effective values, saved bytes and backups match. Preserved a second editor's tool preferences, most recent build receipt and project choices. Refused same-field conflicts with the draft visible.",
+      "Compared Choose build directory and client after resetting both files. Checked full path, folder creation, writable probe cleanup, picker cancellation and failure to create a folder under a file. Both refusals left the saved path, XML and backup unchanged.",
+      "Refused invalid stores, project-selection XML as preferences, unsupported versions, malformed input, invalid flags, unknown fields, relative paths, settings file as a folder, missing output, conflicting effective mods and install paths and locked preferences. Tested no-op and initial save.",
+      "First-use settings refused an XML directory, an absent review and a build directory colliding with the proposed XML filename. Rechecked shared delivery selection, saved project opening, narrow frame dock, persistence and frame assignments after integrating attachment ownership."
+    ],
+    "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
+  }
 }
