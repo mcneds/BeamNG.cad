@@ -1,0 +1,36 @@
+{
+  "gate": "member-classification",
+  "decision": "passed",
+  "version": 1,
+  "base": "12981aeb4225722f1ba404dd8ef0643f42105426",
+  "run": "api-linked-20261215-011041-8a024dc3",
+  "assemblySha256": "6275a3bda0e6824ec1fc7ac3400b873541d6df6011adcd7fb7f36d8fe9a9a5ff",
+  "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+  "receiptSha256": {
+    "coilover.receipt.json": "8c7d9207e932593b4e69856eeb94fe313ca09f4ef08d307586293dbbc448b3d5",
+    "rack.receipt.json": "f7b2df001d87459ac171bf0eb0d1f1e13b4ad16a1e8641d468f95bec1bf78915",
+    "component.receipt.json": "8c7d9207e932593b4e69856eeb94fe313ca09f4ef08d307586293dbbc448b3d5"
+  },
+  "operations": {
+    "member.inspect": [
+      "moving-pieces-split-for-mates",
+      "set-up-coilover-parts-and-springs",
+      "classify-steering-rack-parts"
+    ],
+    "member.show": [
+      "zoom-to-selected-bodies"
+    ],
+    "member.assignDraft": [
+      "assign-to-selected-bodies"
+    ],
+    "member.save": [
+      "save-classifications"
+    ]
+  },
+  "checks": [
+    "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+    "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+    "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes."
+  ],
+  "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence."
+}
