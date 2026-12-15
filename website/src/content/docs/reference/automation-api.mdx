@@ -384,6 +384,45 @@ The floating Components window requires its bound source assembly. A
 `wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
 requires reviewing the selected inputs before retrying.
 
+## Reuse the saved frame
+
+Run these calls on the owning SolidWorks STA. Keep the source assembly open in
+the reviewed configuration. Read the frame ID from the matching assignment in
+`<assembly>.truemesh-prep.json` and hash the complete file before review. Keep
+that SHA-256 and the model update stamp with your request. Use the project ID
+and SHA-256 from the saved source project for **Use saved frame**.
+
+```csharp
+var shown = SavedFrame.Show(app, assembly, configuration, stamp,
+    frameId, preparationSha256, token, version: 1);
+var linked = SavedFrame.Assign(app, assembly, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    token, version: 1);
+```
+
+`frame.showSaved` reports the highlighted item count and expanded solid body
+IDs. A selected component may contain several bodies. For body picks, the
+highlight must match both the body and its occurrence. If highlighting fails,
+the operation attempts to restore the previous selection.
+
+`frame.loadSaved` resolves lightweight frame components for inspection and
+preserves the earlier selection. Call `SavedFrame.Load` with the same inputs as
+`Show`. Read `Summary`, `BodyIds` and the nested `Materials` receipt from
+`material.readCadGroup`. Loading can leave those components resolved in CAD.
+Opening the workspace alone does not request that change.
+
+`frame.useSaved` saves the reviewed selection, hull settings and frame role.
+It checks the project revision, identity and saved group before resolving
+lightweight bodies. Expanding a valid selection can leave its components
+loaded even if a later geometry check fails.
+Compare `PreviousBodyIds` with `BodyIds`, then reopen the project at
+`SavedProjectSha256`. The initial group uses the frame ID. A replacement
+retains the existing component ID. The receipt reports grid dimensions,
+orientation, symmetry, proxy ratios and offset, weld and merge distances in
+metres. Resolve conflicting body ownership or stale revisions before retrying.
+Update the source project first if you are working in a companion. Recalibrate
+before generating a physical package.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
@@ -462,6 +501,46 @@ unresolved point on its owning component. On a disconnected route, repair
 the indicated endpoint and apply the graph again. If recovery is required,
 retain the reported files for inspection before retrying. A successful
 connectivity check leaves physical generation and in-game validation open.
+
+## Bind reviewed joints and mirror hardpoints
+
+Use the saved project identity and SHA-256 you inspected. Select the hardpoint
+by its template request ID and physical group ID. The joint must be supported,
+approved, free of open issues and owned by that group.
+
+```csharp
+var bound = JointBindings.Bind(path, projectId, projectSha256, requestId,
+    groupId, jointId, "anchor", capturedAnchorId, version: 1);
+var mirrored = JointBindings.Mirror(path, projectId, bound.SavedProjectSha256,
+    "add", oppositeRequestId);
+```
+
+For **Bind selected joint**, use `center` without a reference to use the joint
+centre. Use `anchor` with the existing captured anchor ID or `mirror` with the
+existing opposite request ID to keep the reviewed point. A mirror stays linked
+to its opposite across BeamNG X = 0. Use `remove` with the destination request
+to remove just that link. The batch actions `leftToRight` and `rightToLeft`
+fill empty requests and preserve independently captured points.
+
+Inspect `ResolvedPointMetres` for the bound site. A retained point, after any
+reflection, must lie within 0.0001 m of the spherical centre or the axis of a
+revolute, prismatic or cylindrical joint. Use `center` for a rigid joint.
+Remove dependent mirrors before replacing their source with a centre.
+
+**Bind reviewed joint** on a driveline endpoint has a separate effect.
+
+```csharp
+var port = JointBindings.BindEndpoint(path, projectId, projectSha256,
+    endpointId, componentId, approvedJointId, version: 1);
+```
+
+Start this example from the revision reviewed for the endpoint. Check the
+moving member and any required axis. A separately captured axis point must
+belong to the current member and be at least 0.00000001 m from the new centre.
+It determines `EffectiveEndpointAxis` even when `JointAxis` differs. Inspect the previous and current binding IDs, joint
+centre in metres, axis, workspace mode and saved hash. Reopen the project and
+run **Check graph** before building. A saved binding still needs native mate
+and datum checks and generation preflight.
 
 ## Save a driveline graph
 

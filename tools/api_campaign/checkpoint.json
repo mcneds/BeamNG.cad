@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T00:32:07Z",
-  "next": "Compare body moves between the frame and Tabs through the editor and client. Trace the 118 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T01:08:28Z",
+  "next": "Compare body moves between the frame and Tabs through the editor and client. Trace the 106 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -405,6 +405,20 @@
       "acceptance": "Exercise production pickers and independent versioned clients with equivalent CAD state. Match target identities, inherited scope, confirmed and unconfirmed readback, saved project and backup digests. Refuse stale scopes without writes. Keep actual SolidWorks acceptance separate.",
       "evidence": "evidence/material-assignment-managed.json",
       "evidenceSha256": "9f6b58c2f0547b895258497d9ed5dfe4fc8c9b70dd932a5a30eaac10785f7e69"
+    },
+    {
+      "id": "joint-bind-reviewed",
+      "label": "Bind a hardpoint to a reviewed joint",
+      "acceptance": "Compare reopened binding identities for all three point modes. Reject unsupported joints, incompatible ownership, unresolved references and stale projects. Exercise the separate driveline binding independently.",
+      "evidence": "evidence/joint-bind-reviewed.json",
+      "evidenceSha256": "a07b6efcb395dadda8afe780ade7185f07a9558dc02121aa8460825636e52d3e"
+    },
+    {
+      "id": "frame-use-saved",
+      "label": "Assign a prepared frame to its source project",
+      "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate.",
+      "evidence": "evidence/frame-use-saved.json",
+      "evidenceSha256": "6f23e0fa204022c99e2d37832acfc75f6a6fb8b0d827630e27c7f52ac8368cb8"
     },
     {
       "id": "frame-edit-definition",

@@ -41,6 +41,12 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertEqual(planned - contexts.keys(), set())
         self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
                          {"bind-reviewed-joint"})
+        commands = {b["id"]: b for b in self.buttons}
+        self.assertEqual(commands["bind-reviewed-joint"]["operations"], ["joint.bindReviewed", "driveline.bindJoint"])
+        self.assertEqual(commands["bind-selected-joint"]["operations"], ["joint.bindReviewed"])
+        self.assertEqual(commands["bind-joint-centre-and-axis"]["operations"], ["driveline.bindJoint"])
+        for key in ("mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"):
+            self.assertEqual(commands[key]["operations"], ["joint.mirrorPoints"])
         joint_sites = contexts["bind-reviewed-joint"]
         self.assertEqual(len(joint_sites), 2)
         self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
@@ -571,6 +577,11 @@ class ButtonReferenceTests(unittest.TestCase):
             ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
             ("ComponentWorkflow", "", "assignSelection.Click += (s,e) => Run(Build);"),
             ("MainSwAddIn", "Show = 11", "Show = 12"),
+            ("MainSwAddIn", "ShowSavedFrame(Application.Sw, model);", "OpenWorkspace(\"Frame\");"),
+            ("MainSwAddIn", "return SavedFrame.Show(", "return Other.Show("),
+            ("FrameWorkflow", "RegisteredButton.ShowSavedSelection(this)", "new Button()"),
+            ("ComponentWorkflow", "frameAssignment.UseSavedRequested+=()=>Run(AddFrame)", ""),
+            ("RegisteredButton", "Try(ShowSavedSelection)", "Try(CaptureSelection)"),
         ]:
             altered = dict(sources)
             altered[file] = sources[file].replace(before, after, 1)
@@ -670,6 +681,24 @@ class ButtonReferenceTests(unittest.TestCase):
         for context, capture in panels.items():
             inspect(capture["panel"], context)
         self.assertEqual(sorted(missing), [])
+
+    def test_frame_assignment_and_highlight_share_the_public_owner(self):
+        entries = {b["id"]: b for b in self.buttons}
+        for anchor in ("show-frame-selection-command", "show-saved-selection"):
+            self.assertEqual(entries[anchor]["operations"], ["frame.showSaved"])
+        self.assertEqual(entries["use-saved-frame"]["operations"], ["frame.useSaved"])
+        self.assertEqual(entries["define-edit-frame"]["coverage"], "interface")
+        component = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        assign = component.split("private Task AddFrame()", 1)[1].split("private Task RemoveGeometry", 1)[0]
+        self.assertIn("SavedFrame.Assign(", assign)
+        self.assertIn("project.OpenedRevision", assign)
+        self.assertNotIn("ComponentAssignments.Physical(", assign)
+        self.assertNotIn("PreparationFile.Load(", assign)
+        panel = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("LastFrameHighlight=SavedFrame.Show(", panel)
+        self.assertEqual(entries["load-frame-data"]["operations"], ["frame.loadSaved", "material.readCadGroup"])
+        self.assertIn("SavedFrame.Load(", panel)
+        self.assertIn("CadMaterialAudit.ReadGroup(", (UI.parent / "Preparation/SavedFrame.cs").read_text())
 
     def test_native_command_descriptions_match_handbook(self):
         source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")

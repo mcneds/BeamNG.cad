@@ -24,6 +24,16 @@ namespace BeamNG.Cad.UI
         private ExporterSettings settings;
         private PreparationFile preparation;
         private FrameAssignment frame;
+        internal SavedFrameReceipt LastFrameHighlight { get; private set; }
+
+        private void ShowSavedSelection()
+        {
+            LastFrameHighlight=null;
+            selection.ValidateDocument();
+            LastFrameHighlight=SavedFrame.Show(app,sourceDocument,sourceConfiguration,model.GetUpdateStamp(),
+                frame?.Id,preparation.Revision,CancellationToken.None);
+            log.AppendText(new JavaScriptSerializer().Serialize(LastFrameHighlight)+System.Environment.NewLine);
+        }
         internal bool IsForDocument(string document)=>ComponentAssignments.SameDocument(document,sourceDocument);
         private readonly TextBox summary = new TextBox { Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, Dock=DockStyle.Fill };
         private readonly TextBox log = new TextBox { Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, Dock=DockStyle.Fill };
@@ -220,15 +230,11 @@ namespace BeamNG.Cad.UI
             Controls.Add(layout);
             controls.Controls.Add(new Label { AutoSize=true, MaximumSize=new Size(560,0), Text="Select bodies, faces, body/cut-list folders, or components in SolidWorks. Faces select their owning body; folders select their contained bodies. Generated meshes stay external." });
             var actions=new FlowLayoutPanel { AutoSize=true };
-            actions.Controls.Add(RegisteredButton.CaptureFrameSelection(this));AddButton(actions,"Show saved selection",()=>selection.Show(frame));
+            actions.Controls.Add(RegisteredButton.CaptureFrameSelection(this));
+            actions.Controls.Add(RegisteredButton.ShowSavedSelection(this));
             AddButton(actions,"Move selection to Tabs",()=>MoveFrameBodies(toTabs:true));
             AddButton(actions,"Move selection to Frame",()=>MoveFrameBodies(toTabs:false));
-            AddButton(actions,"Load frame data",()=>{
-                if(cancellation!=null)return;
-                selection.SnapshotBodies(frame);
-                InspectSavedFrame();
-                status.Text="Saved frame data loaded and inspected.";
-            });
+            actions.Controls.Add(RegisteredButton.LoadFrameData(this));
             actions.Controls.Add(RegisteredButton.RemoveFrameAssignment(this));
             controls.Controls.Add(actions);
             var storage=new FlowLayoutPanel {AutoSize=true,MaximumSize=new Size(680,0)};
@@ -495,6 +501,23 @@ namespace BeamNG.Cad.UI
                 throw new InvalidOperationException("stale_frame: saved bodies changed. Reopen Frame before working with materials.");
         }
 
+        internal SavedFrameReceipt LastFrameLoad { get; private set; }
+
+        private void LoadFrameData()
+        {
+            if (cancellation != null) return;
+            LastFrameLoad = null;
+            LastFrameMaterials = null;
+            selection.ValidateDocument();
+            var receipt = SavedFrame.Load(app, sourceDocument, sourceConfiguration, model.GetUpdateStamp(),
+                frame?.Id, preparation.Revision, CancellationToken.None);
+            LastFrameLoad = receipt;
+            LastFrameMaterials = receipt.Materials;
+            summary.Text = receipt.Summary;
+            status.Text = "Saved frame data loaded and inspected.";
+            DisplayFrameMaterials(receipt.Materials.Snapshot);
+        }
+
         private void RefreshSavedFrame()
         {
             if (cancellation == null) RefreshMaterials();
@@ -515,6 +538,11 @@ namespace BeamNG.Cad.UI
                 snapshot = receipt.Snapshot;
             }
             catch(Exception e) { materialSummary.Text=e.Message;throw; }
+            DisplayFrameMaterials(snapshot);
+        }
+
+        private void DisplayFrameMaterials(MaterialSnapshot snapshot)
+        {
             materialSummary.Text=snapshot.Summary();
             if(prepared!=null && preparedMaterials!=null && PreparedMaterialsChanged(snapshot.Fingerprint()))
             {
@@ -702,6 +730,8 @@ namespace BeamNG.Cad.UI
         private void SaveDefinition(FrameDefinitionEdit edit)
         {
             LastFrameEdit = edit.Commit();
+            LastFrameLoad = null;
+            LastFrameHighlight = null;
             saveTimer.Stop();
             pendingHullStamp = null;
             preparation = LastFrameEdit.Saved;

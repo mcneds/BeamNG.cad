@@ -184,6 +184,10 @@ public static class FrameDefinitionCheck
             var changed=begin("capture");
             Select(cad,2);
             Reject(()=>changed.Commit(),"stale_selection");
+            var foreign=begin("capture");
+            cad.ForeignOccurrence=true;
+            Reject(()=>foreign.Commit(),"foreign_body");
+            cad.ForeignOccurrence=false;
             Select(cad,1);
             var stale=begin("remove");
             cad.Stamp++;

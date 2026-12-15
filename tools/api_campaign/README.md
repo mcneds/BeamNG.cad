@@ -125,6 +125,33 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare a saved frame
+
+In isolated development storage, build with registration disabled into BIN.
+Run `tools/api_campaign/Test-SavedFrame.ps1 -BuildDirectory BIN -Destination NEW`
+from Windows PowerShell STA on an inactive desktop. The managed fixture checks
+the real Frame editor, command handler, Components button and a separate public
+client. Retain the four receipts in NEW. The test assembly has no native CAD.
+For all three highlight callers, simulate a missing and a mismatched occurrence.
+Require refusal and the original selection. For assignment, start with a
+lightweight component and require zero loads on a rejected project revision,
+identity, working copy or saved owner. Compare the project and backup bytes.
+
+In a release-owner SolidWorks slot, use disposable copies with two configurations
+and repeated occurrences. Record the host version, document, configuration,
+update stamp, saved preparation and project digests privately. Compare panel
+and command-bar highlights with the public call, including selected persistent
+references, item count and expanded body IDs. Start with a lightweight part
+and compare Load frame data and the client, including load state, restored
+selection, material digest and density in kg/m³. Check that stale input cannot
+resolve it. Restore the input project for each
+caller. Assign once, then change the saved selection and repeat. Reopen after a
+restart and compare role, component and body IDs, grid, distances in metres,
+orientation, symmetry, ratios and both file digests. Confirm the preparation
+and other configuration are intact. Repeat with a working copy, stale pins,
+a foreign body and changed configuration. Require unchanged project and backup
+and restored selection on failure. Keep calibration and Drive acceptance open.
+
 ### Compare graph drafts
 
 From a development run, build with registration disabled and substitute the output directory for BIN. Use an unused directory under the run for CASE. Run each caller in its own Windows PowerShell STA process on a separate, inactive Windows desktop. Use a window station that supports Windows Forms dialogs. A noninteractive station blocks the pending-changes prompt.
@@ -158,6 +185,34 @@ if ($LASTEXITCODE) { throw 'Route comparison failed' }
 The managed assembly fixture supplies the document and generated points. The production button and public client use the real worker. Compare the four report files, route direction, ordered sections, owner, project and graph hashes, positions in metres and backups. Check that exchanging output indices, shaft lists or targets fails. The locked-project case must leave no published report. Cancellation and a proposed clutch repair must stop before execution.
 
 For native acceptance, the SolidWorks session owner opens a disposable assembly copy with a saved graph and persistent centre and axis references. Record its path, configuration, update stamp and project hash privately. Move a referenced occurrence by a known distance and rebuild. From identical starting bytes run the button and then the client on the owning STA. Compare resolved coordinates in metres, refreshed anchor IDs, route contents and report digests, project bytes and backups. Change configuration during the worker, then repeat with a suppressed reference. Require an actionable refusal, unchanged project and no new report in each case. Check hover, F1 and Ctrl+F1 on the graph command. Record the build and fixture revisions. Retain separate generation and Drive checks.
+
+### Compare reviewed joint bindings
+
+Start an isolated development run. Build the add-in with registration disabled.
+On an inactive desktop in Windows PowerShell STA, create an empty fixture
+directory and run `tools/api_campaign/Test-JointBindings.ps1 -BuildDirectory BIN -Destination DIRECTORY`.
+A public client and the production editors each start from the same project bytes.
+The test reopens the saved data and compares both hashes, the backup, the
+receipt, SI centre and axis, point mode, owners and retained links. It also
+exercises cancellation, unsupported and unresolved joints, ownership errors
+and stale revisions. Use the development Python environment. The script runs
+the production hardpoint resolver on all eight saved snapshots and the
+driveline resolver on the full endpoint graph. Compare the retained and
+reflected sites with the receipt and distinguish the effective port axis
+from the reviewed joint axis. Require refusal before saving for off-axis
+sites, coincident axis points, stale or foreign members and a source change
+that would invalidate another mirror. Keep fixture files and receipts private.
+
+For live qualification, coordinate a SolidWorks slot. Use disposable copies of
+an assembly and saved project with a reviewed native mate, paired hardpoints
+and a driveline port with an assigned moving member. Record the build,
+configuration and update stamp. Verify both binding pickers, a captured point,
+the joint centre, a mirrored point, both batch directions and removal. Repeat
+through a separate client on a restored copy. Reopen and compare bindings,
+selected owners, saved revisions, metres, axis direction and preflight results.
+Reassign the member and suppress a mate in separate trials. Refresh the scan
+and confirm the stale binding cannot be saved. Retain generation and runtime
+acceptance separately.
 
 ### Compare driveline Apply
 

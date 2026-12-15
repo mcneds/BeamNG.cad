@@ -62,7 +62,7 @@
     },
     {
       "controls": ["capture-selected-cad-point", "bind-reviewed-joint", "bind-selected-joint", "scan-native-mates"],
-      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:BindHardpointJoint"],
       "effect": "Scan native mates, capture a point or midpoint and bind an approved joint centre in the joint workspace.",
       "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
     },
@@ -206,7 +206,7 @@
     },
     {
       "controls": ["mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"],
-      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:Mirror from opposite side"],
+      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:MirrorPoint"],
       "effect": "Mirror one joint point or a side, or remove a mirrored point.",
       "check": "Compare source and target owners in both directions. Preserve source and independently captured targets."
     },
@@ -350,8 +350,8 @@
     },
     {
       "controls": ["use-saved-frame", "define-edit-frame"],
-      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:AddFrame"],
-      "effect": "Open or activate the editor. Use saved frame registers the calibrated frame group and saves the project.",
+      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:SavedFrame.Assign", "Preparation/SavedFrame:ComponentAssignments.Physical("],
+      "effect": "Define opens or activates the editor. Opening may migrate legacy coordinate metadata with a backup. Only Use saved frame commits the calibrated frame assignment to the project.",
       "check": "Compare body IDs, role and hull. Refuse incompatible frame data without changing the project."
     },
     {
@@ -368,7 +368,7 @@
     },
     {
       "controls": ["load-frame-data"],
-      "sites": ["UI/FrameWorkflow:selection.SnapshotBodies(frame)", "UI/FrameWorkflow:InspectSavedFrame"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Load", "Preparation/SavedFrame:CadMaterialAudit.ReadGroup"],
       "effect": "Resolve saved bodies and inspect frame data.",
       "check": "Verify configuration and report missing bodies without overwriting the assignment."
     },
@@ -404,7 +404,7 @@
     },
     {
       "controls": ["bind-reviewed-joint", "bind-joint-centre-and-axis"],
-      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:BindPortJoint"],
       "effect": "Bind a compatible reviewed joint centre and axis to the driveline endpoint selected in the inspector.",
       "check": "Compare owner and approved joint ID. Cancel the picker and reject incompatible joints without saving."
     },
@@ -512,7 +512,7 @@
     },
     {
       "controls": ["show-saved-selection", "show-frame-selection-command"],
-      "sites": ["UI/FrameWorkflow:selection.Show(frame)", "MainSwAddIn:selection.Show(PreparationFile.Load"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Show", "MainSwAddIn:ShowSavedFrame(Application.Sw, model)", "Preparation/SavedFrame:selection.CheckHighlightedFrame"],
       "effect": "Reveal the saved frame selection from the panel or command bar.",
       "check": "Compare persistent references on the active configuration and refuse stale selections without writes."
     }

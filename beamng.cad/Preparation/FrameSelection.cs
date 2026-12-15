@@ -199,6 +199,36 @@ namespace BeamNG.Cad.Preparation
                 return frame;
             }
         }
+        internal string[] VerifiedFrameBodyIds(FrameAssignment frame)
+        {
+            if (frame.Selections == null || frame.Selections.Any(pick => pick == null ||
+                string.IsNullOrWhiteSpace(pick.Reference) ||
+                (pick.Kind == "body" && string.IsNullOrWhiteSpace(pick.ComponentReference))))
+                throw new InvalidDataException("missing_reference: reselect the frame and save its body owners.");
+            var pairs = Expand(frame);
+            RequireBodyOwners(pairs);
+            if (pairs.Any(pair => pair.Item2.GetType() != (int)swBodyType_e.swSolidBody))
+                throw new InvalidOperationException("surface_frame: select only solid bodies for the frame.");
+            if (pairs.Count == 0) throw new InvalidOperationException("empty_frame: select available solid frame bodies.");
+            return pairs.Select(p => BodyId(p.Item1,p.Item2)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        }
+
+        internal void CheckHighlightedFrame(FrameAssignment frame)
+        {
+            var manager = (SelectionMgr)model.SelectionManager;
+            bool Matches(SelectionReference item, int index)
+            {
+                var selected = manager.GetSelectedObject6(index, -1);
+                if (item.Kind == "component")
+                    return selected is Component2 && Reference(selected) == item.Reference;
+                return selected is Body2 body && manager.GetSelectedObjectsComponent4(index, -1) is Component2 occurrence &&
+                    Reference(body) == item.Reference && Reference(occurrence) == item.ComponentReference;
+            }
+            if (manager.GetSelectedObjectCount2(-1) != frame.Selections.Count ||
+                frame.Selections.Where((item,i) => !Matches(item, i+1)).Any())
+                throw new InvalidOperationException("selection_failed: verify the saved frame bodies and their owning occurrences and try again.");
+        }
+
         public void Show(FrameAssignment frame)
         {
             Validate(frame);

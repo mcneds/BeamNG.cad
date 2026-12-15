@@ -126,10 +126,7 @@ namespace BeamNG.Cad.Preparation
             {
                 replacement = selection.Capture();
                 if (existing != null) replacement.Id = existing.Id;
-                var resolved = selection.SnapshotBodies(replacement);
-                selection.RequireBodyOwners(resolved);
-                bodies = resolved.Select(p => selection.BodyId(p.Item1, p.Item2)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
-                if (bodies.Length == 0) throw new InvalidOperationException("empty_frame: select solid frame geometry.");
+                bodies = selection.VerifiedFrameBodyIds(replacement);
                 Summary = selection.Summary(replacement);
             }
             if (mode == "hull") replacement = existing;
@@ -167,7 +164,12 @@ namespace BeamNG.Cad.Preparation
             if (consumed) throw new InvalidOperationException("expired_edit: begin a new frame edit.");
             Verify();
             consumed = true;
-            if (mode == "capture") selection.VerifyCurrentSelection(replacement, bodies);
+            if (mode == "capture")
+            {
+                selection.VerifyCurrentSelection(replacement, bodies);
+                if (!bodies.SequenceEqual(selection.VerifiedFrameBodyIds(replacement)))
+                    throw new InvalidOperationException("stale_selection: review the resolved solids again before saving.");
+            }
             var receipt = new FrameDefinitionReceipt {
                 Mode = mode, Document = document, Configuration = configuration, UpdateStamp = stamp,
                 FrameId = FrameId, InputSha256 = revision, Hull = Hull, CapturedBodyIds = CapturedBodyIds,

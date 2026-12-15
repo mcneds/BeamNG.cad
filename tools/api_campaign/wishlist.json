@@ -536,15 +536,15 @@
     {
       "id": "joint-bind-reviewed",
       "title": "Bind a hardpoint to a reviewed joint",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "headless",
       "consumer": "Joint workspace and project automation",
       "direction": "Approved joint and point choice to saved hardpoint binding",
       "decision": "Should the request use the joint centre or retain its captured or mirrored point?",
       "input": "Versioned project identity and revision, request, component and approved joint IDs, point mode and owned anchor or mirror request",
       "output": "Previous and new binding, joint workspace mode and saved project revision",
-      "source": "beamng.cad/UI/ComponentWorkflow.Joints.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/JointBindings.cs",
+      "milestone": "joint-bind-reviewed",
       "acceptance": "Compare reopened binding identities for all three point modes. Reject unsupported joints, incompatible ownership, unresolved references and stale projects. Exercise the separate driveline binding independently."
     },
     {
@@ -564,15 +564,15 @@
     {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "solidworks",
       "consumer": "Components editor and CAD automation",
       "direction": "Saved preparation and configuration to calibrated frame assignment",
       "decision": "Which saved frame group and hull options belong to this source assembly and configuration?",
       "input": "Versioned project identity and revision, preparation digest, source assembly, configuration and saved frame ID",
       "output": "Calibrated group and physical body identities, hull settings and project receipt",
-      "source": "beamng.cad/UI/ComponentWorkflow.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/SavedFrame.cs",
+      "milestone": "frame-use-saved",
       "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate."
     },
     {

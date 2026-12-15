@@ -902,6 +902,8 @@ public static class ProjectWorkspaceTest {
    var request=Prop(panel,"SelectedRequest");var owner=((IEnumerable)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"MvpRole")==((string)Field(request,"Role")));
    var joint=New("Preparation.JointDefinition");SetField(joint,"Id","audit-joint");SetField(joint,"Name","Reviewed fixture joint");SetField(joint,"Status","approved");SetField(joint,"Parent",(string)Field(owner,"Id"));SetField(joint,"Center",new double[]{0,0,0});
    ((IList)Field(Field(project,"JointWorkspace"),"Joints")).Add(joint);Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
+   Check(!bind.Enabled,"approved status alone cannot bind an unsupported joint");
+   SetField(joint,"Kind","revolute");SetField(joint,"Axis",new double[]{0,1,0});Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
    Check(bind.Enabled,"reviewed-joint binding is enabled for an eligible request");
    int calls=0;Action<object> handler=r=>calls++;panel.GetType().GetEvent("BindJointRequested").AddEventHandler(panel,handler);bind.PerformClick();Check(calls==1,"request binding invokes the handler");
    list.SelectedItem=list.Items.Cast<object>().Single(entry=>Field(entry,"Joint")==joint);Check(!bind.Enabled,"joint-only rows cannot invoke request binding");
