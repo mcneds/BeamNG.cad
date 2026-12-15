@@ -50,6 +50,39 @@ powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $mani
 | Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
 | Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
 
+## Standalone viewport
+
+Use Windows, the .NET SDK with .NET Framework 4.7.2 targeting support and the same Python environment as the offline seat check. From the repository root, run the following in PowerShell.
+
+```powershell
+if ($env:BEAMNG_CAD_DEV_ROOT) {
+    . .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-viewport
+    $run = $env:BEAMNG_CAD_RUN_ROOT
+} else {
+    $run = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+}
+$area = 'tools/campaigns/areas/universal'
+$bin = Join-Path $run 'workspace'
+$work = Join-Path $run 'roadster'
+dotnet build "$area/WorkspaceChecks.csproj" -p:XCadRegDll=false -o $bin
+if ($LASTEXITCODE) { throw 'Workspace build failed' }
+python -B "$area/check_workspace.py" $work "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Roadster workspace check failed' }
+```
+
+The [STA check](WorkspaceChecks.cs) references the [standalone executable](../../../../beamng.cad/Standalone/Workspace.csproj). It arranges the production viewport off screen, checks the 33 component groups, 62 bodies and 28,224 triangles, then selects the frame and picks the floor at the center. Hiding the floor must remove the hit. Restoring it must highlight the same owner even with duplicate labels. The [runner](check_workspace.py) checks a stale snapshot and missing geometry binding, derives a camera edit and reopens it. It checks the original files and the absence of a destination after cancellation.
+
+For interactive inspection, use a new output directory for each edit.
+
+```powershell
+$pin = (Get-Content "$work/result.json" -Raw | ConvertFrom-Json).parent_snapshot
+python -B beamng.cad/Standalone/workspace.py "$work/original/capture.json" --snapshot $pin --output "$work/manual" --executable "$bin/VehicleWorkspace.exe"
+```
+
+Click a body or select its component in the tree. Checkboxes control visibility. Press **H** with the viewport focused to hide or restore the selected group. Drag or use the arrow keys to orbit, scroll to zoom and press **Home** to fit. Open **Seat camera** to choose an owner and height. Click **Use selected component** to transfer the active selection into the editor. You can still pick another body while editing. **Save copy and close** returns the edit to the launcher, which publishes a child through `derive_capture` and prints the receipt. Closing the window discards the session.
+
+The [frame preview](../../../../beamng.cad/UI/FramePreviewWindow.cs) supplies shared WPF navigation. The [reference skeleton](../../../../beamng.cad/UI/ReferenceSkeleton.cs) links example markers to requests and remains a guide for point selection. The standalone host draws the actual verified mesh inventory with the production STL reader, using assembly metres converted to vehicle coordinates by `X-ZY`. It accepts up to 200,000 triangles and requires geometry for every component. A viewport pick changes display selection only. The saved camera owner comes from the editor. Native selection, associative refresh and physical qualification require separate checks.
+
 ## Point-entry comparison
 
 Use the same configuration for both runs. First supply every coordinate explicitly. Then supply one suspension side and confirm mirrors, retaining explicit exceptions. Count supplied coordinate rows, manual assignment actions, reviewed proposals, unresolved requests and wrong owners separately. Require fewer supplied rows with identical resolved assignments and geometry, zero unresolved requirements and zero wrong owners. Include fixed mounts and driveline endpoints in the full-vehicle comparison. A smaller suspension list alone cannot establish whole-vehicle parity.
