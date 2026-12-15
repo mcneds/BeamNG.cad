@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Application tests and native physics qualification serve different purposes. A unit-test pass is not acceptance of a new generated vehicle.
+Start with the [first portable checks](/contributors/development/#first-portable-check) on a public checkout. The checks below cover broader software regression, execution in native applications and qualified engineering claims. Record which evidence supports each claim.
 
 For complete vehicle generation without SolidWorks, BeamNG or private vehicle
 inputs, start with the [portable synthetic benchmark](/reference/vehicle-benchmarks/).
@@ -16,19 +16,21 @@ For vehicle-specific checks, the [Mochi reference](/reference/mochi/) explains t
 
 ## Standard local regression
 
-From the project root:
+Use Windows with the [add-in build prerequisites](https://github.com/mcneds/BeamNG.cad/blob/main/CONTRIBUTING.md#windows-add-in) and install the [development Python environment](/contributors/development/#python-environment). From the project root, activate it with `.\.venv\Scripts\Activate.ps1` so the build can find Python, then use that same interpreter for the tests:
 
 ```powershell
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
+$pythonExe = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+& $pythonExe -m pip install -r tools/requirements-project-map.txt -r tools/requirements-offline-experiments.txt pillow
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -PythonExecutable $pythonExe
 ```
 
-This builds an isolated GUI-check output, runs Python tests, checks command resources/cancellation and exercises real WinForms controls against isolated fixtures. Pass `-PythonExecutable 'C:\path\to\python.exe'` if automatic discovery is unsuitable.
+This builds an isolated GUI-check output, runs Python tests, checks command resources and cancellation, and exercises WinForms controls against isolated fixtures. The script's automatic Python discovery looks under the user-local Python installation directory. Passing the interpreter explicitly supports virtual environments and other installation layouts.
 
 When `BEAMNG_CAD_DEV_ROOT` is configured, initialize development storage and run the suite in the same PowerShell invocation:
 
 ```powershell
 . .\tools\Enter-DevelopmentStorage.ps1 -RunName local-regression
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -ScratchRoot $env:TEMP
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1 -PythonExecutable $pythonExe -ScratchRoot $env:TEMP
 ```
 
 Each new `HarnessProject` reads the current development paths. It defaults to `profile` and `results` under the launcher's `BEAMNG_CAD_RUN_ROOT`. With only a development root configured, it uses `profiles/drive` and `runs` under that root. Explicit constructor paths and paths saved in `project.local.json` take precedence; omitted saved paths use the current defaults. Choosing defaults creates no directories. Vehicle and component jobs retain their caller's evidence destination and validate storage before creating output directories or staging files.
@@ -36,10 +38,10 @@ Each new `HarnessProject` reads the current development paths. It defaults to `p
 ## Numerical integration
 
 ```powershell
-& $calibrationPython tools/run_calibration_tests.py
+& .\.venv\Scripts\python.exe tools/run_calibration_tests.py
 ```
 
-Set `$calibrationPython` to your configured interpreter first. The runner puts the checked-in harness/wizard ahead of editable packages from other checkouts.
+Use the environment from the [development setup](/contributors/development/#python-environment). The runner puts the checked-in harness and wizard ahead of editable packages from other checkouts.
 
 Focused tests cover geometry selection, component mass, coilover assignments, joints, calibration controls and cancellation. Select the existing test associated with the changed subsystem instead of treating historical test totals as a current baseline.
 
@@ -53,6 +55,8 @@ This requires SolidWorks and creates owned fixture documents under build output.
 
 Native fixture scripts can create documents, change owned fixture state and launch processes. Read each script's parameters and ownership contract before use.
 
+Follow the [SolidWorks session procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/solidworks-sessions.md) before launching or attaching to a shared host or changing registration.
+
 For limit straps and seat/brake configuration, build an isolated add-in bundle with COM registration and push-on-build disabled, then run `tools/Test-LimitStrap.ps1 -Bundle <absolute-bundle-directory>` from an STA PowerShell process. The script starts and closes its own SolidWorks process and creates a disposable two-occurrence assembly. Coordinate with other native work before starting it. It checks persisted mount ownership, strap edits and refusal rollback, invokes the bundled strap compiler, and compares seat/brake controls with their configuration APIs. Retain the native log, generated `strap.jbeam` and `vehicle-configuration-result.json` with the exact source revision and bundle hashes. This fixture does not run BeamNG; strap engagement in the game remains a separate open check.
 
 `tools/campaigns/areas/architecture/Test-SavedBrakeContact.ps1` exercises coherent and malformed saved face records against the compiled add-in without SolidWorks. CI and `Test-All.ps1` run this check. It verifies saved-data consistency; native remeasurement resolves the faces against the live CAD occurrence.
@@ -62,6 +66,8 @@ For each additional SolidWorks major version or service pack, complete the [host
 ## BeamNG acceptance
 
 Use the generated manifest and dedicated profile described in [Verification](/guides/verification/). Preserve the exact build and recorder identities. Rendered review, functional driving acceptance and physical qualification remain separately reported.
+
+For a physical accuracy claim, use measurements from a comparable hardware configuration with recorded conditions, instrumentation and uncertainty. The [math handbook](/math/) describes the independent reference models. The [Mochi evidence summary](/reference/mochi/) identifies which inputs are CAD-derived, simulation results or measured on hardware.
 
 A request already cancelled when acceptance starts creates no evidence directory or native session. Cancellation between recordings preserves completed results.
 
