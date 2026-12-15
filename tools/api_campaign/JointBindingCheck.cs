@@ -44,32 +44,52 @@ public static class JointBindingCheck
             Thread.Sleep(5);
         }
     }
+    static string Body(string reference)
+    {
+        using(var sha=SHA256.Create())return "body_"+BitConverter.ToString(sha.ComputeHash(
+            System.Text.Encoding.UTF8.GetBytes("AQ==|"+reference))).Replace("-","").ToLowerInvariant().Substring(0,24);
+    }
     static object Group(string id,string role,string document)
     {
         return new {Id=id,Name=id,MvpRole=role,CadSourceDocument=document,Configuration="Default",
+            BodyIds=id=="left"?new[]{Body("Aw=="),Body("BA==")}:new string[0],
             Selections=new[]{new {Kind="component",Name=id,Reference=id=="left"?"AQ==":"Ag=="}}};
     }
     static string Prepare(string document,string mode)
     {
-        var left=mode!="add" && mode!="rightToLeft" && mode!="mirror" && mode!="remove";
+        var left=mode!="offMirror" && mode!="add" && mode!="rightToLeft" && mode!="mirror" && mode!="remove";
         var points=new List<object>();
         var bindings=new List<object>();
         Action<string,string> point=(id,request)=>{
             points.Add(new {Id=id+"-point",ComponentId=id,Status=mode=="broken"?"needs_repair":"resolved",
-                Position=new[]{id=="left"?.6:-.6,1,.3},ComponentReference=id=="left"?"AQ==":"Ag==",BodyReferences=new string[0]});
+                Position=new[]{id=="left"?.002:-.002,1,mode=="offPoint"||mode=="offMirror"?.0042:.004},ComponentReference=id=="left"?"AQ==":"Ag==",BodyReferences=new string[0]});
             bindings.Add(new {Request=request,ComponentId=id,AnchorId=id+"-point",Status="resolved",Point="anchor"});
         };
         if(left)point("left",Target);
         if(mode!="leftToRight")point("right",Other);
-        if(mode=="mirror"||mode=="remove")bindings.Add(new {Request=Target,ComponentId="left",MirrorRequest=Other,Point="mirror",Status="resolved"});
-        var joint=new {Id="hinge",Kind=mode=="unsupported"?"unresolved":"revolute",Name="Fixture pivot",
+        if(mode=="mirror"||mode=="remove"||mode=="offMirror")bindings.Add(new {Request=Target,ComponentId="left",MirrorRequest=Other,Point="mirror",Status="resolved"});
+        var member=mode=="endpoint"||mode=="outside"||mode=="staleMember"||mode=="coincident";
+        if(member)points.Add(new {Id="axis-point",ComponentId="left",Status="resolved",ComponentReference="AQ==",
+            BodyReferences=new[]{mode=="outside"?"BA==":"Aw=="},Position=new[]{mode=="coincident"?.002:.202,.003,.004}});
+        var members=new List<object>();
+        if(member)members.Add(new {Id="slider",ComponentId="left",Name="Slider",BodyIds=new[]{Body(mode=="staleMember"?"BQ==":"Aw==")}});
+        var joint=new {Id="hinge",Kind=mode=="unsupported"?"unresolved":mode=="sphere"?"spherical":mode=="rigid"?"rigid":"revolute",
+            ParentMember=member?"slider":null,Name="Fixture pivot",
             Parent="left",Child="right",Status=mode=="review"?"review":"approved",Issue=mode=="issue"?"missing geometry":"",
-            Center=new[]{.002,.003,.004},Axis=new[]{0,1,0},SourceHash="revision-1"};
+            Center=new[]{.002,.003,.004},Axis=new[]{0,mode=="zeroAxis"?0:1,0},SourceHash="revision-1"};
+        object graph=member ? Json.DeserializeObject(File.ReadAllText(Path.Combine(Path.GetDirectoryName(document),"endpoint-input.json"))) :
+            new {version=2,devices=new object[0],connections=new object[0],shafts=new object[0],
+                endpoints=new[]{new {id="port",name="Drive port",component="left",position=new[]{.1,.2,.3},axis=new[]{1,0,0}}}};
+        var groups=new List<object>{Group("left",member?"engine":"fl_spring_damper",document),Group("right","fr_spring_damper",document)};
+        if(member)
+        {
+            bindings.Clear();
+            foreach(var key in new[]{"variable","reduction","final","rl_wheel","rr_wheel"})groups.Add(Group(key,key,document));
+        }
         return Json.Serialize(new {Version=4,SourceDocument=document,Identity=new {id=Owner,@namespace="binding_11223344"},
-            Components=new[]{Group("left","fl_spring_damper",document),Group("right","fr_spring_damper",document)},
-            Anchors=points,JointWorkspace=new {Mode="authored",Bindings=bindings,Joints=new[]{joint}},
-            Driveline=new {version=2,devices=new object[0],connections=new object[0],shafts=new object[0],
-                endpoints=new[]{new {id="port",name="Drive port",component="left",position=new[]{.1,.2,.3},axis=new[]{1,0,0}}}}});
+            Components=groups,
+            Anchors=points,JointWorkspace=new {Mode="authored",Bindings=bindings,Joints=new[]{joint},Members=members},
+            Driveline=graph});
     }
 
     static JointBindingReceipt Client(string path,string hash,string action)
@@ -221,7 +241,30 @@ public static class JointBindingCheck
                     "Different state or receipt "+action);
                 CheckSaved(project,action,actual);
                 File.WriteAllText(Path.Combine(dir,action+".receipt.json"),Json.Serialize(actual));
+                File.Copy(project,Path.Combine(dir,action+".project.json"));
+                if(action=="endpoint")Check(item.EffectiveEndpointAxis.SequenceEqual(new[]{1d,0,0}) &&
+                    item.Current.MemberId=="slider" && item.Current.AxisAnchorId=="axis-point","Wrong effective axis");
+                if(action=="anchor"||action=="mirror")Check(item.ResolvedPointMetres.SequenceEqual(new[]{.002,1,.004}),"Wrong retained point");
+                if(action=="add")
+                {
+                    var snapshot=Snapshot(dir);
+                    Reject(()=>JointBindings.Bind(project,Owner,saved,Other,"right","hinge","center"),"mirror_source");
+                    Check(Snapshot(dir)==snapshot,"Orphaned dependent mirror");
+                }
                 Console.WriteLine("PASS "+action);
+            }
+            foreach(var invalid in new[]{
+                new[]{"offPoint","anchor","off_joint"},new[]{"offMirror","mirror","off_joint"},
+                new[]{"sphere","anchor","off_joint"},new[]{"rigid","anchor","invalid_point"},
+                new[]{"zeroAxis","anchor","unreviewed_joint"},new[]{"coincident","endpoint","invalid_axis"},
+                new[]{"outside","endpoint","invalid_graph"},new[]{"staleMember","endpoint","invalid_graph"}})
+            {
+                File.WriteAllText(project,Prepare(document,invalid[0]));
+                var pin=Hash(project);
+                var before=Snapshot(dir);
+                Reject(()=>Client(project,pin,invalid[1]),invalid[2]);
+                Check(Snapshot(dir)==before,"Unexpected refusal writes "+invalid[0]);
+                Console.WriteLine("PASS refused "+invalid[0]);
             }
             foreach(var mode in new[]{"review","issue","unsupported","broken","anchor"})
             {

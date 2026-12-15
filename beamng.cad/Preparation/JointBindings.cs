@@ -44,13 +44,16 @@ namespace BeamNG.Cad.Preparation
 
     public sealed class JointBindingChange
     {
-        internal JointBindingChange(JointBindingState before, JointBindingState after, JointDefinition joint = null)
+        internal JointBindingChange(JointBindingState before, JointBindingState after, JointDefinition joint = null,
+            double[] resolvedPoint = null, double[] effectiveAxis = null)
         {
             Previous = before;
             Current = after;
             JointCenterMetres = joint?.Center?.ToArray();
             JointAxis = joint?.Axis?.ToArray();
             JointSourceHash = joint?.SourceHash;
+            ResolvedPointMetres = resolvedPoint?.ToArray();
+            EffectiveEndpointAxis = effectiveAxis?.ToArray();
         }
 
         public JointBindingState Previous { get; }
@@ -58,6 +61,8 @@ namespace BeamNG.Cad.Preparation
         public double[] JointCenterMetres { get; }
         public double[] JointAxis { get; }
         public string JointSourceHash { get; }
+        public double[] ResolvedPointMetres { get; }
+        public double[] EffectiveEndpointAxis { get; }
     }
 
     public sealed class JointBindingReceipt
@@ -92,6 +97,7 @@ namespace BeamNG.Cad.Preparation
                     throw new InvalidOperationException("ambiguous_binding: repair duplicate bindings for " + requestId + ".");
                 var prior = matches.SingleOrDefault();
                 var next = new HardpointBinding { Request=requestId, ComponentId=owner.Id, JointId=jointId, Point=point };
+                var resolved = joint.Center;
                 if (point == "anchor" || point == "mirror")
                 {
                     if (string.IsNullOrWhiteSpace(referenceId) || prior?.ComponentId != owner.Id ||
@@ -101,7 +107,7 @@ namespace BeamNG.Cad.Preparation
                     {
                         if (prior.AnchorId != referenceId || !string.IsNullOrEmpty(prior.MirrorRequest))
                             throw Unresolved();
-                        RequirePoint(project, owner, referenceId);
+                        resolved = RequirePoint(project, owner, referenceId).Position;
                         next.AnchorId = referenceId;
                     }
                     else
@@ -109,17 +115,23 @@ namespace BeamNG.Cad.Preparation
                         if (prior.MirrorRequest != referenceId || !string.IsNullOrEmpty(prior.AnchorId) ||
                             MirrorSource(project, workspace, requests, request)?.Id != referenceId)
                             throw Unresolved();
+                        var source = Unique(workspace.Bindings, b => b.Request, referenceId, "binding");
+                        var original = RequirePoint(project, Component(project, source.ComponentId), source.AnchorId).Position;
+                        resolved = new[] { -original[0], original[1], original[2] };
                         next.MirrorRequest = referenceId;
                     }
                 }
                 else if (point != "center" || referenceId != null)
                     throw new ArgumentException("invalid_point: choose center without a reference, or keep the existing anchor or mirror.");
+                if (point != "center") RequireGeometry(joint, resolved);
+                if (point != "anchor" && workspace.Bindings.Any(b => b.MirrorRequest == requestId))
+                    throw new InvalidOperationException("mirror_source: keep the captured point or remove its dependent mirrors before rebinding.");
                 if (!VehicleReadiness.BindingReviewed(project, workspace, requests, next)) throw Unresolved();
                 if (prior != null) project.JointWorkspace.Bindings.Remove(prior);
                 project.JointWorkspace.Bindings.Add(next);
                 project.JointWorkspace.Mode = "authored";
                 return new[] { new JointBindingChange(prior == null ? null : new JointBindingState(prior),
-                    new JointBindingState(next), joint) };
+                    new JointBindingState(next), joint, resolved) };
             });
 
         public static JointBindingReceipt BindEndpoint(string path, string projectId, string projectSha256,
@@ -135,6 +147,7 @@ namespace BeamNG.Cad.Preparation
                 if (!graph.CompatiblePortJoints(project, endpoint).Contains(joint) ||
                     graph.Version >= Driveline.FixedAxisVersion && graph.UsesSuspensionDatum(endpoint.Id))
                     throw new InvalidOperationException("incompatible_joint: review the endpoint's physical owner, moving member and required axis.");
+                DrivelineEdit.RequireMember(project, endpoint.Id, owner, endpoint.Member);
                 if (endpoint.Member != null)
                 {
                     var member = Unique(workspace.Members, m => m.Id, endpoint.Member, "member");
@@ -142,10 +155,24 @@ namespace BeamNG.Cad.Preparation
                         !(joint.Parent == componentId && joint.ParentMember == member.Id ||
                           joint.Child == componentId && joint.ChildMember == member.Id)) throw WrongOwner();
                 }
-                if (endpoint.AxisAnchor != null) RequirePoint(project, owner, endpoint.AxisAnchor);
+                MountAnchor Datum(string id)
+                {
+                    var anchor = RequirePoint(project, owner, id);
+                    DrivelineEdit.RequireDatumOwner(project, endpoint.Id, owner, endpoint.Member, anchor, false);
+                    return anchor;
+                }
+                if (endpoint.Anchor != null) Datum(endpoint.Anchor);
+                // driveline.resolve uses the separate point in preference to the joint axis.
+                var axis = endpoint.AxisAnchor == null ? joint.Axis : Delta(Datum(endpoint.AxisAnchor).Position, joint.Center);
+                if (axis != null || graph.Version == 1)
+                {
+                    if (!UsableAxis(axis, 1e-8))
+                        throw new InvalidOperationException("invalid_axis: choose a point distinct from the new joint centre or repair the axis.");
+                    axis = Unit(axis);
+                }
                 var before = new JointBindingState(endpoint);
                 endpoint.Joint = joint.Id;
-                return new[] { new JointBindingChange(before, new JointBindingState(endpoint), joint) };
+                return new[] { new JointBindingChange(before, new JointBindingState(endpoint), joint, joint.Center, axis) };
             });
 
         public static JointBindingReceipt Mirror(string path, string projectId, string projectSha256,
@@ -195,17 +222,51 @@ namespace BeamNG.Cad.Preparation
             if (source == null) return null;
             var binding = Unique(workspace.Bindings, b => b.Request, source.Id, "binding");
             var owner = Component(project, binding.ComponentId);
-            RequirePoint(project, owner, binding.AnchorId);
-            if (!string.IsNullOrWhiteSpace(binding.JointId)) Reviewed(workspace, owner, binding.JointId);
+            var anchor = RequirePoint(project, owner, binding.AnchorId);
+            if (!string.IsNullOrWhiteSpace(binding.JointId))
+            {
+                if (binding.Point != "anchor") throw Unresolved();
+                RequireGeometry(Reviewed(workspace, owner, binding.JointId), anchor.Position);
+            }
             return source;
         }
 
-        private static void RequirePoint(VehicleProject project, ComponentDefinition owner, string id)
+        private static MountAnchor RequirePoint(VehicleProject project, ComponentDefinition owner, string id)
         {
             var point = Unique(project.Anchors, a => a.Id, id, "point");
             if (point.ComponentId != owner.Id || point.Status != "resolved" || !Finite(point.Position) ||
                 !string.IsNullOrEmpty(point.GeneratedSource)) throw Unresolved();
             MountAnchors.ValidateSavedOwner(owner, point);
+            return point;
+        }
+
+        private static bool Axial(JointDefinition joint) =>
+            joint.Kind == "revolute" || joint.Kind == "prismatic" || joint.Kind == "cylindrical";
+        private static double[] Delta(double[] point, double[] origin) =>
+            new[] { point[0]-origin[0], point[1]-origin[1], point[2]-origin[2] };
+        private static double Length(double[] vector) => Math.Sqrt(vector.Sum(v => v*v));
+        private static bool UsableAxis(double[] axis, double minimum) =>
+            Finite(axis) && Length(axis) >= minimum && !double.IsInfinity(Length(axis));
+        private static double[] Unit(double[] vector)
+        {
+            var length = Length(vector);
+            return vector.Select(v => v/length).ToArray();
+        }
+
+        // Match joint_authoring._binding_point in assembly metres after reflection.
+        private static void RequireGeometry(JointDefinition joint, double[] position)
+        {
+            var delta = Delta(position, joint.Center);
+            if (Axial(joint))
+            {
+                var axis = Unit(joint.Axis);
+                delta = new[] { delta[1]*axis[2]-delta[2]*axis[1], delta[2]*axis[0]-delta[0]*axis[2],
+                    delta[0]*axis[1]-delta[1]*axis[0] };
+            }
+            else if (joint.Kind != "spherical")
+                throw new InvalidOperationException("invalid_point: use the centre of a rigid joint or select a spherical or axial joint.");
+            if (!Finite(delta) || Length(delta) > 1e-4)
+                throw new InvalidOperationException("off_joint: recapture the point within 0.0001 m of the reviewed centre or axis.");
         }
 
         private static bool Finite(double[] values)
@@ -227,7 +288,8 @@ namespace BeamNG.Cad.Preparation
         }
 
         internal static bool CanBind(JointDefinition joint) =>
-            Supported(joint) && joint.Status == "approved" && Finite(joint.Center);
+            Supported(joint) && joint.Status == "approved" && Finite(joint.Center) &&
+            (!Axial(joint) || UsableAxis(joint.Axis, 1e-10));
 
         internal static bool Supported(JointDefinition joint) =>
             new[] { "spherical", "revolute", "prismatic", "cylindrical", "rigid" }.Contains(joint.Kind) &&
@@ -238,7 +300,7 @@ namespace BeamNG.Cad.Preparation
             var joint = Unique(workspace.Joints, j => j.Id, id, "joint");
             if (joint.Parent != owner.Id && joint.Child != owner.Id) throw WrongOwner();
             if (!CanBind(joint))
-                throw new InvalidOperationException("unreviewed_joint: review a supported joint with a finite centre and no open issue.");
+                throw new InvalidOperationException("unreviewed_joint: review a supported joint with a finite centre, usable axial direction where required and no open issue.");
             return joint;
         }
 

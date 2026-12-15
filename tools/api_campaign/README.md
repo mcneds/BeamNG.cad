@@ -168,7 +168,13 @@ A public client and the production editors each start from the same project byte
 The test reopens the saved data and compares both hashes, the backup, the
 receipt, SI centre and axis, point mode, owners and retained links. It also
 exercises cancellation, unsupported and unresolved joints, ownership errors
-and stale revisions. Keep fixture files and receipts private.
+and stale revisions. Use the development Python environment. The script runs
+the production hardpoint resolver on all eight saved snapshots and the
+driveline resolver on the full endpoint graph. Compare the retained and
+reflected sites with the receipt and distinguish the effective port axis
+from the reviewed joint axis. Require refusal before saving for off-axis
+sites, coincident axis points, stale or foreign members and a source change
+that would invalidate another mirror. Keep fixture files and receipts private.
 
 For live qualification, coordinate a SolidWorks slot. Use disposable copies of
 an assembly and saved project with a reviewed native mate, paired hardpoints
