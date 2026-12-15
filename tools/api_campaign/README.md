@@ -292,6 +292,27 @@ independent copies restored to the same paths for the editor and public client.
    Save only the disposable documents, reopen and audit again. Preserve the
    measured comparison and any unresolved differences in private evidence.
 
+### Compare a saved frame definition
+
+Build with registration disabled in a development storage run. On an inactive
+desktop in Windows PowerShell STA run
+`tools/api_campaign/Test-FrameDefinition.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a fresh fixture directory. Restore identical preparation bytes before
+each client and editor trial. Compare the full capture, hull reset and removal
+receipts, saved revisions, body IDs, SI settings and backups. Check the other
+configuration and project bytes. Exercise first capture, cancellation,
+changed selection during confirmation and both CAD and file changes during
+the save delay. Verify refused edits leave the original files alone.
+
+For live qualification, arrange a SolidWorks slot and two disposable copies
+of the same saved assembly, preparation and project. Restore the same paths
+between trials. Record the build and configuration, select the same solid
+bodies and compare the editor with a separate owning-thread client. Reopen
+each file to verify the assignment and alternate configuration. Repeat after
+changing the selection, reopening CAD during an edit and switching the
+configuration. Verify no stale save. Keep hull preparation and runtime
+acceptance separate.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

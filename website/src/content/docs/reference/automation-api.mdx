@@ -762,6 +762,32 @@ var receipt = AppearanceAlignment.Apply(projectPath, projectSha256, componentId,
 
 The example rotates the mesh around X, then Y, then Z and translates it by 0.120, -0.035 and 0.007 metres. The receipt includes the row-major 4 by 4 transform and the saved project hash. Run **Package saved appearances** to apply the pending transform to the visible mesh. Physical nodes and mounts retain their positions.
 
+## Edit the frame definition
+
+On the owning SolidWorks thread, pin the active assembly, configuration and
+update stamp. Read the SHA-256 of `<assembly-file>.truemesh-prep.json` and
+the frame ID for the active configuration. Use a null digest for an absent
+file and a null ID for a new frame.
+
+```csharp
+var edit = FrameDefinitionEdit.Begin(app, assemblyPath, configuration, stamp,
+    preparationSha256, frameId, "capture", token, version: 1);
+// Review edit.Summary, edit.CapturedBodyIds and edit.Hull before committing.
+var saved = edit.Commit();
+```
+
+Discard the edit to cancel. A changed selection, document or saved revision
+requires a new review. For `hull`, pass a complete `FrameHullSettings`
+as `settings`. Its default constructor supplies **Reset hull defaults**.
+Use 2 to 100 points per grid dimension and an odd width for symmetry.
+The editor accepts distances from 0 to 1000 metres and proxy divisors
+and offset ratios from 0.001 to 1000000, including both limits. These
+limits apply to both capture and hull updates. For `remove`,
+omit settings. This removes just the active frame assignment. Check the frame
+ID, reference counts, input and saved hashes and any pending cleanup.
+The project group remains a separate assignment. Prepare the hull again
+after changing the frame.
+
 ## Create a fresh CAD project
 
 Use **New from CAD** in the project workspace. Choose native mates or reviewed template mounting, then **Choose project location** and select an unused filename. The add-in creates a project and a mod profile beside it. Its required component groups start unassigned.

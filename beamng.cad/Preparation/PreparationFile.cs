@@ -76,6 +76,17 @@ namespace BeamNG.Cad.Preparation
     }
     [DataContract] internal sealed class HullOptions
     {
+        internal const int MinimumGrid = 2, MaximumGrid = 100, MaximumDistance = 1000, MaximumProxy = 1000000;
+        internal const decimal MinimumProxy = 0.001m;
+
+        internal void ValidateForEditor()
+        {
+            Validate();
+            if (new[] { Offset, Weld, SymmetryMergeDistance }.Any(v => v > MaximumDistance))
+                throw new InvalidDataException("Use hull distances from 0 to 1000 metres.");
+            if (new[] { ProxyDivisor, ProxyOffsetRatio }.Any(v => v < (double)MinimumProxy || v > MaximumProxy))
+                throw new InvalidDataException("Use a proxy divisor and offset ratio from 0.001 to 1000000.");
+        }
         [DataMember] public int Width = 3;
         [DataMember] public int Height = 5;
         [DataMember] public int Length = 7;
@@ -100,7 +111,7 @@ namespace BeamNG.Cad.Preparation
         }
         public void Validate()
         {
-            if (new[] { Width, Height, Length }.Any(v => v < 2 || v > 100))
+            if (new[] { Width, Height, Length }.Any(v => v < MinimumGrid || v > MaximumGrid))
                 throw new InvalidDataException("Grid dimensions must be integers from 2 to 100.");
             if (Symmetry && Width % 2 == 0)
                 throw new InvalidDataException("X symmetry needs an odd width grid (3, 5, 7, ...).");
