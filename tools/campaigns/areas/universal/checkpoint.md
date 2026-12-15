@@ -2,13 +2,17 @@
 
 ## Current decision
 
-Keep each resolved reference separate in the tree and viewport. Require a choice where markers overlap. Limit owner and slot IDs for ordered fixed mounts to the current capture. A neutral import needs its own persistent identity before assigning points.
+A neutral project stores the original binary STL bodies, CSV and coordinate system together. An occurrence and its body name identify each mesh. A point name identifies a location independently of physical ownership. Retain the project ID across reimports and publish each valid revision at a fresh path.
 
 ## Next outcome
 
-Open binary STL bodies in assembly coordinates and a UTF-8 `name,x,y,z` CSV in this host. Require explicit units, origin and right-handed vehicle axes. Verify an ordered axis from two named points, a rotated millimetre example and a raw Roadster built from the public recipe. Refuse malformed meshes, ambiguous IDs and degenerate axes. Keep points unassigned until the user confirms an engineering request. Reject any design that infers ownership or mass from display geometry. Physical property review, calibration, generation and native checks remain open.
+Derive the required locations from selected templates, component roles, shafts and explicit mounts. Show each source and owner before accepting name matches, reuse or mirroring. Measure CSV rows and review actions on the Roadster, verify an asymmetric exception, and repair assignments after moving or replacing their sources. Mass review, calibration, generation and native checks remain open.
 
 ## Evidence and resumption
+
+Named-point picking landed in [#161](https://github.com/mcneds/BeamNG.cad/pull/161) at `7a6c2f5e2839c95bb583be2c39017ba2da803d40`. On that base the Windows [neutral check](procedure.md#neutral-import) rebuilt the synthetic Roadster from the recipe and compared it with capture SHA-256 `9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759`. All vertices in 62 bodies across 33 occurrences and all 70 named locations matched exactly in vehicle coordinates. The ordered front axle resolved to [1, 0, 0]. Moving the source directory preserved inspection. The controls kept coincident IDs distinct and raw points independent of component visibility. The existing prepared workspace check reproduced the seat edit and all four coincident pairs.
+
+Reversing the CSV produced an empty difference. A 2 mm pickup move and one changed accessory STL reported exactly those two identities. Losing an axis endpoint refused the revision and preserved the saved bytes. The rotated millimetre test checked the origin and direction. Ambiguous names, an ambiguous occurrence, invalid directions, a nonfinite point and truncated mesh all failed before publication.
 
 The viewport landed in [#159](https://github.com/mcneds/BeamNG.cad/pull/159) at `2c576786e16e7d69e86009a565508a3d97e0d124`. On that base the [Windows STA check](procedure.md#standalone-viewport) exercised all 70 Roadster references at 66 positions. The selected catalog accounted for 36 suspension locations, the shafts for 12 endpoints and the fixed groups for 22 mounts. All four coincident pairs required a choice. Hiding a marker preserved its body. Hiding its owner removed the point from both views. Highlighted pixels and picks followed orbit, zoom and resize. A visual-only wheel and a foreign shaft failed ownership checks. Removing a hub from a separate re-pinned copy preserved the 33 groups with a warning and no markers. The camera edit produced the same child snapshot as before.
 
