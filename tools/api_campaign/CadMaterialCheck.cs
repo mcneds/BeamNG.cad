@@ -328,6 +328,13 @@ public static class CadMaterialCheck
         var app=cad.App;
         var settings=New("UI.ExporterSettings",Path.Combine(Path.GetDirectoryName(path),"assign.xml"));
         Reset(cad);
+        // The client temporarily activates a part and pumps messages. Finish that
+        // run before opening the workspace so its timer cannot invalidate the
+        // assembly audit while the other caller is editing the part.
+        var auditRequest=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"audit",token,path,Owner,pin,
+            null,audit,new[]{aluminium});
+        var expectedAudit=Apply(cad,auditRequest,"Steel");
+        Reset(cad);
         using(var host=new Form {Width=1050,Height=780,ShowInTaskbar=false})
         using(var view=(Control)New("UI.ProjectWorkspace",app,settings))
         {
@@ -345,16 +352,12 @@ public static class CadMaterialCheck
             Application.DoEvents();
             PickMaterial(page,"Assign material",null,null,done);
             Require(cad.Writes==0 && Get(view,"LastProjectAssignment")==null,"Picker cancellation wrote");
-            var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"audit",token,path,Owner,pin,
-                null,audit,new[]{aluminium});
-            var expected=Apply(cad,review,"Steel");
-            Reset(cad);
             PickMaterial(page,"Assign material","Steel",null,done);
-            Compare(view,"LastProjectAssignment",expected,path);
+            Compare(view,"LastProjectAssignment",expectedAudit,path);
             Require(cad.Writes==1 && cad.Materials[1]=="Steel","Wrong audit target");
             Reset(cad);
-            review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
-            expected=Apply(cad,review,"Aluminium");
+            var review=CadMaterialAssignment.Review(app,cad.Document,"Default",12,"selection",token,path,Owner,pin);
+            var expected=Apply(cad,review,"Aluminium");
             Reset(cad);
             PickMaterial(page,"Assign to CAD selection","Aluminium",null,done);
             Compare(view,"LastProjectAssignment",expected,path);
