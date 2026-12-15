@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Frame capture, reset and removal affect the active preparation. Compare the separate project bytes and the other configuration independently. Reject changes during modal confirmation or a delayed save. [Decision](evidence/frame-edit-definition.json)
 - A material write can succeed before readback or project invalidation fails. Preserve unconfirmed targets, compare the resulting project and backup bytes, and report the recovery action. [Decision](evidence/material-assignment-managed.json)
 - A selected body can belong to a different occurrence of the same part. Verify its actual owner, restore prior selection on failure and refuse changed saved assignments before displaying material results. [Decision](evidence/material-cad-inspection.json)
 - A route report can list every correct ID and still exchange the wheels. Follow each source port through its ordered shaft sections to the reported input before publishing the check. [Decision](evidence/driveline-check-graph.json)

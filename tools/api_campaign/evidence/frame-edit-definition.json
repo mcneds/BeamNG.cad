@@ -1,0 +1,28 @@
+{
+  "gate": "frame-edit-definition",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "2944a262d0407094a62bd8fefa4fab140721efdb",
+  "base": "a9ae074c6786bd693c49e4824e2073db81772f82",
+  "run": "api-linked-20261215-003059-1e2dd25e",
+  "assemblySha256": "64618c70be2609424fa1c25d30cd413776e0f5b0dcd68d6a1f0b9160be7eaf6a",
+  "fixture": "tools/api_campaign/Test-FrameDefinition.ps1",
+  "receiptSha256": {
+    "capture.receipt.json": "44d88142a2813213a332b0991fa83481d17fffadd3e47d3d81b3130985f45af6",
+    "hull.receipt.json": "90cf5c4e0df0c46039eb6e6e601d3a50da1fdbc96e42d7ea29f29e7afd4fe0d2",
+    "remove.receipt.json": "551fbf5595d9aab8ae46b0f94254967af15a07ce032c31c1235ef3b2e92c23a6"
+  },
+  "operations": {
+    "frame.editDefinition": [
+      "use-current-selection",
+      "remove-assignment",
+      "reset-hull-defaults"
+    ]
+  },
+  "checks": [
+    "Registration disabled. Ran the Frame editor on a managed assembly fixture on an inactive Windows desktop. Compared the public client and production buttons after restoring identical input bytes. Matched full serialized receipts and saved and backup hashes for replacement, delayed reset and removal.",
+    "Reopened each result and checked active frame ID, selection, grid width and length, weld in metres, unchanged alternative configuration, separate vehicle project and zero CAD writes. Checked first capture with absent file and new identity.",
+    "Refused wrong owners, frame, version, invalid mode, non-finite weld, repeated commit, stale document and file. Cancelled the client and the editor. Changed selection during confirmation and changed CAD or preparation while the timer was pending. No unintended file or backup changes."
+  ],
+  "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence."
+}
