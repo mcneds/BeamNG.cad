@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T01:08:28Z",
+  "observed": "2026-12-15T01:12:13Z",
   "next": "Compare body moves between the frame and Tabs through the editor and client. Trace the 106 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -425,7 +425,7 @@
       "label": "Save or remove a frame definition in the active configuration",
       "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing.",
       "evidence": "evidence/frame-edit-definition.json",
-      "evidenceSha256": "3c03acede1e9c0556b54739431e502a2048d3fa6fef72afa23db7c5e62d3559f"
+      "evidenceSha256": "f6f1d6fbca2ee41bfd049b43d685f8cf8444fddbc15fe9a8288933324b89ec52"
     },
     {
       "id": "offline-experiments",

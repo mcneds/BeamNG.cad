@@ -24,5 +24,31 @@
     "Reopened each result and checked active frame ID, selection, grid width and length, weld in metres, unchanged alternative configuration, separate vehicle project and zero CAD writes. Checked first capture with absent file and new identity.",
     "Refused wrong owners, frame, version, invalid mode, non-finite weld, repeated commit, stale document and file. Cancelled the client and the editor. Changed selection during confirmation and changed CAD or preparation while the timer was pending. No unintended file or backup changes."
   ],
-  "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence."
+  "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence.",
+  "integrated": {
+    "applicationRevision": "11bd19ca699abdb21bf6e7c84d8ffca85b67e376",
+    "base": "12981aeb4225722f1ba404dd8ef0643f42105426",
+    "run": "api-linked-20261215-011022-5dcb7c27",
+    "assemblySha256": "55b0201c69c78edc94b1122b64fcdabfcb72f27f4890a5c98db809d389aff359",
+    "fixture": "tools/api_campaign/Test-FrameDefinition.ps1",
+    "receiptSha256": {
+      "capture.receipt.json": "27452659d3422f953ce0b7f3427a6469d53c935b25724ca643574dc0dd396902",
+      "hull.receipt.json": "302d9aeab72ba56e8315ebbd6f59d537fb4dc7692524d6091b29fda41672005c",
+      "remove.receipt.json": "aeb8e474e07409ccfcf64d54b2945f1bb671d5c61e2da9521bdfee96aec0ae10"
+    },
+    "operations": {
+      "frame.editDefinition": [
+        "use-current-selection",
+        "remove-assignment",
+        "reset-hull-defaults"
+      ]
+    },
+    "checks": [
+      "Registration disabled. Ran the Frame editor on a managed assembly fixture on an inactive Windows desktop. Compared the public client and production buttons after restoring identical input bytes. Matched full serialized receipts and saved and backup hashes for replacement, delayed reset and removal.",
+      "Reopened each result and checked active frame ID, selection, grid width and length, weld in metres, unchanged alternative configuration, separate vehicle project and zero CAD writes. Checked first capture with absent file and new identity.",
+      "Refused wrong owners, frame, version, invalid mode, non-finite weld, repeated commit, stale document and file. Cancelled the client and the editor. Changed selection during confirmation and changed CAD or preparation while the timer was pending. No unintended file or backup changes.",
+      "Shared the saved frame occurrence and solid checks with the editor. Changed the owning occurrence after review and required a foreign_body refusal before publishing."
+    ],
+    "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence."
+  }
 }
