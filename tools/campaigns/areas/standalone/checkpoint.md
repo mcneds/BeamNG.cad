@@ -2,11 +2,11 @@
 
 ## Current decision
 
-The Phase 1 viewer and builder pass on the extracted desktop MSI at the reviewed Roadster inputs. The final acceptance gate is the [Windows installer workflow](../../../../.github/workflows/installer.yml) on this revision. Require a successful `desktop-install` job with a fresh Windows runner, no checkout, no SolidWorks, the Start menu entry and the installed rebuild receipt. A staging test alone leaves the installation decision open.
+Phase 1 passes for the prepared Analytic Roadster. The [clean Windows installation](https://github.com/mcneds/BeamNG.cad/actions/runs/49614329668/job/152794146618) tested PR head `25c91e2` against `2e21d9e`. The Windows Server 2025 runner had no source checkout or SolidWorks. The MSI installed the Start menu shortcut, desktop and workers. The tests loaded the installed assemblies and used the installed Python for editing and export. The [installer workflow](../../../../.github/workflows/installer.yml) repeats this gate on each full verification.
 
 ## Next outcome
 
-When the clean runner confirms installation, stop at Phase 1. [Unified automation](procedure.md#phase-2--unified-automation) requires a separate goal. Live CAD, release distribution and runtime qualification remain open.
+Stop at Phase 1. [Unified automation](procedure.md#phase-2--unified-automation) requires a separate goal. Live CAD, release distribution and runtime qualification remain open.
 
 ## Phase 1 evidence
 
@@ -15,6 +15,8 @@ Phase 0 landed in [#163](https://github.com/mcneds/BeamNG.cad/pull/163) at `24a2
 - **Viewing.** The extracted MSI loaded 33 components and 70 named points. The center pick resolved to the floor, hiding removed the hit and restoring returned it. Duplicate frame and floor names resolved by ID. The coincident left front hub and shaft required an explicit owner choice. The source workspace check covered all four coincident pairs and 62 bodies.
 - **Editing.** A stale snapshot failed with `snapshot_mismatch` and a foreign owner failed with `missing_component`. The editor saved 650 mm on `accessory` in a child. A second desktop instance reopened it. Cancelling a build left the requested directory absent. The parent file inventory and reviewed definition bytes matched the originals.
 - **Rebuilding.** The extracted worker used CPython 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Pillow 13.0.0. The local `capture-build.json` bound the parent to child `54f365aeee4395a919068d8a243c85bc3f5c43ff812e2f922d1aad7c95175cb0`. The archive matched the receipt and contained a Seat camera driven by a 0.65 m default. Compare each fresh ZIP with its own receipt. The [installed test](Test-Desktop.ps1) and [export comparison](check_export.py) run against the installed files using the same criteria.
+
+The installed and extracted applications produced the same child. The installed `capture-build.json` recorded ZIP SHA-256 `0863445cef934e8a65b325457b5f1f361f26e58ccd334d1d0fa65a88d0475e4d`. The [Windows references](../../../benchmarks/producer-references.json) distinguish builds 19045 and 26100. Removing only the new `variables` and `camerasInternal` tables from the local Roadster part restored the exact 19045 baseline. Adding those same tables to the verified 26100 baseline reproduced the installed physics SHA-256 `f53d7ac16d259623237d574425a0f72866d959429f2d452b1c3e94586ce95992`. Both comparisons used the [benchmark physics digest](../../../benchmarks/check_vehicle_workflow.py) without rounding.
 
 Review of [#172](https://github.com/mcneds/BeamNG.cad/pull/172) exposed a saved camera with a foreign owner that initially reached the ready state. The updated desktop refused both this capture and a correctly re-pinned capture with a 3.5 m camera, preserving the prior selection. The first clean installation stopped at MSI 1619 on a mixed-separator path. The job now resolves the full Windows filename before invoking Windows Installer.
 
