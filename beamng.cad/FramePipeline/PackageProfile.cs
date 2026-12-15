@@ -50,7 +50,8 @@ namespace BeamNG.Cad.FramePipeline
         // Its private settings location cannot be supplied by a project client.
         internal static PackageProfileReceipt Commit(SavedProjectOpening review, string path, string previous,
             string name, string brand, string author, string description, string configuration,
-            string previewImage, string previewSha256)
+            string previewImage, string previewSha256,
+            Action<SavedFileBatch, PackageProfileReceipt, byte[]> plan = null, Action<PackageProfileReceipt> verify = null)
         {
             var fields = new[] { name, brand, author, description, configuration };
             if (fields.Any(s => s == null || s.Trim().Length > 2000) ||
@@ -84,9 +85,12 @@ namespace BeamNG.Cad.FramePipeline
                 result.ProfileSha256 = ModPackage.Hash(bytes);
                 var files = new SavedFileBatch(Stale, "profile_recovery_required");
                 if (review == null) Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
-                files.Plan(path, previous, bytes.ToArray());
+                var contents = bytes.ToArray();
+                files.Plan(path, previous, contents);
+                plan?.Invoke(files, result, contents);
                 result.CleanupPending = files.Commit(() => {
                     if (SavedFileBatch.Pin(path) != result.ProfileSha256) throw Stale();
+                    verify?.Invoke(result);
                 });
                 return result;
             }
