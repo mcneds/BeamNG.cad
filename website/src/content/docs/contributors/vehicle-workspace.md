@@ -7,6 +7,8 @@ sidebar:
 
 Use the Windows workspace to inspect an assembly and review the points that each component needs. A **raw import** starts with mesh files and named measurements. A **prepared capture** already has component IDs, physical assignments and a calibrated frame. The seat editor uses the prepared capture.
 
+For a prepared vehicle, [install the Windows desktop](/start/install/#open-a-prepared-vehicle-without-solidworks) to view, edit and export a capture with the bundled workers. The source workflow below also supports raw inputs.
+
 ## Try the shorter point list
 
 Run these commands from the repository root in Windows PowerShell. Use a .NET SDK with .NET Framework 4.7.2 build support and the [Roadster Python environment](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/README.md#verify-a-fresh-checkout) on PATH. The checks run without SolidWorks or BeamNG.

@@ -122,8 +122,84 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  desktop-build:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: windows-2025
+    outputs:
+      artifact: ${{ steps.stage.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Prepare the desktop runtime and installer toolchain
+        run: |
+          python -m pip install uv==0.13.15
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv python install 3.12.16
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet tool install wix --version 6.0.2 --tool-path "$env:RUNNER_TEMP/wix-bin"
+          "$env:RUNNER_TEMP/wix-bin" >> $env:GITHUB_PATH
+      - name: Stage the desktop MSI and isolated verification inputs
+        id: stage
+        run: |
+          $area = 'tools/campaigns/areas/standalone'
+          $kit = New-Item -ItemType Directory "$env:RUNNER_TEMP/desktop-kit"
+          ./installer/Build-Desktop.ps1 -OutputDirectory "$env:RUNNER_TEMP/desktop" -BuildNumber $env:GITHUB_RUN_NUMBER
+          dotnet build "$area/DesktopChecks.csproj" -c Release -p:XCadRegDll=false -o "$env:RUNNER_TEMP/checks"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item "$env:RUNNER_TEMP/desktop/BeamNG.cad.Desktop.msi", "$env:RUNNER_TEMP/checks/DesktopChecks.dll",
+            "$area/Test-Desktop.ps1", "$area/check_export.py", 'tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip' $kit
+          "name=BeamNG.cad-Desktop-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.stage.outputs.name }}
+          path: ${{ runner.temp }}/desktop-kit/
+          if-no-files-found: error
+
+  desktop-install:
+    needs: desktop-build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.desktop-build.outputs.artifact }}
+          path: ${{ runner.temp }}/desktop-kit
+      - name: Install and rebuild the Roadster without a checkout
+        shell: powershell
+        run: |
+          $kit = Join-Path $env:RUNNER_TEMP 'desktop-kit'
+          $app = "$env:ProgramFiles\BeamNG.cad Desktop"
+          $native = 'HKLM:\SOFTWARE\SolidWorks'
+          if ((Test-Path $app) -or (Test-Path $native) -or (Test-Path .git) -or (Test-Path beamng.cad)) {
+            throw 'Expected a clean Windows runner without a checkout or SOLIDWORKS.'
+          }
+          $msi = (Get-Item -LiteralPath "$kit\BeamNG.cad.Desktop.msi").FullName
+          $install = Start-Process msiexec.exe -WindowStyle Hidden -Wait -PassThru -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$env:RUNNER_TEMP\desktop-install.log`""
+          if ($install.ExitCode) { throw "Desktop installation failed with $($install.ExitCode)" }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'BeamNG.cad Desktop.lnk'
+          if (!(Test-Path $shortcut) -or (Test-Path $native) -or (Test-Path "$app/beamng.cad.dll")) {
+            throw 'Desktop shortcut missing or CAD integration installed.'
+          }
+          & "$kit/Test-Desktop.ps1" -Application $app -WorkDirectory "$env:RUNNER_TEMP/result" -Checks "$kit/DesktopChecks.dll" -Archive "$kit/capture.zip"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/result/export/capture-build.json
+            ${{ runner.temp }}/desktop-install.log
+          retention-days: 7
+
   package:
-    needs: [scope, package-build]
+    needs: [scope, package-build, desktop-install]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -132,8 +208,10 @@ jobs:
           SCOPE_RESULT: ${{ needs.scope.result }}
           FULL: ${{ needs.scope.outputs.full }}
           BUILD_RESULT: ${{ needs.package-build.result }}
+          DESKTOP_RESULT: ${{ needs.desktop-install.result }}
         run: |
           test "$SCOPE_RESULT" = success
+          test "$DESKTOP_RESULT" = "$BUILD_RESULT"
           case "$FULL" in
             true) test "$BUILD_RESULT" = success ;;
             false) test "$BUILD_RESULT" = skipped; echo 'Prose profile passed; installer omitted.' ;;

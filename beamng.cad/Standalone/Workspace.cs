@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Media3D;
 
 [assembly: InternalsVisibleTo("WorkspaceChecks")]
+[assembly: InternalsVisibleTo("DesktopChecks")]
 
 namespace BeamNG.Cad.Standalone
 {
@@ -22,6 +23,8 @@ namespace BeamNG.Cad.Standalone
         public string PointError { get; set; }
         public CameraSettings Camera { get; set; }
         public string Configuration { get; set; }
+        public string ProjectId { get; set; }
+        public string Snapshot { get; set; }
         public bool Neutral { get; set; }
         public PointRequest[] Requests { get; set; }
 
@@ -73,8 +76,13 @@ namespace BeamNG.Cad.Standalone
         private readonly Button edit = new Button { Name = "EditSeatCamera", Text = "Seat camera...", AutoSize = true };
         private string selection;
 
-        internal Workspace(VehicleScene data)
+        private readonly Action<Dictionary<string, object>> saveEdit;
+
+        internal Workspace(VehicleScene data) : this(data, WriteEdit) { }
+
+        internal Workspace(VehicleScene data, Action<Dictionary<string, object>> saveEdit)
         {
+            this.saveEdit = saveEdit;
             Text = "Vehicle workspace | " + data.Configuration;
             Size = new System.Drawing.Size(1080, 720);
             MinimumSize = new System.Drawing.Size(760, 440);
@@ -242,7 +250,7 @@ namespace BeamNG.Cad.Standalone
             var cancel = new Button { Name = "CancelCamera", Text = "Cancel", AutoSize = true };
             save.Click += (sender, e) =>
             {
-                WriteEdit(editor);
+                saveEdit(CameraChange(editor));
                 Close();
             };
             cancel.Click += (sender, e) =>
@@ -258,23 +266,34 @@ namespace BeamNG.Cad.Standalone
             edit.Enabled = false;
         }
 
-        private static void WriteEdit(SeatCameraEditor editor)
+        private static Dictionary<string, object> CameraChange(SeatCameraEditor editor)
         {
             var change = new Dictionary<string, object>
             {
                 ["parameter"] = "seatCamera", ["componentId"] = editor.ComponentId
             };
             if (editor.ComponentId != null) change["heightM"] = editor.HeightM;
+            return change;
+        }
+
+        private static void WriteEdit(Dictionary<string, object> change)
+        {
             using (var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
                 output.Write(new JavaScriptSerializer().Serialize(change));
         }
 
         [STAThread]
-        private static int Main()
+        private static int Main(string[] args)
         {
             try
             {
                 Application.EnableVisualStyles();
+                if (args.Contains("--desktop") || !Console.IsInputRedirected)
+                {
+                    using (var desktop = new Desktop())
+                        Application.Run(desktop);
+                    return 0;
+                }
                 using (var workspace = new Workspace(VehicleScene.Read()))
                     Application.Run(workspace);
                 return 0;

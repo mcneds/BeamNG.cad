@@ -1,0 +1,25 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="BeamNG.cad Desktop" Manufacturer="BeamNG.cad" Version="$(var.Version)"
+           UpgradeCode="2BE4B2A1-C0E0-4C7B-BCE1-F6D4EF84ADA1" Scope="perMachine">
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer desktop is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="DESKTOPROOT" Name="BeamNG.cad Desktop" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Desktop" Title="BeamNG.cad Desktop" Level="1">
+      <ComponentGroupRef Id="DesktopFiles" />
+    </Feature>
+    <ComponentGroup Id="DesktopFiles" Directory="DESKTOPROOT">
+      <Files Include="$(var.Payload)\**">
+        <Exclude Files="$(var.Payload)\VehicleWorkspace.exe" />
+      </Files>
+      <Component Id="Workspace">
+        <File Id="WorkspaceExe" Source="$(var.Payload)\VehicleWorkspace.exe" KeyPath="yes">
+          <Shortcut Id="DesktopLaunch" Directory="ProgramMenuFolder" Name="BeamNG.cad Desktop"
+                    WorkingDirectory="DESKTOPROOT" Arguments="--desktop" Advertise="yes" />
+        </File>
+      </Component>
+    </ComponentGroup>
+  </Package>
+</Wix>
