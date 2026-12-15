@@ -15,6 +15,8 @@ public sealed class MaterialAssemblyFixture
     public interface FixtureFace : Face2, Entity { }
     public readonly object[] Datums = new object[9];
     public int[] PointSelection;
+    public bool RejectSecondHighlight;
+    public readonly List<object> Highlighted = new List<object>();
     public double ShiftCap;
     public int ChangedDatum = -1;
     public double ShiftDatum;
@@ -106,6 +108,18 @@ public sealed class MaterialAssemblyFixture
             return null;
         });
         var selection = Stub<SelectionMgr>(call => {
+            if(call.MethodName=="AddSelectionListObject")
+            {
+                if (RejectSecondHighlight && Highlighted.Count==1) return false;
+                Highlighted.Add(call.Args[0]);SelectionMark=0;return true;
+            }
+            if(Highlighted.Count>0)
+            {
+                if(call.MethodName=="GetSelectedObjectCount2")return Highlighted.Count;
+                if(call.MethodName=="GetSelectedObject6")return Highlighted[(int)call.Args[0]-1];
+                if(call.MethodName=="GetSelectedObjectsComponent4")
+                    return WrongHighlightOwner || ReferenceEquals(Highlighted[(int)call.Args[0]-1], Datums[3]) ? otherOccurrence : component;
+            }
             if (PointSelection!=null)
             {
                 if (call.MethodName=="GetSelectedObjectCount2") return PointSelection.Length;
@@ -277,7 +291,7 @@ public sealed class MaterialAssemblyFixture
                 case "get_ConfigurationManager": return manager;
                 case "get_Extension": return extension;
                 case "get_SelectionManager": return selection;
-                case "ClearSelection2": Selected.Clear(); return null;
+                case "ClearSelection2": Highlighted.Clear(); Selected.Clear(); return null;
             }
             return null;
         });

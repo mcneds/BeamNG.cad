@@ -232,6 +232,28 @@ and a non-wheel device in the authored fixed-axis graph and repeat.
 Switch configurations and projects while a draft is pending. Check both
 files and backups. Verify contact, approval and downstream behavior separately.
 
+### Compare joint decisions
+
+Run `tools/api_campaign/Test-JointDecisions.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a registration-disabled build on the background desktop in Windows PowerShell
+STA. Use an unused directory. Compare production clicks with the independent
+client, including the midpoint, retained anchor ID, whole groups and moving
+members, limits, saved parameters, project and backup. Check rejection before
+writes for stale scans, wrong owners, shared datums, invalid input and locks.
+
+For native acceptance have the SolidWorks owner use disposable copies of the
+same assembly and project with a reviewed mate pair and a mount request.
+Record build, input hashes, document, configuration, stamp and selected
+persistent references. Capture the same two points, approve the scanned
+joint and replace the non-rack table by each route, reopening after each save.
+Compare point and motion in SI units, component, member, mate and binding IDs,
+effective parameters, saved and backup hashes, and receipts. Highlight a
+captured point, a mate pair and a physical group. Verify exact occurrences,
+zoom, and restoration of a marked selection after one entity fails. Rebuild the model
+between scan and approval, then try a shared mount and a foreign selection.
+Require actionable refusals and unchanged project, backup and CAD. Exercise
+hover and F1 on each control and verify the operation and reverse links.
+
 ### Compare reviewed joint bindings
 
 Start an isolated development run. Build the add-in with registration disabled.

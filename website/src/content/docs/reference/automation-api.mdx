@@ -612,6 +612,38 @@ with no changes. A rejected choice leaves the batch unsaved. If the model
 or project changes, inspect the new revision before submitting again.
 See [Review frame attachments](/guides/joints/#review-frame-attachments).
 
+## Capture points and approve motion
+
+On the owning SolidWorks thread, start from a saved project and the current
+assembly path, configuration and update stamp. Select one point or the pair
+for a midpoint on the physical group.
+
+```csharp
+var review = SavedProjectOpening.Open(path, projectId, projectSha256);
+var point = JointBindings.CapturePoint(app, review, document, configuration,
+    stamp, requestId, groupId, token, version: 1);
+review = SavedProjectOpening.Open(path, projectId, point.SavedProjectSha256);
+var motion = JointBindings.Approve(app, review, document, configuration,
+    stamp, jointId, token, version: 1);
+```
+
+Recapturing replaces the binding with a direct point. A private mount retains
+its ID. Release other references before replacing a shared mount. Approval
+checks the joint owners and active mate scan. Compare the centre in metres,
+axis, member IDs and limits in metres for translation or radians for rotation.
+Approval leaves the choice of hardpoint binding to you.
+
+To highlight a saved request, joint or panel, pass its ID to
+`JointBindings.Show(app, review, document, configuration, stamp, entry, token)`.
+Use `panel:` followed by the group ID for a physical assignment. Inspect
+`SelectedCount`, the metre position if available, and `Assignment` for a group.
+A failed second selection restores the original items and selection marks.
+
+For **Save parameters**, pass the reopened project and the complete table of
+non-rack SI values to `JointBindings.SetParameters(review, values, token)`.
+Omitting a key removes it. Rack travel and speed stay under Suspension Setup.
+Inspect `ParametersSI` before regenerating the package.
+
 ## Bind reviewed joints and mirror hardpoints
 
 Use the saved project identity and SHA-256 you inspected. Select the hardpoint

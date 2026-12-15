@@ -62,7 +62,7 @@
     },
     {
       "controls": ["capture-selected-cad-point", "bind-reviewed-joint", "bind-selected-joint", "scan-native-mates"],
-      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:BindHardpointJoint"],
+      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:JointBindings.CapturePoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:BindHardpointJoint"],
       "effect": "Scan native mates, capture a point or midpoint and bind an approved joint centre in the joint workspace.",
       "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
     },
@@ -290,7 +290,7 @@
     },
     {
       "controls": ["save-parameters"],
-      "sites": ["UI/JointParametersPanel:Save parameters", "UI/ComponentWorkflow:project.JointWorkspace.Parameters=editor.Values"],
+      "sites": ["UI/JointParametersPanel:SaveJointParameters", "UI/ComponentWorkflow.Joints:JointBindings.SetParameters"],
       "effect": "Accept validated joint parameters and save the workspace.",
       "check": "Compare values and units after reload. Cancel or reject invalid fields without saving."
     },
@@ -464,13 +464,13 @@
     },
     {
       "controls": ["approve-joint", "positioning-only", "use-for-physics"],
-      "sites": ["UI/ComponentWorkflow.Joints:ApproveJoint", "UI/ComponentWorkflow.Joints:ScanJoints", "UI/JointWorkspacePanel:Approve joint"],
+      "sites": ["UI/ComponentWorkflow.Joints:ApproveJoint", "UI/ComponentWorkflow.Joints:ScanJoints", "UI/JointWorkspacePanel:ApproveJoint"],
       "effect": "Approve a joint or change contributing mate flags and rescan.",
       "check": "Compare effective membership and invalidate obsolete approval after mate changes."
     },
     {
       "controls": ["highlight-cad"],
-      "sites": ["UI/JointWorkspacePanel:Highlight"],
+      "sites": ["UI/JointWorkspacePanel:HighlightJoint", "UI/ComponentWorkflow.Joints:JointBindings.Show"],
       "effect": "Highlight joint references in the owning CAD assembly.",
       "check": "Compare selected mates. Preserve selection on stale configuration refusal."
     },

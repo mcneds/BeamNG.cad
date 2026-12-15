@@ -95,8 +95,24 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class JointParametersPanel
+    {
+        void IJointParametersPanelCommands.SaveJointParameters() => Save();
+    }
+
     internal sealed partial class JointWorkspacePanel
     {
+        void IJointWorkspacePanelCommands.HighlightJoint() => HighlightSelectedEntry();
+        private void HighlightSelectedEntry()
+        {
+            if (list.SelectedItem is Entry selected) HighlightRequested?.Invoke(selected.Id);
+        }
+        void IJointWorkspacePanelCommands.CaptureJointPoint() => WithRequest(CaptureRequested);
+        void IJointWorkspacePanelCommands.ApproveJoint() => ApproveSelectedJoint();
+        private void ApproveSelectedJoint()
+        {
+            if (SelectedJoint != null) ApproveRequested?.Invoke(SelectedJoint.Id);
+        }
         void IJointWorkspacePanelCommands.BindHardpointJoint() => WithRequest(BindJointRequested);
         void IJointWorkspacePanelCommands.MirrorPoint() => WithRequest(MirrorRequested);
         void IJointWorkspacePanelCommands.RemovePointMirror() => WithRequest(RemoveMirrorRequested);

@@ -52,18 +52,28 @@ namespace BeamNG.Cad.UI
             if(Selected!=null&&choices.Contains(Selected))return Selected;
             throw new InvalidOperationException("Select the physical CAD group for "+request.Label+" first.");
         }
+        private SavedProjectOpening ReviewJointProject() => SavedProjectOpening.Open(project.FilePath,
+            project.Identity.Id, project.OpenedRevision, requiredDocument:selection.Document,
+            expectedNamespace:project.Identity.Namespace);
+
+        private void CaptureRequestedPoint(JointRequest request) => Run(() => {
+            CaptureJointPoint(request);
+            return Task.CompletedTask;
+        });
+        private void ApproveRequestedJoint(string id) => Run(() => {
+            ApproveJoint(id);
+            return Task.CompletedTask;
+        });
+
         private void CaptureJointPoint(JointRequest request)
         {
-            var owner=RequestOwner(request);var anchor=new MountAnchors(app,model).Capture(owner,request.Label);
-            var previous=project.JointWorkspace.Bindings.FirstOrDefault(b=>b.Request==request.Id);
-            if(previous?.AnchorId!=null)
-            {
-                anchor.Id=previous.AnchorId;project.Anchors.RemoveAll(a=>a.Id==anchor.Id);
-            }
-            project.Anchors.Add(anchor);project.JointWorkspace.Bindings.RemoveAll(b=>b.Request==request.Id);
-            project.JointWorkspace.Bindings.Add(new HardpointBinding {Request=request.Id,ComponentId=owner.Id,AnchorId=anchor.Id});
-            project.JointWorkspace.Mode="authored";Save();RefreshLists();status.Text=request.Label+": CAD reference saved.";
+            LastJointBinding = null;
+            var owner = RequestOwner(request);
+            ShowBinding(JointBindings.CapturePoint(app, ReviewJointProject(), selection.Document,
+                selection.Configuration, model.GetUpdateStamp(), request.Id, owner.Id, cancel.Token));
+            status.Text = request.Label + ": CAD reference saved.";
         }
+
         internal JointBindingReceipt LastJointBinding { get; private set; }
 
         private void ShowBinding(JointBindingReceipt receipt)
@@ -128,43 +138,46 @@ namespace BeamNG.Cad.UI
                     request.Id, owner.Id, selected.Id, point, reference));
             }
         }
+        internal JointDecisionReceipt LastJointDecision { get; private set; }
+
         private void ApproveJoint(string id)
         {
-            var joint=project.JointWorkspace.Joints.Single(j=>j.Id==id);
-            if(!JointBindings.Supported(joint))
-                throw new InvalidOperationException("Resolve the unsupported/conflicting mate arrangement before approval: "+joint.Issue);
-            if(joint.Source=="mates"&&(project.JointWorkspace.ScanStamp!=model.GetUpdateStamp()||project.JointWorkspace.ScanConfiguration!=model.ConfigurationManager.ActiveConfiguration.Name))
-                throw new InvalidOperationException("CAD changed since the scan. Scan native mates again before approving.");
-            joint.Status="approved";Save();RefreshLists();
+            LastJointDecision = null;
+            LastJointDecision = JointBindings.Approve(app, ReviewJointProject(), selection.Document,
+                selection.Configuration, model.GetUpdateStamp(), id, cancel.Token);
+            project = LastJointDecision.SavedProject;
+            RefreshLists();
+            status.Text = "Joint approved. Check the definition before building.";
         }
-        private void HighlightJoint(string id)
+
+        private Task EditJointParameters()
         {
-            var binding=project.JointWorkspace.Bindings.FirstOrDefault(b=>b.Request==id);
-            var joint=project.JointWorkspace.Joints.FirstOrDefault(j=>j.Id==id||j.Id==binding?.JointId);
-            var owner=id.StartsWith("panel:")?id.Substring(6):binding?.ComponentId??joint?.Child;
-            var component=project.Components.FirstOrDefault(c=>c.Id==owner);
-            if(component==null)throw new InvalidOperationException("Bind this request to actual CAD before highlighting it.");
-            var anchor=project.Anchors.FirstOrDefault(a=>a.Id==binding?.AnchorId);
-            var references=anchor?.References??project.JointWorkspace.Mates.Where(m=>joint?.MateIds.Contains(m.Id)==true)
-                .SelectMany(m=>m.Entities).Select(e=>e.Reference).Where(r=>!string.IsNullOrEmpty(r)).Distinct().ToList();
-            if(references.Count>0)
+            LastJointDecision = null;
+            var review = ReviewJointProject();
+            using var editor = new JointParametersPanel(review.Project.JointWorkspace.Parameters);
+            if (editor.ShowDialog(this) == DialogResult.OK)
             {
-                var geometry=new List<object>();
-                foreach(var reference in references)
-                {
-                    int state;var entity=model.Extension.GetObjectByPersistReference3(Convert.FromBase64String(reference),out state);
-                    if(entity==null||state!=0)throw new InvalidOperationException("This joint reference no longer resolves. Scan mates or recapture the CAD point.");
-                    geometry.Add(entity);
-                }
-                model.ClearSelection2(true);var manager=(SelectionMgr)model.SelectionManager;
-                foreach(var entity in geometry)manager.AddSelectionListObject(entity,manager.CreateSelectData());
-                model.ViewZoomToSelection();model.GraphicsRedraw2();
-                var point=anchor?.Position??joint?.Center;
-                status.Text="Selected the saved joint geometry"+(point==null?".":"; centre in BeamNG metres: "+string.Join(", ",point.Select(p=>p.ToString("F4",System.Globalization.CultureInfo.InvariantCulture))));
-                return;
+                LastJointDecision = JointBindings.SetParameters(review, editor.Values, cancel.Token);
+                project = LastJointDecision.SavedProject;
+                RefreshLists();
+                status.Text = "Saved physical parameters. Regenerate the package before testing.";
             }
-            selection.Show(Assignment(component));model.ViewZoomToSelection();model.GraphicsRedraw2();
+            return Task.CompletedTask;
         }
+
+        internal JointSelectionReceipt LastJointSelection { get; private set; }
+
+        private void HighlightRequestedEntry(string id) => Run(() => {
+            LastJointSelection = null;
+            LastJointSelection = JointBindings.Show(app, ReviewJointProject(), selection.Document,
+                selection.Configuration, model.GetUpdateStamp(), id, cancel.Token);
+            var point = LastJointSelection.CenterMetres;
+            status.Text = LastJointSelection.Assignment != null ? "Selected the saved physical group." :
+                "Selected the saved joint geometry" + (point == null ? "." : ". Centre in BeamNG metres " +
+                    string.Join(", ", point.Select(p => p.ToString("F4", System.Globalization.CultureInfo.InvariantCulture))));
+            return Task.CompletedTask;
+        });
+
         private Task EditMovingMembers()=>EditMovingMembers(Required());
 
         private Task EditMovingMembers(ComponentDefinition component)

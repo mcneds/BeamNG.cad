@@ -952,8 +952,11 @@
       "id": "capture-selected-cad-point",
       "group": "Materials and joints",
       "label": "Capture selected CAD point",
-      "description": "Bind the current CAD point to the selected datum request.",
-      "coverage": "planned"
+      "description": "Save the selected CAD point or midpoint on the requested group. Release shared mounts before replacing their references.",
+      "coverage": "public",
+      "operations": [
+        "joint.capturePoint"
+      ]
     },
     {
       "id": "bind-reviewed-joint",
@@ -1010,8 +1013,11 @@
       "id": "approve-joint",
       "group": "Materials and joints",
       "label": "Approve joint",
-      "description": "Mark the selected joint as reviewed for physics generation.",
-      "coverage": "planned"
+      "description": "Approve the reviewed centre and axis for the selected joint. Rescan if a contributing mate changed.",
+      "coverage": "public",
+      "operations": [
+        "joint.approve"
+      ]
     },
     {
       "id": "positioning-only",
@@ -1031,8 +1037,11 @@
       "id": "highlight-cad",
       "group": "Materials and joints",
       "label": "Highlight CAD",
-      "description": "Show the selected item's source geometry in SolidWorks.",
-      "coverage": "planned"
+      "description": "Select the saved mount, contributing mate geometry or physical panel group. Rescan or recapture stale references.",
+      "coverage": "public",
+      "operations": [
+        "joint.show"
+      ]
     },
     {
       "id": "mirror-left-to-right",
@@ -1058,8 +1067,11 @@
       "id": "save-parameters",
       "group": "Materials and joints",
       "label": "Save parameters",
-      "description": "Save the edited joint parameters.",
-      "coverage": "planned"
+      "description": "Save the complete SI parameter table. Use Suspension Setup for rack travel and speed.",
+      "coverage": "public",
+      "operations": [
+        "joint.setParameters"
+      ]
     },
     {
       "id": "palette",
@@ -2924,6 +2936,121 @@
           ],
           "handledBy": "solidworks",
           "reply": "Changed group IDs, weld reviews, saved modes, support status, input and saved revisions and cleanup details"
+        }
+      },
+      {
+        "id": "joint.show",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Show",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Current saved assembly on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, saved project opening, active document, configuration, stamp, request ID, joint ID or panel:GROUP and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Current captured mount, scanned mate references or physical component assignment"
+        ],
+        "outputs": [
+          "Selected geometry and zoom, request or joint identity, mount, mate IDs, selected count and centre in metres when applicable",
+          "For a physical group the nested component.showAssignment receipt identifies the selection."
+        ],
+        "direction": {
+          "requestFrom": [
+            "Joint workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect the highlighted geometry. Recapture stale points or rescan stale mates."
+        }
+      },
+      {
+        "id": "joint.capturePoint",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.CapturePoint",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly on the owning STA",
+          "Select a point or two midpoint references on the request owner."
+        ],
+        "inputs": [
+          "Version 1, saved project opening, document path, configuration, update stamp, request ID, component ID and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Assigned component with the requested role and current CAD references",
+          "Release all other uses of a previous anchor before replacing it."
+        ],
+        "outputs": [
+          "Previous and saved binding, resolved position in metres, catalog and project SHA-256 digests and pending cleanup"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Joint workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Review the saved request and anchor, then bind a reviewed joint if required."
+        }
+      },
+      {
+        "id": "joint.approve",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Approve",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, saved project opening, document path, configuration, update stamp, joint ID and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Supported joint with a finite centre, usable axis where applicable and no unresolved issue",
+          "For scanned joints the current scan must contain the contributing mates on the reviewed groups and members."
+        ],
+        "outputs": [
+          "Status transition, component and member IDs, mate IDs and source hashes, joint kind, centre in metres, axis and applicable limits in metres or radians, project SHA-256 digests and pending cleanup"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Joint workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Check the saved definition or resolve the reported conflict and rescan."
+        }
+      },
+      {
+        "id": "joint.setParameters",
+        "host": "headless",
+        "entryPoint": "BeamNG.Cad.Preparation.JointBindings.SetParameters",
+        "dependencies": [
+          "Installed add-in assembly"
+        ],
+        "liveContext": [],
+        "inputs": [
+          "Version 1, saved project opening, complete dictionary of non-rack keys and finite SI values and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Current project revision and reviewed parameter keys from the applicable definition",
+          "Use Suspension Setup to change rack settings."
+        ],
+        "outputs": [
+          "Effective SI parameter table including retained rack settings, project identity and SHA-256 digests and pending cleanup"
+        ],
+        "direction": {
+          "requestFrom": [
+            "Joint workspace",
+            "project automation"
+          ],
+          "handledBy": "headless",
+          "reply": "Review the reopened parameters and regenerate the package."
         }
       },
       {

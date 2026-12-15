@@ -24,6 +24,10 @@ test('older button links explain the current action outside the live inventory',
 });
 
 for (const [anchor, id, label] of [
+  ['approve-joint', 'joint.approve', 'Approve joint'],
+  ['highlight-cad', 'joint.show', 'Highlight CAD'],
+  ['capture-selected-cad-point', 'joint.capturePoint', 'Capture selected CAD point'],
+  ['save-parameters', 'joint.setParameters', 'Save parameters'],
   ['bind-reviewed-joint', 'joint.bindReviewed', 'Bind reviewed joint'],
   ['bind-reviewed-joint', 'driveline.bindJoint', 'Bind reviewed joint'],
   ['moving-pieces-split-for-mates', 'member.inspect', 'Moving pieces / split for mates'],

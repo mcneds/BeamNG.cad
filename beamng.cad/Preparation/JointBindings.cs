@@ -80,7 +80,7 @@ namespace BeamNG.Cad.Preparation
         internal VehicleProject SavedProject { get; set; }
     }
 
-    public static class JointBindings
+    public static partial class JointBindings
     {
         public static JointBindingReceipt Bind(string path, string projectId, string projectSha256,
             string requestId, string componentId, string jointId, string point, string referenceId = null, int version = 1)
@@ -313,7 +313,7 @@ namespace BeamNG.Cad.Preparation
         }
 
         private static JointBindingReceipt Save(string path, string projectId, string pin, int version, string operation,
-            Func<VehicleProject, JointWorkspace, IReadOnlyList<JointRequest>, JointBindingChange[]> edit)
+            Func<VehicleProject, JointWorkspace, IReadOnlyList<JointRequest>, JointBindingChange[]> edit, Action verify = null)
         {
             if (version != 1) throw new ArgumentException("unsupported_version: supply version 1.");
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
@@ -336,7 +336,9 @@ namespace BeamNG.Cad.Preparation
                     receipt.Mode = project.JointWorkspace.Mode;
                     project.PlanSave(files);
                 }
+                verify?.Invoke();
                 receipt.CleanupPending = files.Commit(() => {
+                    verify?.Invoke();
                     var saved = VehicleProject.Load(path);
                     if (saved.Identity.Id != projectId || saved.Identity.Namespace != receipt.VehicleNamespace ||
                         saved.JointWorkspace.Mode != receipt.Mode) throw Stale();

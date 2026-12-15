@@ -68,6 +68,20 @@ the selected template preserves the reviewed motion. An approved joint that is
 neither used by the definition nor explicitly marked **Positioning only** is
 rejected.
 
+Use **Highlight CAD** to check the contributing geometry before approving a
+joint. Each occurrence must belong to one physical group. If two groups
+claim it, correct the assignments and rescan. After a rebuild, scan again
+before choosing **Approve joint**.
+
+**Capture selected CAD point** accepts one point or the midpoint of two
+points on the requested group. Replacing a point retains its ID. If another
+connection still uses it, release that reference or choose a different site
+before replacing it.
+
+**Save parameters** replaces the non-rack entries with the complete table in
+SI units. It preserves rack travel and speed. Edit those values in
+**Suspension Setup** and regenerate the package after changing the settings.
+
 The resulting definition supplies hardpoints and attachment data from which the
 vehicle builder creates the frame mounting plan. The reviewed-template route
 supplies those inputs from the selected file instead. Both need a compatible
