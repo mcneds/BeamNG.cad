@@ -1,0 +1,29 @@
+{
+  "gate": "package-copy-viewport",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "00a796fc7b4fe23f378965619d52f210a04d1faa",
+  "base": "abb5baa9b0b727f6832d309486db18c4fb97b0d7",
+  "run": "api-linked-20261215-151655-de40aeb5",
+  "assemblySha256": "71f5d68b76b2e7ca7bb71f3231cd048496dc5a0a84e2c3e3cc146df6b9527fea",
+  "fixture": "tools/api_campaign/Test-PackageCopy.ps1",
+  "receiptSha256": {
+    "viewport": "1dacde662b60fcbbfb6f666e51bc333ab12da312a7a51c149d7ef29fceb0244b",
+    "copies": "e8f56731206a2a470e5d1ee11c92a75435f3635155a665b291feab76bf503271"
+  },
+  "operations": {
+    "package.captureViewport": [
+      "capture-solidworks-viewport"
+    ],
+    "package.copyProject": [
+      "create-independent-mod-copy"
+    ]
+  },
+  "checks": [
+    "Production manager and public .NET caller with a managed assembly on an isolated desktop. Compared source bitmap and normalized 1024 by 576 JPEG digests, saved project and profile pins, active camera, cleanup and pending draft.",
+    "Checked camera motion and bitmap export failure through both callers. Verified the visible manager, previous draft, input files and backups. Refused wrong configuration, outdated model stamp, unsupported version and cancellation.",
+    "Compared metadata, independent namespace and project IDs, saved bytes, empty build references, source profile backup, assembly selection and reopened project. Normalized only independently generated identities, destinations and verified digests.",
+    "Refused occupied profile, conflicting assembly selection, stale profile and locked choice file through both callers with no unintended writes."
+  ],
+  "nativePending": "The managed fixture supplies pixels. Follow Compare viewport capture and independent project copies in tools/api_campaign/README.md on the release owner's native session."
+}

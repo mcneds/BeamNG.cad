@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T14:56:11Z",
-  "next": "Compare shaft measurements and driveline port edits through the editor and client. Trace the 92 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T15:20:48Z",
+  "next": "Compare shaft measurements and driveline port edits through the editor and client. Trace the 90 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -454,6 +454,13 @@
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local.",
       "evidence": "evidence/settings-apply-paths.json",
       "evidenceSha256": "b36208e8ac806b2ea03be1a9b4b5aa19f23824b7a67dfdf3bfda474cec1d4872"
+    },
+    {
+      "id": "package-copy-viewport",
+      "label": "Prepare the viewport image and select an independent vehicle project",
+      "acceptance": "Check the pending preview on the owning STA, then compare both callers on the same input. Reopen the copied project. Reject a changed view, occupied target and conflicting or locked selection without unintended writes.",
+      "evidence": "evidence/package-copy-viewport.json",
+      "evidenceSha256": "2d7fb56ee691f8202aaad3466903e949078a9c0ffd92f217f4114ab76d110526"
     },
     {
       "id": "offline-experiments",
