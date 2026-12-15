@@ -62,7 +62,7 @@
     },
     {
       "controls": ["capture-selected-cad-point", "bind-reviewed-joint", "bind-selected-joint", "scan-native-mates"],
-      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Joints:ScanJoints", "UI/ComponentWorkflow.Joints:CaptureJointPoint", "UI/ComponentWorkflow.Joints:BindJointCenter", "UI/JointWorkspacePanel:BindHardpointJoint"],
       "effect": "Scan native mates, capture a point or midpoint and bind an approved joint centre in the joint workspace.",
       "check": "Compare stable mate, joint and owner IDs. Reject unapproved joints and foreign points without replacing existing references."
     },
@@ -206,7 +206,7 @@
     },
     {
       "controls": ["mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"],
-      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:Mirror from opposite side"],
+      "sites": ["UI/ComponentWorkflow.Joints:MirrorJointPoints", "UI/ComponentWorkflow.Joints:RemoveMirroredPoint", "UI/JointWorkspacePanel:MirrorPoint"],
       "effect": "Mirror one joint point or a side, or remove a mirrored point.",
       "check": "Compare source and target owners in both directions. Preserve source and independently captured targets."
     },
@@ -404,7 +404,7 @@
     },
     {
       "controls": ["bind-reviewed-joint", "bind-joint-centre-and-axis"],
-      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:Bind reviewed joint"],
+      "sites": ["UI/ComponentWorkflow.Driveline:BindRequested", "UI/DrivelinePanel:BindEndpoint", "UI/DrivelinePanel.Inspector:BindPortJoint"],
       "effect": "Bind a compatible reviewed joint centre and axis to the driveline endpoint selected in the inspector.",
       "check": "Compare owner and approved joint ID. Cancel the picker and reject incompatible joints without saving."
     },

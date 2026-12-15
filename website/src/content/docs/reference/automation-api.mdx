@@ -498,6 +498,46 @@ the indicated endpoint and apply the graph again. If recovery is required,
 retain the reported files for inspection before retrying. A successful
 connectivity check leaves physical generation and in-game validation open.
 
+## Bind reviewed joints and mirror hardpoints
+
+Use the saved project identity and SHA-256 you inspected. Select the hardpoint
+by its template request ID and physical group ID. The joint must be supported,
+approved, free of open issues and owned by that group.
+
+```csharp
+var bound = JointBindings.Bind(path, projectId, projectSha256, requestId,
+    groupId, jointId, "anchor", capturedAnchorId, version: 1);
+var mirrored = JointBindings.Mirror(path, projectId, bound.SavedProjectSha256,
+    "add", oppositeRequestId);
+```
+
+For **Bind selected joint**, use `center` without a reference to use the joint
+centre. Use `anchor` with the existing captured anchor ID or `mirror` with the
+existing opposite request ID to keep the reviewed point. A mirror stays linked
+to its opposite across BeamNG X = 0. Use `remove` with the destination request
+to remove just that link. The batch actions `leftToRight` and `rightToLeft`
+fill empty requests and preserve independently captured points.
+
+Inspect `ResolvedPointMetres` for the bound site. A retained point, after any
+reflection, must lie within 0.0001 m of the spherical centre or the axis of a
+revolute, prismatic or cylindrical joint. Use `center` for a rigid joint.
+Remove dependent mirrors before replacing their source with a centre.
+
+**Bind reviewed joint** on a driveline endpoint has a separate effect.
+
+```csharp
+var port = JointBindings.BindEndpoint(path, projectId, projectSha256,
+    endpointId, componentId, approvedJointId, version: 1);
+```
+
+Start this example from the revision reviewed for the endpoint. Check the
+moving member and any required axis. A separately captured axis point must
+belong to the current member and be at least 0.00000001 m from the new centre.
+It determines `EffectiveEndpointAxis` even when `JointAxis` differs. Inspect the previous and current binding IDs, joint
+centre in metres, axis, workspace mode and saved hash. Reopen the project and
+run **Check graph** before building. A saved binding still needs native mate
+and datum checks and generation preflight.
+
 ## Save a driveline graph
 
 Use `driveline.applyGraph` for **Apply driveline changes**. Record the project

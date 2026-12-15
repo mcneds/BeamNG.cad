@@ -75,8 +75,18 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class JointWorkspacePanel
+    {
+        void IJointWorkspacePanelCommands.BindHardpointJoint() => WithRequest(BindJointRequested);
+        void IJointWorkspacePanelCommands.MirrorPoint() => WithRequest(MirrorRequested);
+        void IJointWorkspacePanelCommands.RemovePointMirror() => WithRequest(RemoveMirrorRequested);
+        void IJointWorkspacePanelCommands.MirrorLeftToRight() => MirrorSideRequested?.Invoke('L');
+        void IJointWorkspacePanelCommands.MirrorRightToLeft() => MirrorSideRequested?.Invoke('R');
+    }
+
     internal sealed partial class DrivelinePanel
     {
+        void IDrivelinePanelCommands.BindPortJoint() => BindEndpoint();
         void IDrivelinePanelCommands.LoadDrivelineSample() => RunEditor(LoadSample);
         void IDrivelinePanelCommands.NewDrivelineGraph() => RunEditor(NewGraph);
         void IDrivelinePanelCommands.ImportDrivelineGraph() => RunEditor(ImportReviewed);
