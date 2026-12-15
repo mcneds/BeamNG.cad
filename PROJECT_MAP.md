@@ -61,7 +61,7 @@ A new add-in Python file, template or reference asset must also be registered in
 | `beamng.cad/Resources/` | add-in | Embedded command artwork | `full` |
 | `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list | `full` |
 | `beamng.cad/Shared/` | build | CAD-independent application rules and Windows controls consumed by both hosts | `full` |
-| `beamng.cad/Standalone/` | build | Standalone Windows workspace, linked controls and offline capture adapter | `full` |
+| `beamng.cad/Standalone/` | build | Windows desktop, shared viewport and prepared capture editing and export | `full` |
 | `beamng.cad/StlAssemblyExporter.cs` | add-in | CAD tessellation, selected-body STL and appearance export | `full` |
 | `beamng.cad/UI/` | add-in | Native workflows and embedded preview shaders | `full` |
 | `beamng.cad/beamng.cad.csproj` | build | Add-in compilation, resource embedding and output assembly | `full` |
@@ -72,7 +72,7 @@ A new add-in Python file, template or reference asset must also be registered in
 | `dependencies/cad-calibration/Vehicle Wizard/` | test | Other vendored wizard source and fixtures | `full` |
 | `dependencies/cad-calibration/Vehicle Wizard/vehicle_wizard/` | add-in | Vendored vehicle kinematics package | `full` |
 | `examples/` | test | Reviewed source examples and fixtures | `full` |
-| `installer/` | build | Windows MSI, optional embedded handbook server and installer lifecycle checks | `full` |
+| `installer/` | build | Desktop and add-in Windows installers, worker staging, optional handbook and lifecycle checks | `full` |
 | `project-map.json` | build | Canonical repository path responsibilities and packaging roles | `full` |
 | `project-map.schema.json` | build | Project map schema and verification-profile metadata contract | `full` |
 | `tests/` | test | Offline application and compatibility regressions | `full` |
