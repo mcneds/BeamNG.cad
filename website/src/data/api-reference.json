@@ -1362,15 +1362,18 @@
       "id": "use-saved-frame",
       "group": "Frame",
       "label": "Use saved frame",
-      "description": "Use the frame assignment stored for this assembly configuration.",
-      "coverage": "planned"
+      "description": "Save the reviewed solid bodies and hull settings in the source project for this configuration. Calibrate the frame again before building.",
+      "coverage": "public",
+      "operations": [
+        "frame.useSaved"
+      ]
     },
     {
       "id": "define-edit-frame",
       "group": "Frame",
       "label": "Define / edit frame...",
-      "description": "Open the frame assignment editor.",
-      "coverage": "planned"
+      "description": "Open or activate the Frame editor to review the selection. Use saved frame separately to assign the group.",
+      "coverage": "interface"
     },
     {
       "id": "use-current-selection",
@@ -1383,8 +1386,11 @@
       "id": "show-saved-selection",
       "group": "Frame",
       "label": "Show saved selection",
-      "description": "Highlight the saved frame assignment in SolidWorks.",
-      "coverage": "planned"
+      "description": "Highlight the saved frame in this assembly. Reopen Frame if the selection changed on disk.",
+      "coverage": "public",
+      "operations": [
+        "frame.showSaved"
+      ]
     },
     {
       "id": "move-selection-to-tabs",
@@ -1404,8 +1410,12 @@
       "id": "load-frame-data",
       "group": "Frame",
       "label": "Load frame data",
-      "description": "Load saved preparation data for the current frame.",
-      "coverage": "planned"
+      "description": "Resolve lightweight components in the reviewed frame and inspect solid body materials without replacing the current selection.",
+      "coverage": "public",
+      "operations": [
+        "frame.loadSaved",
+        "material.readCadGroup"
+      ]
     },
     {
       "id": "remove-assignment",
@@ -1991,7 +2001,10 @@
       "group": "SolidWorks command bar",
       "label": "Show Frame Selection",
       "description": "Highlight the saved frame selection in the active assembly configuration.",
-      "coverage": "planned"
+      "coverage": "public",
+      "operations": [
+        "frame.showSaved"
+      ]
     },
     {
       "id": "generate-frame-mod-command",
@@ -3517,6 +3530,97 @@
           ],
           "handledBy": "solidworks",
           "reply": "Return the saved appearance assignment and its project revision"
+        }
+      },
+      {
+        "id": "frame.useSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "Saved source project path, identity and SHA-256"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Previous and saved component body IDs, group ID, project revisions and required fresh calibration",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Components workspace",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Previous and saved component body IDs, group ID, project revisions and required fresh calibration"
+        }
+      },
+      {
+        "id": "frame.loadSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Load",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "No project is needed"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Resolved solid body IDs, selection summary and material.readCadGroup receipt in SI units. Restore the previous selection",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Resolved solid body IDs, selection summary and material.readCadGroup receipt in SI units. Restore the previous selection"
+        }
+      },
+      {
+        "id": "frame.showSaved",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.SavedFrame.Show",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA"
+        ],
+        "inputs": [
+          "Version 1, assembly path, configuration, update stamp, frame ID, preparation SHA-256 and cancellation token",
+          "No project is needed"
+        ],
+        "acceptedProvenance": [
+          "The saved frame in the active configuration and its persistent solid body occurrences"
+        ],
+        "outputs": [
+          "Highlighted selection count and expanded body IDs. Restore the original selection on failure",
+          "Version 1 receipt with preparation revision, grid, orientation, symmetry, distances in metres and proxy ratios or a recovery action"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "SolidWorks command bar",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Highlighted selection count and expanded body IDs. Restore the original selection on failure"
         }
       },
       {

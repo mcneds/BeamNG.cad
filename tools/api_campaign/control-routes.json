@@ -350,8 +350,8 @@
     },
     {
       "controls": ["use-saved-frame", "define-edit-frame"],
-      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:AddFrame"],
-      "effect": "Open or activate the editor. Use saved frame registers the calibrated frame group and saves the project.",
+      "sites": ["UI/FrameAssignmentPanel:DefineRequested", "UI/ComponentWorkflow:OpenFrameDefinition", "UI/ComponentWorkflow:SavedFrame.Assign", "Preparation/SavedFrame:ComponentAssignments.Physical("],
+      "effect": "Define opens or activates the editor. Opening may migrate legacy coordinate metadata with a backup. Only Use saved frame commits the calibrated frame assignment to the project.",
       "check": "Compare body IDs, role and hull. Refuse incompatible frame data without changing the project."
     },
     {
@@ -368,7 +368,7 @@
     },
     {
       "controls": ["load-frame-data"],
-      "sites": ["UI/FrameWorkflow:selection.SnapshotBodies(frame)", "UI/FrameWorkflow:InspectSavedFrame"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Load", "Preparation/SavedFrame:CadMaterialAudit.ReadGroup"],
       "effect": "Resolve saved bodies and inspect frame data.",
       "check": "Verify configuration and report missing bodies without overwriting the assignment."
     },
@@ -512,7 +512,7 @@
     },
     {
       "controls": ["show-saved-selection", "show-frame-selection-command"],
-      "sites": ["UI/FrameWorkflow:selection.Show(frame)", "MainSwAddIn:selection.Show(PreparationFile.Load"],
+      "sites": ["UI/FrameWorkflow:SavedFrame.Show", "MainSwAddIn:ShowSavedFrame(Application.Sw, model)", "Preparation/SavedFrame:selection.CheckHighlightedFrame"],
       "effect": "Reveal the saved frame selection from the panel or command bar.",
       "check": "Compare persistent references on the active configuration and refuse stale selections without writes."
     }

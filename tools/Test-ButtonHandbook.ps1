@@ -104,6 +104,9 @@ $hints = @{
     'assign-whole-components'='whole occurrence'
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
+    'use-saved-frame'='Calibrate the frame again'
+    'show-saved-selection'='Reopen Frame'
+    'load-frame-data'='Resolve lightweight components'
     'remove-selected'='copied bodies'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
