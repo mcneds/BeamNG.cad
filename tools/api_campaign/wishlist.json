@@ -562,6 +562,20 @@
       "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing."
     },
     {
+      "id": "frame-move-bodies",
+      "title": "Transfer selected bodies between Frame and fixed Tabs",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Frame workflow and CAD automation",
+      "direction": "Selected bodies to saved preparation and project groups",
+      "decision": "Which structural bodies should be represented by fixed attachments?",
+      "input": "Version, assembly configuration, document stamp, frame and project IDs, both SHA-256 revisions, destination and cancellation token",
+      "output": "Both group identities, moved and resulting physical body IDs and both saved revisions",
+      "source": "beamng.cad/Preparation/FrameBodyMove.cs",
+      "milestone": "frame-move-bodies",
+      "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure."
+    },
+    {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
       "state": "available",
