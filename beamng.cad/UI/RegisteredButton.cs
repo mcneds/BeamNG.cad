@@ -91,6 +91,7 @@ namespace BeamNG.Cad.UI
         void IDrivelinePanelCommands.UseWheelHalfshaft() => RunEditor(UseHalfshaft);
         void IDrivelinePanelCommands.SplitDrivelineSection() => RunEditor(SplitSelected);
         void IDrivelinePanelCommands.RemoveDrivelineSelection() => RemoveSelected();
+        void IDrivelinePanelCommands.CheckDrivelineGraph() => RunEditor(RequestGraphCheck);
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
     }
 

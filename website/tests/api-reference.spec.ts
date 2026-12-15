@@ -42,6 +42,7 @@ for (const [anchor, id, label] of [
   ['use-a-wheel-halfshaft', 'driveline.editDraft', 'Use a wheel halfshaft'],
   ['split-section', 'driveline.editDraft', 'Split section'],
   ['remove-driveline-selection', 'driveline.editDraft', 'Remove graph selection'],
+  ['check-graph', 'driveline.checkGraph', 'Check graph'],
   ['apply-driveline-changes', 'driveline.applyGraph', 'Apply driveline changes'],
   ['set-sheet-thickness', 'material.setSheetThickness', 'Set sheet thickness…'],
   ['apply-thickness', 'material.setSheetThickness', 'Apply thickness'],

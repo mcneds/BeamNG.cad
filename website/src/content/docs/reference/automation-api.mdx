@@ -432,6 +432,37 @@ Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
 when ready to save. On a stale revision, reopen the project and review the
 new owners before repeating the edit.
 
+## Check the saved torque paths
+
+Call `driveline.checkGraph` from the owning SolidWorks STA with a running
+message pump. Apply pending edits first. Use the project hash from that
+save and the active assembly's current document path, configuration and
+update stamp.
+
+```csharp
+var check = await DrivelineCheck.RunAsync(app, projectPath, projectId,
+    savedProjectSha256, documentPath, configuration, updateStamp,
+    cancellationToken, settingsPath: settingsFile, version: 1);
+```
+
+The operation resolves referenced CAD points, validates the graph and
+runs the configured component worker. Native references must still belong
+to the saved physical assignment. Auto-connect sites require the current
+geometry digest. Inferred sites require a resolved binding to an approved
+joint on that component with no open issue and the same source hash.
+A mismatch stops the
+check before it publishes a project or route report. Compare `GraphSha256` with the graph
+you saved. Inspect `ReportPath` and verify its bytes against `ReportSha256`.
+Each route identifies its source, output port, target and ordered shaft IDs.
+Use `SavedProjectSha256` for subsequent edits. A check with no referenced
+anchors leaves the project unchanged.
+
+A stale assembly or configuration requires a fresh review. Recapture any
+unresolved point on its owning component. On a disconnected route, repair
+the indicated endpoint and apply the graph again. If recovery is required,
+retain the reported files for inspection before retrying. A successful
+connectivity check leaves physical generation and in-game validation open.
+
 ## Bind reviewed joints and mirror hardpoints
 
 Use the saved project identity and SHA-256 you inspected. Select the hardpoint

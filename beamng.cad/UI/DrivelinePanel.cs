@@ -57,9 +57,7 @@ namespace BeamNG.Cad.UI
             applyButton = RegisteredButton.ApplyDrivelineChanges(this).AsStripButton();
             footer.Items.Add(applyButton);
             footer.Items.Add(discardButton);
-            footer.Items.Add("Check graph", null, (s,e) => RunEditor(() => {
-                if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();
-            }));
+            footer.Items.Add(RegisteredButton.CheckDrivelineGraph(this).AsStripButton());
             discardButton.Click += (s,e) => Configure(project, true);
             InitializePalette();
             paletteToggle.CheckedChanged += (s,e) => palette.Visible = paletteToggle.Checked;
@@ -336,6 +334,11 @@ namespace BeamNG.Cad.UI
             SelectItem(key);
             if (fitOnShow && Visible) FitInitialView();
             canvas.SelectItem(key,true);
+        }
+
+        private void RequestGraphCheck()
+        {
+            if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();
         }
 
         private bool OfferLaunchClutchRepair()
