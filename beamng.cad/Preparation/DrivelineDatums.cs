@@ -203,7 +203,20 @@ namespace BeamNG.Cad.Preparation
                     throw new InvalidOperationException("missing_centre: capture the port centre or bind an approved joint before capturing the axis.");
                 var point = DrivelineCadEdit.Unique(project.Anchors, p=>p.Id, id);
                 Check(point);
-                return point.Position;
+                var resolved = point.CopyForResolution();
+                try
+                {
+                    picker.Update(resolved);
+                    Check(resolved);
+                }
+                catch (Exception error) when (error is InvalidOperationException || error is FormatException ||
+                    error is System.Runtime.InteropServices.COMException)
+                {
+                    throw new InvalidOperationException("unresolved_point: repair or recapture the retained port point. " + error.Message, error);
+                }
+                if (!point.Position.SequenceEqual(resolved.Position))
+                    throw new InvalidOperationException("stale_point: the retained port point moved. Recapture it before editing the other point.");
+                return resolved.Position;
             }
             if (axis)
             {
@@ -256,6 +269,10 @@ namespace BeamNG.Cad.Preparation
         public string OutputEndpoint { get; }
         public string Next => closed ? "closed" : Steps.ElementAtOrDefault(points.Count(p=>p!=null)) ?? "commit";
         public double[][] PositionsMetres => points.Where(p=>p!=null).Select(p=>p.Position.ToArray()).ToArray();
+        public string ProjectPath => edit.Project.FilePath;
+        public string ProjectId => edit.Receipt.ProjectId;
+        public string VehicleNamespace => edit.Project.Identity.Namespace;
+        public string InputProjectSha256 => edit.Receipt.InputProjectSha256;
         internal MountAnchor[] Picks => points.ToArray();
 
         public static ShaftMeasurementEdit Begin(ISldWorks app, string path, string projectId, string projectSha256,

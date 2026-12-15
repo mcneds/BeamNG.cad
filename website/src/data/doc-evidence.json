@@ -266,7 +266,7 @@
         "website/src/data/checkpoint.json": "ba098f45b9304ee06bfaf509074d898ecc430644d95fa4fa2dc0b215fb9a44d7",
         "website/src/data/frame-tuning.json": "4c2dc5c66141a0937002005284786c587908b53727c23f02bd41b63a01b7f7a6",
         "website/src/data/mate-compilation.json": "a2f4fc33d6cefcc474ce47eb6b1d8fb9d337bd8550f948413a5f61703d9b1594",
-        "website/src/data/api-reference.json": "051def6714554a4484fa08ebad9390acfaff0e2c4f8eeb6cd4f247f4e4dacd6e",
+        "website/src/data/api-reference.json": "491fbbab82c20afe7bc30edbf203b06090c03f459e38e079260816dae4478f36",
         "dependencies/cad-calibration/Test Harness/frame_harness/vehicle_protocols.py": "30931b9a75958b571e584f6f029f8b43d7a12cb09e5caa678b24c7dcfcaba234"
       }
     },
@@ -297,7 +297,7 @@
         "beamng.cad/Preparation/SavedFileBatch.cs": "3f1ac893d15202aa9f0cd88de58fa42347e78571f9b2c03d6cfcb893b50fa25b",
         "beamng.cad/UI/ButtonHandbook.cs": "3e115998691b01a9f54cc5f6780ed7d115d3602c3e233cb0d5a97d9f7348423a",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "aa98b3ea39cd588df46821e3bf4a00a1c7ea762247da4f93325a66e1cbe7ca7a",
-        "beamng.cad/UI/ComponentWorkflow.cs": "1143c244d1ac6ee76b449515fc42e76df020678423e798947854ca161727b120",
+        "beamng.cad/UI/ComponentWorkflow.cs": "29998bc876273c23ccf84c29418f146310fa610c445e25f13b790be6c131ac5c",
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
         "beamng.cad/UI/ExporterSettings.cs": "27d8633791c244d2e3f51603cd45b33fdf3ccad77dbfd61ab72fa578d69c8c03",
@@ -307,7 +307,7 @@
         "beamng.cad/UI/SettingsPanel.cs": "203b11c776032980c2fe21e87a36986785ab5722d26c5af614bf4ed5b35207cd",
         "beamng.cad/UI/ToolDiscovery.cs": "84e2c4af63af98ed9f610b92ed0b255447aef5ff9923443334ba1ac5e64bd276",
         "beamng.cad/UI/WorkflowNextStep.cs": "50dd60447a043bc8506bd0e43145ff1cbb4a1635229da3227c620a53898b4442",
-        "beamng.cad/UI/button_help.json": "3048330ac3cfa608b2a8466548eadda48aa9d2616821bd3f30c769e4da7ddb1e",
+        "beamng.cad/UI/button_help.json": "acd8c7a1d8ed5c20b1e16b5dd1658e4c367effb8a1bef412fc3b079718752842",
         "beamng.cad/Preparation/WorkstationPreferences.cs": "56e6119cfa443caa4834865d4d155feaa39d4a9b2fd600e1924616f028992db8"
       }
     },
@@ -569,7 +569,7 @@
         "beamng.cad/UI/CoiloverProcedurePanel.cs": "1745b15b22b4b479a903a93b6275a2092abb3a696048d962bde0e7458a93408d",
         "beamng.cad/UI/ComponentWorkflow.AttachmentChecklist.cs": "fa09c3ebadd78154069a69d30ac19884e12cf0f30e4444ccfb68025f609b4e8c",
         "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "6466f43ee8854d7a50c65f0f5a1747be3bef1a802788cc175345f7726ea04f72",
-        "beamng.cad/UI/ComponentWorkflow.Driveline.cs": "96f8f85855b695f47362b8390356951fc5da1ee3ee0a4ba2252041cb46c9e9e2",
+        "beamng.cad/UI/ComponentWorkflow.Driveline.cs": "71802c38815644b6b2823bd4157e2e958db82cf487d820a97cb254c57991670e",
         "beamng.cad/UI/ComponentWorkflow.SteeringWheelSetup.cs": "a909827af2c1edca4ec6f4438be57ab6fb02fd1796a1909421ddd28227d268bb",
         "beamng.cad/UI/ComponentWorkflow.Welds.cs": "b7c16599a9f7e634c048a9fd70fe27e8061ecd88fc97a74e60575f9d34f8415a",
         "beamng.cad/UI/DrivelinePanel.Inspector.cs": "2ab1fca0bf720abe252fc8e87542088ff315d3083027f4d6f2e1195e70a2abe3",
@@ -586,7 +586,7 @@
         "beamng.cad/Preparation/MountAnchor.cs": "09d164d750e836215b312296825a11ef6500efca2e24722d96eec2d5d7ebc283",
         "beamng.cad/Preparation/DrivelineEdit.cs": "917d67ee6d2ccfa0352fccaae617772d07134b0f682ba41888dde438af9e303f",
         "beamng.cad/Preparation/DrivelineEditing.cs": "11883b188a761612bd70e110d50bb6427700b8eb61424ce0f94242c6a904a81a",
-        "beamng.cad/UI/DrivelinePanel.cs": "edadef9e3912edbce8fbb7fe2c285d0252735f11fd3cb629a482c53382d559e5",
+        "beamng.cad/UI/DrivelinePanel.cs": "a8d566fe2eb6a4741834e59e1225b1133a7dd54f9da02db1f3c5e0f73f82b1ba",
         "beamng.cad/Preparation/DrivelineDraft.cs": "26bd975647ba43dfb966793285808819f4278eac6879d7e0579d543cb011a832",
         "beamng.cad/UI/DrivelinePanel.Drafts.cs": "9eb87c461d92d5b9e66add8becfb785102768e1f9665db6ab60891641167acb9",
         "beamng.cad/UI/DrivelineViewKey.cs": "6d78352fe4777b4f1e738b97785cd16198f02f59ded86100c58e3036ba331662",
@@ -597,7 +597,7 @@
         "beamng.cad/UI/SeatCameraEditor.cs": "d9e96364e12a006088d43ee53a220852b2acda49264f8fa92af516223e499074",
         "beamng.cad/Preparation/AttachmentModes.cs": "1746c9260a4be3a7f8183a93415a7eb50a374378fe2a9a3fbcc38282eb154655",
         "beamng.cad/UI/ComponentWorkflow.FastenerEditor.cs": "b6cdc0e7ab9d3452fd5c2686ddbc8f96b7a04db30d20def8080ec4aa0d8f33c2",
-        "beamng.cad/Preparation/DrivelineDatums.cs": "49adb477b85687fcaf91a1078c951be697c6dada020ba4e11116b586a2eb4ef1"
+        "beamng.cad/Preparation/DrivelineDatums.cs": "6394c95ce047b63c63d94496caf465f9db81b9d9bbf6b7869cb9f0b7e7a6b4c2"
       }
     },
     "package-delivery": {
@@ -777,10 +777,10 @@
         "beamng.cad/UI/ButtonHandbook.cs": "3e115998691b01a9f54cc5f6780ed7d115d3602c3e233cb0d5a97d9f7348423a",
         "beamng.cad/UI/ExporterSettings.cs": "27d8633791c244d2e3f51603cd45b33fdf3ccad77dbfd61ab72fa578d69c8c03",
         "beamng.cad/UI/SettingsPanel.cs": "203b11c776032980c2fe21e87a36986785ab5722d26c5af614bf4ed5b35207cd",
-        "beamng.cad/UI/button_help.json": "3048330ac3cfa608b2a8466548eadda48aa9d2616821bd3f30c769e4da7ddb1e",
+        "beamng.cad/UI/button_help.json": "acd8c7a1d8ed5c20b1e16b5dd1658e4c367effb8a1bef412fc3b079718752842",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "70a3a9cdaffcc5c86f783ee922956cafa765a15ce3236659524ac5dcd5591b03",
-        "beamng.cad/Preparation/DrivelineDatums.cs": "49adb477b85687fcaf91a1078c951be697c6dada020ba4e11116b586a2eb4ef1"
+        "website/src/data/api-reference.json": "491fbbab82c20afe7bc30edbf203b06090c03f459e38e079260816dae4478f36",
+        "beamng.cad/Preparation/DrivelineDatums.cs": "6394c95ce047b63c63d94496caf465f9db81b9d9bbf6b7869cb9f0b7e7a6b4c2"
       }
     },
     "hull-comparison": {

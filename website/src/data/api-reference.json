@@ -1166,7 +1166,7 @@
       "id": "measure-shaft",
       "group": "Driveline and suspension",
       "label": "Measure shaft",
-      "description": "Check the saved torque route and start an ordered shaft measurement without saving.",
+      "description": "Check the saved torque route and start an ordered shaft measurement. Switching projects discards the picks.",
       "coverage": "public",
       "name": "DrivelineMeasureShaft",
       "operations": [
@@ -2245,7 +2245,7 @@
     {
       "id": "capture-port-centre",
       "label": "Capture port centre",
-      "description": "Pick one point or circular edge to replace the port centre and release its joint binding.",
+      "description": "Pick one point or circular edge to replace the port centre and release its joint binding. Recapture a moved axis point first.",
       "group": "Driveline and suspension",
       "coverage": "public",
       "name": "DrivelineCaptureCentre",
@@ -2267,7 +2267,7 @@
     {
       "id": "capture-port-axis-point",
       "label": "Capture port axis point",
-      "description": "Pick one point distinct from the saved centre or approved joint to set the port axis.",
+      "description": "Pick one point distinct from the saved centre or approved joint. Recapture a moved centre first.",
       "group": "Driveline and suspension",
       "coverage": "public",
       "name": "DrivelineCaptureAxis",

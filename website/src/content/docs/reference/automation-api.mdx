@@ -489,6 +489,8 @@ Choose `midpoint` for two points on one occurrence or two assembly datums.
 Saving a centre replaces the joint binding. For `axis`, select a distinct
 point after capturing a centre or binding an approved joint. A stored
 coordinate alone cannot supply the centre of a live axis binding.
+The operation resolves the retained point on its assigned CAD occurrence.
+If it moved, recapture that point before changing the other one.
 Use `clearAxis` for optional alignment. A suspension-supplied hub comes
 from its template.
 
@@ -508,7 +510,10 @@ var receipt = edit.Commit();
 ```
 
 Use `edit.Next` to check which selection comes next. Call `Cancel()`
-to discard a draft. Commit resolves the cylinder and caps again.
+to discard a draft. Check `edit.ProjectPath`, `edit.ProjectId`,
+`edit.VehicleNamespace` and `edit.InputProjectSha256` against the current
+project before continuing a measurement. The editor discards the picks
+when you switch projects. Commit resolves the cylinder and caps again.
 Check the ordered anchor IDs and the input-to-output unit direction,
 the saved project and graph digests and any retained cleanup paths.
 Repeat the measurement after changing the CAD, project or shaft route.

@@ -16,6 +16,9 @@ public sealed class MaterialAssemblyFixture
     public readonly object[] Datums = new object[9];
     public int[] PointSelection;
     public double ShiftCap;
+    public int ChangedDatum = -1;
+    public double ShiftDatum;
+    public bool MissingDatum, ForeignDatum;
     public bool SelectEdge, ForeignEdge;
     public bool SecondOccurrence;
 
@@ -216,7 +219,8 @@ public sealed class MaterialAssemblyFixture
             int slot=i;
             int body=slot<3 ? 0 : slot<5 ? 1 : 2;
             Func<double[]> coordinates=()=>new double[]{
-                slot==1 ? .10 : slot==2 ? .05 : slot==6 ? -.25 : slot==7 ? .25+ShiftCap : 0,
+                (slot==1 ? .10 : slot==2 ? .05 : slot==6 ? -.25 : slot==7 ? .25+ShiftCap : 0)
+                    + (slot==ChangedDatum ? ShiftDatum : 0),
                 slot==8 ? .02 : 0, 0, 1, 0, 0, .01
             };
             var curve=Stub<Curve>(call=>{
@@ -230,7 +234,7 @@ public sealed class MaterialAssemblyFixture
                 return null;
             });
             Func<IMethodCallMessage,object> geometry=call=>{
-                if (call.MethodName=="GetComponent") return ForeignEdge ? otherOccurrence : component;
+                if (call.MethodName=="GetComponent") return ForeignEdge || (ForeignDatum && slot==ChangedDatum) ? otherOccurrence : component;
                 if (call.MethodName=="GetBody") return Bodies[body];
                 if (call.MethodName=="GetCurve") return curve;
                 if (call.MethodName=="GetSurface") return surface;
@@ -251,7 +255,10 @@ public sealed class MaterialAssemblyFixture
             switch (call.MethodName)
             {
                 case "GetObjectByPersistReference3":
-                    return new WithOutput {Value=entities[((byte[])call.Args[0])[0]],Argument=0};
+                    var resolved=entities[((byte[])call.Args[0])[0]];
+                    if (MissingDatum && ChangedDatum>=0 && ReferenceEquals(resolved,Datums[ChangedDatum]))
+                        return new WithOutput {Value=null,Argument=1};
+                    return new WithOutput {Value=resolved,Argument=0};
                 case "GetPersistReference3":
                     int index = Array.FindIndex(entities, item => ReferenceEquals(item, call.Args[0]));
                     return index < 0 ? null : new byte[]{(byte)index};

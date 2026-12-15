@@ -122,8 +122,11 @@ public static class DatumCheck
     }
     static ShaftMeasurementEdit Start(MaterialAssemblyFixture cad,string path)
     {
-        return ShaftMeasurementEdit.Begin(cad.App,path,Owner,Digest(path),cad.Document,"Default",cad.Stamp,
+        var edit=ShaftMeasurementEdit.Begin(cad.App,path,Owner,Digest(path),cad.Document,"Default",cad.Stamp,
             "section","tube",CancellationToken.None);
+        Require(edit.ProjectPath==path && edit.ProjectId==Owner && edit.InputProjectSha256==Digest(path) &&
+            edit.VehicleNamespace=="datum_11223344","Unexpected measurement owner");
+        return edit;
     }
 
     static void SavePair(string folder, MaterialAssemblyFixture cad,string path,string name,string action,string record,params int[] picks)
@@ -239,6 +242,91 @@ public static class DatumCheck
         }
         Console.WriteLine("PASS editor rechecks selected body and changed cap before publication");
     }
+    static void RetainedPoints(string folder,MaterialAssemblyFixture cad,string path)
+    {
+        File.WriteAllText(path,Prepare(cad,false));
+        Client(cad,path,"centre","out","up",new[]{0});
+        Client(cad,path,"axis","out","up",new[]{1});
+        var before=Digest(path)+Digest(path+".bak");
+        cad.PointSelection=null;
+        using(var form=(Form)New("UI.ComponentWorkflow",cad.App,cad.App.ActiveDoc,New("UI.ExporterSettings",Path.Combine(folder,"settings.xml"))))
+        {
+            form.Show();Application.DoEvents();
+            Call(form,"ShowStage","Driveline");
+            var panel=(Control)Field(form,"drivelinePanel");
+            foreach(bool axis in new[]{true,false})
+            foreach(string fault in new[]{"moved","missing","coincident","foreign"})
+            {
+                var action=axis?"axis":"centre";
+                var button=axis?"DrivelineCaptureAxis":"DrivelineCaptureCentre";
+                var picks=new[]{2};
+                cad.PointSelection=picks;
+                Call(panel,"FocusGraphItem","endpoint","out");
+                Application.DoEvents();
+                Call(form,"QueueShaftSelectionProbe");
+                Pump(()=>panel.Controls.Find(button,true).OfType<Button>().Any(b=>b.Enabled));
+                var target=(Button)panel.Controls.Find(button,true).Single();
+                cad.ChangedDatum=axis?0:1;
+                cad.ShiftDatum=fault=="coincident"?(axis?.05:-.05):fault=="moved"?.02:0;
+                cad.MissingDatum=fault=="missing";
+                cad.ForeignDatum=fault=="foreign";
+                cad.Stamp++;
+                var code=cad.MissingDatum||cad.ForeignDatum?"unresolved_point":"stale_point";
+                Reject(()=>Client(cad,path,action,"out","up",picks),code);
+                Require(before==Digest(path)+Digest(path+".bak"),"Client wrote with "+fault+" retained point");
+                ((Control)Field(form,"status")).Text="";
+                target.PerformClick();
+                Application.DoEvents();
+                var message=((Control)Field(form,"status")).Text;
+                Require(Get(form,"LastDrivelineDatum")==null && message.Contains(code) &&
+                    before==Digest(path)+Digest(path+".bak") && cad.Writes==0,"Editor accepted "+fault+" "+action+": "+message);
+                cad.ChangedDatum=-1;
+                cad.MissingDatum=cad.ForeignDatum=false;
+                cad.ShiftDatum=0;
+                cad.Stamp++;
+            }
+        }
+        Console.WriteLine("PASS editor and client refused moved, missing, coincident and foreign retained centres and axes");
+    }
+
+    static void SwitchDuringMeasurement(string folder,MaterialAssemblyFixture cad,string path)
+    {
+        var fork=Path.Combine(folder,"fork.beamng-project.json");
+        var source=Prepare(cad,false);
+        File.WriteAllText(path,source);
+        File.WriteAllText(fork,source.Replace(Owner,"887766554433221100ffaabbccddeeff").Replace("datum_11223344","datum_88776655"));
+        File.WriteAllText(fork+".bak","prior fork");
+        Func<string> state=()=>Digest(path)+Digest(path+".bak")+Digest(fork)+Digest(fork+".bak");
+        var before=state();
+        cad.PointSelection=null;
+        using(var form=(Form)New("UI.ComponentWorkflow",cad.App,cad.App.ActiveDoc,New("UI.ExporterSettings",Path.Combine(folder,"settings.xml"))))
+        {
+            form.Show();Application.DoEvents();
+            Call(form,"ShowStage","Driveline");
+            var panel=(Control)Field(form,"drivelinePanel");
+            Press(form,"shaft","section","DrivelineMeasureShaft",cad);
+            for(int i=0;i<3;i++)Press(form,null,null,"DrivelineMeasureShaftPick"+i,cad,i+5);
+            var original=(ShaftMeasurementEdit)Field(form,"shaftEdit");
+            var client=Start(cad,path);
+            Require(client.ProjectPath==original.ProjectPath && client.ProjectId==original.ProjectId &&
+                client.VehicleNamespace==original.VehicleNamespace && client.InputProjectSha256==original.InputProjectSha256,
+                "Different measurement owner in editor and client");
+            client.Cancel();
+            var second=Get(SavedProjectOpening.Open(fork),"Project");
+            Call(form,"SwitchProject",second);
+            Call(panel,"FocusGraphItem","shaft","section");
+            Application.DoEvents();
+            Require(original.Next=="closed" && Field(form,"shaftEdit")==null &&
+                Field(panel,"shaftPicks")==null && Field(panel,"measuringShaft")==null &&
+                panel.Controls.Find("DrivelineSaveShaftMeasurement",true).Length==0,"Fork inherited a measurement");
+            Reject(()=>original.Commit(),"expired_measurement");
+            try { Call(form,"MeasureDrivelineShaft","section",3);throw new Exception("Accepted a stale editor commit"); }
+            catch(TargetInvocationException error) { Require(error.InnerException.Message.StartsWith("stale_project:"),error.ToString()); }
+            Require(ReferenceEquals(Field(form,"project"),second)&&before==state()&&cad.Writes==0,"Switch wrote a project or changed the active fork");
+            Call(form,"SwitchProject",Get(SavedProjectOpening.Open(path),"Project"));
+        }
+        Console.WriteLine("PASS same-assembly fork clears shaft picks and rejects the original commit without writing either project");
+    }
     static void Failures(MaterialAssemblyFixture cad,string path)
     {
         var preparation=Prepare(cad,false);
@@ -328,6 +416,8 @@ public static class DatumCheck
             Client(cad,path,"centre","out","up",new[]{0});
             SavePair(folder,cad,path,"CaptureReactionAxis","axis","out",1);
             RejectEditor(folder,cad,path);
+            RetainedPoints(folder,cad,path);
+            SwitchDuringMeasurement(folder,cad,path);
             Failures(cad,path);
         }
     }

@@ -108,7 +108,7 @@ namespace BeamNG.Cad.UI
                 ProbeDrivelinePorts();
                 if (!drivelinePanel.ProbingShaftSelection || shaftEdit == null) return;
                 string issue = null;
-                try { shaftEdit.Preview(shaftEdit.Next); }
+                try { RequireCurrentMeasurement().Preview(shaftEdit.Next); }
                 catch(Exception e){issue=e.Message;}
                 drivelinePanel.SetShaftSelectionStatus(issue);
             }));
@@ -171,15 +171,33 @@ namespace BeamNG.Cad.UI
             RefreshLists();
         }
 
+        private void ResetShaftMeasurement()
+        {
+            shaftEdit?.Cancel();
+            shaftEdit = null;
+            drivelinePanel.ShowShaftMeasurement(null,null);
+        }
+
+        private bool MeasurementMatchesProject() =>
+            shaftEdit != null && project != null &&
+            string.Equals(project.FilePath, shaftEdit.ProjectPath, StringComparison.OrdinalIgnoreCase) &&
+            project.Identity?.Id == shaftEdit.ProjectId && project.Identity.Namespace == shaftEdit.VehicleNamespace &&
+            project.OpenedRevision == shaftEdit.InputProjectSha256;
+
+        private ShaftMeasurementEdit RequireCurrentMeasurement()
+        {
+            if (MeasurementMatchesProject()) return shaftEdit;
+            ResetShaftMeasurement();
+            throw new InvalidOperationException("stale_project: restart shaft measurement in the current saved project.");
+        }
+
         private Task MeasureDrivelineShaft(string id, int step)
         {
             LastDrivelineDatum = null;
             if (step == -2)
             {
-                shaftEdit?.Cancel();
-                shaftEdit = null;
+                ResetShaftMeasurement();
                 status.Text = "Shaft measurement cancelled. Saved geometry is unchanged.";
-                drivelinePanel.ShowShaftMeasurement(null,null);
                 return Task.CompletedTask;
             }
             var shaft = project.Driveline.Shafts.Single(s=>s.Id==id);
@@ -190,7 +208,7 @@ namespace BeamNG.Cad.UI
                 shaftEdit?.Cancel();
                 shaftEdit = edit;
             }
-            else if (shaftEdit == null || shaftEdit.ShaftId != id)
+            else if (RequireCurrentMeasurement().ShaftId != id)
                 throw new InvalidOperationException("wrong_shaft: restart measurement on the selected section.");
             else if (step >= 0 && step < 3)
                 shaftEdit.Capture(new[]{"axis","input","output"}[step]);
