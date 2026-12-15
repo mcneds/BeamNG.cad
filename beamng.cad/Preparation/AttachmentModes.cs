@@ -95,7 +95,6 @@ namespace BeamNG.Cad.Preparation
                     throw new InvalidOperationException("wrong_owner: inspect the available groups and choose a saved physical assignment in this configuration.");
                 if (choice.Value != null && choice.Value != "fixed" && choice.Value != "welded")
                     throw new InvalidOperationException("invalid_mode: choose fixed, welded or null for a separate component.");
-                if (row.Mode == choice.Value) continue;
                 var owner = components[choice.Key];
                 if (owner.Configuration != review.Configuration)
                     throw new InvalidOperationException("wrong_configuration: refresh the physical group in the reviewed configuration.");
@@ -107,7 +106,7 @@ namespace BeamNG.Cad.Preparation
                 catch (InvalidOperationException error) {
                     throw new InvalidOperationException("invalid_attachment: " + row.Name + " - " + error.Message,error);
                 }
-                changes.Add(choice.Key,choice.Value);
+                if (row.Mode != choice.Value) changes.Add(choice.Key,choice.Value);
             }
             try { ValidateAttachmentSupports(project,changes); }
             catch (InvalidOperationException error) {
@@ -133,8 +132,8 @@ namespace BeamNG.Cad.Preparation
                     throw new InvalidDataException("attachment_save_failed: reload the reviewed project and check its frame attachments.");
                 receipt.Rows=rows;
                 receipt.MissingChildren=missing;
-                receipt.WeldReviewIds=receipt.ChangedIds.Where(id=>components[id].WeldedToFrame &&
-                    components[id].WeldReviewFingerprint==ComponentDefinition.WeldReviewRequired).ToArray();
+                receipt.WeldReviewIds=rows.Where(row=>row.PendingWeldReview).Select(row=>row.Id)
+                    .OrderBy(id=>id,StringComparer.Ordinal).ToArray();
                 receipt.SavedSha256=saved.OpenedRevision;
                 receipt.Saved=saved;
             }
@@ -158,18 +157,32 @@ namespace BeamNG.Cad.Preparation
             (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
                 Driveline.IsHousingRole(c.MvpRole));
 
+        private static bool OwnsHousing(VehicleProject project,ComponentDefinition c) =>
+            !Driveline.IsHousingRole(c.MvpRole) || project.JointWorkspace.Mode=="authored" &&
+            project.Driveline?.Version==Driveline.FixedAxisVersion &&
+            project.Driveline.Devices.Any(d=>d.Component==c.Id && !string.IsNullOrWhiteSpace(d.Type) && d.Type!="wheel");
+
+        private static bool FixedMass(ComponentDefinition c) =>
+            c.MassPolicy!="exclude" && (c.MassPolicy=="custom" ?
+                c.CustomMassKg>0 && !double.IsInfinity(c.CustomMassKg) :
+                Driveline.IsHousingRole(c.MvpRole) || c.SurfaceMassMode!="ignore");
+
+        private static bool WeldablePanel(ComponentDefinition c) =>
+            !Driveline.IsHousingRole(c.MvpRole) && AutoConnectPanel(c) && c.BodyIds?.Count==1 &&
+            (string.IsNullOrEmpty(c.MassPolicy) || c.MassPolicy=="cad");
+
         internal static void ValidateFrameAttachment(VehicleProject project,ComponentDefinition component,string mode)
         {
             if(mode==null)return;
-            var housing=Driveline.IsHousingRole(component.MvpRole);
-            if(!FrameAttachmentCandidate(component)||mode!="fixed"&&(mode!="welded"||housing||!AutoConnectPanel(component)))
+            if(!FrameAttachmentCandidate(component)||mode!="fixed"&&mode!="welded")
                 throw new InvalidOperationException("Choose an attachment mode available for this group.");
             if(project.Components.Count(c=>c.Template=="calibrated_frame"&&c.Representation!="visual_only")!=1)
                 throw new InvalidOperationException("Assign one physical calibrated frame first.");
-            if(mode=="welded"&&!string.IsNullOrEmpty(component.MassPolicy)&&component.MassPolicy!="cad")
-                throw new InvalidOperationException("Use CAD material mass for welded panels.");
-            if(mode=="fixed"&&(component.MassPolicy=="exclude"||
-                component.MassPolicy=="custom"&&(!(component.CustomMassKg>0)||double.IsInfinity(component.CustomMassKg))||!housing&&component.SurfaceMassMode=="ignore"&&component.MassPolicy!="custom"))
+            if(mode=="welded"&&!WeldablePanel(component))
+                throw new InvalidOperationException("Assign one panel body and use CAD material mass before welding.");
+            if(mode=="fixed"&&!OwnsHousing(project,component))
+                throw new InvalidOperationException("Assign the housing to a non-wheel device in the authored fixed-axis driveline first.");
+            if(mode=="fixed"&&!FixedMass(component))
                 throw new InvalidOperationException("Fixed frame attachments require CAD mass or a positive custom mass.");
             if(project.JointWorkspace.Members.Any(m=>m.ComponentId==component.Id)||project.JointWorkspace.Joints.Any(j=>
                 (j.Parent==component.Id||j.Child==component.Id)&&j.Status=="approved"&&j.Kind!="rigid"))
@@ -196,7 +209,7 @@ namespace BeamNG.Cad.Preparation
         internal static AttachmentRow[] AttachmentRows(VehicleProject project, string configuration, out int missingChild)
         {
             var physical = new HashSet<string>(project.Components.Where(c => c.Representation != "visual_only" &&
-                (string.IsNullOrEmpty(configuration) || string.IsNullOrEmpty(c.Configuration) || c.Configuration == configuration) &&
+                (!string.IsNullOrWhiteSpace(c.Configuration) && c.Configuration == configuration) &&
                 ComponentAssignments.State(project, c, false) == "saved").Select(c => c.Id));
             var frames = project.Components.Where(c => c.Template == "calibrated_frame").ToArray();
             var frame = frames.Length == 1 && physical.Contains(frames[0].Id) ? frames[0] : null;
@@ -232,7 +245,7 @@ namespace BeamNG.Cad.Preparation
 
             var incoming = links.ToLookup(l => l.Child);
             return project.Components.Where(c => physical.Contains(c.Id) && FrameAttachmentCandidate(c) && !mechanical.Contains(c.Id))
-                .Select(c => DescribeAttachment(c, incoming[c.Id].Select(l => l.Issue).ToArray(), frame != null,
+                .Select(c => DescribeAttachment(c, OwnsHousing(project,c), incoming[c.Id].Select(l => l.Issue).ToArray(), frame != null,
                     incoming[c.Id].Count(l => reachable.Contains(l.Parent))))
                 .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         }
@@ -279,46 +292,50 @@ namespace BeamNG.Cad.Preparation
         internal static bool SavedFastenerPosition(MountAnchor point) => point?.Status == "resolved" && point.Position?.Length == 3 &&
             point.Position.All(v => !double.IsNaN(v) && !double.IsInfinity(v));
 
-        private static AttachmentRow DescribeAttachment(ComponentDefinition component, string[] issues, bool hasFrame, int connectedParents)
+        private static AttachmentRow DescribeAttachment(ComponentDefinition component, bool ownsHousing, string[] issues, bool hasFrame, int connectedParents)
         {
+            AttachmentRow Row(string status,string detail,bool attention) =>
+                new AttachmentRow(component, status, detail, attention, hasFrame && ownsHousing, hasFrame);
+            if (!ownsHousing)
+                return Row("Needs repair", "Assign this housing to a non-wheel device in the authored fixed-axis driveline.", true);
             if (string.IsNullOrWhiteSpace(component.MvpRole))
-                return new AttachmentRow(component, "Needs role", "Assign a role in Components to identify how this group should be joined.", true);
+                return Row("Needs role", "Assign a role in Components to identify how this group should be joined.", true);
             if (component.FixedToFrame || component.WeldedToFrame)
             {
-                if (!hasFrame) return new AttachmentRow(component, "Needs repair", "Assign one physical calibrated frame in this configuration.", true);
+                if (!hasFrame) return Row("Needs repair", "Assign one physical calibrated frame in this configuration.", true);
                 if (component.WeldedToFrame && component.WeldReviewFingerprint == ComponentDefinition.WeldReviewRequired)
-                    return new AttachmentRow(component, "Review welds", "Open Welds to check and approve its frame contact.", true);
+                    return Row("Review welds", "Open Welds to check and approve its frame contact.", true);
                 return component.FixedToFrame
-                    ? new AttachmentRow(component, "Fixed to frame", "Saved as a fixed frame attachment.", false)
-                    : new AttachmentRow(component, "Weld declared", "Open Welds to inspect the matched contact.", false);
+                    ? Row("Fixed to frame", "Saved as a fixed frame attachment.", false)
+                    : Row("Weld declared", "Open Welds to inspect the matched contact.", false);
             }
             var issue = issues.FirstOrDefault(i => i != null);
             if (issue != null)
             {
                 var remaining = issues.Count(i => i != null) - 1;
                 if (remaining > 0) issue += $" {remaining} other saved connection{(remaining == 1 ? " needs" : "s need")} repair.";
-                return new AttachmentRow(component, "Needs repair", issue, true);
+                return Row("Needs repair", issue, true);
             }
             if (issues.Length == 0)
             {
                 if (Driveline.IsHousingRole(component.MvpRole))
-                    return new AttachmentRow(component, "Unjoined", "Choose Fixed to frame for a rigid housing without individual mounting sites.", true);
-                return new AttachmentRow(component, "Unjoined", "Saved mode is Separate component. This group has no fasteners yet.", true);
+                    return Row("Unjoined", "Choose Fixed to frame for a rigid housing without individual mounting sites.", true);
+                return Row("Unjoined", "Saved mode is Separate component. This group has no fasteners yet.", true);
             }
             if (connectedParents == 0)
-                return new AttachmentRow(component, "Needs repair", hasFrame ? "Saved fasteners have no parent path to the frame." :
+                return Row("Needs repair", hasFrame ? "Saved fasteners have no parent path to the frame." :
                     "Assign one physical calibrated frame in this configuration.", true);
             if (connectedParents < issues.Length)
-                return new AttachmentRow(component, "Needs repair", "A saved fastener has a parent with no path to the frame.", true);
-            return new AttachmentRow(component, "Saved fasteners", $"{issues.Length} saved fastener{(issues.Length == 1 ? "" : "s")} on a parent path to the frame.", false);
+                return Row("Needs repair", "A saved fastener has a parent with no path to the frame.", true);
+            return Row("Saved fasteners", $"{issues.Length} saved fastener{(issues.Length == 1 ? "" : "s")} on a parent path to the frame.", false);
         }
 
         public sealed class AttachmentRow
         {
             public readonly string Id, Name, Role, Status, Detail, Mode;
-            public readonly bool NeedsAttention, CanWeld, CanReviewWeld;
+            public readonly bool NeedsAttention, HasFixedOwner, CanWeld, CanReviewWeld, PendingWeldReview;
 
-            internal AttachmentRow(ComponentDefinition component, string status, string detail, bool needsAttention)
+            internal AttachmentRow(ComponentDefinition component, string status, string detail, bool needsAttention, bool canAttach, bool hasFrame)
             {
                 Id = component.Id;
                 Name = component.Name ?? "Unnamed component";
@@ -327,8 +344,10 @@ namespace BeamNG.Cad.Preparation
                 Detail = detail;
                 NeedsAttention = needsAttention;
                 Mode = string.IsNullOrEmpty(component.FrameAttachment) ? null : component.FrameAttachment;
-                CanWeld = !Driveline.IsHousingRole(component.MvpRole) && AutoConnectPanel(component);
-                CanReviewWeld = CanWeld && component.BodyIds?.Count == 1;
+                HasFixedOwner = canAttach;
+                CanWeld = hasFrame && WeldablePanel(component);
+                CanReviewWeld = CanWeld;
+                PendingWeldReview = component.WeldedToFrame && component.WeldReviewFingerprint == ComponentDefinition.WeldReviewRequired;
             }
         }
 

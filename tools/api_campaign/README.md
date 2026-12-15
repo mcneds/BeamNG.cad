@@ -214,6 +214,9 @@ destination. Compare the managed checklist and public client after restoring
 the fixture. Check the duplicate labels, hidden drafts, project revision,
 backup, changed groups, modes and weld review after reopening. Refuse a
 mixed invalid batch, a stale revision and a locked project without writes.
+Verify both callers reject attaching only the parent or releasing only its
+dependent child. Follow a separate-mode save from a second client with an
+unrelated edit in the first and check that both changes survive.
 
 For native acceptance use a disposable assembly and the release owner's
 SolidWorks session. Record the add-in revision, project ID and digest,
@@ -223,6 +226,9 @@ and record their identities and separation in metres. Use the attachment
 checklist and repeat through the public client from restored inputs.
 Verify saved group identities, inactive fasteners in fixed mode and
 reactivation when separate, pending weld review and unchanged geometry.
+Repeat with a multi-body plate and a housing that owns only a wheel.
+Confirm the unavailable modes, then assign a single CAD-mass panel body
+and a non-wheel device in the authored fixed-axis graph and repeat.
 Switch configurations and projects while a draft is pending. Check both
 files and backups. Verify contact, approval and downstream behavior separately.
 

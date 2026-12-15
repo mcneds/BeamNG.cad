@@ -119,7 +119,7 @@ public static class FrameAttachmentCheck
             Json.Serialize(reopened.Rows)==Json.Serialize(receipt.Rows),"Saved modes on reopen");
         Reject(()=>AttachmentModes.Save(review,changes),"stale_project");
         var unchanged=AttachmentModes.Save(reopened,changes);
-        Require(unchanged.ChangedIds.Length==0 && receipt.SavedSha256==Digest(path) &&
+        Require(unchanged.ChangedIds.Length==0 && unchanged.WeldReviewIds.Single()=="floor" && receipt.SavedSha256==Digest(path) &&
             receipt.InputSha256==Digest(path+".bak"),"Repeated save touched a revision");
         File.WriteAllBytes(path,original);
         var preferences=New("UI.ExporterSettings",Path.Combine(folder,"fixture.xml"));
@@ -153,11 +153,26 @@ public static class FrameAttachmentCheck
                     "Save all differed: "+window.Controls.Find("FrameAttachmentFeedback",true).Single().Text);
                 Require(Json.Serialize(Inspect(cad,path))==Json.Serialize(reopened),"Different reopened review");
                 File.WriteAllText(Path.Combine(folder,"attachment.receipt.json"),Json.Serialize(new {review,receipt,reopened}));
+                window.Close();
+                var saved=File.ReadAllBytes(path);
+                var backup=File.ReadAllBytes(path+".bak");
+                var current=Field(editor,"project");
+                var groups=((System.Collections.IEnumerable)Field(current,"Components")).Cast<object>();
+                var frame=groups.Single(c=>Equals(Field(c,"Id"),"frame"));
+                frame.GetType().GetField("Name",Flags).SetValue(frame,"Updated frame");
+                var other=AttachmentModes.Save(Inspect(cad,path),new Dictionary<string,string>{{"seat",null}});
+                Require(other.WeldReviewIds.Single()=="floor","Lost pending review on unrelated save");
+                Call(current,"Save");
+                Require(Inspect(cad,path).Rows.Single(r=>r.Id=="seat").Mode==null &&
+                    File.ReadAllText(path).Contains("Updated frame") && Digest(path+".bak")==other.SavedSha256,
+                    "Unrelated save overwrote a newer attachment decision");
+                File.WriteAllBytes(path,saved);
+                File.WriteAllBytes(path+".bak",backup);
             }
         }
-        var latest=Inspect(cad,path);
-        var separate=AttachmentModes.Save(latest,new Dictionary<string,string>{{"seat",null}});
-        Require(separate.ChangedIds.Single()=="seat" && separate.Rows.Single(r=>r.Id=="seat").Mode==null &&
+        CompareBatch(cad,path,new Dictionary<string,string>{{"seat",null}});
+        var separate=Inspect(cad,path);
+        Require(separate.Rows.Single(r=>r.Id=="seat").Mode==null &&
             separate.Rows.Single(r=>r.Id=="floor").Mode=="welded","Separate choice affected another group");
         Console.WriteLine("PASS checklist, filtered batch, duplicate labels, review flags and separate choice");
     }
@@ -193,6 +208,113 @@ public static class FrameAttachmentCheck
         Console.WriteLine("PASS invalid batch, unknown owners, wrong configuration, cancellation and locked project");
     }
 
+    static Dictionary<string,object> Group(Dictionary<string,object> project,string id)
+    {
+        return ((System.Collections.IEnumerable)project["Components"]).Cast<Dictionary<string,object>>()
+            .Single(c=>Equals(c["Id"],id));
+    }
+
+    static void CompareBatch(MaterialAssemblyFixture cad,string path,Dictionary<string,string> choices,
+        string refusal=null,bool restoredWeld=false)
+    {
+        var original=File.ReadAllBytes(path);
+        var backup=File.ReadAllBytes(path+".bak");
+        var before=Inspect(cad,path);
+        FrameAttachmentReceipt receipt=null;
+        if(refusal==null) receipt=AttachmentModes.Save(before,choices);
+        else Reject(()=>AttachmentModes.Save(before,choices),refusal);
+        var reopened=Inspect(cad,path);
+        var saved=Digest(path);
+        var previous=Digest(path+".bak");
+        Require(previous==(refusal==null?Hash(original):Hash(backup)) &&
+            saved==(refusal==null?receipt.SavedSha256:Hash(original)),"Automation changed unexpected files");
+        File.WriteAllBytes(path,original);
+        File.WriteAllBytes(path+".bak",backup);
+        var preferences=New("UI.ExporterSettings",Path.Combine(Path.GetDirectoryName(path),"fixture.xml"));
+        using(var editor=(Form)New("UI.ComponentWorkflow",cad.App,cad.App.ActiveDoc,preferences))
+        {
+            editor.Show();
+            Application.DoEvents();
+            Call(editor,"ShowStage","Joints");
+            Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text.StartsWith("Frame attachments")));
+            using(var window=(Form)Field(editor,"attachmentChecklist"))
+            {
+                ((ComboBox)window.Controls.Find("AttachmentChecklistFilter",true).Single()).SelectedIndex=1;
+                foreach(var item in choices)
+                {
+                    if(restoredWeld && item.Value=="welded")
+                    {
+                        // The picker blocks this mode. Simulate an obsolete pending choice to
+                        // exercise Save all's validation independently of the picker.
+                        var rows=(ListView)window.Controls.Find("AttachmentChecklistRows",true).Single();
+                        rows.SelectedItems.Clear();
+                        rows.Items.Cast<ListViewItem>().Single(i=>((AttachmentModes.AttachmentRow)i.Tag).Id==item.Key).Selected=true;
+                        Application.DoEvents();
+                        var mode=(ComboBox)window.Controls.Find("FrameAttachmentMode",true).Single();
+                        Require(!mode.Items.Cast<object>().Any(i=>mode.GetItemText(i)=="Weld to frame"),"Offered invalid weld");
+                        ((Dictionary<string,string>)Field(window,"drafts"))[item.Key]=item.Value;
+                    }
+                    else Choose(window,item.Key,item.Value==null?"Separate component":item.Value=="fixed"?"Fixed to frame":"Weld to frame");
+                }
+                var button=(Button)window.Controls.Find("FrameAttachmentSave",true).Single();
+                Click(window,button);
+                var actual=Get(editor,"LastAttachmentSave");
+                var feedback=window.Controls.Find("FrameAttachmentFeedback",true).Single().Text;
+                Require(Json.Serialize(actual)==Json.Serialize(receipt) && Digest(path)==saved &&
+                    Digest(path+".bak")==previous && Json.Serialize(Inspect(cad,path))==Json.Serialize(reopened),
+                    "Different Save all decision: "+feedback);
+                var drafts=(IReadOnlyDictionary<string,string>)Call(window,"DraftChoices");
+                if(refusal==null) Require(!button.Enabled && drafts.Count==0,"Saved draft retained");
+                else
+                {
+                    Require(button.Enabled && feedback.Contains(refusal) && drafts.Count==choices.Count &&
+                        choices.All(item=>drafts[item.Key]==item.Value),"Rejected drafts changed: "+feedback);
+                    // Discard pending choices through the checklist.
+                    window.Close();
+                }
+            }
+        }
+        Console.WriteLine("PASS both callers "+(refusal??"saved")+" "+string.Join(",",choices.Keys));
+    }
+
+    static void CheckEligibility(MaterialAssemblyFixture cad)
+    {
+        foreach(var scenario in new[]{"missing","legacy","old graph","wheel","foreign","valid"})
+        {
+            var path=Prepare(cad);
+            var data=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
+            Group(data,"seat")["MvpRole"]="engine";
+            data["JointWorkspace"]=new {Mode=scenario=="legacy"?"legacy":"authored"};
+            if(scenario!="missing")
+                data["Driveline"]=new {version=scenario=="old graph"?2:3,devices=new[]{
+                    new {id="engine",type=scenario=="wheel"?"wheel":"engine",component=scenario=="foreign"?"floor":"seat"}}};
+            File.WriteAllText(path,Json.Serialize(data));
+            var review=Inspect(cad,path);
+            var valid=scenario=="valid";
+            Require(review.Rows.Single(row=>row.Id=="seat").HasFixedOwner==valid,"Housing eligibility "+scenario);
+            var backup=Digest(path+".bak");
+            var choices=new Dictionary<string,string>{{"seat","fixed"}};
+            if(valid) CompareBatch(cad,path,choices);
+            else
+            {
+                Reject(()=>AttachmentModes.Save(review,choices),"invalid_attachment");
+                Require(Digest(path)==review.ProjectSha256 && Digest(path+".bak")==backup,"Rejected housing changed files");
+            }
+        }
+        foreach(var invalidMass in new[]{false,true})
+        {
+            var path=Prepare(cad);
+            var data=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
+            var floor=Group(data,"floor");
+            if(invalidMass) floor["MassPolicy"]="exclude";
+            else floor["BodyIds"]=new[]{BodyId("Aw=="),BodyId("BA==")};
+            File.WriteAllText(path,Json.Serialize(data));
+            Require(!Inspect(cad,path).Rows.Single(row=>row.Id=="floor").CanWeld,"Weld eligibility");
+            CompareBatch(cad,path,new Dictionary<string,string>{{"seat","fixed"},{"floor","welded"}},"invalid_attachment",true);
+        }
+        Console.WriteLine("PASS authored housing owner, single panel body and CAD mass");
+    }
+
     static void CheckSupports(MaterialAssemblyFixture cad,string path)
     {
         var project=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
@@ -207,15 +329,43 @@ public static class FrameAttachmentCheck
         var review=Inspect(cad,path);
         Require(review.Rows.Single(r=>r.Id=="floor").Status=="Needs repair","Disconnected support was accepted");
         var choices=new Dictionary<string,string>{{"seat","fixed"}};
-        Reject(()=>AttachmentModes.Save(review,choices),"dependent_fastener");
+        CompareBatch(cad,path,choices,"dependent_fastener");
         Require(Digest(path)==review.ProjectSha256 && Digest(path+".bak")==backup,"Dependent fastener changed files");
         choices["floor"]="welded";
-        var saved=AttachmentModes.Save(review,choices);
-        Require(saved.ChangedIds.Length==2 && Digest(path+".bak")==review.ProjectSha256 &&
-            Digest(path)==saved.SavedSha256 && File.ReadAllText(path).Contains("bolt"),"Lost the saved fastener");
-        Reject(()=>AttachmentModes.Save(Inspect(cad,path),new Dictionary<string,string>{{"floor",null}}),"dependent_fastener");
-        Require(Digest(path)==saved.SavedSha256 && Digest(path+".bak")==review.ProjectSha256,"Released a supported child");
-        Console.WriteLine("PASS refuse to attach a support alone or detach a dependent child");
+        CompareBatch(cad,path,choices);
+        var saved=Inspect(cad,path);
+        Require(saved.Rows.All(r=>r.Mode==choices[r.Id]) && Digest(path+".bak")==review.ProjectSha256 &&
+            Digest(path)==saved.ProjectSha256 && File.ReadAllText(path).Contains("bolt"),"Lost the saved fastener");
+        CompareBatch(cad,path,new Dictionary<string,string>{{"floor",null}},"dependent_fastener");
+        Require(Digest(path)==saved.ProjectSha256 && Digest(path+".bak")==review.ProjectSha256,"Released a supported child");
+        CompareBatch(cad,path,new Dictionary<string,string>{{"floor",null},{"seat",null}});
+        Require(Inspect(cad,path).Rows.Single(r=>r.Id=="floor").Status=="Needs repair","Lost the disconnected fastener");
+        project["Anchors"]=((object[])project["Anchors"]).Concat(new object[]{
+            new {Id="base",Name="Frame",ComponentId="frame",Position=pos,Status="resolved"}}).ToArray();
+        project["Connections"]=((object[])project["Connections"]).Concat(new object[]{
+            new {Id="ground",Name="Ground",AnchorA="base",AnchorB="from",Template="fixed"}}).ToArray();
+        File.WriteAllText(path,Json.Serialize(project));
+        Require(Inspect(cad,path).Rows.All(r=>r.Status=="Saved fasteners"),"Grounded support");
+        CompareBatch(cad,path,choices);
+        Require(Inspect(cad,path).Rows.All(r=>r.Mode!=null && r.Status!="Saved fasteners"),"Inactive fasteners");
+        CompareBatch(cad,path,new Dictionary<string,string>{{"floor",null},{"seat",null}});
+        Require(Inspect(cad,path).Rows.All(r=>r.Status=="Saved fasteners"),"Restored fasteners");
+        foreach(var id in new[]{"frame","seat","floor"})
+        {
+            var group=Group(project,id);
+            group.Remove("Configuration");
+            File.WriteAllText(path,Json.Serialize(project));
+            var missing=Inspect(cad,path);
+            Require(missing.Rows.All(r=>r.Id!=id) &&
+                (id=="floor" ? missing.Rows.Single().Status=="Saved fasteners" :
+                    missing.Rows.Single(r=>r.Id=="floor").Status=="Needs repair"),"Missing configuration "+id);
+            var old=Digest(path+".bak");
+            Reject(()=>AttachmentModes.Save(missing,new Dictionary<string,string>{{id=="frame"?"floor":id,"fixed"}}),
+                id=="frame"?"missing_frame":"wrong_owner");
+            Require(Digest(path)==missing.ProjectSha256 && Digest(path+".bak")==old,"Missing configuration wrote files");
+            group["Configuration"]="Default";
+        }
+        Console.WriteLine("PASS support activation, dependent fasteners and missing configurations");
     }
 
     public static void Run(string folder)
@@ -226,6 +376,7 @@ public static class FrameAttachmentCheck
             Compare(cad,folder,Prepare(cad));
             Refusals(cad,Prepare(cad));
             CheckSupports(cad,Prepare(cad));
+            CheckEligibility(cad);
             Require(cad.Loads==0 && cad.Writes==0,"Attachment changes modified CAD");
         }
     }

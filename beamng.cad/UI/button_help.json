@@ -79,7 +79,7 @@
   {"id":"add","group":"Components","label":"Add\u2026","description":"Open the editor for adding an entry to the current list.","coverage":"planned"},
   {"id":"frame-attachments","group":"Components","label":"Frame attachments\u2026","description":"Review saved fasteners and attachment modes for physical groups in this configuration. Save all commits the pending choices.","coverage":"public","operations":["frame.inspectAttachments"]},
   {"id":"apply-component-changes","group":"Components","label":"Apply component changes","description":"Commit the current component draft to the project.","coverage":"planned"},
-  {"id":"save-all","group":"Components","label":"Save all","description":"Apply every pending choice together, including filtered groups. Review the welds on newly welded panels.","coverage":"public","operations":["frame.saveAttachments"]},
+  {"id":"save-all","group":"Components","label":"Save all","description":"Apply every pending choice together, including filtered groups. Review all panels still awaiting weld approval.","coverage":"public","operations":["frame.saveAttachments"]},
   {"id":"open-welds","group":"Components","label":"Open Welds","description":"Open the weld seam review for this attachment.","coverage":"interface"},
   {"id":"generate-preview","group":"Components","label":"Generate preview","description":"Calculate proposed connections for review before applying them.","coverage":"planned"},
   {"id":"apply-checked-proposals","group":"Components","label":"Apply checked proposals","description":"Add the checked connection proposals to the project.","coverage":"planned"},

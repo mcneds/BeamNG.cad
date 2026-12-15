@@ -556,8 +556,11 @@ var saved = AttachmentModes.Save(review, choices, version: 1);
 ```
 
 Pass `null` for a separate component. Omit groups that should stay as
-they are. Check `ChangedIds`, `SavedSha256`, `Rows` and `WeldReviewIds`
-on the receipt. A rejected choice leaves the batch unsaved. If the model
+they are. Check `HasFixedOwner` and `CanWeld` on the reviewed rows.
+Fixed attachments also require CAD mass or a positive custom mass.
+Check `ChangedIds`, `SavedSha256` and `Rows` on the receipt. `WeldReviewIds`
+includes every reviewed panel still awaiting approval, even after a save
+with no changes. A rejected choice leaves the batch unsaved. If the model
 or project changes, inspect the new revision before submitting again.
 See [Review frame attachments](/guides/joints/#review-frame-attachments).
 

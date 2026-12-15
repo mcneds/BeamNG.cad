@@ -372,10 +372,10 @@ namespace BeamNG.Cad.UI
                     mode.Enabled = row != null;
                     if (row == null) return;
                     mode.Items.Add(new AnchorItem { Label = "Separate component" });
-                    mode.Items.Add(new AnchorItem { Id = "fixed", Label = "Fixed to frame" });
+                    if (row.HasFixedOwner) mode.Items.Add(new AnchorItem { Id = "fixed", Label = "Fixed to frame" });
                     if (row.CanWeld) mode.Items.Add(new AnchorItem { Id = "welded", Label = "Weld to frame" });
                     var choice = drafts.TryGetValue(row.Id, out var pending) ? pending : row.Mode;
-                    mode.SelectedItem = mode.Items.Cast<AnchorItem>().FirstOrDefault(item => item.Id == choice) ?? mode.Items[0];
+                    mode.SelectedItem = mode.Items.Cast<AnchorItem>().FirstOrDefault(item => item.Id == choice);
                 }
                 finally { loadingMode = false; }
             }

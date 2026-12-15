@@ -393,6 +393,12 @@ namespace BeamNG.Cad.Preparation
                 var accepted = saved.Components.Single(c=>c.Id==id);
                 component.FrameAttachment = accepted.FrameAttachment;
                 component.WeldReviewFingerprint = accepted.WeldReviewFingerprint;
+                // A future three-way merge must compare against this accepted pair.
+                if (savedPhysicalInputs.TryGetValue(id, out var baseline))
+                {
+                    baseline.FrameAttachment = accepted.FrameAttachment;
+                    baseline.WeldReviewFingerprint = accepted.WeldReviewFingerprint;
+                }
             }
             openedBytes = saved.openedBytes;
             Version = saved.Version;

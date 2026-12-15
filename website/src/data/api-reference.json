@@ -680,7 +680,7 @@
       "id": "save-all",
       "group": "Components",
       "label": "Save all",
-      "description": "Apply every pending choice together, including filtered groups. Review the welds on newly welded panels.",
+      "description": "Apply every pending choice together, including filtered groups. Review all panels still awaiting weld approval.",
       "coverage": "public",
       "operations": [
         "frame.saveAttachments"
