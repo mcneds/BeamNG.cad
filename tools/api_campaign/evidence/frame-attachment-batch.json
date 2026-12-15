@@ -171,5 +171,25 @@
       "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
     },
     "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
+  },
+  "uniqueFrame": {
+    "applicationRevision": "3ae116e08c11675f7de466002100dd076eba9607",
+    "base": "06d9ae80daa95ec5866862826757a7375c710a33",
+    "run": "api-linked-20261215-133318-f804a177",
+    "assemblySha256": "d2bac1b4f4e658739bd32decb5473dee9bdb5f1d61c9048349db2a8814c2b7c7",
+    "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+    "receiptSha256": "7ce81d0312c459b05f9c41c5531f8cf1a57c5eaa6237ec1a0a01a57f08a1e4b7",
+    "operations": {
+      "frame.inspectAttachments": [
+        "frame-attachments"
+      ],
+      "frame.saveAttachments": [
+        "save-all"
+      ]
+    },
+    "checks": [
+      "Repeated the reviewed ownership fixture. With a second visual-only calibrated frame, a fixed frame or a welded frame, inspection withheld both choices. The public client attempted fixed and welded modes in all three cases. Each returned missing_frame and preserved both project and backup digests. The valid pair still saved and reopened through both callers."
+    ],
+    "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
   }
 }
