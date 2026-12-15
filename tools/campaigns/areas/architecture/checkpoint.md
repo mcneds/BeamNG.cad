@@ -2,6 +2,77 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Acceptance matrix for [#58](https://github.com/mcneds/BeamNG.cad/issues/58) — December 14, 2026
+
+**Open.** The ratio 7 job recovered correctly. Both pinned revisions completed no-UI recording and failed acceleration scoring. The spring screen passed on a hidden desktop. The next checks are rendered acceleration on both pins, flex, torsion and full frame publication. Coordinate with the [#130](https://github.com/mcneds/BeamNG.cad/issues/130) release owner. Recheck slot ownership and desktop availability before each session.
+
+### Production boundaries
+
+This review used shared main `ca2069fbaf172ee5da7060652d73ed270f25d988`. Run names are relative to the private development runs directory. The [admission audit](audit.md) and [scenario inventory](scenarios.json) identify the other owners, callers and refusal fixtures. The counts below describe coverage. Each decision relies on separate behavior checks.
+
+| Family | Production caller and refusal evidence | Decision |
+| --- | --- | --- |
+| Mount capture | `component.captureMountPoints` and the Capture button use `MountPointCapture.Begin` and recheck the saved revision at commit. The SolidWorks probe below compared the two results, claimed an assembly datum on a false occurrence and retried offset and repair after locked saves. | Passed on the current build. |
+| Coilover | `CoiloverAppearance` stages housing replacement and companion rebind. The [managed fixtures](../../../../tests/test_managed_engineering_contracts.py) cover overlapping active pieces, dormant pieces and refused assignments. The [earlier native checks](#solidworks-authoring-passed-drive-held--december-14-2026) exercised real occurrences, reload and preserved assignments. | Managed checks passed. Retain the scoped SolidWorks results on `a43a3d2`. The direct-body selection guard added since then is distinct from the component and planar-face picks in those recordings. |
+| Vehicle templates | `MvpCatalog`, `ValidatedConfiguration` and `ValidatedTemplateInput` admit the reviewed choices. The [worker fixture](../../../../tests/test_template_contracts.py) checks authored order, detached values, legacy extensions and preserved outputs after invalid choices. The managed fixture also rejects duplicate and unknown choices. | Passed on source and all eight bundled worker cases in `arch58-admitTemplate-20261215-015909-060ab36f/check.log`. |
+| Vehicle jobs | `test.run` admits a verified plan, reopens the active request and checks the dispatched attempt and replayed score at credit. The [independent client](../../../../tests/fixtures/architecture/vehicle_score_refusal.py) refused 24 cases, including changed spawn, completion, manifests, scorer inputs and a failed recording. A completed failed score retained its failed, unqualified result. [Job tests](../../../../tests/test_harness_jobs.py) cover historical reads and interrupted receipts. | Source and bundle reports matched in `arch58-admitSource-20261215-015503-9e20d40c/check.log` and `arch58-admitBundle-20261215-015503-545a6ddc/check.log`. Live no-UI dispatch passed for both pins and recovery passed for ratio 7. See the failed scores below. |
+| Frame fixtures | `VerifiedFixturePlan` rechecks the selected report and frozen source bytes. [Report binding](../../../../tests/test_calibration_report_binding.py) covers foreign passing reports and historical pins. [Screening](../../../../tests/test_fixture_contracts.py) and [publication](../../../../tests/test_frame_qualification.py) test failure, stale review, independent repeats and rollback. | Offline checks and the live spring screen passed. Flex, torsion, full study, rendered review and package publication remain open. |
+
+### Issue criteria and evidence
+
+1. **Reconciliation.** The five families above include the prerequisites recovered through #80, #97 and #100 and the later job and command checks. The [architecture map](../../../../ARCHITECTURE.md) still routes capture, workers and durable jobs to their existing owners. No additional production entry point was introduced in this review.
+2. **Ownership.** The compiled audit checked 28 routes, 28 scenario families, 88 operations, 22 Python workers, 83 saved types and 13 factories in `arch58-admitDll-20261215-015224-28d96939/check.log`. Project map coverage and 182 sidecars passed in `arch58-admitMap-20261215-015224-aa0bf3ba/check.log`. The cooperative job boundary trusts the local SQLite store and normal Python construction. The caller must recheck external CAD, packages, recordings and reports at use.
+3. **Behavior and compatibility.** The 31 modules in `arch58-admitPython-20261215-015224-b842b94f/modules.txt` ran 380 tests. 375 passed. Five diagnostic symlink tests skipped because the Windows account lacked symlink privileges. The same build passed 31 project revision, 11 brake contact and 212 managed panel assertions. Logs are `check.log` in `arch58-admitRevision-20261215-015224-2447429e`, `arch58-admitContact-20261215-015224-f2704e17` and `arch58-admitPanel-20261215-015224-77b7e121`.
+4. **Native and add-in evidence.** SolidWorks 33.5.0.0053 loaded the registration-disabled bundle in `arch58-admitbuild-20261215-015137-293ba456/bundle`. DLL SHA-256 was `378046c634d84a27f89bdb4f77f1ff081242f5b516f4e75618afebe36222c378`. The sidecar index SHA-256 was `9322b3067f7c0a414b063bb3f5756d9b7aa53b6cd164e991b8eb00e2376c529f`. The owned STA mount check passed 44 assertions, including the four persistent selection IDs, their order and marks after both successful resolution and refusal. See `arch58-admitmount-20261215-015322-57f9a087/fixture/{fixture.log,capture-host.log,mount-capture-receipt.json}` and the adjoining slot receipt. Drive results follow.
+5. **Integration and review.** #145 merged at `5ed2f4e`. Verify the final merged revision, update any changed contributor routes and obtain a fresh independent review of the entire campaign before closing #58.
+
+### Live Drive recovery on ratio 7
+
+**Dispatch and recovery passed. Vehicle acceptance failed.** Drive 0.40.6.0.312033 ran the no-UI acceleration plan for the ratio 7 revision below. The isolated job in `arch58-drive7-recovery-20261215-020231-4272e73d` used the shipped Python worker and project background launcher on a noninteractive window station. The test stopped the first worker after the SQLite repeat commit. Reissuing the exact request through `test.run` recovered the original job, retained the first receipt hash and added only repeat 2. `test.result` returned two completed recordings and two failed, unqualified scores. Compare `interruption.json`, `before.json`, `result.json`, `proof.json` and the original `jobs/*/repeat-*/` directories. Each attempt had its own dispatch UUID and session. Both reported vehicle ID 18300. The instance check includes the session, spawned vehicle, observed revision and package pin.
+
+| Acceleration, 4–25 s | Repeat 1 | Recovered repeat 2 | Limit |
+| --- | ---: | ---: | ---: |
+| Peak absolute lateral displacement | 67.625 m | 68.428 m | 0.5 m |
+| Peak absolute yaw | 36.574° | 36.848° | 5° |
+| First lateral exceedance | 9.098 s | 8.859 s | |
+| First yaw exceedance | 12.616 s | 12.530 s | |
+
+The original motion samples show zero applied steering during the scored window. The comparison used the chassis frame at the first sample, with no time shift. Lateral position at 100 m forward was −8.77 m and −9.00 m. From 20 s to the end, lateral means were −43.79 m and −42.73 m, with slopes of −8.93 and −8.87 m/s. Both runs continued drifting through the end. See `comparison.png`, `comparison.txt` and each original `motion_comparison.json`. The difference in sampling (945 versus 753 samples) did not change the verdict. A rendered repeat on the same revision is needed to separate mode dependence from vehicle behavior. The visual checks also failed as no screenshot was requested.
+
+Both processes logged a C++ crash during shutdown after saving the recording and returned exit code 1. This is separate from the planned interruption. Preserve `first-shutdown.log`, `exit.json`, `profile/current/beamng.log` and `exit-status.json`. The December 4 no-UI job also logged a C++ shutdown crash on this Drive build. The new launcher alone cannot explain that earlier failure.
+
+### Hidden launcher comparison
+
+The rendered `frame.spring/v1` screen used the same bundle, saved plan and Drive executable in both trials. Only the profile path changed in the Drive arguments. Both trials used fresh isolated profiles. The launcher created a new hidden desktop in each case. A run-local copy borrowed the process window station for the second test instead of creating a noninteractive one. It did not switch the active desktop. Mouse isolation on the shared station is unproven.
+
+| Window station | Drive log and result | Run |
+| --- | --- | --- |
+| Noninteractive | The loading screen request never received the UI acknowledgement. Startup timed out at 320 s without a recording. The process and CLI both exited 0. | `arch58-springlive-20261215-020946-fb998b77` |
+| Hidden desktop on WinSta0 | UI acknowledgement at 29.888 s. The eight-second recording completed, the spring error was 0.0108% against a 1% limit and Drive exited 0. | `arch58-springcompare-20261215-021517-aa0ad63f` |
+
+For each trial inspect `fixture.log`, `exit-status.json`, `profile/current/beamng.log` and `screen/fixture-result.json`. The second receipt grants screening credit only. The launcher choice affected startup in this comparison with the Drive UI enabled. These two spring runs alone do not identify the cause of vehicle drift or the no-UI shutdown crashes.
+
+### Ratio 9 matched no-UI runs
+
+Both launchers used the same two-repeat plan, executable, command arguments apart from isolated profile paths, package pin and scorer. The [scored limits](../../../../dependencies/cad-calibration/Test%20Harness/frame_harness/vehicle_protocols.py) were unchanged. Each job returned two completed recordings. All four scored **failed** and **not qualified**. All four Drive processes logged a C++ crash after entering shutdown and exited 1.
+
+| Station and private run | Peak absolute lateral displacement (m) | Peak absolute yaw (degrees) |
+| --- | --- | --- |
+| Noninteractive, `arch58-drive9-noui-20261215-021731-05356572` | 48.260, 48.186 | 24.348, 24.332 |
+| Hidden WinSta0 desktop, `arch58-drive9-match-20261215-022035-e5b07a68` | 48.167, 48.226 | 24.291, 24.344 |
+
+Applied steering stayed at zero. Each trace first exceeded 0.5 m between 9.025 and 9.118 s and 5 degrees between 12.182 and 12.214 s. At 100 m forward, signed lateral positions ranged from ?9.709 to ?9.668 m. On a common unshifted clock, paired lateral RMS differences between stations were 0.018 and 0.030 m. Within-station repeat differences were 0.025 and 0.020 m. Changing stations did not resolve either failure. These comparisons do not establish the underlying cause.
+
+See `result.json`, `proof.json`, `exit-status.json`, `shutdown-*.log` and `jobs/*/repeat-*/` in each run. The second run also contains `comparison.txt` and `launch-comparison.png`. Each dispatch, original completion and spawn matched the expected instance and revision.
+
+### Current Drive inputs
+
+The offline recovery rehearsal in `arch58-offline-recovery-20261215-020144-3dc44a89` interrupted the worker after one durable repeat and resumed the original request. The second process recorded only repeat 2. Both simulated scores were failed. This checks the recovery procedure without granting native credit.
+
+The current bundle reproduced the [six prepared plans](#drive-handoff) unchanged in `arch58-admitplans-20261215-015227-f3b6d52e`. The historical screening study had nine runs, including a failed torsion damage attempt. It cannot establish full publication.
+
+For the full check use the fresh approved input copy in `arch58-framefull-20261215-015712-798e315c/job`. The bundled calibration worker passed offline on `solidworks-assigned` with zero live runs. The calibration SHA-256 is `3a961dff641f9b78e4e8b129ed674911fc4fbd176ef13f03233ff71b0a7ecacb`. The report SHA-256 is `72ef89858d9bda64cfd720007e5a4709a664ed981790db89503fb40bba9c59ab`. Keep this pair separate from the historical screens. Resume full verification with the identical implementation and an isolated profile. Preserve all reports and rendered captures. Review the actual images and verify publication against the original evidence.
+
 ## SolidWorks authoring passed, Drive held — December 14, 2026
 
 Keep [#58](https://github.com/mcneds/BeamNG.cad/issues/58) open. The 303-test result below covers the earlier offline integration. The native checks here assess `a43a3d244cfb45d0d7c5e5e7d29484cce9b4f354` on shared main `351f0ae`. Paths below are relative to the private development runs directory.
@@ -25,6 +96,8 @@ Two production failures reproduced before the final runs.
 Supporting checks passed in `check.log` under `arch58-currentrevision-20261214-231512-cd22a483` (31), `arch58-currentcontact-20261214-231512-1662ebb8` (11), `arch58-currentworkspace-20261214-231512-d68b0d80` (211 managed assertions), `arch58-net8-20261214-231645-0c0572ba` (24 tests), `arch58-currentaudit-20261214-231512-44c1b422` (75 operations) and `arch58-currentmap-20261214-231512-a44ac833` (182 sidecars).
 
 ### Drive handoff
+
+This historical handoff records the original hold. The acceptance matrix above supersedes its pending actions.
 
 **Blocked.** The release owner retained the [#130](https://github.com/mcneds/BeamNG.cad/issues/130) hold on all BeamNG starts. No Drive session was launched. The installed Drive version was 0.40.6.0.312033. The archived `architecture-drive-job-20261204-101957-8174c19d/result.json` is a completed, failed, unqualified no-UI acceleration on an older implementation. Peak uncommanded lateral displacement was 49.220513 m against 0.5 m and uncommanded yaw was 24.017776 degrees against 5 degrees. The December 14 spring smoke in `native-background-desktop-20261214-195131-cf895572/native.log` does not cover the current fixture callers or publication.
 
@@ -178,7 +251,7 @@ No capture schema change or production validation relaxation was required. The e
 
 ## Remaining native acceptance queue
 
-The [December 14 native decision](#solidworks-authoring-passed-drive-held--december-14-2026) closes item 1 on the tested revision. Item 2 remains blocked. The original criteria follow.
+The [December 14 native decision](#solidworks-authoring-passed-drive-held--december-14-2026) closes item 1 on the tested revision. Item 2 remains open. See the [native recovery results](#live-drive-recovery-on-ratio-7) and the [current inputs](#current-drive-inputs). The original criteria follow.
 
 1. **Owned SolidWorks authoring:** verify real COM datum/occurrence ownership and selection restoration; exercise mount offset/repair persistence refusal, companion rebind, coilover replacement and live seat/reference refresh. Preserve the previous project and assignments on refusal and retain the actual loaded DLL/bundle identity with the result.
 2. **Owned Drive recordings:** verify dispatched UUID and instance/revision identity, interruption/recovery, rendered and no-UI modes, and two pinned vehicle revisions. Exercise the current spring/flex/torsion fixture callers and full frame publication with the required rendered review. Retain the complete recording, scorer, review and package receipts before claiming native parity.
