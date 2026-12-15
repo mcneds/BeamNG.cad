@@ -92,9 +92,10 @@ internal static class WorkspaceChecks
                     int actions = 0;
                     if (data.Requests.Any(r => r.Repair != null))
                     {
-                        Check(requests.SelectedItem.ToString().StartsWith("FL.hub  |  "), "First held pickup");
+                        string held = data.Points.Length == 47 ? "FR.upper_ball" : "FL.hub";
+                        Check(requests.SelectedItem.ToString().StartsWith(held + "  |  "), "First held pickup");
                         Check(!form.Controls.Find("MatchNames", true).Single().Enabled, "Stale direct match");
-                        form.PointTree.SelectedNode = form.PointTree.Nodes["FL.hub"];
+                        form.PointTree.SelectedNode = form.PointTree.Nodes[held];
                         Click(form, "PickPoint");
                         actions++;
                     }

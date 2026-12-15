@@ -10,6 +10,8 @@ Require reviewed, mesh-bound mass properties for each body. Compare component ma
 
 ## Evidence and resumption
 
+Review of [#165](https://github.com/mcneds/BeamNG.cad/pull/165) found that reimporting a measured exception could leave an old mirror active. The Windows regression now introduces the 47th row after assignment, retains 69 choices and requires confirmation of `FR.upper_ball`. One manual pick changed vehicle X from −0.630 to −0.628 m. A second nonrepeatable role on the visual nose panel was rejected before opening the guide for both a wishbone and a halfshaft.
+
 Neutral import landed in [#164](https://github.com/mcneds/BeamNG.cad/pull/164) at `8795d27a4182432e82cfa11c97d8a95dec28a549`. The [guided Windows check](procedure.md#guided-point-assignments) matched all 70 Roadster locations and physical owners in the pinned capture below. The complete list took one name-match action. The shorter list took three batch actions for 46 supplied points, 20 mirrors and four hub reuses. This removed 24 of 70 CSV rows (34.3%). The count excludes opening, inspecting and saving. An asymmetric right upper ball joint needed a 47th row and retained its 2 mm offset. A point named “measurement 42” required a manual pick.
 
 Reversing the CSV kept 70 assignments. Moving the left front hub by 2 mm kept 66. Replacing the accessory mesh while those four choices were on hold kept 63. The controls blocked save until the hub and its dependents were reviewed. Clearing the same source also released its dependents. Missing selections, a foreign owner and mirroring without a declared plane were refused. No native applications were used.

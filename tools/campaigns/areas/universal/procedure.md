@@ -153,6 +153,8 @@ python -B $cli reimport $project $replacement $nextProject --snapshot $receipt.s
 
 ## Guided point assignments
 
+Give each nonrepeatable role to a single occurrence, including visual parts in this check. If a replacement CSV introduces an exact-name measurement for a mirrored or reused request, select and confirm the new point. To keep a mirror, omit the conflicting row from the CSV and review the mirror again.
+
 Build the Windows checker as in [Standalone viewport](#standalone-viewport). The [assignment check](check_assignments.py) produces sample setup files, projects and the measured counts in a fresh folder. Use the same Python environment as for the neutral check.
 
 ```powershell

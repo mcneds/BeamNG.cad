@@ -30,6 +30,7 @@ def project_for(neutral, setup):
     if set(setup["groups"]) != identifiers:
         raise ValueError("Review the role of every imported occurrence")
     owners = defaultdict(list)
+    tagged = defaultdict(list)
     # JSON key order is not an engineering decision. Preserve explicit component numbering across saves.
     order = setup.get("componentOrder", sorted(identifiers))
     if not isinstance(order, list) or len(order) != len(identifiers) or set(order) != identifiers:
@@ -42,6 +43,7 @@ def project_for(neutral, setup):
         representation = group["representation"]
         if representation not in ("physical", "visual_only"):
             raise ValueError(f"{key}: missing physical or appearance decision")
+        tagged[role].append(key)
         if representation == "physical":
             owners[role].append(key)
         component = dict(Id=key, Name=key, MvpRole=role, Template=roles[role]["representation"],
@@ -50,7 +52,7 @@ def project_for(neutral, setup):
     for role, rule in roles.items():
         if rule["required"] and not owners[role]:
             raise ValueError(f"Assign required role {role}")
-        if len(owners[role]) > 1 and (not rule["repeatable"] or role in SHAFT_ROLES):
+        if len(tagged[role]) > 1 and (not rule["repeatable"] or role in SHAFT_ROLES):
             raise ValueError(f"Review multiple owners for {role}")
     return project
 
@@ -106,6 +108,7 @@ def retained_choices(before, after, changes):
     new_ids = {item["id"] for item in after["occurrences"]}
     affected = {owner for entries in changes["bodies"].values() for owner, _ in entries}
     moved = {name for entries in changes["points"].values() for name in entries}
+    measured = set(changes["points"]["added"]) | set(changes["points"]["changed"])
     keep = {}
     repair = {}
     for choice in before["selections"]:
@@ -118,6 +121,9 @@ def retained_choices(before, after, changes):
             repair[key] = "Owner geometry changed"
         elif choice["mode"] == "point" and source in moved:
             repair[key] = f"Review location {source}"
+        elif key in measured:
+            # A newly measured exception can supersede a mirror, a reuse or a manual alias.
+            repair[key] = f"Review new measurement {key}"
         else:
             keep[key] = choice
     while True:

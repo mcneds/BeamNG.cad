@@ -46,13 +46,21 @@ def exercise_dialog(output, label, neutral, setup, expected, checks):
     return int(result.stderr.decode().split("Review actions ")[1].strip())
 
 
-def test_reimport(output, source, checks):
+def test_reimport(output, source, checks, asymmetry):
     import hashlib
     assigned = output / "reduced-assigned.json"
     pin = hashlib.sha256(assigned.read_bytes()).hexdigest()
     saved = load_project(assigned, pin)
     header, *records = saved["locations"].splitlines()
     csv_path = source / "points.csv"
+    # A direct measurement arriving after review must not be hidden by the earlier mirror.
+    csv_path.write_text(json.loads((output / "asymmetric.json").read_bytes())["locations"], encoding="utf-8", newline="")
+    extra = output / "new-measurement.json"
+    receipt = replace_sources(assigned, pin, source, extra)
+    held = load_project(extra, receipt["snapshot"])
+    assert len(held["selections"]) == 69 and set(held["repair"]) == {"FR.upper_ball"}
+    refusal(lambda: resolve(held, held["setup"], held["selections"]), "Unresolved")
+    assert exercise_dialog(output, "confirm", held, saved["setup"], asymmetry, checks) == 1
     csv_path.write_text("\n".join([header, *reversed(records)]) + "\n", encoding="utf-8")
     unchanged = replace_sources(assigned, pin, source, output / "unchanged.json")
     assert unchanged["changes"]["assignmentReview"] == dict(retained=70, repair={}, groups=[])
@@ -90,6 +98,9 @@ def run(output, checks):
     assert [c["Id"] for c in reopened["Components"]] == list(setup["groups"])
     assert [t["Category"] for t in reopened["MvpTemplates"]] == list(setup["templates"])
     refusal(lambda: project_for(neutral, dict(setup, componentOrder=["frame"] * 33)), "component order")
+    for role in ("fl_upper_wishbone", "fl_halfshaft"):
+        groups = dict(setup["groups"], panel_nose=dict(role=role, representation="visual_only"))
+        refusal(lambda: project_for(neutral, dict(setup, groups=groups)), "multiple owners")
     direct = [dict(id=key, owner=row["owner"], mode="point", source=key) for key, row in rows.items()]
     _, baseline = resolve(neutral, setup, direct)
     with ZipFile(FIXTURE / "capture.zip") as archive:
@@ -137,7 +148,7 @@ def run(output, checks):
     result["reduced_actions"] = exercise_dialog(output, "reduced", smaller, setup, baseline, checks)
     result["asymmetric_actions"] = exercise_dialog(output, "asymmetric", subset(keep), setup, asymmetry, checks)
     assert (result["full_actions"], result["reduced_actions"], result["asymmetric_actions"]) == (1, 3, 3)
-    result["retained"] = test_reimport(output, source, checks)
+    result["retained"] = test_reimport(output, source, checks, asymmetry)
     (output / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print("PASS", result)
 
