@@ -272,6 +272,9 @@ def replace_sources(path, snapshot, folder, output):
     after = source_project(folder, Transform(**before["transform"]), before["axes"])
     after["projectId"] = before["projectId"]
     changes = source_changes(before, after)
+    if "properties" in before:
+        from neutral_properties import retain
+        changes["propertyReview"] = retain(before, after)
     if "setup" in before:
         from point_assignments import retained_choices
         changes["assignmentReview"] = retained_choices(before, after, changes)
@@ -295,6 +298,15 @@ def main():
     refresh.add_argument("folder", type=Path)
     refresh.add_argument("output", type=Path)
     refresh.add_argument("--snapshot", required=True)
+    properties = commands.add_parser("properties", help="Attach reviewed per-body mass properties to a fresh revision")
+    properties.add_argument("project", type=Path)
+    properties.add_argument("sidecar", type=Path)
+    properties.add_argument("output", type=Path)
+    properties.add_argument("--snapshot", required=True)
+    intake = commands.add_parser("check-intake", help="Check the reviewed assembly and frame mount plan with the vehicle worker")
+    intake.add_argument("project", type=Path)
+    intake.add_argument("engineering", type=Path)
+    intake.add_argument("--snapshot", required=True)
     assign = commands.add_parser("assign", help="Review references against tagged components and templates")
     assign.add_argument("project", type=Path)
     assign.add_argument("setup", type=Path)
@@ -314,6 +326,20 @@ def main():
         elif args.action == "reimport":
             receipt = replace_sources(args.project, args.snapshot, args.folder, args.output)
             print(json.dumps(receipt))
+        elif args.action == "properties":
+            from neutral_properties import attach
+            print(json.dumps(attach(args.project, args.snapshot, args.sidecar, args.output)))
+        elif args.action == "check-intake":
+            from neutral_template import assemble
+            project = load_project(args.project, args.snapshot)
+            engineering = json.loads(read_source(args.engineering))
+            if engineering["project_snapshot"] != args.snapshot:
+                raise ValueError("Review engineering settings against this project snapshot")
+            with TemporaryDirectory() as job:
+                source, intake = assemble(project, engineering, Path(job))
+                plan = intake.mount_plan()
+                print(json.dumps(dict(snapshot=args.snapshot, components=len(source["Components"]),
+                                      assignments=len(project["selections"]), frameMounts=len(plan))))
         elif args.action == "assign":
             from point_assignments import review_rows, resolve
             project = load_project(args.project, args.snapshot)

@@ -171,3 +171,47 @@ Choose each template category and give every occurrence a group with a catalog r
 Review the proposed sources in the list. Accept exact names or select a request and pick a point by name or in the viewport. The next unresolved request highlights its owner. With `mirrorPlane` set to `vehicle-x=0`, review the matching opposite references before accepting reflection. Supply a separate row for any asymmetric point. For an outer halfshaft end at a hub, review the hub reuse proposal. For another shared position, select the resolved request in the reuse list. Identical coordinates alone never create a binding.
 
 Clearing or replacing a source also clears dependent choices. Save becomes available once every request has a choice. The worker validates the full set before writing a new project. Close without saving to cancel. After reimport, inspect `changes.assignmentReview` and reopen with the same setup to review affected requests. Update the group list if the set of occurrences changed. No mass properties or calibration are granted by this step.
+
+## Reviewed body properties and vehicle intake
+
+A mesh describes shape. Review mass and inertia separately, even for two occurrences using the same mesh. The [property check](check_properties.py) produces an example `properties.json` using the analytic design, and compares the worker's mass, center and central inertia with the sealed capture.
+
+| Property input | Meaning |
+| --- | --- |
+| `project_snapshot` | SHA-256 of the saved neutral project reviewed for this import |
+| `occurrence`, `body`, `mesh_sha256`, `provenance` | The selected body, hash of the original STL bytes and source of the measurements |
+| `center_source` | Center of mass in original source coordinates and source length units |
+| `central_specific_inertia_source_m2` | Symmetric central inertia tensor divided by mass, in the source axes, in square metres. Include signed off-diagonal entries. |
+| `density_kg_m3` | Uniform material density in kilograms per cubic metre |
+| `kind` of `solid` | Provide `mass_kg`, `volume_m3` and `area_m2`. Density times volume must agree with mass to one part per million. |
+| `kind` of `surface` | Provide `area_m2` and `perimeter_m`. For each occurrence with sheets, declare a `sheet_policy` of `thickness` with `thickness_m`, or explicitly choose `ignore`. |
+
+Use a fresh directory and the Windows Roadster Python environment described above.
+
+```powershell
+$props = Join-Path $run 'properties'
+$intake = Join-Path $run 'intake'
+python -B "$area/check_properties.py" $props
+if ($LASTEXITCODE) { throw 'Property check failed' }
+python -B "$area/check_intake.py" $props $intake
+if ($LASTEXITCODE) { throw 'Worker intake failed' }
+python -B "$area/check_frame_reference.py" $props "$run/frame-reference"
+if ($LASTEXITCODE) { throw 'Static reference failed' }
+```
+
+To repeat the property import with the sample measurements, use the original snapshot. A new project needs its own reviewed property file. A replacement mesh loses its previous measurements, even when the filename stays the same.
+
+```powershell
+$cli = 'beamng.cad/Standalone/neutral.py'
+$pin = (Get-FileHash "$props/neutral.json").Hash.ToLowerInvariant()
+python -B $cli properties "$props/neutral.json" "$props/properties.json" "$run/confirmed.json" --snapshot $pin
+```
+
+Use the guided assignment command on a measured project, or attach properties to an assigned one. The [intake example](check_intake.py) supplies `reviewed.json` with both reviews and an `engineering.json` pinned to that revision. The latter declares the configuration and namespace, physical methods, visual parents, shaft housing roles and plunge, steering arrangement and vehicle parameters. The current adapter supports a frame-fixed rack and fixed mounts whose parent is the frame. It uses the production reviewed-template reader and its mount planner.
+
+```powershell
+$pin = (Get-FileHash "$intake/reviewed.json").Hash.ToLowerInvariant()
+python -B $cli check-intake "$intake/reviewed.json" "$intake/engineering.json" --snapshot $pin
+```
+
+The [static reference check](check_frame_reference.py) uses the benchmark's synthetic material, the recorded load cases and the original frame node positions. It extracts member sections from the new neutral geometry. The relative limit of one part per million allows exporter and solver rounding for the same discretization. This comparison measures compliance and first-yield force. It cannot establish in-game failure behavior.
