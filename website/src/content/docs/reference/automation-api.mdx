@@ -171,6 +171,18 @@ selects it for this assembly and clears the build selection. Build a package for
 the new identity before installing. Existing ZIPs and the source project's
 build references stay in place.
 
+Keep the model, view, project and profile unchanged until capture returns.
+Closing the manager during capture cancels the request. A rejected capture
+keeps the previous draft. If cleanup fails, inspect the reported path before
+retrying.
+
+When the source has a vehicle calibration, compare `fork.CalibrationSha256`
+with the selected record and verify `fork.CalibrationPath` beside the new
+project. The copy has its own file even in the same directory. Restore a
+missing or changed source record through Build. Choose a new project filename
+if the destination record is occupied. The builder still checks the physical
+inputs against the calibration when you build.
+
 Use `fork.SourceProfile` to check the saved metadata. Compare
 `SavedProjectOpening.Resume(assemblyPath, settingsXml)` with `fork.Copy`.
 If another window switched projects, reopen the intended source before copying.

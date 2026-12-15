@@ -400,6 +400,12 @@ normalizing each new identity, destination and verified digest. Keep both
 receipts. Check the prior files and backups on every refusal. Run both callers
 with no selected project and a private defaults path. Confirm a concurrent
 profile creation refuses the stale request and leaves the pending image intact.
+Repeat with a camera change, profile edit and cancellation during JPEG publication.
+Check the complete file inventory and the manager's image path. Use the configured
+development Python environment to reopen both relocated calibration files through
+`vehicle_calibration.load`. Compare their bytes with the source. Replace, hide and
+restore the source record, reserve the destination record, then lock the choices
+file during publication. Require unchanged files and selection after each refusal.
 
 For native acceptance the SolidWorks owner first runs `tools/Test-ViewportThumbnail.ps1`
 against the release test session and an isolated build. From the connected STA
@@ -415,6 +421,10 @@ request. Require a document refusal and no new asset. Repeat with changed
 configuration. Restore the first view and create independent copies on reset
 fixture profiles. Reopen each selected project. Check new IDs, empty build
 references, matching component IDs, retained source build and unchanged ZIPs.
+Repeat from a calibrated project to a different directory. Reopen each copy in
+Build and verify the calibration name and digest against its own adjacent record.
+Check the original source record and both profiles. Loading a record leaves
+input validation and physical qualification outstanding.
 
 ### Compare workstation settings
 

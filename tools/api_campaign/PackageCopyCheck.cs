@@ -63,6 +63,64 @@ public static class PackageCopyCheck
         return Children(window).OfType<Button>().Single(b=>b.Text==label);
     }
 
+    static void RejectDuringPublication(MaterialAssemblyFixture cad, Form manager, SavedProjectOpening source,
+        string profile, string folder)
+    {
+        var original=File.Exists(profile)?File.ReadAllBytes(profile):null;
+        var prior=(string)Field(manager,"imagePath");
+        var assets=Path.GetDirectoryName(prior);
+        var count=Directory.GetFiles(assets,"*.jpg").Length;
+        var files=Inventory(folder);
+        var button=ActionButton(manager,"Capture SolidWorks viewport");
+        foreach(var code in new[]{"stale_profile","stale_view","cancel"})
+        foreach(var ui in new[]{false,true})
+        using(var cancel=new CancellationTokenSource())
+        {
+            bool injected=false;
+            cad.ReadCamera=()=>{
+                if (injected || Directory.GetFiles(assets,"*.jpg").Length==count) return;
+                injected=true;
+                if(code=="stale_profile") File.AppendAllText(profile," ");
+                else if(code=="stale_view") cad.TranslationX+=0.02;
+                else if(ui) manager.Close();
+                else cancel.Cancel();
+            };
+            try
+            {
+                if(ui)
+                {
+                    Click(manager,button);
+                    Require(Get(manager,"LastViewport")==null && manager.Visible &&
+                        (string)Field(manager,"imagePath")==prior &&
+                        (code=="cancel" || ((string)Get(manager,"TaskMessage")).StartsWith(code+":")),
+                        "manager accepted "+code+" "+Get(manager,"TaskMessage"));
+                }
+                else
+                {
+                    Action capture=()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp,
+                        cancel.Token,1,source==null?(SolidWorks.Interop.sldworks.ModelDoc2)cad.App.ActiveDoc:null,
+                        source==null?profile:null,null);
+                    if(code!="cancel") Reject(capture,code);
+                    else
+                    {
+                        try {capture();throw new Exception("accepted late cancellation");}
+                        catch(OperationCanceledException){}
+                    }
+                }
+                Require(injected && !File.Exists(cad.LastBitmap),"late change missed or bitmap retained");
+                if(code=="stale_profile")
+                {
+                    Require(File.ReadAllText(profile)==(original==null?"":Encoding.UTF8.GetString(original))+" ",
+                        "overwrote concurrent profile");
+                    if(original==null)File.Delete(profile);else File.WriteAllBytes(profile,original);
+                }
+                Require(Inventory(folder)==files,"JPEG or other write survived "+code);
+            }
+            finally {cad.ReadCamera=null;cad.TranslationX=0;}
+        }
+        Console.WriteLine("PASS late profile, camera and cancellation in client and manager, draft and files retained");
+    }
+
     static void Capture(MaterialAssemblyFixture cad, Form manager, SavedProjectOpening source, string folder)
     {
         var token=CancellationToken.None;
@@ -108,6 +166,7 @@ public static class PackageCopyCheck
         cad.FailBitmap=false;
         cad.PanDuringCapture=false;
         cad.TranslationX=0;
+        RejectDuringPublication(cad,manager,source,source.ProfilePath,folder);
         Console.WriteLine("PASS bitmap, normalized JPEG, camera, profile and failure cleanup");
     }
 
@@ -155,6 +214,7 @@ public static class PackageCopyCheck
                 Json.Serialize(actual).Replace(Json.Serialize(actual.PreviewImage),Json.Serialize(expected.PreviewImage))==Json.Serialize(expected),
                 "Defaults capture did not match client: "+Get(manager,"TaskMessage"));
             File.WriteAllText(Path.Combine(folder,"defaults.json"),Json.Serialize(new[]{actual,expected}));
+            RejectDuringPublication(cad,manager,null,path,folder);
             File.WriteAllText(path,File.ReadAllText(source.ProfilePath));
             var files=Inventory(folder);
             Reject(()=>capture(null),"stale_profile");
@@ -179,15 +239,35 @@ public static class PackageCopyCheck
 
     public static void Run(string folder)
     {
+        RunCases(folder,false);
+        RunCases(Directory.CreateDirectory(Path.Combine(folder,"calibrated")).FullName,true);
+    }
+
+    static void RunCases(string folder,bool calibrated)
+    {
         using (var sta=new Form())
         {
             var cad=new MaterialAssemblyFixture(folder,sta.Handle);
             File.WriteAllText(cad.Document,"assembly");
             var path=Path.Combine(folder,"original.beamng-project.json");
             var settings=Path.Combine(folder,"store.xml");
-            var target=Path.Combine(folder,"copy.beamng-project.json");
-            var second=Path.Combine(folder,"client.beamng-project.json");
+            var output=calibrated?Directory.CreateDirectory(Path.Combine(folder,"other")).FullName:folder;
+            var target=Path.Combine(output,"copy.beamng-project.json");
+            var second=Path.Combine(output,"client.beamng-project.json");
+            var record=Path.Combine(folder,"record.json");
+            var seal=new string('a',64);
+            var data=Encoding.UTF8.GetBytes(Json.Serialize(new {
+                format="beamng-cad-vehicle-calibration",version=1,name="Fixture",
+                inputs=new {definition=seal,frame=seal,reference=seal,components=new {preserved_component=seal}},
+                mass=new {loaded_kg=1.5,wheel_kg=1.5,hardpoints_kg=new {upper_ball=6.0},upright="hardpoint_lumped"},
+                steering=new {front_damping=150,rear_damping=25,rack_multiplier=1.5},
+                internal_capacity=new Dictionary<string,int>(),rear_pickups=new Dictionary<string,int>(),
+                remove_frame_support_links=0
+            }));
+            if(calibrated) File.WriteAllBytes(record,data);
+            var sidecar=target+".calibration-"+Hash(data)+".json";
             File.WriteAllText(path,Json.Serialize(new {
+                VehicleCalibration=calibrated?new {Name="Fixture",File="record.json",Sha256=Hash(data)}:null,
                 Version=3, SourceDocument=cad.Document, Identity=new {id=Id,@namespace="original_11223344"},
                 LastBuildReceipt=Path.Combine(folder,"absent.json"), FrameBuildReceipt="frame",
                 PhysicsBuildReceipt="physics", PhysicsTemplateReceipt="template",
@@ -247,6 +327,14 @@ public static class PackageCopyCheck
                 File.AppendAllText(source.ProfilePath," ");
                 refused("stale_profile");
                 File.WriteAllBytes(source.ProfilePath,originals[source.ProfilePath]);
+                if(calibrated)
+                {
+                    File.WriteAllText(record,"changed");refused("stale_calibration");
+                    File.Delete(record);refused("missing_calibration");
+                    File.WriteAllBytes(record,data);
+                    File.WriteAllText(sidecar,"occupied");refused("calibration_occupied");
+                    File.Delete(sidecar);
+                }
                 using(var locked=File.Open(choices,FileMode.Open,FileAccess.Read,FileShare.Read))
                     refused("copy_write_failed");
                 Require(before==Inventory(folder),"refusals changed settings");
@@ -261,6 +349,13 @@ public static class PackageCopyCheck
                     "Fixture",image,hash,CancellationToken.None);
                 Require(result.Copy.ProjectId!=other.Copy.ProjectId &&
                     Check(other,source,settings,second,image)==expected,"receipt, selection or saved copy differs");
+                if(calibrated)
+                {
+                    Require(result.CalibrationPath==sidecar && result.CalibrationSha256==Digest(record) &&
+                        Digest(sidecar)==Digest(record) && other.CalibrationPath!=sidecar &&
+                        Digest(other.CalibrationPath)==Digest(record),"Calibration bytes or ownership changed");
+                }
+                else Require(result.CalibrationPath==null && other.CalibrationSha256==null,"Unexpected calibration");
                 File.WriteAllText(Path.Combine(folder,"copies.json"),Json.Serialize(new[]{result,other}));
                 Console.WriteLine("PASS production and client copy, reopened selection, profile, backups and receipts");
             }

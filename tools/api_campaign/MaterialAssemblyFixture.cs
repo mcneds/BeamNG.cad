@@ -69,6 +69,7 @@ public sealed class MaterialAssemblyFixture
     public readonly string Database;
     public string Configuration = "Default";
     public int Stamp = 12;
+    public Action ReadCamera;
     public bool FailBitmap, PanDuringCapture;
     public string LastBitmap;
     public double TranslationX;
@@ -269,7 +270,7 @@ public sealed class MaterialAssemblyFixture
             return null;
         });
         var orientation = Stub<MathTransform>(call => new double[]{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0});
-        var translation = Stub<MathVector>(call => new double[]{TranslationX,0,0});
+        var translation = Stub<MathVector>(call => {if(ReadCamera!=null)ReadCamera();return new double[]{TranslationX,0,0};});
         var view = Stub<ModelView>(call => {
             switch (call.MethodName)
             {

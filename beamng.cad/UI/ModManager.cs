@@ -98,7 +98,10 @@ namespace BeamNG.Cad.UI
             // A delayed activation after a picker must not replace the refusal or update
             // the reviewed project behind it. Refresh status remains an explicit retry.
             Activated+=(s,e)=>{if(!busy&&!choosingBuild&&status.Text!=commandRefusal)Guard(RefreshStatus);};
-            FormClosing+=(s,e)=> {if(busy||!ResolveChanges())e.Cancel=true;};
+            FormClosing+=(s,e)=> {
+                if (viewportCancellation != null) { viewportCancellation.Cancel();e.Cancel=true;return; }
+                if(busy||!ResolveChanges())e.Cancel=true;
+            };
             FormClosed+=(s,e)=>picture.Image?.Dispose();
         }
         private void UpdateTitle()=>selector.Text="Vehicle selector label: "+(brand.Text.Trim()+" "+name.Text.Trim()).Trim();
@@ -139,6 +142,7 @@ namespace BeamNG.Cad.UI
             finally {choosingBuild=false;}
         }
 
+        private CancellationTokenSource viewportCancellation;
         internal ViewportReceipt LastViewport { get; private set; }
         private void CaptureViewport()
         {
@@ -156,23 +160,35 @@ namespace BeamNG.Cad.UI
             var configurationName=model.ConfigurationManager.ActiveConfiguration.Name;
             var stamp=model.GetUpdateStamp();
             bool restore=Visible;
+            using var capture=new CancellationTokenSource();
+            viewportCancellation=capture;
             choosingBuild=true;
             try
             {
                 if(restore)Hide();
-                var result=ViewportThumbnail.Capture(application,review,document,configurationName,stamp,CancellationToken.None,
+                var result=ViewportThumbnail.Capture(application,review,document,configurationName,stamp,capture.Token,
                     defaultsModel:review==null?model:null, defaultsPath:review==null?profilePath:null,
                     defaultsSha256:review==null?profilePin:null);
-                using var image=File.OpenRead(result.PreviewImage);
-                if(ModPackage.Hash(image)!=result.PreviewSha256)
-                    throw new InvalidDataException("stale_preview: the generated preview changed. Capture it again.");
-                SetImage(result.PreviewImage);
+                try
+                {
+                    using var image=File.OpenRead(result.PreviewImage);
+                    if(ModPackage.Hash(image)!=result.PreviewSha256)
+                        throw new InvalidDataException("stale_preview: the generated preview changed. Capture it again.");
+                    capture.Token.ThrowIfCancellationRequested();
+                    SetImage(result.PreviewImage);
+                }
+                catch(Exception error)
+                {
+                    PackagePreview.Discard(result.PreviewImage,result.PreviewSha256,error);
+                    throw;
+                }
                 LastViewport=result;
                 if(result.CleanupPending!=null)WriteLog("Remove the retained bitmap "+result.CleanupPending);
                 status.Text="Current SolidWorks view captured. Apply to selected build, then install to update the thumbnail.";
             }
             finally
             {
+                viewportCancellation=null;
                 try { if(restore){Show();Activate();} }
                 finally {choosingBuild=false;}
             }

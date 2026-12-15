@@ -40,7 +40,7 @@ Keep the same configuration and camera until capture finishes. If the view chang
 
 **Save for future builds** stores the selector fields and image reference. **Remove image** clears the draft preview. Save to remember that change. The JPEG stays on disk. If another window edited the profile, reopen the manager and review the changes before saving again.
 
-**Create independent mod copy** saves the edited profile on both projects. Choose an unused `.beamng-project.json` filename. The copy refers to the same assembly and image, gets a new vehicle namespace and becomes the selected project. Build again before installing the copy. [Inspect the new identity and selection](/reference/automation-api/#capture-the-viewport-and-create-an-independent-mod-copy).
+**Create independent mod copy** saves the edited profile on both projects. Choose an unused `.beamng-project.json` filename. The copy refers to the same assembly and image, gets a new vehicle namespace and becomes the selected project. A selected vehicle calibration is saved beside the copy with the same contents. Restore a missing record in Build or choose a different copy name if that file is occupied. Build again before installing the copy. [Inspect the new identity and selection](/reference/automation-api/#capture-the-viewport-and-create-an-independent-mod-copy).
 
 **Apply to selected build** saves the edits, creates a child revision and selects it. The parent and installed ZIP stay in place. If the project cannot remember the completed child, resolve the reported file conflict and use **Choose build** on the receipt path in the message. Repeating Apply creates another revision.
 

@@ -1083,8 +1083,8 @@
       "dependencies": ["Shipped .NET assembly"],
       "liveContext": [],
       "inputs": ["Version 1, project.openSaved and settings.inspect results, new absolute .beamng-project.json path, edited name, brand, author, description, configuration, JPEG path and SHA-256 or empty path and null hash, cancellation token"],
-      "acceptedProvenance": ["The source is the saved choice for its assembly. Review the source profile, image and destination before saving."],
-      "outputs": ["Version 1 source profile receipt, copy with independent project ID and package namespace, settings and selection hashes, retained cleanup paths. Build and physics receipt paths start empty."],
+      "acceptedProvenance": ["The source is the saved choice for its assembly. Review the source profile, image and destination. A selected calibration must match the source record beside the project."],
+      "outputs": ["Version 1 source profile receipt, copy with independent project ID and package namespace, settings and selection hashes, copied calibration path and SHA-256 when present, retained cleanup paths. Build and physics receipt paths start empty."],
       "direction": {"requestFrom": ["Delivery", "offline automation"], "handledBy": "headless", "reply": "Reopen the selected project and build the new package separately."}
     },
     {
@@ -1094,7 +1094,7 @@
       "dependencies": ["SolidWorks and installed add-in"],
       "liveContext": ["Saved project on the owning SolidWorks STA, or an active model and view on the connected STA for defaults only"],
       "inputs": ["Version 1, SolidWorks application, model path, configuration, update stamp, cancellation and either project.openSaved or an explicit defaults model, profile path and expected profile SHA-256"],
-      "acceptedProvenance": ["Matching project and document, or the exact active defaults model and isolated profile, with a stable camera and save flag"],
+      "acceptedProvenance": ["Matching project and document, or the exact active defaults model and isolated profile, with a stable camera, save flag and profile through JPEG publication"],
       "outputs": ["Version 1 profile path and hash, project pins when supplied, camera, source bitmap SHA-256, 1024 by 576 JPEG path and SHA-256, pending bitmap cleanup if needed"],
       "direction": {"requestFrom": ["Delivery", "native automation"], "handledBy": "solidworks", "reply": "Save the selector image with package.saveProfile or supply it to package.copyProject."}
     },

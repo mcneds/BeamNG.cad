@@ -105,6 +105,8 @@ namespace BeamNG.Cad.Preparation
                     !result.Translation.SequenceEqual((double[])((MathVector)view.Translation3).ArrayData))
                     throw new InvalidOperationException("stale_view: reactivate the reviewed model and restore the camera before capturing again.");
                 if (SavedFileBatch.Pin(profilePath) != result.ProfileSha256) throw PackageProfile.Stale();
+                // CAD property reads can dispatch messages, including a cancellation.
+                verify();
             }
             CheckView();
             var temporary = Path.Combine(Path.GetTempPath(), "beamng-viewport-" + Guid.NewGuid().ToString("N") + ".bmp");
@@ -119,6 +121,18 @@ namespace BeamNG.Cad.Preparation
                 var preview = review == null
                     ? PackagePreview.Render(null, profilePath, temporary, result.BitmapSha256, null)
                     : PackagePreview.Create(review, temporary, result.BitmapSha256);
+                try
+                {
+                    using var image = File.OpenRead(preview.PreviewImage);
+                    if (ModPackage.Hash(image) != preview.PreviewSha256)
+                        throw new InvalidDataException("stale_preview: capture the current view again.");
+                    CheckView();
+                }
+                catch (Exception error)
+                {
+                    PackagePreview.Discard(preview.PreviewImage, preview.PreviewSha256, error);
+                    throw;
+                }
                 result.PreviewImage = preview.PreviewImage;
                 result.PreviewSha256 = preview.PreviewSha256;
                 result.WidthPixels = preview.WidthPixels;
