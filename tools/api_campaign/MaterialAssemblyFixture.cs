@@ -11,6 +11,8 @@ using SolidWorks.Interop.sldworks;
 public sealed class MaterialAssemblyFixture
 {
     public interface FixturePart : ModelDoc2, PartDoc { }
+    public interface FixtureEdge : Edge, Entity { }
+    public bool SelectEdge, ForeignEdge;
 
     sealed class WithOutput
     {
@@ -61,6 +63,9 @@ public sealed class MaterialAssemblyFixture
     public int Stamp = 12;
     public bool Sheet, MissingOwner;
     public bool RejectSelection, ForeignOccurrence, FailRestore;
+    public bool Lightweight, FailHighlight, WrongHighlightOwner;
+    public int Loads;
+    public int SelectionMark;
     public int Writes;
     public bool AllowWrites, FailReadback;
     public readonly List<Body2> Selected = new List<Body2>();
@@ -79,13 +84,26 @@ public sealed class MaterialAssemblyFixture
         Component2 component = null;
         bool editingPart = false;
         var partSelection = new List<Body2>();
+        var otherOccurrence = Stub<Component2>(call => null);
+        var partBody = Stub<Body2>(call=>call.MethodName=="get_Name" ? (object)"Body 2" : null);
+        var edge = Stub<FixtureEdge>(call=>{
+            if (call.MethodName=="GetBody") return partBody;
+            if (call.MethodName=="GetComponent") return ForeignEdge ? otherOccurrence : component;
+            return null;
+        });
         var selection = Stub<SelectionMgr>(call => {
             switch (call.MethodName)
             {
-                case "GetSelectedObjectCount2": return Selected.Count;
-                case "GetSelectedObject6": return Selected[(int)call.Args[0] - 1];
-                case "GetSelectedObjectsComponent4": return MissingOwner ? null : component;
-                case "CreateSelectData": return Stub<SelectData>(data => null);
+                case "GetSelectedObjectCount2": return SelectEdge ? 1 : Selected.Count;
+                case "GetSelectedObject6": return SelectEdge ? (object)edge : Selected[(int)call.Args[0] - 1];
+                case "GetSelectedObjectMark": return SelectionMark;
+                case "GetSelectedObjectsComponent4": return MissingOwner ? null : WrongHighlightOwner ? otherOccurrence : component;
+                case "CreateSelectData":
+                    int mark = 0;
+                    return Stub<SelectData>(data => {
+                        if (data.MethodName=="set_Mark") mark=(int)data.Args[0];
+                        return data.MethodName=="get_Mark" ? (object)mark : null;
+                    });
             }
             return null;
         });
@@ -99,9 +117,11 @@ public sealed class MaterialAssemblyFixture
                     case "GetType": return Sheet && slot == 1 ? 1 : 0;
                     case "GetMaterialPropertyName": return new WithOutput {Value=Materials[slot],Argument=Database};
                     case "Select2":
+                        if (FailHighlight && slot == 2) return false;
                         if (FailRestore && Writes>0 && !editingPart && (bool)call.Args[0]) return false;
                         if (RejectSelection && !(bool)call.Args[0]) return false;
                         var list = editingPart ? partSelection : Selected;
+                        if (!editingPart) SelectionMark=call.Args[1] is SelectData ? ((SelectData)call.Args[1]).Mark : 0;
                         if (!(bool)call.Args[0]) list.Clear();
                         list.Add(Bodies[slot]);
                         return true;
@@ -149,7 +169,14 @@ public sealed class MaterialAssemblyFixture
         component = Stub<Component2>(call => {
             switch (call.MethodName)
             {
-                case "GetSuppression2": return 3;
+                case "GetSuppression2": return Lightweight ? 1 : 3;
+                case "SetSuppression2":
+                    if (!Lightweight || (int)call.Args[0]!=3) throw new Exception("Unexpected loading request");
+                    Lightweight=false;
+                    SelectionMark=0;
+                    Loads++;
+                    Selected.Clear();
+                    return 0;
                 case "GetBodies3": return new WithOutput {
                     Value=new object[]{Bodies[0],Bodies[1],ForeignOccurrence ? other : Bodies[2]},Argument=null};
                 case "get_Name2": return "Component-1";
@@ -159,7 +186,7 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other };
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge };
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {

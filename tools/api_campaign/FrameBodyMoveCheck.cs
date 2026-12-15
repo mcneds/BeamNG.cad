@@ -237,6 +237,11 @@ public static class FrameBodyMoveCheck
                     editor.Show();
                     Application.DoEvents();
                     Confirm(editor,toTabs,false,null);
+                    var pending=editor.GetType().GetField("pendingHullStamp",Flags);
+                    Confirm(editor,toTabs,true,()=>pending.SetValue(editor,cad.Stamp));
+                    Require(Get(editor,"LastBodyMove")==null && ((Control)Field(editor,"status")).Text.Contains("pending_hull"),
+                        "Move lost the unsaved hull after confirmation");
+                    pending.SetValue(editor,null);
                     Confirm(editor,toTabs,true,()=>Select(cad,toTabs?2:0));
                     Require(Get(editor,"LastBodyMove")==null && ((Control)Field(editor,"status")).Text.Contains("stale_selection"),"Modal stale selection");
                 }

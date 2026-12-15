@@ -384,6 +384,45 @@ The floating Components window requires its bound source assembly. A
 `wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
 requires reviewing the selected inputs before retrying.
 
+## Reuse the saved frame
+
+Run these calls on the owning SolidWorks STA. Keep the source assembly open in
+the reviewed configuration. Read the frame ID from the matching assignment in
+`<assembly>.truemesh-prep.json` and hash the complete file before review. Keep
+that SHA-256 and the model update stamp with your request. Use the project ID
+and SHA-256 from the saved source project for **Use saved frame**.
+
+```csharp
+var shown = SavedFrame.Show(app, assembly, configuration, stamp,
+    frameId, preparationSha256, token, version: 1);
+var linked = SavedFrame.Assign(app, assembly, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    token, version: 1);
+```
+
+`frame.showSaved` reports the highlighted item count and expanded solid body
+IDs. A selected component may contain several bodies. For body picks, the
+highlight must match both the body and its occurrence. If highlighting fails,
+the operation attempts to restore the previous selection.
+
+`frame.loadSaved` resolves lightweight frame components for inspection and
+preserves the earlier selection. Call `SavedFrame.Load` with the same inputs as
+`Show`. Read `Summary`, `BodyIds` and the nested `Materials` receipt from
+`material.readCadGroup`. Loading can leave those components resolved in CAD.
+Opening the workspace alone does not request that change.
+
+`frame.useSaved` saves the reviewed selection, hull settings and frame role.
+It checks the project revision, identity and saved group before resolving
+lightweight bodies. Expanding a valid selection can leave its components
+loaded even if a later geometry check fails.
+Compare `PreviousBodyIds` with `BodyIds`, then reopen the project at
+`SavedProjectSha256`. The initial group uses the frame ID. A replacement
+retains the existing component ID. The receipt reports grid dimensions,
+orientation, symmetry, proxy ratios and offset, weld and merge distances in
+metres. Resolve conflicting body ownership or stale revisions before retrying.
+Update the source project first if you are working in a companion. Recalibrate
+before generating a physical package.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
@@ -722,6 +761,32 @@ var receipt = AppearanceAlignment.Apply(projectPath, projectSha256, componentId,
 ```
 
 The example rotates the mesh around X, then Y, then Z and translates it by 0.120, -0.035 and 0.007 metres. The receipt includes the row-major 4 by 4 transform and the saved project hash. Run **Package saved appearances** to apply the pending transform to the visible mesh. Physical nodes and mounts retain their positions.
+
+## Edit the frame definition
+
+On the owning SolidWorks thread, pin the active assembly, configuration and
+update stamp. Read the SHA-256 of `<assembly-file>.truemesh-prep.json` and
+the frame ID for the active configuration. Use a null digest for an absent
+file and a null ID for a new frame.
+
+```csharp
+var edit = FrameDefinitionEdit.Begin(app, assemblyPath, configuration, stamp,
+    preparationSha256, frameId, "capture", token, version: 1);
+// Review edit.Summary, edit.CapturedBodyIds and edit.Hull before committing.
+var saved = edit.Commit();
+```
+
+Discard the edit to cancel. A changed selection, document or saved revision
+requires a new review. For `hull`, pass a complete `FrameHullSettings`
+as `settings`. Its default constructor supplies **Reset hull defaults**.
+Use 2 to 100 points per grid dimension and an odd width for symmetry.
+The editor accepts distances from 0 to 1000 metres and proxy divisors
+and offset ratios from 0.001 to 1000000, including both limits. These
+limits apply to both capture and hull updates. For `remove`,
+omit settings. This removes just the active frame assignment. Check the frame
+ID, reference counts, input and saved hashes and any pending cleanup.
+The project group remains a separate assignment. Prepare the hull again
+after changing the frame.
 
 ## Move bodies between Frame and Tabs
 

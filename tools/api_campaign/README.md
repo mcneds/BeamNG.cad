@@ -125,6 +125,33 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare a saved frame
+
+In isolated development storage, build with registration disabled into BIN.
+Run `tools/api_campaign/Test-SavedFrame.ps1 -BuildDirectory BIN -Destination NEW`
+from Windows PowerShell STA on an inactive desktop. The managed fixture checks
+the real Frame editor, command handler, Components button and a separate public
+client. Retain the four receipts in NEW. The test assembly has no native CAD.
+For all three highlight callers, simulate a missing and a mismatched occurrence.
+Require refusal and the original selection. For assignment, start with a
+lightweight component and require zero loads on a rejected project revision,
+identity, working copy or saved owner. Compare the project and backup bytes.
+
+In a release-owner SolidWorks slot, use disposable copies with two configurations
+and repeated occurrences. Record the host version, document, configuration,
+update stamp, saved preparation and project digests privately. Compare panel
+and command-bar highlights with the public call, including selected persistent
+references, item count and expanded body IDs. Start with a lightweight part
+and compare Load frame data and the client, including load state, restored
+selection, material digest and density in kg/m³. Check that stale input cannot
+resolve it. Restore the input project for each
+caller. Assign once, then change the saved selection and repeat. Reopen after a
+restart and compare role, component and body IDs, grid, distances in metres,
+orientation, symmetry, ratios and both file digests. Confirm the preparation
+and other configuration are intact. Repeat with a working copy, stale pins,
+a foreign body and changed configuration. Require unchanged project and backup
+and restored selection on failure. Keep calibration and Drive acceptance open.
+
 ### Compare graph drafts
 
 From a development run, build with registration disabled and substitute the output directory for BIN. Use an unused directory under the run for CASE. Run each caller in its own Windows PowerShell STA process on a separate, inactive Windows desktop. Use a window station that supports Windows Forms dialogs. A noninteractive station blocks the pending-changes prompt.
@@ -264,6 +291,27 @@ independent copies restored to the same paths for the editor and public client.
    Reconcile partial results with actual part state and invalidated geometry.
    Save only the disposable documents, reopen and audit again. Preserve the
    measured comparison and any unresolved differences in private evidence.
+
+### Compare a saved frame definition
+
+Build with registration disabled in a development storage run. On an inactive
+desktop in Windows PowerShell STA run
+`tools/api_campaign/Test-FrameDefinition.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a fresh fixture directory. Restore identical preparation bytes before
+each client and editor trial. Compare the full capture, hull reset and removal
+receipts, saved revisions, body IDs, SI settings and backups. Check the other
+configuration and project bytes. Exercise first capture, cancellation,
+changed selection during confirmation and both CAD and file changes during
+the save delay. Verify refused edits leave the original files alone.
+
+For live qualification, arrange a SolidWorks slot and two disposable copies
+of the same saved assembly, preparation and project. Restore the same paths
+between trials. Record the build and configuration, select the same solid
+bodies and compare the editor with a separate owning-thread client. Reopen
+each file to verify the assignment and alternate configuration. Repeat after
+changing the selection, reopening CAD during an edit and switching the
+configuration. Verify no stale save. Keep hull preparation and runtime
+acceptance separate.
 
 ### Compare frame body moves
 

@@ -72,6 +72,10 @@
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+      "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+      "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
+      "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
+      "frame.editDefinition": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
       "frame.moveBodies": "BeamNG.Cad.Preparation.FrameBodyMove.Begin",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"
@@ -85,6 +89,7 @@
     "factories": {
       "Preparation.ComponentGroupCreation.Begin": "Create",
       "Preparation.CompanionBodyExclusion.Begin": "Commit",
+      "Preparation.FrameDefinitionEdit.Begin": "Commit",
       "Preparation.FrameBodyMove.Begin": "Commit",
       "Preparation.PhysicalAssignmentEdit.Begin": "Commit"
     }

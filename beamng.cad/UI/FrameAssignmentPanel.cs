@@ -5,10 +5,10 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class FrameAssignmentPanel : UserControl
+    internal sealed partial class FrameAssignmentPanel : UserControl
     {
         private readonly Label state=new Label {Name="SavedFrameState",AutoSize=true,MaximumSize=new Size(430,0),Margin=new Padding(3,6,3,6)};
-        private readonly Button useSaved=new Button {Name="UseSavedFrame",Text="Use saved frame",AutoSize=true};
+        private readonly Button useSaved;
         public event Action DefineRequested;
         public event Action UseSavedRequested;
 
@@ -20,7 +20,7 @@ namespace BeamNG.Cad.UI
             body.Controls.Add(state);
             var actions=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false};
             var define=new Button {Name="DefineFrame",Text="Define / edit frame...",AutoSize=true};
-            define.Click+=(s,e)=>DefineRequested?.Invoke();useSaved.Click+=(s,e)=>UseSavedRequested?.Invoke();
+            define.Click+=(s,e)=>DefineRequested?.Invoke();useSaved=RegisteredButton.UseSavedFrame(this);
             actions.Controls.Add(define);actions.Controls.Add(useSaved);body.Controls.Add(actions);Controls.Add(body);
         }
         public void SetState(bool frameSelected,string configuration,FrameAssignment saved,string projectState,string[] otherConfigurations,string error,bool canAssign)

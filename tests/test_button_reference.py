@@ -70,11 +70,11 @@ class ButtonReferenceTests(unittest.TestCase):
             "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
             "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
                 "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
-            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:preparation.Save(frame)"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:SaveHullSettings"),
             "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
-            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:preparation.Save(frame)"),
-            "remove-assignment": ("FrameWorkflow:preparation.Assignments.RemoveAll",
-                                  "FrameWorkflow:JsonFile.Write(PreparationFile.FileName"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "remove-assignment": ("FrameWorkflow:RemoveFrameAssignment", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "reset-hull-defaults": ("HullOptionsPanel:ResetHullSettings", "FrameWorkflow:OptionsChanged", "FrameWorkflow:SaveHullSettings"),
             "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
             "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
             "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
@@ -121,6 +121,21 @@ class ButtonReferenceTests(unittest.TestCase):
         editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
         dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
         self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
+
+    def test_frame_definition_edits_use_the_reviewed_selection_and_revision(self):
+        self.assertEqual({row["id"] for row in self.buttons if "frame.editDefinition" in row.get("operations", [])},
+                         {"use-current-selection", "remove-assignment", "reset-hull-defaults"})
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("return FrameDefinitionEdit.Begin(app, sourceDocument, sourceConfiguration, stamp,", workflow)
+        self.assertIn("preparation.Revision, frame?.Id, mode", workflow)
+        self.assertIn("LastFrameEdit = edit.Commit()", workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("remove"))', workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("hull"))', workflow)
+        start = workflow.index('var edit = BeginDefinition("capture")')
+        confirm = workflow.index("MessageBox.Show(this,edit.Summary", start)
+        self.assertLess(confirm, workflow.index("SaveDefinition(edit)", start))
+        for bypass in ("preparation.Save(frame)", "preparation.Assignments.RemoveAll", "JsonFile.Write(PreparationFile.FileName"):
+            self.assertNotIn(bypass, workflow)
 
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
@@ -573,6 +588,11 @@ class ButtonReferenceTests(unittest.TestCase):
             ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
             ("ComponentWorkflow", "", "assignSelection.Click += (s,e) => Run(Build);"),
             ("MainSwAddIn", "Show = 11", "Show = 12"),
+            ("MainSwAddIn", "ShowSavedFrame(Application.Sw, model);", "OpenWorkspace(\"Frame\");"),
+            ("MainSwAddIn", "return SavedFrame.Show(", "return Other.Show("),
+            ("FrameWorkflow", "RegisteredButton.ShowSavedSelection(this)", "new Button()"),
+            ("ComponentWorkflow", "frameAssignment.UseSavedRequested+=()=>Run(AddFrame)", ""),
+            ("RegisteredButton", "Try(ShowSavedSelection)", "Try(CaptureSelection)"),
         ]:
             altered = dict(sources)
             altered[file] = sources[file].replace(before, after, 1)
@@ -672,6 +692,24 @@ class ButtonReferenceTests(unittest.TestCase):
         for context, capture in panels.items():
             inspect(capture["panel"], context)
         self.assertEqual(sorted(missing), [])
+
+    def test_frame_assignment_and_highlight_share_the_public_owner(self):
+        entries = {b["id"]: b for b in self.buttons}
+        for anchor in ("show-frame-selection-command", "show-saved-selection"):
+            self.assertEqual(entries[anchor]["operations"], ["frame.showSaved"])
+        self.assertEqual(entries["use-saved-frame"]["operations"], ["frame.useSaved"])
+        self.assertEqual(entries["define-edit-frame"]["coverage"], "interface")
+        component = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        assign = component.split("private Task AddFrame()", 1)[1].split("private Task RemoveGeometry", 1)[0]
+        self.assertIn("SavedFrame.Assign(", assign)
+        self.assertIn("project.OpenedRevision", assign)
+        self.assertNotIn("ComponentAssignments.Physical(", assign)
+        self.assertNotIn("PreparationFile.Load(", assign)
+        panel = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("LastFrameHighlight=SavedFrame.Show(", panel)
+        self.assertEqual(entries["load-frame-data"]["operations"], ["frame.loadSaved", "material.readCadGroup"])
+        self.assertIn("SavedFrame.Load(", panel)
+        self.assertIn("CadMaterialAudit.ReadGroup(", (UI.parent / "Preparation/SavedFrame.cs").read_text())
 
     def test_native_command_descriptions_match_handbook(self):
         source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")

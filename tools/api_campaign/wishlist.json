@@ -548,6 +548,20 @@
       "acceptance": "Compare reopened binding identities for all three point modes. Reject unsupported joints, incompatible ownership, unresolved references and stale projects. Exercise the separate driveline binding independently."
     },
     {
+      "id": "frame-edit-definition",
+      "title": "Save or remove a frame definition in the active configuration",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Frame editor and CAD automation",
+      "direction": "Reviewed CAD selection and hull settings to saved preparation",
+      "decision": "Which bodies and hull settings should the next preparation use for this configuration?",
+      "input": "Version, saved assembly, configuration, update stamp, preparation digest, frame ID, mode, cancellation token and optional hull settings",
+      "output": "Frame identity, reference counts, capture body IDs, SI hull settings and preparation revisions",
+      "source": "beamng.cad/Preparation/FrameDefinitionEdit.cs",
+      "milestone": "frame-edit-definition",
+      "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing."
+    },
+    {
       "id": "frame-move-bodies",
       "title": "Transfer selected bodies between Frame and fixed Tabs",
       "state": "available",
@@ -564,15 +578,15 @@
     {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "solidworks",
       "consumer": "Components editor and CAD automation",
       "direction": "Saved preparation and configuration to calibrated frame assignment",
       "decision": "Which saved frame group and hull options belong to this source assembly and configuration?",
       "input": "Versioned project identity and revision, preparation digest, source assembly, configuration and saved frame ID",
       "output": "Calibrated group and physical body identities, hull settings and project receipt",
-      "source": "beamng.cad/UI/ComponentWorkflow.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/SavedFrame.cs",
+      "milestone": "frame-use-saved",
       "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate."
     },
     {

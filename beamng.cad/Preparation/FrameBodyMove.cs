@@ -141,10 +141,8 @@ namespace BeamNG.Cad.Preparation
         private Dictionary<string, SelectionReference> Resolve(FrameAssignment assignment, bool tabs = false)
         {
             var resolver = tabs ? context.Selection : selection;
-            var pairs = resolver.SnapshotBodies(assignment);
-            resolver.RequireBodyOwners(pairs);
-            if (!tabs && pairs.Any(p => p.Item2.GetType() != (int)SolidWorks.Interop.swconst.swBodyType_e.swSolidBody))
-                throw new InvalidOperationException("surface_frame: select only solid frame bodies.");
+            if (tabs) resolver.RequireBodyOwners(resolver.SnapshotBodies(assignment));
+            else resolver.VerifiedFrameBodyIds(assignment);
             var bodies = resolver.BodyReferences(assignment);
             if (!new HashSet<string>(ComponentAssignments.PhysicalBodyIds(context.Project, resolver, assignment)).SetEquals(bodies.Keys))
                 throw new InvalidOperationException("generated_bodies: choose original CAD bodies for the frame and Tabs.");

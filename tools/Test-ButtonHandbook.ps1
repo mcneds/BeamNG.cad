@@ -104,7 +104,13 @@ $hints = @{
     'assign-whole-components'='whole occurrence'
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
+    'use-saved-frame'='Calibrate the frame again'
+    'show-saved-selection'='Reopen Frame'
+    'load-frame-data'='Resolve lightweight components'
     'remove-selected'='copied bodies'
+    'use-current-selection'='current frame ID'
+    'remove-assignment'='separate project group'
+    'reset-hull-defaults'='short delay'
     'move-selection-to-tabs'='at least one body'
     'move-selection-to-frame'='empty Tabs group'
 }
