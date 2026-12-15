@@ -2,13 +2,19 @@
 
 ## Current decision
 
-Use the standalone Windows workspace for prepared captures. The tree and 3D view select the same physical group. The shared camera panel accepts the highlighted component only after **Use selected component**. A side panel keeps picking available during edits and avoids the background desktop's modal dialog restriction.
+Keep each resolved reference separate in the tree and viewport. Require a choice where markers overlap. Limit owner and slot IDs for ordered fixed mounts to the current capture. A neutral import needs its own persistent identity before assigning points.
 
 ## Next outcome
 
-Pick named points in this workspace. Exercise both directions between the request tree and real 3D markers on the 36 Roadster suspension positions. Include coincident hub and shaft-end markers, a hidden owner and an unknown ID. Require explicit disambiguation and preserve each identity across view changes. Reject a design that silently binds by proximity or label. Follow with neutral STL and CSV intake. Live SolidWorks selection and associative refresh still need native checks.
+Open binary STL bodies in assembly coordinates and a UTF-8 `name,x,y,z` CSV in this host. Require explicit units, origin and right-handed vehicle axes. Verify an ordered axis from two named points, a rotated millimetre example and a raw Roadster built from the public recipe. Refuse malformed meshes, ambiguous IDs and degenerate axes. Keep points unassigned until the user confirms an engineering request. Reject any design that infers ownership or mass from display geometry. Physical property review, calibration, generation and native checks remain open.
 
 ## Evidence and resumption
+
+The viewport landed in [#159](https://github.com/mcneds/BeamNG.cad/pull/159) at `2c576786e16e7d69e86009a565508a3d97e0d124`. On that base the [Windows STA check](procedure.md#standalone-viewport) exercised all 70 Roadster references at 66 positions. The selected catalog accounted for 36 suspension locations, the shafts for 12 endpoints and the fixed groups for 22 mounts. All four coincident pairs required a choice. Hiding a marker preserved its body. Hiding its owner removed the point from both views. Highlighted pixels and picks followed orbit, zoom and resize. A visual-only wheel and a foreign shaft failed ownership checks. Removing a hub from a separate re-pinned copy preserved the 33 groups with a warning and no markers. The camera edit produced the same child snapshot as before.
+
+Review found that omitting a legacy halfshaft or using a foreign fastener parent could leave a partial point overlay. The [Windows STA check](procedure.md#named-points) also exercises a missing halfshaft, a missing halfshaft table and invalid fastener parents. Each preserves the complete verified mesh with a warning and an empty overlay.
+
+The registration-disabled add-in build and project-map checks passed. Both preview PNGs and the scene data matched the base byte for byte in the same hull export comparison below. These offline results cover display selection. Live input focus, native refresh and vehicle physics are open checks.
 
 The seat editor landed in [#157](https://github.com/mcneds/BeamNG.cad/pull/157) at `06d9ae80daa95ec5866862826757a7375c710a33`. Against that base the [standalone check](procedure.md#standalone-viewport) loaded 33 components, 62 bodies and 28,224 triangles. The frame highlighted all 16 bodies. The center hit `panel_floor`, disappeared on hide and returned on restore despite duplicate labels. A stale snapshot and a missing geometry binding were refused. Reopening the 400 mm accessory edit from child `01eff4c3028a62b10d4f60b6f20964c3ebe5d7da49acd4adab29c9b57554f762` and cancelling preserved the source. A separate background run drove the executable entry point through the camera panel and saved 650 mm. The packaged camera check again measured [0, 0, 0.25] m.
 
