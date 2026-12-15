@@ -172,5 +172,45 @@
       "run": "api-linked-20261215-032208-ba39b864",
       "result": "The earlier managed build accepted swapped member picks, a dangling visual parent, removed endpoint and shaft members and transferred port and shaft bodies. Reloading a cleared body restored the coilover appearance kind."
     }
+  },
+  "visualParentReview": {
+    "applicationRevision": "cf3292357edeb2982f555c0eb08434fcaa815cc0",
+    "base": "8edd71395aee085b3470f7a3ebcd822d66a7a08a",
+    "run": "api-linked-20261215-033245-513b63b9",
+    "assemblySha256": "f5f116707534faf3b1bd2772d35d7722ecd839a6b4ad9bd8d95b3321794448d9",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "a10463f0ff3b23b740d1a225a3408a2f59c832dbcb1222f0b9a52cfa629cc048",
+      "rack.receipt.json": "945d5a4438b89212d8e8a97bb10f7939f6fd8f8dc976a7dbd228dd941812029a",
+      "component.receipt.json": "a10463f0ff3b23b740d1a225a3408a2f59c832dbcb1222f0b9a52cfa629cc048"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "The production panel and independent client both refused the first classification with a whole-parent visual child. The editor preserved the complete draft. The source project and backup stayed byte-identical. A separate assigned child kept its correct member ID when a body moved between two retained members."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "originalReproduction": {
+      "applicationRevision": "e2c5ed998bca01ecd88f6be6e59e88dd30716c0e",
+      "run": "api-linked-20261215-033142-01b5701d",
+      "result": "The first classifications of a physical group left an existing visual-only child attached to the whole group, an unsupported result for component_representation.validate."
+    }
   }
 }
