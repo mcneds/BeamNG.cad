@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T13:34:55Z",
+  "observed": "2026-12-15T13:54:10Z",
   "next": "Compare the saved workstation settings and build directory across entry points. Trace the 80 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -453,7 +453,7 @@
       "label": "Capture port datums and measure a shaft in torque order",
       "acceptance": "Compare editor saves and a separate automation client. Check the physical highlight, ordered geometry and both files. Refuse stale or foreign inputs, incompatible caps, optional-axis conflicts and late write failures.",
       "evidence": "evidence/driveline-datums.json",
-      "evidenceSha256": "a1dc11002c7e3c4e651132db75b8be779ef8e2b2843d61e1255c432aa3e1c4ae"
+      "evidenceSha256": "2902bc051f877200599ed22a3189deb29569bcdb381c284b4f7dfa90ac5a5521"
     },
     {
       "id": "offline-experiments",

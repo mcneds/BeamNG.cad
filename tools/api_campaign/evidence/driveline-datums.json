@@ -44,5 +44,50 @@
     "Measured a cylinder and ordered caps at -0.25 and +0.25 metres on X. Verified 250 mm in the editor and input-to-output direction [1,0,0] despite reversed graph edge storage. Verified draft cancellation and no early save. Compared port centre, midpoint, both torque ends, manual reaction axis and optional clearing.",
     "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes."
   ],
-  "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification."
+  "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification.",
+  "integratedFrame": {
+    "applicationRevision": "16d7b23106de8d9b76dde8a89d6039819294aec6",
+    "base": "24495889b800ecabd85c3b6e9a4e2a4d0967a7ee",
+    "run": "api-linked-20261215-135133-c5f3e92d",
+    "assemblySha256": "78ec3706259b69ca5cd0a0eaa3a4e823a0e49a1dbc50e0b4e37ffa95ef8830f4",
+    "fixture": "tools/api_campaign/Test-DrivelineDatums.ps1",
+    "receiptSha256": {
+      "CaptureInput.receipt.json": "c717c4e7119f96196b85dccc3cd9800df6d4b0441f0ee2e643e903dc0064875f",
+      "CaptureAxis.receipt.json": "0d3412110cf5893d522732533e8c5d104d85368bc4a4f53a911d5babcc8504c6",
+      "MeasureShaft.receipt.json": "8779c1b19adde6458d4b911485b12cccd5919d512713cbeee34894e1e5860887",
+      "CaptureMidpoint.receipt.json": "9d4d6db62ae0bc89d58a28398dd7a8cd7498aff32752a6cefeb62e52dbd6f945",
+      "ClearAxis.receipt.json": "2de510a627d7d54a9f6ee25e82311da297ac0bb593b6169c9a0c8718000df83c",
+      "CaptureOutput.receipt.json": "d5982a09c73fee2edc72af8ea447a881223f59dcee507e752fb7e58cd9039e19",
+      "CaptureCentre.receipt.json": "35fe8856786885c356c6739b1c9fccab1bc60f1301c7d698c7557ef1c42c0af2",
+      "CaptureReactionAxis.receipt.json": "93da031aafed9516a5fb13ab712d5b56c3bd8d086dcb57e3de1e60f0131c55a1"
+    },
+    "operations": {
+      "component.showAssignment": [
+        "show-cad"
+      ],
+      "driveline.editDatum": [
+        "clear-axis-point",
+        "capture-input",
+        "capture-output",
+        "capture-reaction-axis-point",
+        "capture-port-centre",
+        "capture-port-centre-as-midpoint",
+        "capture-port-axis-point"
+      ],
+      "driveline.measureShaft": [
+        "measure-shaft",
+        "capture-shaft-axis",
+        "capture-input-cap",
+        "capture-output-cap",
+        "save-shaft-measurement",
+        "cancel-measurement"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, registration disabled, managed assembly. Compared eight saves after resetting project and backup. Matched all fields and receipts after mapping independently assigned anchor IDs and checking the corresponding revisions. Reused assignment inspection to compare the selected body, zoom request and prior selection after wrong-document refusal.",
+      "Measured a cylinder and ordered caps at -0.25 and +0.25 metres on X. Verified 250 mm in the editor and input-to-output direction [1,0,0] despite reversed graph edge storage. Verified draft cancellation and no early save. Compared port centre, midpoint, both torque ends, manual reaction axis and optional clearing.",
+      "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes."
+    ],
+    "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification."
+  }
 }
