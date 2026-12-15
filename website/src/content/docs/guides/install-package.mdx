@@ -57,6 +57,8 @@ If the worker reports **Install recovery required**, another write or a file loc
 
 Changing a display name keeps the project namespace; importing/forking physics creates a distinct identity. The manager shows the actual package path.
 
+If the worker finishes without a receipt hash, check `installation.json`, the installed ZIP and any backup before retrying. For a missing or empty build receipt after customization, keep the parent build and inspect the output folder. [Export the add-in diagnostics](/reference/troubleshooting/#export-companion-diagnostics) to review the worker exit and output checks.
+
 ## Expected result
 
 The installed ZIP matches the selected build's hash. Reload the vehicle in BeamNG to use it; installation leaves its verification status unchanged.

@@ -74,9 +74,12 @@ def compile_rows(project, nodes, owners):
         damping = number(strap.get('ExtensionDampingNsPerM', 0), 'extension damping')
         if span <= 0 or length <= 0 or length + 1e-12 < span or spring <= 0 or damping < 0:
             raise ValueError('Invalid limit strap length, stiffness or damping')
+        # Drive measures limit spring force from the beam rest length, even
+        # when a nonzero long bound delays engagement. Set both to taut length.
         rows.append([a, b, dict(name='limit_strap_' + identity, beamType='|BOUNDED',
-                    beamPrecompression=1, beamSpring=0, beamDamp=0, beamShortBound=1,
-                    longBoundRange=max(0, length-span), boundZone=0, beamLimitSpring=spring,
+                    beamPrecompression=1, beamPrecompressionTime=0,
+                    precompressionRange=max(0, length-span), beamSpring=0, beamDamp=0,
+                    beamShortBound=1, longBoundRange=0, boundZone=0, beamLimitSpring=spring,
                     beamLimitDamp=0, beamLimitDampRebound=damping, beamStrength='FLT_MAX',
                     beamDeform='FLT_MAX', breakGroup='')])
     return rows

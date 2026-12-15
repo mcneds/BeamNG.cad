@@ -2297,6 +2297,12 @@
         "edit": "capture.derive"
       },
       {
+        "id": "seatCamera",
+        "target": "captured vehicle seat camera",
+        "input": "Captured componentId and heightM from 0 to 3 metres, or a null componentId alone to turn the camera off",
+        "edit": "capture.derive"
+      },
+      {
         "id": "calibration.clear",
         "target": "captured vehicle calibration selection",
         "input": "Explicit removal of the selected vehicle calibration when changing physical inputs",

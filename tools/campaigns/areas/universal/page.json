@@ -1,0 +1,14 @@
+{
+  "title": "Universal ingester",
+  "summary": "Follow the work to turn STL files and named points into a vehicle using the same editors and generation tools as the SolidWorks add-in.",
+  "sections": [
+    {
+      "heading": "How much point entry can we avoid?",
+      "text": "Compare a fully specified vehicle with the same vehicle authored using named matches, reviewed mirrors and shared references. Count coordinates entered, assignments reviewed and unresolved requirements separately."
+    },
+    {
+      "heading": "What proves the hosts agree?",
+      "text": "Compare the resolved vehicle inputs and generated physics from a fresh import against an independent reference. Track native integration and vehicle dynamics separately."
+    }
+  ]
+}

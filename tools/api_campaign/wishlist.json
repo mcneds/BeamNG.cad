@@ -798,6 +798,20 @@
       "source": "tools/api_campaign/offline_experiments.py",
       "acceptance": "Run the synthetic example through real stdio MCP; reject malformed mappings, changed pins and unsupported qualification; reproduce outputs from an independent checkout.",
       "milestone": "offline-experiments"
+    },
+    {
+      "id": "capture-seat-camera",
+      "title": "Edit the seat camera on a pinned capture",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Offline WinForms editor and capture clients",
+      "direction": "editor to capture.derive to vehicle worker",
+      "decision": "Can a reviewed view be changed without reopening the CAD assembly?",
+      "input": "Pinned capture, component ID and height in metres or explicit off",
+      "output": "Derived capture retaining original inputs and edit provenance",
+      "source": "beamng.cad/FramePipeline/capture_variant.py",
+      "milestone": "portable-contract",
+      "acceptance": "Reject stale snapshots, missing owners and invalid heights. Reopen two Roadster edits and measure their displacement in the packaged camera."
     }
   ]
 }
