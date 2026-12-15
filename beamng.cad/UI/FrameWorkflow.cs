@@ -232,12 +232,7 @@ namespace BeamNG.Cad.UI
             AddButton(actions,"Use current selection",CaptureSelection);actions.Controls.Add(RegisteredButton.ShowSavedSelection(this));
             AddButton(actions,"Move selection to Tabs",()=>MoveFrameBodies(toTabs:true));
             AddButton(actions,"Move selection to Frame",()=>MoveFrameBodies(toTabs:false));
-            AddButton(actions,"Load frame data",()=>{
-                if(cancellation!=null)return;
-                selection.SnapshotBodies(frame);
-                InspectSavedFrame();
-                status.Text="Saved frame data loaded and inspected.";
-            });
+            actions.Controls.Add(RegisteredButton.LoadFrameData(this));
             AddButton(actions,"Remove assignment",()=> { preparation.Assignments.RemoveAll(a=>a.Configuration==selection.Configuration && a.Role=="frame");JsonFile.Write(PreparationFile.FileName(selection.Document),preparation);frame=null;InvalidatePreview();previewStamp=null;if(previewWindow!=null&&!previewWindow.IsDisposed)previewWindow.MarkStale("Frame assignment removed.");summary.Clear(); });
             controls.Controls.Add(actions);
             var storage=new FlowLayoutPanel {AutoSize=true,MaximumSize=new Size(680,0)};
@@ -257,8 +252,8 @@ namespace BeamNG.Cad.UI
             var buildTab=new TabPage("Build / calibration") {AutoScroll=true};
             var materialLayout=new TableLayoutPanel {Dock=DockStyle.Fill,RowCount=2,ColumnCount=1};
             materialLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));materialLayout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-            AddButton(materialActions,"Set material for saved frame",()=>SetMaterials());
-            AddButton(materialActions,"Refresh materials",()=>{if(cancellation==null)RefreshMaterials();});
+            materialActions.Controls.Add(RegisteredButton.AssignFrameMaterial(this));
+            materialActions.Controls.Add(RegisteredButton.RefreshFrameMaterials(this));
             materialActions.Controls.Add(new Label {AutoSize=true,MaximumSize=new Size(650,0),Text="Choose a material and click Apply. Instances of the same part configuration share body materials. Save the CAD documents to keep changes."});
             materialLayout.Controls.Add(materialActions,0,0);materialLayout.Controls.Add(materialSummary,0,1);materialTab.Controls.Add(materialLayout);
             logTab.Controls.Add(log);tabs.TabPages.AddRange(new[]{hullTab,selectionTab,materialTab,buildTab,logTab});tabs.SelectedTab=hullTab;
@@ -374,11 +369,14 @@ namespace BeamNG.Cad.UI
                 status.Text="Saved frame restored; some component data is lightweight. Choose Live proxy preview for an approximation, Load frame data to inspect materials, or Prepare actual hull for full preparation.";
             }
         }
+        internal CadMaterialAssignmentReceipt LastFrameAssignment { get; private set; }
+
         private async void SetMaterials()
         {
             if(IsBusy)return;
             if(frame==null){status.Text="Define the frame selection first.";return;}
             cancellation=new CancellationTokenSource();
+            LastFrameAssignment = null;
             var mayHaveWritten=false;
             MaterialSnapshot before=null;
             string previousFrameMaterials=null;
@@ -389,69 +387,65 @@ namespace BeamNG.Cad.UI
                 var targetTime=Stopwatch.StartNew();
                 progressDetail="Loading selected component data and inspecting material targets...";
                 status.Text=progressDetail;
-                System.Collections.Generic.List<Tuple<Component2,Body2>> targets;
-                using(var quiet=new MaterialUiUpdateScope(app))
-                {
-                    quiet.Track(model);
-                    targets=selection.MaterialBodies(frame);
-                }
-                using(var assignment=new BulkMaterialAssignment(app,model,targets))
-                {
-                    pendingLog.Enqueue("Material targets: "+targetTime.ElapsedMilliseconds+" ms.");
-                    assignment.Status=message=>{
-                        progressDetail=message;status.Text=message;
-                        progressText.Refresh();status.Refresh();
-                    };
-                    status.Text="Choose a SolidWorks material for "+assignment.Count+" unique bodies.";
-                    progressDetail=status.Text;
-                    materialPicking=true;stop.Enabled=false;
-                    NativeMaterialChoice choice;
-                    try {choice=MaterialPicker.Pick(this,app,assignment.Count,pendingLog.Enqueue);}
-                    finally { materialPicking=false;stop.Enabled=true; }
-                    cancellation.Token.ThrowIfCancellationRequested();
-                    if(choice==null){status.Text="Material assignment cancelled.";taskResult="Cancelled";return;}
+                selection.ValidateDocument();
+                var review = CadMaterialAssignment.Review(app, sourceDocument, sourceConfiguration,
+                    model.GetUpdateStamp(), "frame", cancellation.Token, groupId: frame.Id);
+                RequireSameMaterialFrame(review.Context.Frame);
+                pendingLog.Enqueue("Material targets: "+targetTime.ElapsedMilliseconds+" ms.");
+                Action<string> reportStatus=message=>{
+                    progressDetail=message;status.Text=message;
+                    progressText.Refresh();status.Refresh();
+                };
+                status.Text="Choose a SolidWorks material for "+review.Targets.Count+" unique bodies.";
+                progressDetail=status.Text;
+                materialPicking=true;stop.Enabled=false;
+                CadMaterialOption choice;
+                try {choice=MaterialPicker.Pick(this,review,pendingLog.Enqueue);}
+                finally { materialPicking=false;stop.Enabled=true; }
+                cancellation.Token.ThrowIfCancellationRequested();
+                if(choice==null){status.Text="Material assignment cancelled.";taskResult="Cancelled";return;}
 
-                    // The host message loop can supply a WPF context. Resume native
-                    // assignments and preview updates on this WinForms UI thread.
-                    if(!(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
-                        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+                // The host message loop can supply a WPF context. Resume native
+                // assignments and preview updates on this WinForms UI thread.
+                if(!(SynchronizationContext.Current is WindowsFormsSynchronizationContext))
+                    SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
 
-                    if(frame!=null)
+                if(frame!=null)
+                {
+                    var beforeTime=Stopwatch.StartNew();
+                    try
                     {
-                        var beforeTime=Stopwatch.StartNew();
-                        try
-                        {
-                            before=selection.ReadMaterials(frame);
-                            if(before.Bodies.TrueForAll(b=>b.Error==null))previousFrameMaterials=before.Fingerprint();
-                        }
-                        catch(Exception e) {pendingLog.Enqueue("Saved frame material snapshot unavailable: "+e.Message);}
-                        finally {pendingLog.Enqueue("Saved frame material snapshot before assignment: "+beforeTime.ElapsedMilliseconds+" ms.");}
+                        before=selection.ReadMaterials(frame);
+                        if(before.Bodies.TrueForAll(b=>b.Error==null))previousFrameMaterials=before.Fingerprint();
                     }
+                    catch(Exception e) {pendingLog.Enqueue("Saved frame material snapshot unavailable: "+e.Message);}
+                    finally {pendingLog.Enqueue("Saved frame material snapshot before assignment: "+beforeTime.ElapsedMilliseconds+" ms.");}
+                }
 
-                    var progressTime=Stopwatch.StartNew();
-                    var result=await assignment.ApplyAsync(choice,(done,total,label)=>{
-                        if(done!=1 && done!=total && progressTime.ElapsedMilliseconds<12)return;
-                        progressTime.Restart();
-                        taskProgress.Style=ProgressBarStyle.Continuous;taskProgress.Value=done*100/total;
-                        progressDetail="Checking "+choice.Name+": "+done+" / "+total+" bodies";
-                        status.Text=progressDetail;
-                    },cancellation.Token);
-                    mayHaveWritten=result.MayHaveWritten;
-                    status.Text=result.Summary;
-                    taskResult=result.Error!=null?"Failed":result.Cancelled?"Cancelled":"Finished";
-                    pendingLog.Enqueue(choice.Name+": "+result.Summary);
-                    foreach(var detail in result.Diagnostics)pendingLog.Enqueue(detail);
-                    foreach(var label in result.Applied)pendingLog.Enqueue("Assigned: "+label);
-                    foreach(var label in result.AlreadyAssigned)pendingLog.Enqueue("Already assigned: "+label);
-                    foreach(var label in result.Remaining)pendingLog.Enqueue("Not confirmed: "+label);
-                    if(!mayHaveWritten && result.AlreadyAssigned.Count>0 && frame!=null)
+                var progressTime=Stopwatch.StartNew();
+                LastFrameAssignment=await CadMaterialAssignment.ApplyAsync(app,review,choice,cancellation.Token,(done,total,label)=>{
+                    if(done!=1 && done!=total && progressTime.ElapsedMilliseconds<12)return;
+                    progressTime.Restart();
+                    taskProgress.Style=ProgressBarStyle.Continuous;taskProgress.Value=done*100/total;
+                    progressDetail="Checking "+choice.Name+": "+done+" / "+total+" bodies";
+                    status.Text=progressDetail;
+                },reportStatus);
+                var result=LastFrameAssignment.Result;
+                mayHaveWritten=result.MayHaveWritten;
+                status.Text=result.Summary;
+                taskResult=result.Error!=null?"Failed":result.Cancelled?"Cancelled":"Finished";
+                pendingLog.Enqueue(choice.Name+": "+result.Summary);
+                foreach(var detail in result.Diagnostics)pendingLog.Enqueue(detail);
+                foreach(var label in result.Applied)pendingLog.Enqueue("Assigned: "+label);
+                foreach(var label in result.AlreadyAssigned)pendingLog.Enqueue("Already assigned: "+label);
+                foreach(var label in result.Remaining)pendingLog.Enqueue("Not confirmed: "+label);
+                if(!mayHaveWritten && result.AlreadyAssigned.Count>0 && frame!=null)
+                {
+                    if(before!=null)materialSummary.Text=before.Summary();
+                    if(PreparedMaterialsChanged(previousFrameMaterials) || (generation!=null && previousFrameMaterials==null))
                     {
-                        if(before!=null)materialSummary.Text=before.Summary();
-                        if(PreparedMaterialsChanged(previousFrameMaterials) || (generation!=null && previousFrameMaterials==null))
-                        {
-                            InvalidatePreview();
-                            status.Text+=previousFrameMaterials==null?" Saved frame could not be verified; prepare it again before building.":" Frame materials changed; prepare the frame again.";
-                        }
+                        InvalidatePreview();
+                        status.Text+=previousFrameMaterials==null?" Saved frame could not be verified; prepare it again before building.":" Frame materials changed; prepare the frame again.";
                     }
                 }
             }
@@ -496,12 +490,57 @@ namespace BeamNG.Cad.UI
                 finally {SynchronizationContext.SetSynchronizationContext(previousContext);}
             }
         }
+        internal CadMaterialInspection LastFrameMaterials { get; private set; }
+
+        private void RequireSameMaterialFrame(FrameAssignment saved)
+        {
+            if (!frame.Selections.Select(s => (s.Kind, s.ComponentReference, s.Reference))
+                .SequenceEqual(saved.Selections.Select(s => (s.Kind, s.ComponentReference, s.Reference))))
+                throw new InvalidOperationException("stale_frame: saved bodies changed. Reopen Frame before working with materials.");
+        }
+
+        internal SavedFrameReceipt LastFrameLoad { get; private set; }
+
+        private void LoadFrameData()
+        {
+            if (cancellation != null) return;
+            LastFrameLoad = null;
+            LastFrameMaterials = null;
+            selection.ValidateDocument();
+            var receipt = SavedFrame.Load(app, sourceDocument, sourceConfiguration, model.GetUpdateStamp(),
+                frame?.Id, preparation.Revision, CancellationToken.None);
+            LastFrameLoad = receipt;
+            LastFrameMaterials = receipt.Materials;
+            summary.Text = receipt.Summary;
+            status.Text = "Saved frame data loaded and inspected.";
+            DisplayFrameMaterials(receipt.Materials.Snapshot);
+        }
+
+        private void RefreshSavedFrame()
+        {
+            if (cancellation == null) RefreshMaterials();
+        }
+
         private void RefreshMaterials()
         {
+            LastFrameMaterials = null;
             if(frame==null){materialSummary.Text="Define the frame selection first.";return;}
             MaterialSnapshot snapshot;
-            try { snapshot=selection.ReadMaterials(frame); }
+            try
+            {
+                selection.ValidateDocument();
+                var receipt = CadMaterialAudit.ReadGroup(app, sourceDocument, sourceConfiguration,
+                    model.GetUpdateStamp(), "frame", frame.Id, cancellation?.Token ?? CancellationToken.None);
+                RequireSameMaterialFrame(receipt.Context.Frame);
+                LastFrameMaterials = receipt;
+                snapshot = receipt.Snapshot;
+            }
             catch(Exception e) { materialSummary.Text=e.Message;throw; }
+            DisplayFrameMaterials(snapshot);
+        }
+
+        private void DisplayFrameMaterials(MaterialSnapshot snapshot)
+        {
             materialSummary.Text=snapshot.Summary();
             if(prepared!=null && preparedMaterials!=null && PreparedMaterialsChanged(snapshot.Fingerprint()))
             {

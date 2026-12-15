@@ -71,10 +71,12 @@ namespace BeamNG.Cad.Preparation
         private bool contextDirty;
         private MaterialUiUpdateScope quietUi;
         public int Count => targets.Count;
+        internal string[] TargetLabels => targets.Select(target => target.Label).ToArray();
         public bool HasPartTargets => targets.Any(target=>target.IsPart);
         public string ScopePreview { get; }
         public string ScopeFingerprint { get; }
         public Action<string> Status { get; set; }
+        internal Action VerifySavedOwners { get; set; }
 
         public BulkMaterialAssignment(ISldWorks app, ModelDoc2 assembly, List<Tuple<Component2,Body2>> bodies)
             : this(app,assembly,bodies,false) {}
@@ -218,9 +220,13 @@ namespace BeamNG.Cad.Preparation
 
         public void RequireSameScope(BulkMaterialAssignment current)
         {
-            if(current==null || !ReferenceEquals(assembly,current.assembly) ||
-                assemblyConfiguration!=current.assemblyConfiguration || ScopeFingerprint!=current.ScopeFingerprint)
-                throw new InvalidOperationException("Material assignment scope changed. Refresh and choose the targets again.");
+            RequireReviewedScope(current?.assembly, current?.assemblyConfiguration, current?.ScopeFingerprint);
+        }
+
+        internal void RequireReviewedScope(ModelDoc2 owner, string configuration, string fingerprint)
+        {
+            if(!ReferenceEquals(assembly,owner) || assemblyConfiguration!=configuration || ScopeFingerprint!=fingerprint)
+                throw new InvalidOperationException("stale_scope: Material assignment scope changed. Refresh and choose the targets again.");
         }
 
         private static IEnumerable<Body2> SourceBodies(ModelDoc2 part,bool includeSurfaces)
@@ -314,6 +320,7 @@ namespace BeamNG.Cad.Preparation
                     foreach(var target in group)
                     {
                         token.ThrowIfCancellationRequested();
+                        VerifySavedOwners?.Invoke();
                         if(target.Part.IsOpenedReadOnly())throw new InvalidOperationException("Part became read-only: "+target.Label);
                         if(!AssignIfNeeded(target,material,database,databaseName,catalog,result))
                         {
@@ -397,6 +404,9 @@ namespace BeamNG.Cad.Preparation
                 try { Status?.Invoke("Restoring assembly view..."); } catch(Exception e) { result.Error=(result.Error+" "+e.Message).Trim(); }
                 try { Restore(); }
                 catch(Exception e) { result.Error=(result.Error+" Restore failed: "+e.Message).Trim(); }
+                // Restore already attempted each document and selection. Retrying in
+                // Dispose could throw away the outcome of a completed native write.
+                finally { contextDirty=false; touched.Clear(); }
                 try { quietUi?.Dispose(); }
                 catch(Exception e) { result.Error=(result.Error+" "+e.Message).Trim(); }
                 SynchronizationContext.SetSynchronizationContext(previousContext);
@@ -435,7 +445,7 @@ namespace BeamNG.Cad.Preparation
             return body;
         }
 
-        private static bool AssignIfNeeded(Target target,NativeMaterialChoice material,string database,string databaseName,
+        private bool AssignIfNeeded(Target target,NativeMaterialChoice material,string database,string databaseName,
             MaterialDatabaseCatalog catalog,BulkMaterialResult result)
         {
             if(target.IsPart)
@@ -458,6 +468,7 @@ namespace BeamNG.Cad.Preparation
             if(MaterialMatches(body,target.Configuration,material,database,catalog,out _,out _))return false;
             // The native setter can report success without an explicit selection.
             if(!body.Select2(false,null))throw new InvalidOperationException("Cannot select source body: "+target.Label);
+            VerifySavedOwners?.Invoke();
             result.AffectedKeys.Add(FrameSelection.MaterialBodyKey(target.Document,target.Configuration,target.Name));
             result.MayHaveWritten=true;
             var status=body.SetMaterialProperty(target.Configuration,databaseName,material.Name);
@@ -478,7 +489,7 @@ namespace BeamNG.Cad.Preparation
             }
         }
 
-        private static void AssignPartMaterial(Target target,PartDoc part,string database,string material,BulkMaterialResult result)
+        private void AssignPartMaterial(Target target,PartDoc part,string database,string material,BulkMaterialResult result)
         {
             var visual=part.GetMaterialVisualProperties();
             var applyAppearance=visual?.ApplyAppearance==true;
@@ -495,6 +506,7 @@ namespace BeamNG.Cad.Preparation
                         throw new InvalidOperationException("Could not preserve the existing appearance for "+target.Label+".");
                 }
                 target.Part.ClearSelection2(true);
+                VerifySavedOwners?.Invoke();
                 result.AffectedKeys.UnionWith(target.InheritingBodies.Select(name=>
                     FrameSelection.MaterialBodyKey(target.Document,target.Configuration,name)));
                 result.MayHaveWritten=true;

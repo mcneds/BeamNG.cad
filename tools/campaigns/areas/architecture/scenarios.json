@@ -39,6 +39,11 @@
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
     "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.auditCad": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+      "material.readCadGroup": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+      "material.showCadBody": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "material.reviewCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "material.applyCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
       "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
       "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
@@ -65,6 +70,7 @@
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
       "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+      "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
       "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"

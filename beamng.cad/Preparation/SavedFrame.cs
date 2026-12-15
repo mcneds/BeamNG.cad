@@ -18,6 +18,8 @@ namespace BeamNG.Cad.Preparation
         public string FrameId { get; internal set; }
         public string PreparationSha256 { get; internal set; }
         public string[] BodyIds { get; internal set; }
+        public string Summary { get; internal set; }
+        public CadMaterialInspection Materials { get; internal set; }
         public int SelectedItemCount { get; internal set; }
         public string ProjectId { get; internal set; }
         public string InputProjectSha256 { get; internal set; }
@@ -44,6 +46,10 @@ namespace BeamNG.Cad.Preparation
             string frameId, string preparationSha256, CancellationToken token, int version = 1)
             => Execute(app, document, configuration, stamp, frameId, preparationSha256, token, version, null, null, null);
 
+        public static SavedFrameReceipt Load(ISldWorks app, string document, string configuration, int stamp,
+            string frameId, string preparationSha256, CancellationToken token, int version = 1)
+            => Execute(app, document, configuration, stamp, frameId, preparationSha256, token, version, null, null, null, load: true);
+
         public static SavedFrameReceipt Assign(ISldWorks app, string document, string configuration, int stamp,
             string frameId, string preparationSha256, string projectPath, string projectId, string projectSha256,
             CancellationToken token, int version = 1)
@@ -56,7 +62,7 @@ namespace BeamNG.Cad.Preparation
 
         private static SavedFrameReceipt Execute(ISldWorks app, string document, string configuration, int stamp,
             string frameId, string preparationSha256, CancellationToken token, int version,
-            string projectPath, string projectId, string projectSha256)
+            string projectPath, string projectId, string projectSha256, bool load = false)
         {
             if (version != 1) throw new ArgumentException("unsupported_version: use saved frame version 1.");
             PinnedCadProject.RequireOwningSta(app);
@@ -90,7 +96,7 @@ namespace BeamNG.Cad.Preparation
                 var hull = frame.Hull;
                 hull.Validate();
                 var receipt = new SavedFrameReceipt {
-                    Operation = projectPath == null ? "frame.showSaved" : "frame.useSaved",
+                    Operation = load ? "frame.loadSaved" : projectPath == null ? "frame.showSaved" : "frame.useSaved",
                     Document = selection.Document, Configuration = configuration, UpdateStamp = stamp,
                     FrameId = frameId, PreparationSha256 = preparationSha256,
                     ProjectId = projectId, InputProjectSha256 = projectSha256,
@@ -105,7 +111,16 @@ namespace BeamNG.Cad.Preparation
                 {
                     receipt.BodyIds = selection.VerifiedFrameBodyIds(frame);
                     Verify();
-                    if (projectPath == null)
+                    if (load)
+                    {
+                        receipt.Summary = selection.Summary(frame);
+                        receipt.Materials = CadMaterialAudit.ReadGroup(app, document, configuration, stamp, "frame", frameId, token);
+                        if (receipt.Materials.FrameSha256 != preparationSha256 ||
+                            !receipt.BodyIds.SequenceEqual(Sorted(receipt.Materials.Bodies.Select(body => body.BodyId))))
+                            throw new InvalidOperationException("stale_frame: reload the frame and review the resolved bodies.");
+                        Verify();
+                    }
+                    else if (projectPath == null)
                     {
                         selection.Show(frame);
                         selection.CheckHighlightedFrame(frame);
@@ -116,6 +131,7 @@ namespace BeamNG.Cad.Preparation
                 }
                 catch { previous.Dispose(); throw; }
                 previous.Dispose();
+                if (load) return receipt;
                 var context = new PinnedCadProject(app, projectPath, projectSha256, document, configuration, token);
                 var project = context.Project;
                 if (project.Identity.Id != projectId)

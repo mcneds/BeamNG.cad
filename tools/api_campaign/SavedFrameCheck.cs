@@ -55,6 +55,12 @@ public static class SavedFrameCheck
     {
         var project = cad.Document+".beamng-project.json";
         File.WriteAllText(cad.Document, "Managed assembly");
+        File.WriteAllText(cad.Database, "<materials><classification name='Metals'>"+
+            "<material name='Steel'><physicalproperties><DENS value='7850'/><EX value='200000000000'/>"+
+            "<NUXY value='0.25'/><SIGYLD value='350000000'/><SIGXT value='500000000'/></physicalproperties></material>"+
+            "<material name='Aluminium'><physicalproperties><DENS value='2700'/><EX value='70000000000'/>"+
+            "<NUXY value='0.33'/><SIGYLD value='240000000'/><SIGXT value='300000000'/></physicalproperties></material>"+
+            "</classification></materials>");
         File.WriteAllText(project,Json.Serialize(new {
             Version=4,Identity=new {id=Owner,@namespace="mass_11223344"},SourceDocument=cad.Document,
             Components=new[]{new {Id="spring",Name="Spring",MassPolicy="cad",MvpRole="fl_spring_damper",
@@ -181,10 +187,27 @@ public static class SavedFrameCheck
                 selected();
                 Require(Json.Serialize(Get(editor,"LastFrameHighlight"))==Json.Serialize(client),"Frame editor differs");
                 previous();
+                cad.Lightweight=true;
+                var loaded=SavedFrame.Load(app,cad.Document,"Default",12,"frame",rev,token);
+                Require(!cad.Lightweight && cad.Loads==1 && loaded.Operation=="frame.loadSaved" &&
+                    loaded.Materials.Bodies.Single().BodyId==BodyId("Aw==") &&
+                    loaded.Materials.Bodies.Single().DensityKgPerM3==7850 &&
+                    ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Client lightweight load");
+                cad.Lightweight=true;
+                Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Load frame data"));
+                Require(!cad.Lightweight && cad.Loads==2 && Json.Serialize(Get(editor,"LastFrameLoad"))==Json.Serialize(loaded) &&
+                    ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Different frame load");
+                File.WriteAllText(Path.Combine(folder,"load.receipt.json"),Json.Serialize(loaded));
                 var bytes=File.ReadAllBytes(prep);
                 File.WriteAllText(prep,File.ReadAllText(prep).Replace("Aw==","Ag=="));
                 try { Call(editor,"ShowSavedSelection"); throw new Exception("Accepted changed selection"); }
                 catch(TargetInvocationException e){Require(e.GetBaseException().Message.StartsWith("stale_frame:"),"Stale editor");}
+                cad.Lightweight=true;
+                Reject(()=>SavedFrame.Load(app,cad.Document,"Default",12,"frame",rev,token),"stale_frame");
+                Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Load frame data"));
+                Require(cad.Lightweight && cad.Loads==2 && Get(editor,"LastFrameLoad")==null &&
+                    Get(editor,"LastFrameMaterials")==null,"Stale input loaded bodies");
+                cad.Lightweight=false;
                 File.WriteAllBytes(prep,bytes);
             }
             Require(rev==Digest(prep)&&pin==Digest(path),"Show wrote an input");
@@ -204,9 +227,9 @@ public static class SavedFrameCheck
             cad.Configuration="Other";
             Reject(assign,"wrong_configuration");
             cad.Configuration="Default";
-            cad.HideLastBody=true;
+            cad.ForeignOccurrence=true;
             Reject(assign,"foreign_body");
-            cad.HideLastBody=false;
+            cad.ForeignOccurrence=false;
             cad.FailHighlight=true;
             try { SavedFrame.Show(app,cad.Document,"Default",12,"frame",rev,token); throw new Exception("Accepted failed selection"); }
             catch(InvalidOperationException error){if(!error.Message.Contains("highlighted"))throw;}

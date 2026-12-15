@@ -131,13 +131,16 @@ In isolated development storage, build with registration disabled into BIN.
 Run `tools/api_campaign/Test-SavedFrame.ps1 -BuildDirectory BIN -Destination NEW`
 from Windows PowerShell STA on an inactive desktop. The managed fixture checks
 the real Frame editor, command handler, Components button and a separate public
-client. Retain the three receipts in NEW. The test assembly has no native CAD.
+client. Retain the four receipts in NEW. The test assembly has no native CAD.
 
 In a release-owner SolidWorks slot, use disposable copies with two configurations
 and repeated occurrences. Record the host version, document, configuration,
 update stamp, saved preparation and project digests privately. Compare panel
 and command-bar highlights with the public call, including selected persistent
-references, item count and expanded body IDs. Restore the input project for each
+references, item count and expanded body IDs. Start with a lightweight part
+and compare Load frame data and the client, including load state, restored
+selection, material digest and density in kg/m³. Check that stale input cannot
+resolve it. Restore the input project for each
 caller. Assign once, then change the saved selection and repeat. Reopen after a
 restart and compare role, component and body IDs, grid, distances in metres,
 orientation, symmetry, ratios and both file digests. Confirm the preparation
@@ -192,6 +195,70 @@ Prepare an unused delivery fixture as below. Use two new Windows PowerShell STA 
 Check the project, backup and saved profile bytes, the JPEG hash, the six saved fields and the installed ZIP. Removing a thumbnail changes the draft only. A refused save must retain the complete file inventory and hashes, including any competing edit. The manager uses a real Save button. No file picker, SolidWorks view or game process is required.
 
 The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` in each output folder. Expect two distinct managed paths per source, identical JPEG bytes and matching project, source and receipt hashes. Check the padding on the square input and the original JBeam digest at the legacy parent. Reject a foreign parent, changed archive, receipt cycle, stale project or profile, missing image and malformed mesh without creating a thumbnail. Picker cancellation must leave the draft empty. This fixture supplies the picker response and gives no credit for native viewport capture.
+
+### Compare saved CAD material inspection
+
+Use a new development run, a Debug build with `XCadRegDll=false` and a private
+desktop. Run Windows PowerShell in STA mode with
+`tools/api_campaign/Test-CadMaterials.ps1 -BuildDirectory BIN -Destination EMPTY_PATH`.
+Supply an unused path. Keep the resulting audit JSON private. The managed fixture
+executes the three Refresh buttons and the workspace Show command. It compares
+complete receipts with public calls and checks unchanged files and material
+writes, selection restoration and changed owners. It does not start SolidWorks.
+
+For native acceptance, coordinate a separate slot with the release owner.
+
+1. Copy a saved assembly, project, preparation file and parts to a disposable
+   directory. Use repeated occurrences, direct and inherited assignments, a sheet
+   and a coilover override. Record their initial digests, configuration, update
+   stamp, persistent references, database and material names.
+2. Run Refresh materials in Materials, Components and Frame. From the same
+   owning STA, compare with `CadMaterialAudit.ReadAsync` and both `ReadGroup`
+   roles. Match every group and body, source and entry digest, density in kg/m³,
+   moduli and strengths in Pa, override, thickness flags and unresolved issues.
+3. Show an inherited row and repeat with `CadMaterialAudit.Show`. Resolve the
+   selected body and occurrence back to both persistent references. Hide the
+   occurrence and exercise a failed selection. Check the previous selection.
+4. Change the active configuration, then the saved group and frame in separate
+   trials. Check that stale Show requests leave selection unchanged. Compare
+   material readback, dirty state and digests before and after each inspection.
+   Retain the CAD version, receipts and any discrepancy. Assignment and native
+   readback after writing require a separate test.
+
+### Compare reviewed CAD material assignments
+
+The same managed fixture drives both Materials actions, both component
+actions and the frame picker. It also repeats current selection on a sheet
+and with a failed readback. Compare each private `*-button.json` and
+`*-client.json` pair, the resulting project and backup digests, the modeled
+body overrides and inherited part material. The fixture restores the project
+between callers. It exercises cancellation before and during assignment,
+a changed selection, expanded sheet scope, database edits, a changed frame,
+and a concurrent project edit after a possible CAD write.
+
+Keep `material-assignment-native` pending until the release owner provides a
+SolidWorks slot. Follow the saved inspection procedure above, then use two
+independent copies restored to the same paths for the editor and public client.
+
+1. Record saved project and frame hashes, application and add-in versions,
+   assembly configuration and stamp, occurrence IDs, part configurations,
+   dirty flags, selections, body overrides, part materials, appearances and
+   registered database and entry digests. Include repeated occurrences and a
+   sheet sharing its part configuration with an unselected inheritor.
+2. For each of the five scopes in the operation reference, compare the review
+   with the picker. Cancel and verify no changes. Repeat after changing the
+   active configuration, saved project, selected body, inherited set, frame
+   or database entry separately. Require refusal before a material write.
+3. Restore each input. Choose the same entry in both callers. Read explicit
+   body overrides and inherited part assignments directly from SolidWorks,
+   including all affected occurrences. Check unrelated parts, preserved
+   appearance, restored selection, rebuild count and active document.
+   Compare confirmed, already assigned and unconfirmed targets and verify the
+   resulting saved project groups, revision and backup. Recheck frame preview.
+4. Cancel after one confirmed write, then exercise an unavailable target.
+   Reconcile partial results with actual part state and invalidated geometry.
+   Save only the disposable documents, reopen and audit again. Preserve the
+   measured comparison and any unresolved differences in private evidence.
 
 ### Compare project mass edits
 
