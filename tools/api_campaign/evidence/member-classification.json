@@ -76,5 +76,49 @@
         "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
       ]
     }
+  },
+  "integratedFrameMoves": {
+    "applicationRevision": "b09e47e38793ea3b31251a3e07d0cc8fbb2275a8",
+    "base": "215a86ce461dc2e39e3e4d85698e733a1e4c411c",
+    "run": "api-linked-20261215-025136-97dba0c8",
+    "assemblySha256": "10dad69a77fa553782dab0769e9ff67fcd7a51656402c9830eb49fe1fd3c21ea",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "1e8eb6119b9700c6288af305aeda36e49a2b45d05f78a25860d6150c2682b3bb",
+      "rack.receipt.json": "4e0c55829c0adef082d6d281055346f456ed1aa9a493231ed88924be710bc028",
+      "component.receipt.json": "1e8eb6119b9700c6288af305aeda36e49a2b45d05f78a25860d6150c2682b3bb"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "Compiled command audit, typed dispatch and handbook help, component workspace and frame tests passed with the updated Frame and Tabs fixture."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "navigation": {
+      "control": "open-suspension-setup",
+      "coverage": "interface",
+      "fixture": "tools/Test-FrameDocumentContext.ps1",
+      "checks": [
+        "Selected the requested spring owner from Components and opened the suspension tab from the wheel endpoint. Both preserved saved project bytes.",
+        "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
+      ]
+    }
   }
 }
