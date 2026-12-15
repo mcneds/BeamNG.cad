@@ -1838,7 +1838,7 @@
       "id": "capture-solidworks-viewport",
       "group": "Build and delivery",
       "label": "Capture SolidWorks viewport",
-      "description": "Capture the active SolidWorks view as a 1024 by 576 selector image. Save the profile to keep the image.",
+      "description": "Capture the active SolidWorks view as a 1024 by 576 selector image for this project or application defaults. Save the profile to keep the image.",
       "coverage": "public",
       "operations": [
         "package.captureViewport"
@@ -4241,16 +4241,16 @@
           "SolidWorks and installed add-in"
         ],
         "liveContext": [
-          "Active saved assembly, configuration and model view on the owning STA"
+          "Saved project on the owning SolidWorks STA, or an active model and view on the connected STA for defaults only"
         ],
         "inputs": [
-          "Version 1, project.openSaved result, SolidWorks application, source assembly path, configuration, update stamp and cancellation token"
+          "Version 1, SolidWorks application, model path, configuration, update stamp, cancellation and either project.openSaved or an explicit defaults model, profile path and expected profile SHA-256"
         ],
         "acceptedProvenance": [
-          "Reviewed project and matching document with a stable camera and save flag"
+          "Matching project and document, or the exact active defaults model and isolated profile, with a stable camera and save flag"
         ],
         "outputs": [
-          "Version 1 project and profile pins, camera, source bitmap SHA-256, 1024 by 576 JPEG path and SHA-256, pending bitmap cleanup if needed"
+          "Version 1 profile path and hash, project pins when supplied, camera, source bitmap SHA-256, 1024 by 576 JPEG path and SHA-256, pending bitmap cleanup if needed"
         ],
         "direction": {
           "requestFrom": [

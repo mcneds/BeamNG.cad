@@ -87,8 +87,8 @@
     {
       "controls": ["capture-solidworks-viewport"],
       "sites": ["UI/ModManager:ViewportThumbnail.Capture", "Preparation/ViewportThumbnail:SaveBMP"],
-      "effect": "Capture a thumbnail from the active CAD viewport while the manager is hidden.",
-      "check": "Compare document and configuration pins, image digest and window restoration on success and failure."
+      "effect": "Capture a thumbnail from the active CAD viewport while the manager is hidden. Review the saved project or explicitly pin the active defaults model and profile.",
+      "check": "Compare both contexts, camera, bitmap and JPEG digests. Refuse mixed ownership, changed profiles and stale documents. Check window restoration and preservation of the draft."
     },
     {
       "controls": ["check-contact", "add-weld", "keep-matched-welds", "clear-draft", "approve-welds", "delete-weld"],

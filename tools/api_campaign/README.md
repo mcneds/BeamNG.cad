@@ -391,10 +391,15 @@ Run `Test-PackageCopy.ps1 -BuildDirectory <unregistered-build> -Destination <unu
 in Windows PowerShell STA on an isolated desktop. Compare the camera, bitmap and
 JPEG digests, source profile, copy, settings and per-document selection after
 normalizing each new identity, destination and verified digest. Keep both
-receipts. Check the prior files and backups on every refusal.
+receipts. Check the prior files and backups on every refusal. Run both callers
+with no selected project and a private defaults path. Confirm a concurrent
+profile creation refuses the stale request and leaves the pending image intact.
 
 For native acceptance the SolidWorks owner first runs `tools/Test-ViewportThumbnail.ps1`
-against the release test session and an isolated build. On a disposable saved assembly,
+against the release test session and an isolated build. From the connected STA
+repeat the defaults capture with its active model and isolated profile path.
+Compare the two thumbnails and confirm neither caller saved the profile.
+On a disposable saved assembly,
 record path, configuration, update stamp, scale, translation, orientation, save flag and
 selection. Use Delivery's capture button, then `ViewportThumbnail.Capture` on the
 same STA and unchanged view. Compare both camera receipts, bitmap hashes, visible

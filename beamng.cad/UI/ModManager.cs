@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -143,19 +144,25 @@ namespace BeamNG.Cad.UI
         {
             LastViewport=null;
             var review=project==null?null:ReviewProfile();
-            var model=SolidWorksApplication?.ActiveDoc as SolidWorks.Interop.sldworks.ModelDoc2;
-            if(review!=null&&model==null)
-                throw new InvalidOperationException("wrong_document: activate this project's assembly.");
-            var configurationName=model?.ConfigurationManager.ActiveConfiguration.Name;
-            var stamp=model?.GetUpdateStamp()??0;
+            var application=SolidWorksApplication;
+            if(application==null && review==null)
+            {
+                try { application=(ISldWorks)Marshal.GetActiveObject("SldWorks.Application"); }
+                catch(COMException error){throw new InvalidOperationException("Open SolidWorks and activate the model view to capture.",error);}
+            }
+            var model=application?.ActiveDoc as SolidWorks.Interop.sldworks.ModelDoc2;
+            if(model==null)throw new InvalidOperationException("wrong_document: activate the model view to capture.");
+            var document=review?.SourceDocument??model.GetPathName();
+            var configurationName=model.ConfigurationManager.ActiveConfiguration.Name;
+            var stamp=model.GetUpdateStamp();
             bool restore=Visible;
             choosingBuild=true;
             try
             {
                 if(restore)Hide();
-                var result=review==null
-                    ? ViewportThumbnail.CaptureDefaults(SolidWorksApplication,profilePath)
-                    : ViewportThumbnail.Capture(SolidWorksApplication,review,review.SourceDocument,configurationName,stamp,CancellationToken.None);
+                var result=ViewportThumbnail.Capture(application,review,document,configurationName,stamp,CancellationToken.None,
+                    defaultsModel:review==null?model:null, defaultsPath:review==null?profilePath:null,
+                    defaultsSha256:review==null?profilePin:null);
                 using var image=File.OpenRead(result.PreviewImage);
                 if(ModPackage.Hash(image)!=result.PreviewSha256)
                     throw new InvalidDataException("stale_preview: the generated preview changed. Capture it again.");

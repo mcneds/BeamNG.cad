@@ -727,7 +727,7 @@
       "output": "Image dimensions and hash, saved source profile, new project identity, cleared builds and selected project",
       "source": "beamng.cad/FramePipeline/PackageCopy.cs",
       "milestone": "package-copy-viewport",
-      "acceptance": "Check the pending preview on the owning STA, then compare both callers on the same input. Reopen the copied project. Reject a changed view, occupied target and conflicting or locked selection without unintended writes."
+      "acceptance": "Compare both callers on the same view, including defaults without a project and refusal after an external profile edit. Reopen the copied project. Reject a changed view, occupied target and conflicting or locked selection without unintended writes."
     },
     {
       "id": "package-save-profile",

@@ -368,7 +368,9 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertEqual(buttons["create-independent-mod-copy"]["operations"], ["package.copyProject"])
         copy = manager.split("private void CreateIndependentCopy()", 1)[1].split("private void CaptureViewport()", 1)[0]
         self.assertIn("PackageCopy.Create(review,WorkstationPreferences.Review(settings)", copy)
-        self.assertIn("ViewportThumbnail.Capture(SolidWorksApplication,review", manager)
+        self.assertIn("ViewportThumbnail.Capture(application,review,document,configurationName,stamp", manager)
+        self.assertIn("defaultsSha256:review==null?profilePin:null", manager)
+        self.assertNotIn("ViewportThumbnail.CaptureDefaults", manager)
         for bypass in (".Fork(", "SaveProfile(", "settings.Save(", "File.Write"):
             self.assertNotIn(bypass, copy)
         self.assertNotIn(".SaveBMP(", manager)

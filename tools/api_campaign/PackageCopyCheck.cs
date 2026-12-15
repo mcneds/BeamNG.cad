@@ -134,6 +134,49 @@ public static class PackageCopyCheck
             .Replace(copy.ProjectSha256,"digest").Replace(result.SettingsSha256,"settings").Replace(result.ChoicesSha256,"choices")
             .Replace(Path.GetFileName(target),"TARGET");
     }
+    static void CaptureDefaults(MaterialAssemblyFixture cad, string folder, SavedProjectOpening source)
+    {
+        var root=Directory.CreateDirectory(Path.Combine(folder,"defaults")).FullName;
+        var path=Path.Combine(root,"profile.json");
+        var model=(SolidWorks.Interop.sldworks.ModelDoc2)cad.App.ActiveDoc;
+        var token=CancellationToken.None;
+        Func<string,ViewportReceipt> capture=pin=>ViewportThumbnail.Capture(cad.App,null,cad.Document,"Default",
+            cad.Stamp,token,1,model,path,pin);
+        using(var manager=(Form)New("UI.ModManager",New("UI.ExporterSettings",Path.Combine(root,"store.xml")),path,null))
+        {
+            Set(manager,"SolidWorksApplication",cad.App);
+            manager.Show();Application.DoEvents();
+            var button=ActionButton(manager,"Capture SolidWorks viewport");
+            var expected=capture(null);
+            Click(manager,button);
+            var actual=(ViewportReceipt)Get(manager,"LastViewport");
+            Require(actual!=null && actual.ProjectId==null && actual.ProfilePath==path && actual.ProfileSha256==null &&
+                actual.PreviewSha256==Digest(actual.PreviewImage) && !File.Exists(path) && !File.Exists(cad.LastBitmap) &&
+                Json.Serialize(actual).Replace(Json.Serialize(actual.PreviewImage),Json.Serialize(expected.PreviewImage))==Json.Serialize(expected),
+                "Defaults capture did not match client: "+Get(manager,"TaskMessage"));
+            File.WriteAllText(Path.Combine(folder,"defaults.json"),Json.Serialize(new[]{actual,expected}));
+            File.WriteAllText(path,File.ReadAllText(source.ProfilePath));
+            var files=Inventory(folder);
+            Reject(()=>capture(null),"stale_profile");
+            Reject(()=>ViewportThumbnail.Capture(cad.App,null,cad.Document+"other","Default",cad.Stamp,token,1,model,path,Digest(path)),"wrong_document");
+            Click(manager,button);
+            Require(Get(manager,"LastViewport")==null && manager.Visible &&
+                ((string)Get(manager,"TaskMessage")).StartsWith("stale_profile:") &&
+                (string)Field(manager,"imagePath")==actual.PreviewImage,"Defaults ignored a new profile");
+            Reject(()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp,token,1,model,path,Digest(path)),"ambiguous_review");
+            Reject(()=>ViewportThumbnail.Capture(cad.App,null,cad.Document,"Other",cad.Stamp,token,1,model,path,Digest(path)),"wrong_configuration");
+            Reject(()=>ViewportThumbnail.Capture(cad.App,null,cad.Document,"Default",cad.Stamp,token,1,model,source.ProfilePath,source.ProfileSha256),"missing_review");
+            try {ViewportThumbnail.Capture(cad.App,null,cad.Document,"Default",cad.Stamp,new CancellationToken(true),1,model,path,Digest(path));
+                throw new Exception("accepted cancelled defaults capture");}
+            catch(OperationCanceledException){}
+            Require(files==Inventory(folder) && cad.Writes==0,"Defaults refusal wrote files or CAD");
+            var reviewed=capture(Digest(path));
+            Require(reviewed.ProfileSha256==Digest(path) && reviewed.ProfilePath==path &&
+                reviewed.PreviewSha256==expected.PreviewSha256 && !File.Exists(path+".bak"),"Reviewed defaults changed");
+        }
+        Console.WriteLine("PASS projectless manager and client matched, stale defaults preserved the draft and all files");
+    }
+
     public static void Run(string folder)
     {
         using (var sta=new Form())
@@ -154,6 +197,7 @@ public static class PackageCopyCheck
                 Name="Original",Brand="Trail",Author="Tester",Description="Managed",Configuration="Fixture",PreviewImage=""
             }));
             var source=SavedProjectOpening.Open(path);
+            CaptureDefaults(cad,folder,source);
             var owner=New("UI.ExporterSettings",settings);
             var project=Get(source,"Project");
             Call(owner,"SelectProject",project);

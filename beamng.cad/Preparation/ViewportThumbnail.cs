@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 using BeamNG.Cad.FramePipeline;
 using SolidWorks.Interop.sldworks;
@@ -19,6 +18,7 @@ namespace BeamNG.Cad.Preparation
         public string ProjectId { get; internal set; }
         public string VehicleNamespace { get; internal set; }
         public string ProjectSha256 { get; internal set; }
+        public string ProfilePath { get; internal set; }
         public string ProfileSha256 { get; internal set; }
         public double Scale { get; internal set; }
         public double[] Orientation { get; internal set; }
@@ -34,10 +34,38 @@ namespace BeamNG.Cad.Preparation
     public static class ViewportThumbnail
     {
         public static ViewportReceipt Capture(ISldWorks application, SavedProjectOpening review,
-            string document, string configuration, int updateStamp, CancellationToken token, int version = 1)
+            string document, string configuration, int updateStamp, CancellationToken token, int version = 1,
+            ModelDoc2 defaultsModel = null, string defaultsPath = null, string defaultsSha256 = null)
         {
             if (version != 1) throw new ArgumentException("unsupported_version: use viewport capture version 1.");
-            if (review == null || string.IsNullOrWhiteSpace(document) || string.IsNullOrWhiteSpace(configuration))
+            token.ThrowIfCancellationRequested();
+            if (review == null)
+            {
+                if (defaultsModel == null || string.IsNullOrWhiteSpace(defaultsPath) ||
+                    !string.Equals(Path.GetFullPath(defaultsPath), defaultsPath, StringComparison.OrdinalIgnoreCase) ||
+                    !defaultsPath.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
+                    defaultsPath.EndsWith(".beamng-project.json", StringComparison.OrdinalIgnoreCase) ||
+                    defaultsPath.EndsWith(".profile.json", StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException("missing_review: supply the active model and an absolute defaults profile JSON path.");
+                // The defaults-only viewport smoke test can also own an external
+                // STA connection. No project or persistent assembly references are read.
+                if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+                    throw new InvalidOperationException("wrong_thread: capture on the STA with the active model connection.");
+                if (application == null || !ReferenceEquals(application.ActiveDoc, defaultsModel) || defaultsModel.GetPathName() != document)
+                    throw new InvalidOperationException("wrong_document: reactivate the reviewed model before capturing defaults.");
+                if (string.IsNullOrWhiteSpace(configuration) || defaultsModel.ConfigurationManager.ActiveConfiguration.Name != configuration)
+                    throw new InvalidOperationException("wrong_configuration: activate the reviewed model configuration.");
+                void VerifyDefaults()
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (SavedFileBatch.Pin(defaultsPath) != defaultsSha256) throw PackageProfile.Stale();
+                }
+                VerifyDefaults();
+                return Render(application, defaultsModel, null, defaultsPath, updateStamp, VerifyDefaults);
+            }
+            if (defaultsModel != null || defaultsPath != null || defaultsSha256 != null)
+                throw new ArgumentException("ambiguous_review: select a saved project or application defaults.");
+            if (string.IsNullOrWhiteSpace(document) || string.IsNullOrWhiteSpace(configuration))
                 throw new ArgumentException("missing_review: open a saved project and supply its assembly and configuration.");
             var context = new PinnedCadProject(application, review.ProjectPath, review.ProjectSha256,
                 document, configuration, token);
@@ -53,19 +81,6 @@ namespace BeamNG.Cad.Preparation
             return Render(application, context.Model, review, review.ProfilePath, updateStamp, Verify);
         }
 
-        // A standalone manager may edit application defaults without a saved project.
-        internal static ViewportReceipt CaptureDefaults(ISldWorks application, string profilePath)
-        {
-            if (application == null)
-            {
-                try { application = (ISldWorks)Marshal.GetActiveObject("SldWorks.Application"); }
-                catch (COMException e) { throw new InvalidOperationException("Open SolidWorks and activate the model view to capture.", e); }
-            }
-            if (!(application.ActiveDoc is ModelDoc2 model))
-                throw new InvalidOperationException("missing_view: activate a model view before capturing a thumbnail.");
-            return Render(application, model, null, profilePath, model.GetUpdateStamp(), () => {});
-        }
-
         private static ViewportReceipt Render(ISldWorks app, ModelDoc2 model, SavedProjectOpening review,
             string profilePath, int stamp, Action verify)
         {
@@ -75,7 +90,7 @@ namespace BeamNG.Cad.Preparation
             var result = new ViewportReceipt {
                 Document=model.GetPathName(), Configuration=model.ConfigurationManager.ActiveConfiguration.Name,
                 UpdateStamp=stamp, ProjectId=review?.ProjectId, VehicleNamespace=review?.VehicleNamespace,
-                ProjectSha256=review?.ProjectSha256, ProfileSha256=SavedFileBatch.Pin(profilePath),
+                ProjectSha256=review?.ProjectSha256, ProfilePath=profilePath, ProfileSha256=SavedFileBatch.Pin(profilePath),
                 Scale=view.Scale2, Orientation=((MathTransform)view.Orientation3).ArrayData as double[],
                 Translation=((MathVector)view.Translation3).ArrayData as double[]
             };
