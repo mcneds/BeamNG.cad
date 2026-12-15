@@ -88,6 +88,12 @@ internal static class WorkspaceChecks
                     var requests = (ListBox)form.Controls.Find("Requests", true).Single();
                     Check(requests.Items.Count == 70, "Missing guided requests");
                     var finish = form.Controls.Find("SaveAssignments", true).Single();
+                    foreach (string action in new[] { "MatchNames", "MirrorPoints", "ReuseHubs", "PickPoint",
+                        "ReuseSource", "ReusePoint", "ClearPoint", "SaveAssignments" })
+                    {
+                        var control = form.Controls.Find(action, true).Single();
+                        Check(!string.IsNullOrWhiteSpace(control.AccessibleDescription), "Missing help for " + action);
+                    }
                     Check(!finish.Enabled, "Unresolved save");
                     int actions = 0;
                     if (data.Requests.Any(r => r.Repair != null))
