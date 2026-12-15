@@ -347,7 +347,7 @@
         "website/public/assets/licenses/katex.txt"
       ],
       "refresh": "Review runtime versions, build commands and Cloudflare deployment instructions.",
-      "reviewed": "2026-12-14",
+      "reviewed": "2026-12-15",
       "hashes": {
         "tools/Export-HandbookWorkspace.ps1": "c7cc0bb553d42b7f05d9cd9d55555e262050555e849b8c28fe5a613f4775731d",
         "tools/HandbookAssemblyFixture.cs": "fc4a83e86a6c60c970c60bff89765c0440dd1bf42b4dfd3ee27f24fd2700198d",
@@ -356,7 +356,7 @@
         "website/package.json": "1bcb5b167ea799c37e94247f39144b0ce4e7b80fd0416b9c0c1a2d4f9013af41",
         "website/playwright.config.ts": "749a7e8373e2c3191152f7dae1188a58a43af6ea708a2cec901ea36c456d64d3",
         "website/public/assets/licenses/katex.txt": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
-        "website/scripts/application-evidence.mjs": "9304818e0aa387a691099e8e0c51e61f5d79d71f5588948f33641e359589cd36",
+        "website/scripts/application-evidence.mjs": "b58b1129ae4138d228fb15f78fc60c555b0c4af0ba2df1f21c3701d9c38064b3",
         "website/scripts/check-links.mjs": "de80f1c0d9e2bfb51a06cdb27a6e6feb72d75e6f1ef147844c6d8d5496d64d28",
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
@@ -539,6 +539,7 @@
         "beamng.cad/Diagnostics",
         "beamng.cad/Preparation",
         "beamng.cad/UI",
+        "beamng.cad/Shared",
         "beamng.cad/MainSwAddIn.cs"
       ],
       "refresh": "Review mate authoring, attachment points, suspension setup and driveline editing.",
@@ -577,7 +578,7 @@
         "beamng.cad/UI/FastenerEditor.cs": "d988869ac81cf8cea5e51ee2db52005dac6d41b02732add418186f8f18df490e",
         "beamng.cad/Preparation/AttachmentBuildIntake.cs": "3f420217ccc72b5eb75500ca56751757bfd3231c1b653aa5c78ccb53c8dfd7b6",
         "beamng.cad/Preparation/LimitStrap.cs": "c7cbdc6c9824532315b57bbb832b469a11cf20481685e000ae3f0289f09fa1d4",
-        "beamng.cad/Preparation/VehicleConfiguration.cs": "098ce2b47f5cc75749eb4c72b39ee3529b96177d490479897a5e43d760e6dea1",
+        "beamng.cad/Preparation/VehicleConfiguration.cs": "33ecb60d8f6e1fe1deea4435495b90fc0d90beee692dad75a6b0c5832b551a6d",
         "beamng.cad/UI/ComponentWorkflow.Brakes.cs": "7932d36b2fab93cd26ae62373604abe8e4839c87c80707b7404b983fb943ebf5",
         "beamng.cad/UI/ComponentWorkflow.LimitStraps.cs": "e84886a1c4643967305c95ab340b714e43a0668ced5c95488cd469b62e86a8ff",
         "beamng.cad/UI/ComponentWorkflow.SuspensionSetup.cs": "fffab30de978a388e10bb7462e0bbfdf8505f986ea3e890099788372bdfb9892",
@@ -594,9 +595,10 @@
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
         "beamng.cad/Preparation/MovingMembers.cs": "d833464ecc94efdfc13b6bbdf60be7a3b4aeadd3255bbe5b6b646b04a1dbf926",
         "beamng.cad/UI/RackSetupPanel.cs": "106fbbd05fdcf34bee0ea8e59312aa8b30e33ee47da2cf1434bd4de844dcaa2c",
-        "beamng.cad/UI/SeatCameraEditor.cs": "d9e96364e12a006088d43ee53a220852b2acda49264f8fa92af516223e499074",
         "beamng.cad/Preparation/AttachmentModes.cs": "1746c9260a4be3a7f8183a93415a7eb50a374378fe2a9a3fbcc38282eb154655",
         "beamng.cad/UI/ComponentWorkflow.FastenerEditor.cs": "b6cdc0e7ab9d3452fd5c2686ddbc8f96b7a04db30d20def8080ec4aa0d8f33c2",
+        "beamng.cad/Shared/Application/SeatCameraRules.cs": "b84c28c0f5665816edbf6e4b9d3f3829f0398604970c4685feb1c892a70b12fe",
+        "beamng.cad/Shared/Controls/SeatCameraEditor.cs": "d8c6b48351699a020a811c89e004f65a55184f8b677a96a04295dedff23ff154",
         "beamng.cad/Preparation/DrivelineDatums.cs": "6394c95ce047b63c63d94496caf465f9db81b9d9bbf6b7869cb9f0b7e7a6b4c2"
       }
     },

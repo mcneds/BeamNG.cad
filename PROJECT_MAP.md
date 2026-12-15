@@ -60,6 +60,7 @@ A new add-in Python file, template or reference asset must also be registered in
 | `beamng.cad/Properties/` | add-in | Assembly metadata and resource source | `full` |
 | `beamng.cad/Resources/` | add-in | Embedded command artwork | `full` |
 | `beamng.cad/RuntimeFiles.props` | build | Explicit add-in Python and data copy list | `full` |
+| `beamng.cad/Shared/` | build | CAD-independent application rules and Windows controls consumed by both hosts | `full` |
 | `beamng.cad/Standalone/` | build | Standalone Windows workspace, linked controls and offline capture adapter | `full` |
 | `beamng.cad/StlAssemblyExporter.cs` | add-in | CAD tessellation, selected-body STL and appearance export | `full` |
 | `beamng.cad/UI/` | add-in | Native workflows and embedded preview shaders | `full` |
