@@ -189,6 +189,14 @@ public static class FrameDefinitionCheck
             Reject(()=>begin("capture"),"foreign_body");
             Reject(()=>foreign.Commit(),"foreign_body");
             cad.ForeignOccurrence=false;
+            cad.SelectEdge=true;
+            var edge=begin("capture");
+            Require(edge.CapturedBodyIds.Single()==BodyId("Aw=="),"Edge lost its owning occurrence");
+            cad.ForeignEdge=true;
+            Reject(()=>begin("capture"),"foreign_body");
+            Reject(()=>edge.Commit(),"stale_selection");
+            cad.ForeignEdge=false;
+            cad.SelectEdge=false;
             var lightweight=begin("capture");
             Select(cad,0);
             cad.SelectionMark=37;
@@ -265,6 +273,14 @@ public static class FrameDefinitionCheck
                 }
             }
             Console.WriteLine("PASS reopened both hull limits for capture and hull updates");
+            File.WriteAllBytes(path,input);
+            cad.SelectEdge=true;
+            var edgeReceipt=begin("capture").Commit();
+            cad.SelectEdge=false;
+            Require(edgeReceipt.CapturedBodyIds.Single()==BodyId("Aw==") && Digest(path+".bak")==pin &&
+                Digest(path)==edgeReceipt.SavedSha256 && File.ReadAllText(path).Contains("Aw=="),
+                "Saved the part body instead of the occurrence body");
+            Console.WriteLine("PASS assembly edge maps its part-context body to the owning occurrence");
             foreach(var mode in new[]{"capture","hull","remove"})
             {
                 File.WriteAllBytes(path,input);

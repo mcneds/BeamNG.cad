@@ -100,6 +100,14 @@ namespace BeamNG.Cad.Preparation
                         continue;
                     }
                     var item=Resolve(pick.Item);
+                    // An assembly edge can return a part-context body. Verify the
+                    // selected entity's occurrence before mapping that body by name.
+                    if (item is Edge || item is Face2 || item is Vertex)
+                    {
+                        var occurrence = (item as Entity)?.GetComponent() as Component2;
+                        if (occurrence == null || Reference(occurrence) != pick.Component)
+                            throw new InvalidOperationException("foreign_body: reselect the geometry on its owning occurrence. " + pick.Description);
+                    }
                     IEnumerable<Body2> selectedBodies;
                     if(item is Body2 body)selectedBodies=new[]{body};
                     else if(item is Face2 face)selectedBodies=new[]{face.GetBody() as Body2};
@@ -122,9 +130,8 @@ namespace BeamNG.Cad.Preparation
                             throw new InvalidOperationException(allowSheets?"Select a solid or surface body; wire bodies are not supported.":"Frame/material selection requires solid bodies. For surface panels use Components / mounts with a surface weight option.");
                         var matches=candidates[selected.Name].ToArray();
                         if(string.IsNullOrEmpty(selected.Name) || matches.Length!=1)throw new InvalidOperationException("Cannot uniquely map the selected body in its owning component. Reselect it after resolving the component.");
-                        // Cut-list folders can return a part-context body shared by
-                        // instances. Direct geometry already identifies an occurrence.
-                        if (!(item is Feature) && Reference(selected) != Reference(matches[0]))
+                        // A direct body pick must itself be the instance body.
+                        if (item is Body2 && pick.Item != Reference(matches[0]))
                             throw new InvalidOperationException("foreign_body: reselect the body on its owning occurrence. " + pick.Description);
                         frame.Selections.Add(new SelectionReference {Kind="body",Reference=Reference(matches[0]),ComponentReference=pick.Component,Name=owner.Name2+" / "+matches[0].Name});
                         count++;

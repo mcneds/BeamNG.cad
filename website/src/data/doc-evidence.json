@@ -436,7 +436,7 @@
       "hashes": {
         "beamng.cad/Preparation/AssignmentInspection.cs": "118274494377bcd7ae244f3ec1f8084da91eaed2842c30fd4d9c3429c70d1eb2",
         "beamng.cad/Preparation/ComponentAssignments.cs": "700a7e515f3f49ed94af444228bc4632b18bc717626f6903f4312a5a4a6a30a5",
-        "beamng.cad/Preparation/SelectionNormalizer.cs": "111f6af0ebd8fd7aadd12a01a600da31e423230b99d0e5516660dd6c83ec2531",
+        "beamng.cad/Preparation/SelectionNormalizer.cs": "ef4c79773c1b2d283f953207050f81f58f13690a2427f2f04b9dcde8c34bf042",
         "beamng.cad/Preparation/SelectionSnapshot.cs": "ea38f65885073b67c25a321d7fff2ad2ddcf16685da7e77a7a5e29e160eb0368",
         "beamng.cad/Preparation/ViewportThumbnail.cs": "165bc18cb78c3c9293420b6879dffd34ee29ca76c5cbdcd93d9e37786f6ac37b",
         "beamng.cad/UI/AssignmentInspectionPanel.cs": "9cf1dd622700f8c3bd9add00f0856010e569a8a5542edb7b42a465379b4487e4",
