@@ -22,6 +22,15 @@ The installer registers the add-in for **64-bit SolidWorks on Windows**. The dow
 
 If you installed the offline handbook, open **BeamNG.cad Handbook** from the Windows Start menu or **Open offline handbook** from add-in Settings. The local server opens the bundled pages in your browser. Search and diagrams work offline. Close the server window when you finish.
 
+### Open a prepared vehicle without SolidWorks
+
+The **BeamNG.cad Desktop** development installer includes the Windows viewer, Python runtime and vehicle workers. In a successful [Windows installer run](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), download the artifact beginning `BeamNG.cad-Desktop-`. Extract it, run `BeamNG.cad.Desktop.msi` and open **BeamNG.cad Desktop** from Start.
+
+1. Choose **Open capture** and select the prepared vehicle's `capture.json`. Keep the capture folder and its contents together. For the sample vehicle, extract the included `capture.zip` to a new folder first.
+2. Choose **View and edit**. Pick a component in the tree or the view. **Hide selected** and **Show all** control visibility. Turn on **Named points** and choose between overlapping points by name and owner.
+3. For the Analytic Roadster, select the accessory, choose **Seat camera**, then **Use selected component**. Enter the height in millimetres. Choose **Save copy and close** and name a new folder beside the original capture. The desktop reopens the saved copy.
+4. Choose **Export vehicle** and name a fresh export folder. Wait for the ZIP path or choose **Cancel**. The folder also contains the build receipt `capture-build.json`. If a source file changed, reopen the capture before trying again.
+
 ### Try a development build
 
 Open the [Windows installer workflow](https://github.com/mcneds/BeamNG.cad/actions/workflows/installer.yml), choose a successful packaging run for the commit or pull request you want, and download its **Artifacts** entry beginning `BeamNG.cad-development-`. Extract the archive and run its MSI. Artifact and MSI names include `pr-N`, `main` or `manual`, the run number, attempt and shortened built commit. A manual run remains a development build even when it targets a release tag.
@@ -34,7 +43,15 @@ Close SolidWorks and the handbook server before making changes. To update within
 
 **To switch between release and development:** uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app through **Settings > Apps > Installed apps**, then run the other channel's MSI. The channels share one installation and COM registration and cannot coexist. Uninstall first for an intentional downgrade, too. Older CI installers labelled `0.0.1` belong to the release family and must be uninstalled before installing a development build. Your saved settings, CAD projects, mods and separately installed tools are kept.
 
-The MSI checks for an existing developer COM registration. If setup reports one, back up your registration and unregister the developer build before switching. In particular, a per-user override created by the script below takes precedence over a machine-wide install.
+### Switch from a developer checkout
+
+A per-user developer registration takes precedence over the machine-wide MSI copy. The **Developer registration** page appears before the final installation or repair confirmation. Choose **Yes** to allow setup to back up an existing developer registration and register the MSI copy. The default **No** cancels installation only if a developer registration would be replaced; ordinary MSI upgrades continue normally. **Cancel** leaves setup without applying changes. The backup contains registry settings; keep the developer build folder and dependencies if you want to return to it.
+
+During a normal interactive uninstall, the **Restore developer registration** page appears before the final removal confirmation, with **No** selected by default. Choose **Yes** to restore an eligible backup, **No** to uninstall while retaining backups, or **Cancel** to keep the MSI installation. A newer developer registration is preserved rather than overwritten by an older backup. Per-user backups remain associated with their original Windows account. Upgrades retain the backups without restoring developer overrides between versions.
+
+The original MSI or Windows Settings can still remove the installed product when its DLL is missing. For unattended migration and restoration, see the [installer options](https://github.com/mcneds/BeamNG.cad/blob/main/installer/README.md#developer-registration-and-restoration). Older installers that display a blocking developer-registration message need a new build or a separately backed-up developer unregistration; an existing download does not acquire the new installer behavior.
+
+If setup fails, include its Windows Installer log and the downloaded `build-info.json` with your report. Setup saves a log automatically; registration-planning errors display its location and the failed step. To choose a log location yourself, run `msiexec /i package.msi /L*V setup.log`.
 
 ## Prerequisites
 

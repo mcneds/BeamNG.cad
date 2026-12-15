@@ -121,7 +121,12 @@ def open_workspace(executable, manifest, snapshot, destination):
                             stdout=subprocess.PIPE, check=True)
     if not result.stdout:
         return None
-    change = json.loads(result.stdout)
+    return save_camera(manifest, data, json.loads(result.stdout), destination)
+
+
+def save_camera(manifest, data, change, destination):
+    """Apply an editor result to the snapshot originally displayed by either launcher."""
+    snapshot = data["snapshot"]
     if change.get("parameter") != "seatCamera":
         raise ValueError("Unexpected workspace edit")
     request = dict(format="beamng.cad.capture-edits", version=1, parentSnapshot=data["snapshot"],
