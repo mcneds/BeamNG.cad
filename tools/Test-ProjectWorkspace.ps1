@@ -1096,6 +1096,16 @@ public static class ProjectWorkspaceTest {
    Check(stretch.Enabled&&Field(first,"ReleaseExtension")==null,"existing connectors retain force-only release");
    stretch.Value=6;
    var limited=Call(editor,"Draft");
+   var settings=(Button)Named(editor,"FastenerSettings");
+   var saveRequests=0;
+   editor.GetType().GetEvent("SaveRequested",Flags).AddEventHandler(editor,new Action(()=>saveRequests++));
+   settings.PerformClick();
+   Check(!scope.Visible,"hiding fastener parameters collapses their fields");
+   settings.PerformClick();
+   var retained=Call(editor,"Draft");
+   Check(scope.Visible&&saveRequests==0&&Equals(Field(retained,"ReleaseExtension"),Field(limited,"ReleaseExtension"))&&
+       Equals(Field(retained,"AnchorA"),Field(limited,"AnchorA"))&&Equals(Field(retained,"AnchorB"),Field(limited,"AnchorB")),
+       "fastener settings only toggles visibility, retaining the draft endpoints and release distance without saving");
    Check(Equals(Field(limited,"ReleaseExtension"),.006)&&Equals(Field(limited,"Strength"),4000.0)&&
     (bool)Call(first,"SameProposalSettings",limited),"a 6 mm stretch limit preserves the approved site and per-beam force");
    spring.Value=200;
@@ -1272,7 +1282,7 @@ public static class ProjectWorkspaceTest {
   ChecklistFastener(project,floating,grounded,true);
   ChecklistFastener(project,frame,broken,true);ChecklistFastener(project,frame,broken,false);
   ChecklistFastener(project,frame,fixedGroup,false);
-  var method=code.GetType("BeamNG.Cad.UI.ComponentWorkflow").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  var method=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
   var rows=((IEnumerable)method.Invoke(null,new object[]{project,configuration,0})).Cast<object>().ToDictionary(c=>(string)Field(c,"Name"));
   Func<string,string,string> get=(name,field)=>(string)Field(rows[name],field);
   Check(rows.Count==9&&get("Unjoined panel","Status")=="Unjoined"&&get("Unclassified group","Status")=="Needs role"&&
@@ -1297,9 +1307,8 @@ public static class ProjectWorkspaceTest {
   var frame=((IList)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"Template")=="calibrated_frame");
   AssignChecklistFixture(project,frame,configuration);
   var groups=Enumerable.Range(0,40).Select(i=>ChecklistGroup(project,"Fixture "+i.ToString("00"),"accessory",configuration)).ToArray();
-  var workflow=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");
-  var describe=workflow.GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
-  using(var window=(Form)New("UI.ComponentWorkflow+AttachmentChecklist",Prop(project,"FilePath"),configuration)){
+  var describe=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  using(var window=(Form)New("UI.ComponentWorkflow+AttachmentChecklist",Prop(project,"FilePath"),configuration,new Button {Name="FrameAttachmentSave",Text="Save all",AutoSize=true})){
    Show(window);
    Action refresh=()=>Call(window,"Configure",describe.Invoke(null,new object[]{project,configuration,0}),0,null);
    refresh();Pump(35);
