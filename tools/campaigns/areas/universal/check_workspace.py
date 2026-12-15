@@ -20,6 +20,23 @@ def expect_refusal(manifest, pin, code):
         raise AssertionError(f"Workspace accepted {code}")
 
 
+def expect_points_unavailable(archive, destination, edit_definition, message):
+    # Re-pin the edited template so this exercises the engineering check, not the hash guard.
+    manifest = unpack_capture(archive, destination)
+    data = json.loads(manifest.read_bytes())
+    path = manifest.parent / "definition.json"
+    definition = json.loads(path.read_bytes())
+    edit_definition(definition)
+    path.write_text(json.dumps(definition), encoding="utf-8")
+    next(row for row in data["files"] if row["path"] == path.name)["sha256"] = digest(path)
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    loaded = scene(manifest, digest(manifest))
+    if loaded["points"] or message not in (loaded["pointError"] or ""):
+        raise ValueError(f"Expected no points and a warning containing {message!r}")
+    if len(loaded["components"]) != 33 or sum(len(c["bodies"]) for c in loaded["components"]) != 62:
+        raise ValueError("A point warning removed verified geometry")
+
+
 def run(output, checks):
     archive = FIXTURE / "capture.zip"
     if digest(archive) != ARCHIVE_SHA:
@@ -94,19 +111,20 @@ def run(output, checks):
     del data["vehicleBindings"]["geometry"][project["Components"][0]["GeometryDirectory"]]
     manifest.write_text(json.dumps(data), encoding="utf-8")
     expect_refusal(manifest, digest(manifest), "missing_binding")
-    # A valid capture can still have an incomplete template. Keep the mesh and
-    # editor available, but never draw a plausible subset of the requested points.
-    manifest = unpack_capture(archive, output / "incomplete")
-    data = json.loads(manifest.read_bytes())
-    path = manifest.parent / "definition.json"
-    definition = json.loads(path.read_bytes())
-    del definition["hardpoints"]["FL"]["hub"]
-    path.write_text(json.dumps(definition), encoding="utf-8")
-    next(row for row in data["files"] if row["path"] == path.name)["sha256"] = digest(path)
-    manifest.write_text(json.dumps(data), encoding="utf-8")
-    incomplete = scene(manifest, digest(manifest))
-    if incomplete["points"] or not incomplete["pointError"] or len(incomplete["components"]) != 33:
-        raise ValueError("Incomplete points must leave verified bodies available without markers")
+    expect_points_unavailable(archive, output / "missing-hub",
+                              lambda definition: definition["hardpoints"]["FL"].pop("hub"), "hub")
+    expect_points_unavailable(archive, output / "missing-shaft",
+                              lambda definition: definition["halfshafts"].pop("fl_halfshaft"),
+                              "Missing reviewed halfshaft endpoints for fl_halfshaft")
+    expect_points_unavailable(archive, output / "missing-shafts", lambda definition: definition.pop("halfshafts"),
+                              "Missing reviewed halfshaft endpoints for fl_halfshaft")
+    for parent_id in ("foreign", "panel_nose", "engine"):
+        def set_fastener(definition):
+            definition["attachment_contract"] = [
+                dict(id="suspect", parent=parent_id, child="engine", position=[0, 0, 0])
+            ]
+        expect_points_unavailable(archive, output / f"fastener-{parent_id}", set_fastener,
+                                  "Invalid physical parent for fastener suspect")
     result = dict(archive_sha256=ARCHIVE_SHA, parent_snapshot=pin, edited_snapshot=receipt["snapshot"],
                   components=33, bodies=62, triangles=28224, center_hit="panel_floor",
                   named_points=len(points), coincident_pairs=4)

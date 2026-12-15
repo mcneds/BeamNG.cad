@@ -89,7 +89,7 @@ Turn on **Named points** to see the verified template locations over the vehicle
 
 The [point browser](../../../../beamng.cad/Standalone/PointBrowser.cs) displays the [worker's resolved definition](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py). Suspension IDs come from the selected catalog requests. Shaft ends use the shaft owner and joint name. The worker identifies reviewed fixed mounts by owner and ordered slot within a snapshot. Those slots cannot establish identity across new imports. The overlay never writes a binding or merges locations. If a required location or unique physical owner is missing, inspection of verified bodies remains available with a warning and no markers.
 
-The same check above exercises every Roadster location from the tree and at its projected pixel. It requires a choice at all four hub and outer shaft pairs, samples highlighted pixels, checks visibility and repeats selection after camera changes. A separate re-pinned copy lacks a front hub. It must show no points while retaining all 33 components.
+The same check above exercises every Roadster location from the tree and at its projected pixel. It requires a choice at all four hub and outer shaft pairs, samples highlighted pixels, checks visibility and repeats selection after camera changes. Separate re-pinned copies lack a front hub or required halfshaft endpoints, or have an invalid fastener parent. Each must show a warning and no points while retaining all 33 components and 62 bodies.
 
 ## Point-entry comparison
 

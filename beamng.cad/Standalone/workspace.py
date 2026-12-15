@@ -18,6 +18,7 @@ from vehicle_capture import _stage_inputs
 from capture_variant import derive_capture
 from full_vehicle_worker import definition_for_project
 from joint_authoring import point, requests
+from mvp_inventory import configuration
 from shaft_chains import SHAFT_ROLES
 
 
@@ -54,8 +55,18 @@ def named_points(project, definition):
                 raise ValueError(f"Wrong shaft owner for {owner}")
             for end, suffix in zip(("inner", "outer"), endpoints):
                 add(f"{owner}.{suffix}", owner, shaft[end])
+    if not definition.get("driveline"):
+        catalog = json.loads((HERE.parent / "FramePipeline/template_catalog.json").read_bytes())
+        _, active_roles, _ = configuration(catalog, project)
+        declared = definition.get("halfshafts", {})
+        for role in sorted(r for r in active_roles if r.endswith("_halfshaft")):
+            matches = [owner for owner, component in owners.items() if component.get("MvpRole") == role]
+            if len(matches) != 1 or matches[0] not in declared:
+                raise ValueError(f"Missing reviewed halfshaft endpoints for {role}")
     if "attachment_contract" in definition:
         for mount in definition["attachment_contract"]:
+            if mount["parent"] not in owners or mount["parent"] == mount["child"]:
+                raise ValueError(f"Invalid physical parent for fastener {mount['id']}")
             add("fastener_" + mount["id"], mount["child"], mount["position"])
     else:
         # The worker names ordered template mounts within this snapshot by owner and slot.
