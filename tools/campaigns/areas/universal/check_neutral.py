@@ -167,14 +167,16 @@ def run(output, checks=None):
     built = subprocess.run([sys.executable, "-B", str(ROOT / "beamng.cad/Standalone/neutral.py"),
                             "import", str(source), str(project), "--units", "m", "--origin", "0", "0", "0",
                             "--vehicle-x", "1", "0", "0", "--vehicle-y", "0", "0", "-1",
-                            "--vehicle-z", "0", "1", "0", "--axis", "front axle", "FR.hub", "FL.hub"],
+                            "--vehicle-z", "0", "1", "0", "--axis", "front axle", "FR.hub", "FL.hub",
+                            "--axis", "__type", "FL.hub", "FR.hub"],
                            capture_output=True)
     if built.returncode:
         raise ValueError(built.stderr.decode(errors="replace"))
     receipt = json.loads(built.stdout)
-    assert receipt["axes"] == {"front axle": [1., 0., 0.]}
+    assert receipt["axes"] == {"front axle": [1., 0., 0.], "__type": [-1., 0., 0.]}
     source.rename(output / "source-relocated")
     loaded = reopen(project, receipt["snapshot"])
+    assert loaded["axes"] == receipt["axes"]
     assert loaded["neutral"] and all("owner" not in row for row in loaded["points"])
     archive = FIXTURE / "capture.zip"
     assert hashlib.sha256(archive.read_bytes()).hexdigest() == ARCHIVE_SHA

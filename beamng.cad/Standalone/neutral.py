@@ -209,6 +209,12 @@ def display(project):
     return scene
 
 
+def workspace_payload(scene):
+    # The viewer has no axis control. Keep user-defined names out of JSON keys
+    # because JavaScriptSerializer reserves keys such as __type for metadata.
+    return json.dumps({k: v for k, v in scene.items() if k != "axes"}, allow_nan=False).encode("ascii")
+
+
 def create(folder, output, transform, axes=()):
     if folder.resolve() in output.resolve().parents:
         raise ValueError("Save the project outside the source directory")
@@ -300,7 +306,7 @@ def main():
             receipt = replace_sources(args.project, args.snapshot, args.folder, args.output)
             print(json.dumps(receipt))
         else:
-            payload = json.dumps(reopen(args.project, args.snapshot), allow_nan=False).encode("ascii")
+            payload = workspace_payload(reopen(args.project, args.snapshot))
             result = subprocess.run([str(args.executable.resolve())], input=payload, stdout=subprocess.PIPE, check=True)
             if result.stdout:
                 raise ValueError("Unexpected edit from the neutral inspection workspace")
