@@ -7,6 +7,18 @@ import { fileURLToPath } from 'node:url';
 export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
+  'vehicle-workspace': {
+    label: 'Offline vehicle workspace and seat editor',
+    sources: ['beamng.cad/Standalone/Workspace.cs', 'beamng.cad/Standalone/workspace.py',
+      'beamng.cad/Standalone/PointBrowser.cs', 'beamng.cad/Standalone/neutral.py',
+      'beamng.cad/Standalone/point_assignments.py', 'beamng.cad/Standalone/PointAssignmentPanel.cs',
+      'beamng.cad/UI/SeatCameraEditor.cs', 'beamng.cad/UI/ProjectWorkspace.SeatCamera.cs',
+      'beamng.cad/FramePipeline/capture_variant.py', 'tools/campaigns/areas/universal/check_assignments.py',
+      'tools/campaigns/areas/universal/Test-HostCamera.ps1', 'tools/campaigns/areas/universal/Test-AddinSeatEdit.ps1',
+      'tools/campaigns/areas/universal/stage_host_roadster.py', 'tools/campaigns/areas/universal/check_host_camera.py'],
+    pages: ['contributors/vehicle-workspace'],
+    refresh: 'Review file inputs and ownership, rerun assignment and host checks and compare the camera displacement.'
+  },
   'portable-benchmark': {
     label: 'Portable analytic vehicle benchmark',
     sources: ['tools/benchmarks/vehicle_benchmark.py', 'tools/benchmarks/check_vehicle_workflow.py',
@@ -129,6 +141,7 @@ definitions['model-reference'] = {
 };
 export function groupFor(slug){
   const page = slug.replace(/\.mdx?$/, '');
+  if (definitions['vehicle-workspace'].pages.includes(page)) return 'vehicle-workspace';
   if(/^math\/methods\/(virtual-work|kinetic-energy|parallel-axis|compact-tire|tabulated-tire)$/.test(page) || /^math\/solvers\/(linkage-constraints|reduced-vehicle)$/.test(page))return 'vehicle-reference';
   if(page==='math' || page.startsWith('math/'))return 'model-reference';
   if(definitions['vehicle-reference'].pages.includes(page))return 'vehicle-reference';
