@@ -8,7 +8,7 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class RackSetupPanel : FlowLayoutPanel
+    internal sealed partial class RackSetupPanel : FlowLayoutPanel
     {
         private sealed class SourceChoice
         {
@@ -25,7 +25,7 @@ namespace BeamNG.Cad.UI
         private readonly Label sourceHelp=new Label {AutoSize=true};
         private readonly Label pointStatus=new Label {Name="RackAxisPointStatus",AutoSize=true};
         private readonly Label housingHelp=new Label {AutoSize=true};
-        private readonly Button classify=new Button {Text="Classify steering rack parts",AutoSize=true};
+        private readonly Button classify;
         private readonly Button apply=new Button {Name="SaveRackSetup",Text="Save rack settings",AutoSize=true};
         private readonly Button capture=new Button {Name="CaptureRackAxisPoints",Text="Capture two selected points",AutoSize=true};
         private readonly CheckBox showPoints=Toggle("RackSketchPoints","Sketch points view");
@@ -53,12 +53,12 @@ namespace BeamNG.Cad.UI
                 new Label {Text="Slide direction source",AutoSize=true},source,sourceHelp,pointStatus,pointTools,capture,
                 new Label {Text="Rack half travel (m)",AutoSize=true},halfTravel,
                 new Label {Text="Rack speed (m/s)",AutoSize=true},speed,apply});
+            classify=RegisteredButton.OpenRackMembers(this);
             Controls.AddRange(new Control[]{setupStatus,classify,fields});
             source.SelectedIndexChanged+=(s,e)=>{
                 if(SelectedSource!=RackMotionSettings.AxisPoints)StopPicking?.Invoke();
                 UpdateSource();
             };
-            classify.Click+=(s,e)=>ClassifyRequested?.Invoke();
             apply.Click+=(s,e)=>SaveRequested?.Invoke();
             capture.Click+=(s,e)=>CaptureRequested?.Invoke();
             showPoints.Click+=(s,e)=>ShowRequested?.Invoke(!showPoints.Checked);
