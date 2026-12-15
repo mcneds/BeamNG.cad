@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using BeamNG.Cad.Preparation;
 using System.Linq;
 using System.Diagnostics;
 using System.Threading.Tasks;
@@ -7,8 +8,9 @@ using System.Windows.Forms;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class SettingsPanel : UserControl
+    internal sealed partial class SettingsPanel : UserControl
     {
+        internal PreferenceReceipt LastPreferenceReceipt { get; private set; }
         public SettingsPanel(ExporterSettings settings)
         {
             Dock = DockStyle.Fill; AutoScroll = true;
@@ -47,28 +49,31 @@ namespace BeamNG.Cad.UI
             var originalReports=reports.Checked;
             var status=new Label {Name="SettingsStatus",AutoSize=true,Dock=DockStyle.Top,Text=settings.LoadError??""};
             pending=()=>fields.Any(p=>p.Value.Text.Trim()!=baseline[p.Key])||reports.Checked!=originalReports;
+            var review = WorkstationPreferences.Review(settings);
             apply=()=>{
+                LastPreferenceReceipt = null;
                 try {
-                    foreach(var pair in fields.Where(p=>p.Value.Text.Trim()!=baseline[p.Key])) {
-                        var value=pair.Value.Text.Trim();
-                        if(value.Length==0 && pair.Key!="GameDirectory" && pair.Key!="ModsDirectory")continue;
-                        string error=null;
-                        if(!Path.IsPathRooted(value))error="Choose an absolute path.";
-                        else if(pair.Key=="GameDirectory"&&!File.Exists(Path.Combine(value,"BeamNG.drive.exe")))error="Choose the folder containing BeamNG.drive.exe.";
-                        else if(pair.Key=="ModsDirectory"&&(!Directory.Exists(value)||!string.Equals(new DirectoryInfo(value).Name,"mods",StringComparison.OrdinalIgnoreCase)))error="Choose an existing BeamNG user mods folder.";
-                        else if(pair.Key.EndsWith("Executable")&&!File.Exists(value))error="Choose an existing executable.";
-                        else if((pair.Key=="FrameSource"||pair.Key=="HarnessProfile")&&!Directory.Exists(value))error="Choose an existing directory.";
-                        if(error!=null){pair.Value.Focus();throw new ArgumentException(pair.Value.AccessibleName+": "+error);}
+                    var edits = fields.Where(pair => pair.Value.Text.Trim() != baseline[pair.Key])
+                        .ToDictionary(pair => pair.Key, pair => pair.Value.Text.Trim());
+                    if (reports.Checked != originalReports) edits["SaveBuildReports"] = reports.Checked ? "true" : "false";
+                    var receipt = WorkstationPreferences.Apply(review, edits);
+                    LastPreferenceReceipt = receipt;
+                    review = WorkstationPreferences.Review(settings);
+                    foreach (var pair in fields)
+                    {
+                        baseline[pair.Key] = review.Values[pair.Key];
+                        pair.Value.Text = baseline[pair.Key];
                     }
-                    // Reload before applying only changed fields, preserving edits from other panels.
-                    var latest=settings.Reload();
-                    foreach(var pair in fields.Where(p=>p.Value.Text.Trim()!=baseline[p.Key]))typeof(ExporterSettings).GetProperty(pair.Key).SetValue(latest,pair.Value.Text.Trim());
-                    if(reports.Checked!=originalReports)latest.SaveBuildReports=reports.Checked?"true":"false";
-                    latest.Save();
-                    foreach(var pair in fields){var value=(string)typeof(ExporterSettings).GetProperty(pair.Key).GetValue(latest);typeof(ExporterSettings).GetProperty(pair.Key).SetValue(settings,value);pair.Value.Text=value;baseline[pair.Key]=value;}
-                    settings.SaveBuildReports=latest.SaveBuildReports;reports.Checked=latest.SaveBuildReports=="true";originalReports=reports.Checked;
-                    status.Text="Settings applied.";return true;
-                } catch(Exception error){status.Text=error.Message;return false;}
+                    reports.Checked = originalReports = review.Values["SaveBuildReports"] == "true";
+                    status.Text = receipt.CleanupPending.Length == 0 ? "Settings applied." :
+                        "Settings applied. Check retained originals " + string.Join(", ", receipt.CleanupPending);
+                    return true;
+                } catch(Exception error) {
+                    if (error is ArgumentException invalid && invalid.ParamName != null &&
+                        fields.TryGetValue(invalid.ParamName, out var input)) input.Focus();
+                    status.Text=error.Message;
+                    return false;
+                }
             };
             discard=()=>{foreach(var pair in fields)pair.Value.Text=baseline[pair.Key];reports.Checked=originalReports;status.Text="Changes discarded.";};
             var buttons=new FlowLayoutPanel {AutoSize=true,Dock=DockStyle.Top};
@@ -105,7 +110,7 @@ namespace BeamNG.Cad.UI
                 };
                 buttons.Controls.Add(open);
             }
-            var save=new Button {Name="SaveSettings",Text="Apply settings",AutoSize=true};save.Click+=(s,e)=>apply();buttons.Controls.Add(save);
+            buttons.Controls.Add(RegisteredButton.ApplySettings(this));
             var cancel=new Button {Name="DiscardSettings",Text="Discard changes",AutoSize=true};cancel.Click+=(s,e)=>discard();buttons.Controls.Add(cancel);
             foreach(var input in fields.Values)input.TextChanged+=(s,e)=>status.Text=HasPendingChanges?"Settings changes pending. Apply or discard them.":"";
             reports.CheckedChanged+=(s,e)=>status.Text=HasPendingChanges?"Settings changes pending. Apply or discard them.":"";

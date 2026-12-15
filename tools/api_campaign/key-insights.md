@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Compare changed preference fields against the reviewed values. Resolve game and mods directory aliases after merging concurrent edits. Reserve preferences, project choices and both backups when choosing a build directory. Refresh the Frame picker review whenever preferences reload. [Decision](evidence/settings-apply-paths.json)
 - Frame attachment choices are keyed by group ID. Save hidden drafts together and keep the fastener for a return to separate mode. Refresh the merge baseline after a save and report pending welds even when a later batch changes another group. [Decision](evidence/frame-attachment-batch.json)
 - Resolve each moving member’s saved CAD selections before regrouping. Keep referenced datums on their owning bodies and review both ends of affected joints. Coilover appearance leaves physical membership unchanged. [Decision](evidence/member-classification.json)
 - Moving bodies between Frame and Tabs changes two assignments. Recheck the selection after confirmation and verify that late project failure restores the preparation and both backups. [Decision](evidence/frame-move-bodies.json)
