@@ -120,5 +120,57 @@
         "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
       ]
     }
+  },
+  "memberOwnershipReview": {
+    "applicationRevision": "e2c5ed998bca01ecd88f6be6e59e88dd30716c0e",
+    "base": "8edd71395aee085b3470f7a3ebcd822d66a7a08a",
+    "run": "api-linked-20261215-032502-a4ed052e",
+    "assemblySha256": "92a2a1fa27c844e9b78be2926becabb33b51d1f43b6ed14d3f46765fe78f2956",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "0ed8946ccee32db1929c13e2122ccc35680bfdedc09d0362533bf44f5b3ed94b",
+      "rack.receipt.json": "c52882dcf0b80c1c77edb606976f38f362b67b5dbb2d06ab2f73bc9c09f03b02",
+      "component.receipt.json": "0ed8946ccee32db1929c13e2122ccc35680bfdedc09d0362533bf44f5b3ed94b"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "Required the saved member selections to resolve to the recorded body IDs on their owning occurrences at inspection, before save and at readback. Swapped member selections refused at inspection.",
+      "Compared project and backup bytes after refusing a dangling visual attachment, deleted port and shaft members and a retained member losing the body of its port or shaft datum. The production panel kept the refused draft visible and its saved receipt empty.",
+      "Both endpoint bindings of the affected joint required repair in the project and receipt. The unrelated resolved binding remained intact. Clearing a physical classification survived reload and a second save despite the same body's saved coilover appearance.",
+      "Registration-disabled build, compiled route audit and 115 typed factories passed. Verified Components, Frame and workspace controls on the private desktop."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "navigation": {
+      "control": "open-suspension-setup",
+      "coverage": "interface",
+      "fixture": "tools/Test-FrameDocumentContext.ps1",
+      "checks": [
+        "Selected the requested spring owner from Components and opened the suspension tab from the wheel endpoint. Both preserved saved project bytes.",
+        "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
+      ]
+    },
+    "originalReproduction": {
+      "applicationRevision": "b09e47e38793ea3b31251a3e07d0cc8fbb2275a8",
+      "run": "api-linked-20261215-032208-ba39b864",
+      "result": "The earlier managed build accepted swapped member picks, a dangling visual parent, removed endpoint and shaft members and transferred port and shaft bodies. Reloading a cleared body restored the coilover appearance kind."
+    }
   }
 }
