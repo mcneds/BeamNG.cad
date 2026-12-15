@@ -383,6 +383,9 @@ jobs:
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_neutral.py" "$env:RUNNER_TEMP/roadster-neutral" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_assignments.py" "$env:RUNNER_TEMP/roadster-assignments" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
+      - name: Verify reviewed neutral materials without Blender or a CAD session
+        run: |
+          & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B tools/campaigns/areas/universal/check_materials.py "$env:RUNNER_TEMP/roadster-assignments/reduced-assigned.json" "$env:RUNNER_TEMP/roadster-materials"
       - name: Compare neutral body properties, vehicle inputs and frame reference
         run: |
           $area = 'tools/campaigns/areas/universal'
@@ -406,6 +409,7 @@ jobs:
             ${{ runner.temp }}/roadster-workspace/result.json
             ${{ runner.temp }}/roadster-neutral/result.json
             ${{ runner.temp }}/roadster-assignments/result.json
+            ${{ runner.temp }}/roadster-materials/result.json
             ${{ runner.temp }}/roadster-properties/result.json
             ${{ runner.temp }}/roadster-intake/result.json
             ${{ runner.temp }}/roadster-frame-reference/result.json
