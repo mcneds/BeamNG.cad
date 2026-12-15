@@ -61,7 +61,7 @@ Both launchers used the same two-repeat plan, executable, command arguments apar
 | Noninteractive, `arch58-drive9-noui-20261215-021731-05356572` | 48.260, 48.186 | 24.348, 24.332 |
 | Hidden WinSta0 desktop, `arch58-drive9-match-20261215-022035-e5b07a68` | 48.167, 48.226 | 24.291, 24.344 |
 
-Applied steering stayed at zero. Each trace first exceeded 0.5 m between 9.025 and 9.118 s and 5 degrees between 12.182 and 12.214 s. At 100 m forward, signed lateral positions ranged from ?9.709 to ?9.668 m. On a common unshifted clock, paired lateral RMS differences between stations were 0.018 and 0.030 m. Within-station repeat differences were 0.025 and 0.020 m. Changing stations did not resolve either failure. These comparisons do not establish the underlying cause.
+Applied steering stayed at zero. Each trace first exceeded 0.5 m between 9.025 and 9.118 s and 5 degrees between 12.182 and 12.214 s. At 100 m forward, signed lateral positions ranged from -9.709 to -9.668 m. On a common unshifted clock, paired lateral RMS differences between stations were 0.018 and 0.030 m. Within-station repeat differences were 0.025 and 0.020 m. Changing stations did not resolve either failure. These comparisons do not establish the underlying cause.
 
 See `result.json`, `proof.json`, `exit-status.json`, `shutdown-*.log` and `jobs/*/repeat-*/` in each run. The second run also contains `comparison.txt` and `launch-comparison.png`. Each dispatch, original completion and spawn matched the expected instance and revision.
 
