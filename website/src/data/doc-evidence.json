@@ -361,7 +361,7 @@
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
         "website/scripts/deploy.mjs": "fe7b4a8c9a6adc49d52292f85f7d9f545cf8139843073f11e3623adb6b6d2904",
-        "website/scripts/doc-evidence.mjs": "0ca664e43c9c80ee10f982648070b0fcb804c11b23d5acc702108c241e56a4ee",
+        "website/scripts/doc-evidence.mjs": "469d2d6593a60c3e6b3ca65016f3bd32eddc8fe75d31031a59c4405974eb48f0",
         "website/scripts/math-rendering.mjs": "f4961192d489f9221bda24839f564b83b4c8e4e1cc40dba2a3d9d479a8cb2b7c",
         "website/scripts/math-rendering.test.mjs": "1d1fcfd198ce4ae82dffd482878d9edb18c8e71071d5590d1ad030e879cab12d",
         "website/scripts/preview-artifact.mjs": "48055a99c48f642e71c65193e017cd5504d0081aee6dee960d2688d1042d3042",
@@ -526,9 +526,10 @@
         "beamng.cad/UI/ComponentWorkflow.VehicleCalibration.cs": "995a1862f3fa6efb279c31b886b94b97c7a2e6982dc4173670a8b1d3b306ebed",
         "beamng.cad/UI/FixtureReview.cs": "01192b5fe92bb7169a75e072085f13b6a46e62f9a1bc9a726cf30406ace6af38",
         "beamng.cad/UI/FrameAssignmentPanel.cs": "1cf9ebaa1e8401fc8614dd31ed3aaf25ec243fa51b0006fa3de1e8558b73517e",
-        "beamng.cad/UI/FramePreviewWindow.cs": "189c2e157db5c2adf76187315c6a33ad268072deda223ec451a4b364147186c1",
+        "beamng.cad/UI/FramePreviewWindow.cs": "e7e471403f4c37b33a148a124481a690efe7831c52497c7094a08bd0104a921a",
         "beamng.cad/UI/FrameWorkflow.cs": "c907c431973af8a1a0114b97eccb24fc7ca718884160f92aac2c0b3e7607a5e1",
         "beamng.cad/UI/HullOptionsPanel.cs": "8de4e1533916538611608ea97ffc1e3ebd5cf1da8436daa61b2d5d36ab87e259",
+        "beamng.cad/UI/PreviewOrbitViewport.cs": "c147e0b856dbdebe7c03ac33f8464e7cd4da6f3818cfe573935728a85bece7a4",
         "beamng.cad/UI/StaticFramePanel.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
@@ -593,7 +594,7 @@
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
         "beamng.cad/Preparation/MovingMembers.cs": "d833464ecc94efdfc13b6bbdf60be7a3b4aeadd3255bbe5b6b646b04a1dbf926",
         "beamng.cad/UI/RackSetupPanel.cs": "106fbbd05fdcf34bee0ea8e59312aa8b30e33ee47da2cf1434bd4de844dcaa2c",
-        "beamng.cad/UI/SeatCameraEditor.cs": "d1136293dfd000db9af7961ac41577b16270fa812c48f311bb68ae22430779f3",
+        "beamng.cad/UI/SeatCameraEditor.cs": "d9e96364e12a006088d43ee53a220852b2acda49264f8fa92af516223e499074",
         "beamng.cad/Preparation/AttachmentModes.cs": "1746c9260a4be3a7f8183a93415a7eb50a374378fe2a9a3fbcc38282eb154655",
         "beamng.cad/UI/ComponentWorkflow.FastenerEditor.cs": "b6cdc0e7ab9d3452fd5c2686ddbc8f96b7a04db30d20def8080ec4aa0d8f33c2"
       }
@@ -783,6 +784,7 @@
         "beamng.cad/Preparation/PreviewGeometry.cs",
         "beamng.cad/Preparation/PreviewSurface.cs",
         "beamng.cad/UI/FramePreviewWindow.cs",
+        "beamng.cad/UI/PreviewOrbitViewport.cs",
         "tools/documentation_campaign/Export-HullComparison.ps1",
         "tools/generate-docs-hull-comparison.py",
         "website/public/assets/hull-comparison/scene.json",
@@ -797,7 +799,8 @@
       "hashes": {
         "beamng.cad/Preparation/PreviewGeometry.cs": "1cd5ced1e1d82f3775c9aefd0b22406d201cb28195158a87103301688866c1f2",
         "beamng.cad/Preparation/PreviewSurface.cs": "8f127ec6a6f1605f12887a5f27fedb2485176ece9d31a1477d4c33f814e368e7",
-        "beamng.cad/UI/FramePreviewWindow.cs": "17b7ca90c94cf18039928626f225007b479b90d94b290dd990915f41cd459491",
+        "beamng.cad/UI/FramePreviewWindow.cs": "e7e471403f4c37b33a148a124481a690efe7831c52497c7094a08bd0104a921a",
+        "beamng.cad/UI/PreviewOrbitViewport.cs": "c147e0b856dbdebe7c03ac33f8464e7cd4da6f3818cfe573935728a85bece7a4",
         "tools/documentation_campaign/Export-HullComparison.ps1": "384685158271762ec078d2214e0544fd28daca60001e407ee05df50f8e3cf00c",
         "tools/generate-docs-hull-comparison.py": "59ecbc3bc3c8e44a9214a5261ac6f46d3ef662db83f0550e6687a32c0a0107de",
         "website/public/assets/hull-comparison/prepared.png": "7703e989d9768b90e46812c11d46168a35d9501541773dc5a7b93d7d3153d45c",
