@@ -87,6 +87,21 @@ images beside it in `mod-images`. Images are normalized to 1024x576 without
 distortion and included as `default.jpg` and `base.jpg`. Package revisions retain
 their parent receipt; original builds and geometry remain unchanged.
 
+## Change the saved frame definition
+
+**Use current selection** shows the resolved selection for confirmation.
+Reselect if the geometry changes before you confirm. A replacement keeps
+the frame ID and the hull settings shown in the editor. **Reset hull defaults**
+returns the controls to their starting values. With a saved frame, wait for
+the save and check the preparation log before switching documents. A reopened
+assembly requires a fresh review of any discarded changes.
+
+**Remove assignment** clears the frame for this configuration. Other
+configurations and the frame group already in the vehicle project stay in
+place. Review that group before another build. See
+[frame definition edits](/reference/automation-api/#edit-the-frame-definition)
+for the revision and body checks.
+
 ## Resume and refresh saved work
 
 **Generate Frame Mod** opens the same workflow with the saved frame assignment.

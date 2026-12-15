@@ -11,6 +11,19 @@ endpoint pair, axis, mass contribution and mesh binding. Existing single-section
 `shafts` definitions continue to work unchanged. The new chain implementation
 has offline regression coverage; it has not yet passed native BeamNG acceptance.
 
+## Review the draft
+
+**New empty graph**, **Load 4WD sample** and **Import reviewed graph**
+replace the current draft. Cancel the pending-changes prompt to keep
+working on it. The sample uses the project's ratios and assigns only
+unambiguous housings. Choose each shaft's owner separately.
+**Fill missing 4WD sample ratios** keeps explicit ratios, including 1:1.
+
+Select a device to edit its settings or insert a proposed launch clutch.
+Select a direct wheel connection to convert it to a halfshaft. **Split
+section** inserts a shared centre between fixed-axis sections. Removing
+a device removes its connected routes too. Review the draft before Apply.
+
 ## Save an edited graph
 
 **Apply driveline changes** saves the draft to the project you opened.
@@ -29,6 +42,25 @@ saved draft can still have unassigned sockets.
 
 See [saving a driveline graph](../../reference/automation-api/#save-a-driveline-graph)
 for the automation inputs and receipt.
+
+## Check the torque paths
+
+**Check graph** first asks how to handle pending edits. Cancel to keep
+working. If the editor offers a launch clutch, review the proposed change,
+apply the graph and run the check again.
+
+Keep the saved assembly and configuration active. The check refreshes
+referenced points and follows each output through its shaft sections.
+Reassign physical CAD from a different assembly before checking. Recapture
+a datum if the group no longer owns its occurrence. For a generated point,
+review the changed Auto-connect export or approve the source joint and
+repeat inference before trying again.
+On success, the project and route report record the same check. Inspect
+the logged routes and correct any unexpected destination before building.
+A connectivity pass leaves shaft measurements and motion tests open.
+
+See [checking torque paths](../../reference/automation-api/#check-the-saved-torque-paths)
+for automation and report details.
 
 ## Prepare a two-section shaft
 

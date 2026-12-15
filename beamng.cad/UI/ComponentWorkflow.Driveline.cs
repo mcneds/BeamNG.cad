@@ -40,24 +40,7 @@ namespace BeamNG.Cad.UI
             // Add pages in display order so WinForms can select them before docking creates the handle.
             tabs.TabPages.Add(page);
             drivelinePanel.ApplyRequested += ApplyDrivelineGraph;
-            drivelinePanel.CheckRequested+=()=>Run(async()=>
-            {
-                var path=NewFolder("driveline-check")+".json";
-                try
-                {
-                    RefreshDrivelineReferences();
-                    await WorkerRun("driveline-check",path);
-                }
-                catch(Exception error)
-                {
-                    drivelinePanel.SelectGraphIssue(error.Message);
-                    status.ForeColor=System.Drawing.Color.DarkRed;
-                    status.Text=error.Message;
-                    log.AppendText(error+Environment.NewLine);
-                    return;
-                }
-                log.AppendText(File.ReadAllText(path)+Environment.NewLine);status.Text="Driveline references and torque connectivity passed. Physical generation and native motion acceptance remain required.";
-            });
+            drivelinePanel.CheckRequested += CheckDrivelineGraph;
             drivelinePanel.CaptureRequested+=(id,axis)=>Run(()=>CaptureDrivelineDatum(id,axis,true));
             drivelinePanel.PortMidpointRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,false));
             drivelinePanel.ShaftCentreRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,true));
@@ -68,19 +51,7 @@ namespace BeamNG.Cad.UI
                 else {ShowStage("Joints");SelectSuspensionSetup(null);}
             };
             drivelinePanel.ClearAxisRequested+=id=>Run(()=>ClearDrivelineAxis(id));
-            drivelinePanel.BindRequested+=id=>Run(()=>
-            {
-                var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
-                var joints=project.Driveline.CompatiblePortJoints(project,endpoint).ToList();
-                if(joints.Count==0)throw new InvalidOperationException("Review a native joint on this owner first, or capture the centre and a separate axis point.");
-                using(var picker=new HandbookForm {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
-                {
-                    var list=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=joints};var button=new Button {Text="Bind joint centre and axis",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};picker.Controls.Add(list);picker.Controls.Add(button);
-                    if(picker.ShowDialog(this)!=DialogResult.OK)return Task.CompletedTask;
-                    endpoint.Joint=((JointDefinition)list.SelectedItem).Id;
-                }
-                Save();RefreshLists();return Task.CompletedTask;
-            });
+            drivelinePanel.BindRequested += BindReviewedEndpoint;
             drivelinePanel.HighlightRequested+=id=>Run(()=>
             {
                 var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
@@ -89,20 +60,32 @@ namespace BeamNG.Cad.UI
             });
         }
 
-        private void RefreshDrivelineReferences()
+        internal DrivelineCheckReceipt LastDrivelineCheck { get; private set; }
+
+        private void CheckDrivelineGraph()
         {
-            var graph=project.Driveline;
-            if(graph==null)return;
-            var references=new HashSet<string>(graph.Endpoints.SelectMany(e=>new[]{e.Anchor,e.AxisAnchor})
-                .Concat(graph.Shafts.Where(s=>s.Measurement!=null).SelectMany(s=>s.Measurement.References))
-                .Where(id=>!string.IsNullOrEmpty(id)));
-            var updater=new MountAnchors(app,model);
-            foreach(var anchor in project.Anchors.Where(a=>references.Contains(a.Id)))
-            {
-                try { updater.Update(anchor); }
-                catch { anchor.Status="needs_repair"; }
-            }
-            Save();
+            LastDrivelineCheck = null;
+            Run(async () => {
+                try
+                {
+                    var receipt = await DrivelineCheck.RunAsync(app, project.FilePath, project.Identity.Id,
+                        project.OpenedRevision, selection.Document, selection.Configuration, model.GetUpdateStamp(),
+                        cancel.Token, settings.SettingsPath, new Progress<string>(Report));
+                    LastDrivelineCheck = receipt;
+                    project = receipt.SavedProject;
+                    RefreshLists();
+                    log.AppendText(File.ReadAllText(receipt.ReportPath) + Environment.NewLine);
+                    status.Text = "Driveline references and torque connectivity passed. Physical generation and native motion acceptance remain required.";
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception error)
+                {
+                    drivelinePanel.SelectGraphIssue(error.Message);
+                    status.ForeColor = System.Drawing.Color.DarkRed;
+                    status.Text = error.Message;
+                    log.AppendText(error + Environment.NewLine);
+                }
+            });
         }
 
         private void ObserveShaftSelection()
@@ -346,5 +329,29 @@ namespace BeamNG.Cad.UI
             if(string.IsNullOrEmpty(id)||project.ReferencedMountAnchorIds().Contains(id))return;
             project.Anchors.RemoveAll(a=>a.Id==id);
         }
+
+        private void BindReviewedEndpoint(string id) => Run(() =>
+        {
+            LastJointBinding = null;
+            var opened = project;
+            var pin = opened.OpenedRevision;
+            var endpoint = opened.Driveline.Endpoints.Single(e => e.Id == id);
+            var joints = opened.Driveline.CompatiblePortJoints(opened, endpoint).Where(JointBindings.CanBind).ToList();
+            if (joints.Count == 0)
+                throw new InvalidOperationException("Review a native joint on this owner first, or capture the centre and a separate axis point.");
+            using (var picker = new HandbookForm {Text="Bind driveline endpoint",Width=650,Height=350,StartPosition=FormStartPosition.CenterParent})
+            {
+                var list = new ListBox {Dock=DockStyle.Fill, DisplayMember="Label", DataSource=joints};
+                var button = RegisteredButton.ConfirmEndpointJoint();
+                button.Dock = DockStyle.Bottom;
+                picker.Controls.Add(list);
+                picker.Controls.Add(button);
+                if (picker.ShowDialog(this) != DialogResult.OK) return Task.CompletedTask;
+                if (!ReferenceEquals(opened, project)) throw new InvalidOperationException("Review the current project again.");
+                ShowBinding(JointBindings.BindEndpoint(opened.FilePath, opened.Identity.Id, pin,
+                    id, endpoint.Component, ((JointDefinition)list.SelectedItem).Id));
+            }
+            return Task.CompletedTask;
+        });
     }
 }

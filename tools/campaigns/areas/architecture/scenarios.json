@@ -39,6 +39,14 @@
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
     "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.auditCad": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+      "material.readCadGroup": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+      "material.showCadBody": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "material.reviewCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "material.applyCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+      "joint.bindReviewed": "BeamNG.Cad.Preparation.JointBindings.Bind",
+      "driveline.bindJoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+      "joint.mirrorPoints": "BeamNG.Cad.Preparation.JointBindings.Mirror",
       "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
       "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
@@ -64,6 +72,10 @@
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+      "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+      "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
+      "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
+      "frame.editDefinition": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"
     },
@@ -76,6 +88,7 @@
     "factories": {
       "Preparation.ComponentGroupCreation.Begin": "Create",
       "Preparation.CompanionBodyExclusion.Begin": "Commit",
+      "Preparation.FrameDefinitionEdit.Begin": "Commit",
       "Preparation.PhysicalAssignmentEdit.Begin": "Commit"
     }
   },
@@ -152,6 +165,9 @@
     "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
     "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
     "operations": {
+      "driveline.prepareDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+      "driveline.editDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+      "driveline.checkGraph": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
       "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
     },
     "records": [

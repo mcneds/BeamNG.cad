@@ -139,6 +139,15 @@ namespace BeamNG.Cad
 
         private static bool CommandHelp(ButtonHandbook.Entry entry) =>
             (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(entry, false);
+        internal static SavedFrameReceipt ShowSavedFrame(ISldWorks app, ModelDoc2 model)
+        {
+            var selection = new FrameSelection(app, model);
+            selection.ValidateDocument();
+            var saved = PreparationFile.Read(selection.Document, false);
+            return SavedFrame.Show(app, selection.Document, selection.Configuration, model.GetUpdateStamp(),
+                saved.Frame(selection.Configuration)?.Id, saved.Revision, System.Threading.CancellationToken.None);
+        }
+
         public override void OnConnect()
         {
             var diagnosticSession = DiagnosticLog.Start();
@@ -159,8 +168,7 @@ namespace BeamNG.Cad
                 var model = Application.Documents.Active?.Model as ModelDoc2;
                 if(model == null) throw new InvalidOperationException("Open an assembly first.");
                 if(cmd == FrameCommands.Show) {
-                    var selection = new FrameSelection(Application.Sw, model);
-                    selection.Show(PreparationFile.Load(selection.Document).Frame(selection.Configuration));
+                    ShowSavedFrame(Application.Sw, model);
                 } else {
                     OpenWorkspace(cmd==FrameCommands.Define?"Frame":"Build");
                 }

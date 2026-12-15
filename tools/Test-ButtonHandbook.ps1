@@ -104,7 +104,13 @@ $hints = @{
     'assign-whole-components'='whole occurrence'
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
+    'use-saved-frame'='Calibrate the frame again'
+    'show-saved-selection'='Reopen Frame'
+    'load-frame-data'='Resolve lightweight components'
     'remove-selected'='copied bodies'
+    'use-current-selection'='current frame ID'
+    'remove-assignment'='separate project group'
+    'reset-hull-defaults'='short delay'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
@@ -196,21 +202,29 @@ try {
     $root.Controls.Add($plain)
     $plain.Text = 'Status'
     if ($tooltip.GetToolTip($plain)) { throw 'Unregistered control acquired job identity' }
-    foreach ($anchor in @('open-source-project','open-current-companion')) {
+    foreach ($anchor in @('open-source-project','open-current-companion','show-material-body-in-solidworks','refresh-materials')) {
+        $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         if ($tooltip.GetToolTip($plain)) { throw "Unregistered control acquired workspace identity $anchor" }
     }
     foreach ($anchor in @('project-setup-start-fresh',
         'open-logs-folder','export-diagnostics','refresh-diagnostics','overview-verify-package',
-        'show-material-body-in-solidworks','build')) {
+        'build')) {
         $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         Assert-Help $plain $anchor
     }
     $bar = New-Object System.Windows.Forms.ToolStrip
     $root.Controls.Add($bar)
-    $item = $bar.Items.Add('Check graph')
-    if (!$item.ToolTipText.Contains('invalid connections')) { throw 'Missing toolstrip help.' }
+    $fit = $bar.Items.Add('Fit')
+    if (!$fit.ToolTipText.Contains('entire device graph')) { throw 'Missing canvas toolstrip help.' }
+    $plainCheck = $bar.Items.Add('Check graph')
+    if ($plainCheck.ToolTipText.Contains('invalid connections')) { throw 'Unregistered toolstrip acquired graph identity.' }
+    $graphCommand = [CommandProbe]::Factory($registered.GetMethod('CheckDrivelineGraph',$static))
+    $graphItem = $registered.GetMethod('AsStripButton',$instance).Invoke($graphCommand,@())
+    $graphItem.Text = 'Renamed graph check'
+    [void]$bar.Items.Add($graphItem)
+    if (!$graphItem.ToolTipText.Contains('invalid connections')) { throw 'Missing graph toolstrip help.' }
     $addin = $assembly.GetType('BeamNG.Cad.MainSwAddIn',$true)
     foreach ($member in $inventory.bar.PSObject.Properties) {
         $group,$name = $member.Name.Split('.')
