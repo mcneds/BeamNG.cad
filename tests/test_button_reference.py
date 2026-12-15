@@ -361,6 +361,20 @@ class ButtonReferenceTests(unittest.TestCase):
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)
 
+    def test_manager_routes_project_copy_and_view_capture(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
+        self.assertEqual(buttons["capture-solidworks-viewport"]["operations"], ["package.captureViewport"])
+        self.assertEqual(buttons["create-independent-mod-copy"]["operations"], ["package.copyProject"])
+        copy = manager.split("private void CreateIndependentCopy()", 1)[1].split("private void CaptureViewport()", 1)[0]
+        self.assertIn("PackageCopy.Create(review,WorkstationPreferences.Review(settings)", copy)
+        self.assertIn("ViewportThumbnail.Capture(application,review,document,configurationName,stamp", manager)
+        self.assertIn("defaultsSha256:review==null?profilePin:null", manager)
+        self.assertNotIn("ViewportThumbnail.CaptureDefaults", manager)
+        for bypass in (".Fork(", "SaveProfile(", "settings.Save(", "File.Write"):
+            self.assertNotIn(bypass, copy)
+        self.assertNotIn(".SaveBMP(", manager)
+
     def test_manager_saves_reviewed_profiles_and_keeps_preview_removal_local(self):
         buttons = {row["id"]: row for row in self.buttons}
         self.assertEqual(buttons["remove-image"]["coverage"], "interface")

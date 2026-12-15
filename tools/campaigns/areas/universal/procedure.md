@@ -50,6 +50,28 @@ powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $mani
 | Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
 | Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
 
+## Cross-host seat regression
+
+Use the Windows environment from the offline seat check and a fresh output directory under the development run. Build without registering the add-in.
+
+```powershell
+if ($env:BEAMNG_CAD_DEV_ROOT) {
+    . .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-hosts
+    $run = $env:BEAMNG_CAD_RUN_ROOT
+} else {
+    $run = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+}
+$python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
+$bin = Join-Path $run 'addin'
+dotnet build beamng.cad/beamng.cad.csproj -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:ActionGeneratorPython=$python" "-p:OutputPath=$bin"
+if ($LASTEXITCODE) { throw 'Add-in build failed' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/campaigns/areas/universal/Test-HostCamera.ps1 -AddinDirectory $bin -WorkDirectory "$run/hosts" -Python $python
+```
+
+[The harness](Test-HostCamera.ps1) verifies the archive, stages its two relative dependencies and checks the synthetic nose panel's mass acknowledgement. In the working copy alone it makes the unused custom mass explicit at zero to match the add-in serializer and updates that acknowledgement before either host starts. The compiled add-in editor saves project copies through the production configuration service. The standalone adapter saves child captures. Each starts at 400 mm and reopens at 650 mm.
+
+Inspect `hosts/parity.json`. Require identical file names and bytes inside both packages at each height, unchanged definition bytes across children and the same displacement limits as above. Between heights only the seat variable default may change in the main JBeam. All other entries must retain their hashes. ZIP container timestamps are irrelevant. The test runs without SolidWorks or BeamNG and does not qualify native refresh or vehicle dynamics.
+
 ## Standalone viewport
 
 Use Windows, the .NET SDK with .NET Framework 4.7.2 targeting support and the same Python environment as the offline seat check. From the repository root, run the following in PowerShell.
@@ -286,6 +308,14 @@ The [bundle check](check_bundle.py) compares seven source hashes, removes inheri
 
 ```powershell
 python -B "$area/check_bundle.py" $build $addin "$run/bundle" $cgal
+if ($LASTEXITCODE) { throw 'Packaged worker comparison failed' }
+```
+
+Run the [cross-host seat regression](#cross-host-seat-regression) on this new calibration. Supply the project explicitly so that the test starts from the imported Roadster. Inspect `neutral-hosts/parity.json` against the same displacement and package limits as the prepared example.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$area/Test-HostCamera.ps1" -AddinDirectory $addin -WorkDirectory "$run/neutral-hosts" -Project "$build/result/calibrated.json" -Python $python -Cgal $cgal
+if ($LASTEXITCODE) { throw 'Cross-host comparison failed' }
 ```
 
 To isolate a historical graph discrepancy, compare each raw frame with the sealed graph. Run this separately from package comparison. A nonzero exit and a completed report identify differing node positions, beam endpoints or ordered torsion constraints. Reversing an axis leaves the theoretical lever length unchanged. The report includes the two computed minimum lever lengths and their local floating-point spacing.

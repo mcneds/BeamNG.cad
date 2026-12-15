@@ -317,7 +317,10 @@ def derive_capture(manifest, snapshot, edits, output, expected_edits=None):
         originals = {"project.json": remember(history + "/project.json", project_bytes, "parent-project")}
         if definition_bytes is not None:
             originals["definition.json"] = remember(history + "/definition.json", definition_bytes, "parent-definition")
-            definition_path.write_bytes(_encoded(definition))
+            # Mount iteration affects generated node and beam order. Project-only edits must
+            # preserve the original reviewed definition, including its insertion order.
+            if definition != json.loads(definition_bytes):
+                definition_path.write_bytes(_encoded(definition))
         (stage / "project.json").write_bytes(_encoded(project))
         for entry in entries:
             if entry["path"] in ("project.json", "definition.json"):
