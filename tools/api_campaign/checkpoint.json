@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T18:23:47Z",
+  "observed": "2026-12-15T18:32:41Z",
   "next": "Compare mate scanning and the positioning-only decision with the shipped worker. Trace the 68 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -481,7 +481,7 @@
       "label": "Capture joint points, review native motion and edit physical parameters",
       "acceptance": "Compare UI and independent client receipts and both files after point capture, CAD selections, approvals and parameter replacement. Refuse changed scans, wrong owners, shared mounts and stale projects without writes.",
       "evidence": "evidence/joint-decisions.json",
-      "evidenceSha256": "85b385e9127e0cd68d955da53a8e0574b19f21454542999bb396f1e8efad8f94"
+      "evidenceSha256": "48af2e52c5637f4ea2463779ca2db0dd592d85120a95d4bf00ce1c0294815384"
     },
     {
       "id": "offline-experiments",

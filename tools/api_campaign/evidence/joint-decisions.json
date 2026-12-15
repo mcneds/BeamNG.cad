@@ -46,5 +46,52 @@
       "api-linked-20261215-162738-98fcc737"
     ],
     "result": "Reproduced a disabled assignment button by dispatching a workspace timer tick while the independent client had a part active. Repeated with a 225 ms delay and a message pump at part activation. Completing the client run before opening the workspace preserved the assembly audit and the two assignment receipts matched."
+  },
+  "integratedRemovals": {
+    "applicationRevision": "67685a339038b9a425d691240b015c14eb326120",
+    "base": "2e21d9ebf89be144b597d03c71ce9ba2634e32bf",
+    "run": "api-linked-20261215-182710-d08f80bd",
+    "assemblySha256": "d1680067d018cb577ff7af2ce4eaf9287575bebd748eb82e1d19a7f1ba1ff334",
+    "fixture": "tools/api_campaign/Test-JointDecisions.ps1",
+    "receiptSha256": {
+      "approve.receipt.json": "e3e08f0457592eee65debb72f7e147277d4453a4ccbd413d807150687a02e58f",
+      "anchor.receipt.json": "e1b7dc58d1451b5c1b4dd67d55a59dbc9a6577102a9e66ef4328dd7632472dfc",
+      "member.receipt.json": "3af04b7c27a4eecc7e28600a6715834c4dfdcbd2222bd690e3382ca0c68c1618",
+      "parameters.receipt.json": "a296d176d5d0bcf8f73d620f2ead096a680e316dfd33b1825f0efe47d2d9648a",
+      "mate.receipt.json": "c0b85d3b0879e66b617c15fe454f09f1912858267f9af0b25c53888a6e170ad8",
+      "capture.receipt.json": "df37f72fa49f7fbf9df84e80f04743ed6ef51a4dd63e11d6cc5733e243684fc7",
+      "panel.receipt.json": "280ad200417198d58da7369d6ebea49549048cda2762effbe11109a098e73d77"
+    },
+    "operations": {
+      "joint.show": [
+        "highlight-cad"
+      ],
+      "joint.approve": [
+        "approve-joint"
+      ],
+      "joint.capturePoint": [
+        "capture-selected-cad-point"
+      ],
+      "joint.setParameters": [
+        "save-parameters"
+      ]
+    },
+    "checks": [
+      "Compared production controls with an independent client on a managed assembly on an inactive desktop. Identical saved project bytes, backups and receipts for whole-group approval and changed member approval, retained mount ID at the midpoint in metres, and SI table replacement retaining rack travel.",
+      "Refused inactive and stale scans, incompatible mate owners, an occurrence shared by two groups, an unusable axis, invalid limits, a shared mount, wrong version, stamp, joint, configuration, document and request owner, reserved or nonfinite settings, cancellation of all four operations, locked backup and stale project revisions. Verified project and backup bytes. Compared selected mate pair, mount and panel assignment and zoom. Wrong occurrence and partial selection restored the previous item and mark 37."
+    ],
+    "nativePending": [
+      "SolidWorks selections, mate motion, rescan and rebuild, saved geometry and in-product help on the same disposable assembly."
+    ],
+    "relatedCheck": {
+      "fixture": "tools/documentation_campaign/Export-CoiloverMeasurement.ps1",
+      "branches": [
+        "api-linked-20261215-182616-59a0859a",
+        "api-linked-20261215-182537-fadbb26b"
+      ],
+      "comparison": "The compiled main and joint branch examples produced byte-identical callout and comparison images. Both match the archived rows and applied feedback. The new PNG hashes differ from the archived images, whose original hashes and files are preserved.",
+      "calloutSha256": "f7565a21baf27f3d73ac936d9dc7e6fcdbe8c741a62931c0d83510410fb4aaf5",
+      "comparisonSha256": "cabe5e643162bcc74a67b03e3bca397543d2d8da6119a27ad6c0aaed67ec3691"
+    }
   }
 }
