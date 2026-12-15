@@ -548,6 +548,20 @@
       "acceptance": "Compare per-body edits, selected resets and full group reset after reassignment. Preserve unselected groups. Refuse foreign or multiply owned bodies, stale audit and non-CAD mass policy without changing the project or CAD materials."
     },
     {
+      "id": "joint-decisions",
+      "title": "Capture, highlight and approve joint geometry and save physical parameters",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Joint workspace and project automation",
+      "direction": "Saved project and reviewed CAD selection to joint workspace",
+      "decision": "Which mount and approved motion should the joint use with the current physical settings?",
+      "input": "Saved project revision, document context and request or joint ID, or complete non-rack SI table",
+      "output": "Saved binding or approval and motion limits, effective parameters, project hashes and cleanup status",
+      "source": "beamng.cad/Preparation/JointDecisions.cs",
+      "milestone": "joint-decisions",
+      "acceptance": "Compare UI and independent client receipts and both files after point capture, CAD selections, approvals and parameter replacement. Refuse changed scans, wrong owners, shared mounts and stale projects without writes."
+    },
+    {
       "id": "joint-bind-reviewed",
       "title": "Bind a hardpoint to a reviewed joint",
       "state": "available",

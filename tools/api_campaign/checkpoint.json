@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T18:04:38Z",
-  "next": "Compare joint point capture, approval, highlighting and parameter saves in the editor and client. Trace the 72 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T18:49:28Z",
+  "next": "Compare mate scanning and the positioning-only decision with the shipped worker. Trace the 68 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -475,6 +475,13 @@
       "acceptance": "Compare three production commands with an independent caller on duplicate labels and noncontiguous selections. Refuse conflicting ownership, invalid IDs, stale projects and write failures with unchanged project and backup. Confirm companion exclusion remains a separate reviewed native action.",
       "evidence": "evidence/saved-project-removals.json",
       "evidenceSha256": "dfbb24ec2a40d496964ca7271ea889cc08344c425cabf75d04edb9ebe612b5d6"
+    },
+    {
+      "id": "joint-decisions",
+      "label": "Capture joint points, review native motion and edit physical parameters",
+      "acceptance": "Compare UI and independent client receipts and both files after point capture, CAD selections, approvals and parameter replacement. Refuse changed scans, wrong owners, shared mounts and stale projects without writes.",
+      "evidence": "evidence/joint-decisions.json",
+      "evidenceSha256": "c5ee1c1282c04515d1e78038dea8b55292668be7788ce148257ebdec0615c898"
     },
     {
       "id": "offline-experiments",

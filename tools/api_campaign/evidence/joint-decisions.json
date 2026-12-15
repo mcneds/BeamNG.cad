@@ -1,0 +1,137 @@
+{
+  "gate": "joint-decisions",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "152407c508f055e3a072506738212df09a91f874",
+  "base": "1fd2b0d4f2c3397f13411d8fccd3b93750399fbc",
+  "run": "api-linked-20261215-162422-cf15ddee",
+  "assemblySha256": "ff05afa19efbc6ab0eef30228f0b06d81e850ae4bb7e3704358f402e4a3a551c",
+  "fixture": "tools/api_campaign/Test-JointDecisions.ps1",
+  "receiptSha256": {
+    "approve.receipt.json": "b2aabd915e0b591053ebd8d861d07d432c0c62bb0be61e2904bab1bfaa08dc7a",
+    "anchor.receipt.json": "b1bdce0594bc33d672b73787ba6c09bb063ec5d999dfc215ff58478577d9ada5",
+    "member.receipt.json": "6dfc5ea235824173545d32e0b9463c778c759e428a15dc36ab0f4ba18802c12e",
+    "parameters.receipt.json": "f465423f09a299473f113ccba8dd41b001b4da3761cff9fccbc7589b5814cbff",
+    "mate.receipt.json": "bc38b430adae6780bc8a5f610a2a905f733d8919b21d28eaccfd921f2535aee3",
+    "capture.receipt.json": "ded4b135ac604390ebd490c137a95e8681cdce42a1cc7b422827f1493135515e",
+    "panel.receipt.json": "2019e332039cf3055eda47d93a2c76c56e0d4cac0b8d8f77ca130d3d79e9296b"
+  },
+  "operations": {
+    "joint.show": [
+      "highlight-cad"
+    ],
+    "joint.approve": [
+      "approve-joint"
+    ],
+    "joint.capturePoint": [
+      "capture-selected-cad-point"
+    ],
+    "joint.setParameters": [
+      "save-parameters"
+    ]
+  },
+  "checks": [
+    "Compared production controls with an independent client on a managed assembly on an inactive desktop. Identical saved project bytes, backups and receipts for whole-group approval and changed member approval, retained mount ID at the midpoint in metres, and SI table replacement retaining rack travel.",
+    "Refused inactive and stale scans, incompatible mate owners, an occurrence shared by two groups, an unusable axis, invalid limits, a shared mount, wrong version, stamp, joint, configuration, document and request owner, reserved or nonfinite settings, cancellation of all four operations, locked backup and stale project revisions. Verified project and backup bytes. Compared selected mate pair, mount and panel assignment and zoom. Wrong occurrence and partial selection restored the previous item and mark 37."
+  ],
+  "nativePending": [
+    "SolidWorks selections, mate motion, rescan and rebuild, saved geometry and in-product help on the same disposable assembly."
+  ],
+  "materialRegression": {
+    "fixtureRevision": "b5d5991bf433fca2c41c5e7c2a7ccbdfb56843c2",
+    "fixture": "tools/api_campaign/Test-CadMaterials.ps1",
+    "run": "api-linked-20261215-162809-c8aab0c8",
+    "timingProbe": [
+      "api-linked-20261215-162619-24ad1967",
+      "api-linked-20261215-162738-98fcc737"
+    ],
+    "result": "Reproduced a disabled assignment button by dispatching a workspace timer tick while the independent client had a part active. Repeated with a 225 ms delay and a message pump at part activation. Completing the client run before opening the workspace preserved the assembly audit and the two assignment receipts matched."
+  },
+  "integratedRemovals": {
+    "applicationRevision": "67685a339038b9a425d691240b015c14eb326120",
+    "base": "2e21d9ebf89be144b597d03c71ce9ba2634e32bf",
+    "run": "api-linked-20261215-182710-d08f80bd",
+    "assemblySha256": "d1680067d018cb577ff7af2ce4eaf9287575bebd748eb82e1d19a7f1ba1ff334",
+    "fixture": "tools/api_campaign/Test-JointDecisions.ps1",
+    "receiptSha256": {
+      "approve.receipt.json": "e3e08f0457592eee65debb72f7e147277d4453a4ccbd413d807150687a02e58f",
+      "anchor.receipt.json": "e1b7dc58d1451b5c1b4dd67d55a59dbc9a6577102a9e66ef4328dd7632472dfc",
+      "member.receipt.json": "3af04b7c27a4eecc7e28600a6715834c4dfdcbd2222bd690e3382ca0c68c1618",
+      "parameters.receipt.json": "a296d176d5d0bcf8f73d620f2ead096a680e316dfd33b1825f0efe47d2d9648a",
+      "mate.receipt.json": "c0b85d3b0879e66b617c15fe454f09f1912858267f9af0b25c53888a6e170ad8",
+      "capture.receipt.json": "df37f72fa49f7fbf9df84e80f04743ed6ef51a4dd63e11d6cc5733e243684fc7",
+      "panel.receipt.json": "280ad200417198d58da7369d6ebea49549048cda2762effbe11109a098e73d77"
+    },
+    "operations": {
+      "joint.show": [
+        "highlight-cad"
+      ],
+      "joint.approve": [
+        "approve-joint"
+      ],
+      "joint.capturePoint": [
+        "capture-selected-cad-point"
+      ],
+      "joint.setParameters": [
+        "save-parameters"
+      ]
+    },
+    "checks": [
+      "Compared production controls with an independent client on a managed assembly on an inactive desktop. Identical saved project bytes, backups and receipts for whole-group approval and changed member approval, retained mount ID at the midpoint in metres, and SI table replacement retaining rack travel.",
+      "Refused inactive and stale scans, incompatible mate owners, an occurrence shared by two groups, an unusable axis, invalid limits, a shared mount, wrong version, stamp, joint, configuration, document and request owner, reserved or nonfinite settings, cancellation of all four operations, locked backup and stale project revisions. Verified project and backup bytes. Compared selected mate pair, mount and panel assignment and zoom. Wrong occurrence and partial selection restored the previous item and mark 37."
+    ],
+    "nativePending": [
+      "SolidWorks selections, mate motion, rescan and rebuild, saved geometry and in-product help on the same disposable assembly."
+    ],
+    "relatedCheck": {
+      "fixture": "tools/documentation_campaign/Export-CoiloverMeasurement.ps1",
+      "branches": [
+        "api-linked-20261215-182616-59a0859a",
+        "api-linked-20261215-182537-fadbb26b"
+      ],
+      "comparison": "The compiled main and joint branch examples produced byte-identical callout and comparison images. Both match the archived rows and applied feedback. The new PNG hashes differ from the archived images, whose original hashes and files are preserved.",
+      "calloutSha256": "f7565a21baf27f3d73ac936d9dc7e6fcdbe8c741a62931c0d83510410fb4aaf5",
+      "comparisonSha256": "cabe5e643162bcc74a67b03e3bca397543d2d8da6119a27ad6c0aaed67ec3691"
+    }
+  },
+  "integratedProduction": {
+    "applicationRevision": "45a52b9359fba02379e1ca966a466292e11b66e3",
+    "base": "542b4ad3eec24a13bb29604f8ddc6922d72dce32",
+    "run": "api-linked-20261215-184455-a4417cf1",
+    "assemblySha256": "7be8e4f4ad8a3b8c698fa875136d9d02d0df037ea5a5815f5e77ba5714a1834d",
+    "fixture": "tools/api_campaign/Test-JointDecisions.ps1",
+    "receiptSha256": {
+      "approve.receipt.json": "22a260afa7fe7be81f3000d129428e89c94247a7b020b6b306bb213173bcff47",
+      "anchor.receipt.json": "be1ef813af9b7de35c066a59031af06067873153df60514d2d838c144a0e40a4",
+      "nested.receipt.json": "a71adf2a573a2fbf78a49be769b81d43cd4e7604f99b00b85e8534c41f27e216",
+      "mate.receipt.json": "892cacf88a8209769503dcfeb1092507b3d28d0f6a2d995fce9995b88c40bcb0",
+      "ground.receipt.json": "d1c61cc72b80ac88b67f9085a0888dc5c0d70badbb5ee08863453f1e3522e4b4",
+      "member.receipt.json": "e649fc6096f7b760cd5c6d909659fd56523491a53f031650f09acd2e2b003a65",
+      "capture.receipt.json": "8d93895a13c6800690cf8f0a8bce0b45a5baaf95793760552478806e91a2c0ee",
+      "parameters.receipt.json": "e1ff0ce6bc60218122d0551ce6708db2a8bb8440bdcb35cc063bf48ab39f6c3e",
+      "panel.receipt.json": "a6cabcb25109b98e7bc33e93cab5f07450e7bf7186497a6cc37f89c7ffa2315b"
+    },
+    "operations": {
+      "joint.show": [
+        "highlight-cad"
+      ],
+      "joint.approve": [
+        "approve-joint"
+      ],
+      "joint.capturePoint": [
+        "capture-selected-cad-point"
+      ],
+      "joint.setParameters": [
+        "save-parameters"
+      ]
+    },
+    "checks": [
+      "Compared production controls with an independent client on a managed assembly on an inactive desktop. Identical saved project bytes, backups and receipts for whole-group approval and changed member approval, retained mount ID at the midpoint in metres, and SI table replacement retaining rack travel.",
+      "Refused inactive and stale scans, incompatible mate owners, an occurrence shared by two groups, an unusable axis, invalid limits, a shared mount, wrong version, stamp, joint, configuration, document and request owner, reserved or nonfinite settings, cancellation of all four operations, locked backup and stale project revisions. Verified project and backup bytes. Compared selected mate pair, mount and panel assignment and zoom. Wrong occurrence and partial selection restored the previous item and mark 37.",
+      "Both callers refused cross-unit angle and distance limits, missing, hidden, duplicate and unlisted limits, changed bounds, absent limit flags and stale or ambiguous moving members. Project and backup digests matched after each refusal. The scanner mapped the same local datum through two placements. Highlight selected both root references and an assembly datum with a separate physical owner. Older scans without a root reference required a rescan."
+    ],
+    "nativePending": [
+      "SolidWorks selections, mate motion, limit types, repeated subassemblies, grounded datum ownership, rescan and rebuild, saved geometry and in-product help on the same disposable assembly."
+    ]
+  }
+}

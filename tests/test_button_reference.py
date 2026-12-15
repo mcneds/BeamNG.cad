@@ -476,6 +476,18 @@ class ButtonReferenceTests(unittest.TestCase):
             self.assertNotIn(bypass, panel)
             self.assertNotIn(bypass, choose)
 
+    def test_joint_decisions_use_the_saved_revision(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        editor = (UI / "ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig")
+        for key, method in (("capture-selected-cad-point", "CapturePoint"),
+                            ("approve-joint", "Approve"), ("highlight-cad", "Show"), ("save-parameters", "SetParameters")):
+            self.assertEqual(buttons[key]["operations"], ["joint." + method[0].lower() + method[1:]])
+            self.assertIn("JointBindings." + method + "(", editor)
+        for bypass in ("joint.Status=\"approved\"", "project.Anchors.Add(", "project.JointWorkspace.Parameters="):
+            self.assertNotIn(bypass, editor)
+        self.assertNotIn("project.JointWorkspace.Parameters=editor.Values",
+                         (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig"))
+
     def test_removals_use_reviewed_project_and_companion_operations(self):
         entries = {row["id"]: row for row in self.buttons}
         for key in ("remove", "remove-component"):

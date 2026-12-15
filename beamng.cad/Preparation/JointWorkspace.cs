@@ -147,6 +147,8 @@ namespace BeamNG.Cad.Preparation
     [DataContract] internal sealed class NativeMateEntity
     {
         [DataMember] public string ComponentId,MemberId,ComponentReference,Reference,Kind;
+        // Reference belongs to the mate document. Selection uses the root assembly.
+        [DataMember(EmitDefaultValue=false)] public string RootReference,SelectionComponentReference;
         [DataMember] public double[] Point,Axis;
         [DataMember] public double[][] AxisSites;
         [DataMember] public double Radius;
