@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T16:19:09Z",
+  "observed": "2026-12-15T16:26:32Z",
   "next": "Compare saved selection removals and companion confirmation through the editor and client. Trace the 76 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -467,7 +467,7 @@
       "label": "Prepare the viewport image and select an independent vehicle project",
       "acceptance": "Check the pending preview on the owning STA, then compare both callers on the same input. Reopen the copied project. Reject a changed view, occupied target and conflicting or locked selection without unintended writes.",
       "evidence": "evidence/package-copy-viewport.json",
-      "evidenceSha256": "728efef8b10d206e721be23a9b7dd3d016ce1414d38bd38f8b2f6f4ca5e8167e"
+      "evidenceSha256": "fdfd4d85e950c209cbb70e22e0ce673af15c043025c6f730e199c0152190493a"
     },
     {
       "id": "offline-experiments",
