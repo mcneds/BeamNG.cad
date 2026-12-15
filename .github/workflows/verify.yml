@@ -74,6 +74,9 @@ jobs:
       - name: Verify project revision and concurrent edits
         shell: powershell
         run: ./tools/campaigns/areas/architecture/Test-ProjectRevision.ps1 -AssemblyPath beamng.cad/bin/ci/beamng.cad.dll -WorkDirectory (Join-Path $env:RUNNER_TEMP 'project-revision')
+      - name: Verify shared seat rules through the add-in and real editor
+        shell: powershell
+        run: ./tools/campaigns/areas/standalone/Test-SeatBoundary.ps1 -BuildDirectory beamng.cad/bin/ci -WorkDirectory (Join-Path $env:RUNNER_TEMP 'seat-boundary')
       - name: Verify saved-project opening and selection identity
         shell: powershell
         run: ./tools/api_campaign/Test-SavedProjectOpening.ps1 -BuildDirectory beamng.cad/bin/ci -RunDirectory (Join-Path $env:RUNNER_TEMP 'saved-project-opening')
@@ -383,6 +386,9 @@ jobs:
           & $python -B "$area/check_intake.py" $properties "$env:RUNNER_TEMP/roadster-intake"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & $python -B "$area/check_frame_reference.py" $properties "$env:RUNNER_TEMP/roadster-frame-reference"
+      - name: Reject native dependencies in shared and standalone builds
+        shell: powershell
+        run: ./tools/campaigns/areas/standalone/Test-IndependentBuild.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'independent-build')
       - uses: actions/upload-artifact@v4
         if: always()
         with:
