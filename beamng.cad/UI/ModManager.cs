@@ -68,14 +68,10 @@ namespace BeamNG.Cad.UI
             var actions=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             actions.Controls.Add(RegisteredButton.ChooseBuild(this));
             actions.Controls.Add(RegisteredButton.FollowLatestPackage(this));
-            Button(actions,"Create independent mod copy...",()=>{
-                if(this.project==null)throw new InvalidOperationException("Open a saved assembly's vehicle project first.");
-                using(var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName="vehicle-copy.beamng-project.json"})
-                    if(picker.ShowDialog(this)==DialogResult.OK){SaveProfile();this.project=this.project.Fork(picker.FileName);this.profilePath=this.project.ProfilePath;LoadProfile();settings.SelectProject(this.project);settings.Save();receipt.Clear();explicitBuild=false;RefreshStatus();ProjectChanged?.Invoke();}
-            });
+            actions.Controls.Add(RegisteredButton.CreateIndependentCopy(this));
             actions.Controls.Add(RegisteredButton.ChooseImage(this));
             actions.Controls.Add(RegisteredButton.UseHullImage(this));
-            Button(actions,"Capture SolidWorks viewport",CaptureViewport);
+            actions.Controls.Add(RegisteredButton.CaptureViewport(this));
             Button(actions,"Remove image",()=>SetImage(""));
             var edit=new TableLayoutPanel {Dock=DockStyle.Top,AutoSize=true,ColumnCount=1};edit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             edit.Controls.Add(fields);edit.Controls.Add(selector);edit.Controls.Add(picture);edit.Controls.Add(actions);
@@ -105,16 +101,74 @@ namespace BeamNG.Cad.UI
             FormClosed+=(s,e)=>picture.Image?.Dispose();
         }
         private void UpdateTitle()=>selector.Text="Vehicle selector label: "+(brand.Text.Trim()+" "+name.Text.Trim()).Trim();
-        private void CaptureViewport()
+        internal Func<string> CopyPicker { get; set; }
+        internal PackageCopyReceipt LastCopy { get; private set; }
+
+        private void CreateIndependentCopy()
         {
-            // Keep the manager itself out of the captured graphics area.
-            Hide();
+            LastCopy=null;
+            if(project==null)throw new InvalidOperationException("missing_project: open a saved assembly's vehicle project first.");
+            choosingBuild=true;
             try
             {
-                SetImage(ViewportThumbnail.Capture(SolidWorksApplication,profilePath));
+                var review=ReviewProfile();
+                string path;
+                if(CopyPicker!=null)path=CopyPicker();
+                else
+                {
+                    using var picker=new SaveFileDialog {Filter="Vehicle project|*.beamng-project.json",FileName="vehicle-copy.beamng-project.json"};
+                    path=picker.ShowDialog(this)==DialogResult.OK?picker.FileName:null;
+                }
+                if(path==null)return;
+                LastCopy=PackageCopy.Create(review,WorkstationPreferences.Review(settings),path,
+                    name.Text,brand.Text,author.Text,description.Text,configuration.Text,imagePath,imagePin,CancellationToken.None);
+                project=LastCopy.Copy.Project;
+                profilePath=project.ProfilePath;
+                profilePin=LastCopy.Copy.ProfileSha256;
+                LastProfileSave=LastCopy.SourceProfile;
+                LastSelection=null;LastRevision=null;LastPreview=null;LastViewport=null;
+                receipt.Clear();explicitBuild=false;pendingSelection=null;
+                LoadProfile();
+                unappliedEdits=false;
+                RefreshStatus();
+                if(LastCopy.CleanupPending.Length>0)
+                    WriteLog("Copy saved. Inspect retained files "+string.Join(", ",LastCopy.CleanupPending));
+                ProjectChanged?.Invoke();
+            }
+            finally {choosingBuild=false;}
+        }
+
+        internal ViewportReceipt LastViewport { get; private set; }
+        private void CaptureViewport()
+        {
+            LastViewport=null;
+            var review=project==null?null:ReviewProfile();
+            var model=SolidWorksApplication?.ActiveDoc as SolidWorks.Interop.sldworks.ModelDoc2;
+            if(review!=null&&model==null)
+                throw new InvalidOperationException("wrong_document: activate this project's assembly.");
+            var configurationName=model?.ConfigurationManager.ActiveConfiguration.Name;
+            var stamp=model?.GetUpdateStamp()??0;
+            bool restore=Visible;
+            choosingBuild=true;
+            try
+            {
+                if(restore)Hide();
+                var result=review==null
+                    ? ViewportThumbnail.CaptureDefaults(SolidWorksApplication,profilePath)
+                    : ViewportThumbnail.Capture(SolidWorksApplication,review,review.SourceDocument,configurationName,stamp,CancellationToken.None);
+                using var image=File.OpenRead(result.PreviewImage);
+                if(ModPackage.Hash(image)!=result.PreviewSha256)
+                    throw new InvalidDataException("stale_preview: the generated preview changed. Capture it again.");
+                SetImage(result.PreviewImage);
+                LastViewport=result;
+                if(result.CleanupPending!=null)WriteLog("Remove the retained bitmap "+result.CleanupPending);
                 status.Text="Current SolidWorks view captured. Apply to selected build, then install to update the thumbnail.";
             }
-            finally { Show(); Activate(); }
+            finally
+            {
+                try { if(restore){Show();Activate();} }
+                finally {choosingBuild=false;}
+            }
         }
         internal Func<string> ImagePicker { get; set; }
         internal PackagePreviewReceipt LastPreview { get; private set; }
@@ -380,6 +434,7 @@ namespace BeamNG.Cad.UI
             catch(Exception error)
             {
                 if(action==(Action)PickBuild||action==(Action)SaveForFutureBuilds||
+                    action==(Action)CaptureViewport||action==(Action)CreateIndependentCopy||
                     action==(Action)ChooseImage||action==(Action)UseHullImage)commandRefusal=error.Message;
                 status.Text=error.Message;
                 WriteLog(error.Message);

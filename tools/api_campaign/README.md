@@ -385,6 +385,26 @@ each refusal leaves both files and backups intact. From a fresh preferences
 store, cancel a transfer and check for unintended project or profile creation.
 Require refusal without partial changes. Reprepare and calibrate separately.
 
+### Compare viewport capture and independent project copies
+
+Run `Test-PackageCopy.ps1 -BuildDirectory <unregistered-build> -Destination <unused-run-folder>`
+in Windows PowerShell STA on an isolated desktop. Compare the camera, bitmap and
+JPEG digests, source profile, copy, settings and per-document selection after
+normalizing each new identity, destination and verified digest. Keep both
+receipts. Check the prior files and backups on every refusal.
+
+For native acceptance the SolidWorks owner first runs `tools/Test-ViewportThumbnail.ps1`
+against the release test session and an isolated build. On a disposable saved assembly,
+record path, configuration, update stamp, scale, translation, orientation, save flag and
+selection. Use Delivery's capture button, then `ViewportThumbnail.Capture` on the
+same STA and unchanged view. Compare both camera receipts, bitmap hashes, visible
+content and 1024 by 576 JPEGs. Confirm manager restoration, intact selection,
+no profile edits and no temporary bitmap. Switch documents and submit the old
+request. Require a document refusal and no new asset. Repeat with changed
+configuration. Restore the first view and create independent copies on reset
+fixture profiles. Reopen each selected project. Check new IDs, empty build
+references, matching component IDs, retained source build and unchanged ZIPs.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

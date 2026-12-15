@@ -62,6 +62,9 @@ public sealed class MaterialAssemblyFixture
     public readonly string Database;
     public string Configuration = "Default";
     public int Stamp = 12;
+    public bool FailBitmap, PanDuringCapture;
+    public string LastBitmap;
+    public double TranslationX;
     public int Zooms;
     public bool Sheet, MissingOwner;
     public bool RejectSelection, ForeignOccurrence, FailRestore;
@@ -214,10 +217,32 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
+        var orientation = Stub<MathTransform>(call => new double[]{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0});
+        var translation = Stub<MathVector>(call => new double[]{TranslationX,0,0});
+        var view = Stub<ModelView>(call => {
+            switch (call.MethodName)
+            {
+                case "get_Scale2": return 0.5;
+                case "get_Orientation3": return orientation;
+                case "get_Translation3": return translation;
+            }
+            return null;
+        });
         var model = Stub<ModelDoc2>(call => {
             switch (call.MethodName)
             {
                 case "GetPathName": return Document;
+                case "get_ActiveView": return view;
+                case "SaveBMP":
+                    LastBitmap=(string)call.Args[0];
+                    using (var bitmap=new System.Drawing.Bitmap(96,54))
+                    {
+                        for (int i=0;i<96;i++)
+                            for (int j=0;j<54;j++) bitmap.SetPixel(i,j,System.Drawing.Color.FromArgb(i*2,j*4,200));
+                        bitmap.Save(LastBitmap,System.Drawing.Imaging.ImageFormat.Bmp);
+                    }
+                    if (PanDuringCapture) TranslationX+=0.01;
+                    return !FailBitmap;
                 case "GetTitle": return Path.GetFileName(Document);
                 case "get_FeatureManager": return features;
                 case "GetType": return 2;

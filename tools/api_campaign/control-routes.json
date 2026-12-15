@@ -86,7 +86,7 @@
     },
     {
       "controls": ["capture-solidworks-viewport"],
-      "sites": ["UI/ModManager:CaptureViewport"],
+      "sites": ["UI/ModManager:ViewportThumbnail.Capture", "Preparation/ViewportThumbnail:SaveBMP"],
       "effect": "Capture a thumbnail from the active CAD viewport while the manager is hidden.",
       "check": "Compare document and configuration pins, image digest and window restoration on success and failure."
     },
@@ -134,7 +134,7 @@
     },
     {
       "controls": ["create-independent-mod-copy"],
-      "sites": ["UI/ModManager:.Fork("],
+      "sites": ["UI/ModManager:PackageCopy.Create", "Preparation/VehicleProject:CreateCopy", "UI/ExporterSettings:PlanCopySelection"],
       "effect": "Save a profile and fork an independent vehicle with fresh identity and cleared build references.",
       "check": "Compare identities and empty build history. Reject a stale original or occupied destination without changing either."
     },

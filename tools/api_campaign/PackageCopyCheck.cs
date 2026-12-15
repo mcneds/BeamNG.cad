@@ -1,0 +1,225 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using BeamNG.Cad.Preparation;
+
+using BeamNG.Cad.FramePipeline;
+
+public static class PackageCopyCheck
+{
+    const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
+    static Type TypeOf(string name) { return typeof(WorkstationPreferences).Assembly.GetType("BeamNG.Cad."+name,true); }
+    static object New(string name, params object[] args) { return Activator.CreateInstance(TypeOf(name),Flags,null,args,null); }
+    static object Field(object owner,string key) { return owner.GetType().GetField(key,Flags).GetValue(owner); }
+    static object Get(object owner,string key) { return owner.GetType().GetProperty(key,Flags).GetValue(owner,null); }
+    static object Call(object owner,string key,params object[] args) { return owner.GetType().GetMethod(key,Flags).Invoke(owner,args); }
+    static void Require(bool ok,string message) { if (!ok) throw new Exception(message); }
+    static string Hash(byte[] bytes)
+    {
+        using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
+    }
+    static string Digest(string path) { return Hash(File.ReadAllBytes(path)); }
+    static System.Collections.Generic.IEnumerable<Control> Children(Control parent)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            yield return child;
+            foreach (var descendant in Children(child)) yield return descendant;
+        }
+    }
+    static void Reject(Action action,string code)
+    {
+        try { action(); throw new Exception("Accepted "+code); }
+        catch(Exception error) { if (!error.Message.StartsWith(code+":") && error.Message!=code) throw; }
+        Console.WriteLine("PASS refused "+code);
+    }
+
+    static void Click(Form form,Button button)
+    {
+        for(Control parent=button.Parent;parent!=null;parent=parent.Parent)
+            if(parent is TabPage)((TabControl)parent.Parent).SelectedTab=(TabPage)parent;
+        Application.DoEvents();
+        Require(button.Visible && button.Enabled,"Unavailable "+button.Text);
+        button.PerformClick();
+    }
+
+    static void Set(object target,string key,object value) { target.GetType().GetProperty(key,Flags).SetValue(target,value,null); }
+    static string Inventory(string folder)
+    {
+        return string.Join("|",Directory.GetFiles(folder,"*",SearchOption.AllDirectories).OrderBy(x=>x).Select(x=>x+":"+Digest(x)));
+    }
+    const string Id="11223344556677889900112233445566";
+    static Button ActionButton(Form window,string label)
+    {
+        return Children(window).OfType<Button>().Single(b=>b.Text==label);
+    }
+
+    static void Capture(MaterialAssemblyFixture cad, Form manager, SavedProjectOpening source, string folder)
+    {
+        var token=CancellationToken.None;
+        var expected=ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp,token);
+        var button=ActionButton(manager,"Capture SolidWorks viewport");
+        Click(manager,button);
+        var result=(ViewportReceipt)Get(manager,"LastViewport");
+        Require(result!=null,(string)Get(manager,"TaskMessage"));
+        Require(result.Version==1 && result.Operation=="package.captureViewport" && result.ProjectId==source.ProjectId &&
+            result.Configuration=="Default" && result.UpdateStamp==12 && result.Scale==0.5 &&
+            result.WidthPixels==1024 && result.HeightPixels==576 && result.PreviewSha256==Digest(result.PreviewImage) &&
+            expected.PreviewSha256==Digest(expected.PreviewImage) && expected.PreviewImage!=result.PreviewImage &&
+            result.BitmapSha256.Length==64 && result.CleanupPending==null && !File.Exists(cad.LastBitmap) &&
+            Json.Serialize(result).Replace(Json.Serialize(result.PreviewImage),Json.Serialize(expected.PreviewImage))==Json.Serialize(expected),
+            "Capture state, normalized JPEG, input bitmap or receipt mismatch");
+        using(var image=new System.Drawing.Bitmap(result.PreviewImage))
+            Require(image.Width==1024 && image.Height==576 && image.GetPixel(20,20)!=image.GetPixel(800,420),"viewport contents");
+        Require(!File.Exists(source.ProfilePath+".bak") && Digest(source.ProfilePath)==source.ProfileSha256,
+            "capture changed saved profile");
+        File.WriteAllText(Path.Combine(folder,"viewport.json"),Json.Serialize(new[]{result,expected}));
+        var before=Inventory(folder);
+        Reject(()=>ViewportThumbnail.Capture(cad.App,source,Path.Combine(folder,"other.SLDASM"),"Default",cad.Stamp,token),"wrong_document");
+        Reject(()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Other",cad.Stamp,token),"wrong_configuration");
+        Reject(()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp+1,token),"stale_view");
+        Reject(()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp,token,2),"unsupported_version");
+        var wrong=new MaterialAssemblyFixture(Path.Combine(folder,"foreign"),manager.Handle);
+        Set(manager,"SolidWorksApplication",wrong.App);
+        Click(manager,button);
+        Require(Get(manager,"LastViewport")==null && ((string)Get(manager,"TaskMessage")).StartsWith("wrong_document:") &&
+            manager.Visible && wrong.LastBitmap==null && before==Inventory(folder),"wrong document captured");
+        Set(manager,"SolidWorksApplication",cad.App);
+        foreach(var code in new[]{"stale_view","capture_failed"})
+        {
+            cad.PanDuringCapture=code=="stale_view";
+            cad.FailBitmap=!cad.PanDuringCapture;
+            Reject(()=>ViewportThumbnail.Capture(cad.App,source,cad.Document,"Default",cad.Stamp,token),code);
+            Require(!File.Exists(cad.LastBitmap),"client bitmap retained");
+            Click(manager,button);
+            Require(Get(manager,"LastViewport")==null && ((string)Get(manager,"TaskMessage")).StartsWith(code+":") &&
+                manager.Visible && !File.Exists(cad.LastBitmap) && (string)Field(manager,"imagePath")==result.PreviewImage &&
+                before==Inventory(folder),"capture refusal changed state "+code+" "+Get(manager,"TaskMessage"));
+        }
+        cad.FailBitmap=false;
+        cad.PanDuringCapture=false;
+        cad.TranslationX=0;
+        Console.WriteLine("PASS bitmap, normalized JPEG, camera, profile and failure cleanup");
+    }
+
+    static string Check(PackageCopyReceipt result, SavedProjectOpening source, string settings, string target, string image)
+    {
+        var copy=result.Copy;
+        Require(copy.ProjectPath==target && result.Operation=="package.copyProject" && result.Version==1 &&
+            copy.ProjectId!=source.ProjectId && copy.VehicleNamespace!=source.VehicleNamespace &&
+            copy.VehicleNamespace=="trail_copy_"+copy.ProjectId.Substring(0,8) && copy.SourceDocument==source.SourceDocument &&
+            result.SourceProfile.ProjectId==source.ProjectId && Digest(source.ProjectPath)==source.ProjectSha256 &&
+            result.SourceProfile.ProfileSha256==Digest(source.ProfilePath) && Digest(source.ProfilePath+".bak")==source.ProfileSha256 &&
+            copy.ProfileSha256==Digest(copy.ProfilePath) && copy.ProfileSha256==Digest(source.ProfilePath) &&
+            copy.ProjectSha256==Digest(target) && copy.ProfileName=="Trail copy" && result.SourceProfile.PreviewImage==image &&
+            result.SourceProfile.PreviewSha256==Digest(image) && result.CleanupPending.Length==0 &&
+            result.SettingsSha256==Digest(settings) && result.ChoicesSha256==Digest(settings+".projects.xml") &&
+            SavedProjectOpening.Resume(source.SourceDocument,settings).ProjectId==copy.ProjectId,"wrong project copy or settings");
+        var raw=File.ReadAllText(target);
+        var project=Json.Deserialize<Dictionary<string,object>>(raw);
+        foreach(var key in new[]{"FrameBuildReceipt","LastBuildReceipt","PhysicsBuildReceipt","PhysicsTemplateReceipt"})
+            Require((string)project[key]=="","inherited "+key);
+        Require(raw.Contains("preserved_component"),"copy lost source component");
+        return (Json.Serialize(result)+"|"+raw+"|"+File.ReadAllText(settings)+"|"+File.ReadAllText(settings+".projects.xml"))
+            .Replace(copy.ProjectId,"ID").Replace(copy.VehicleNamespace,"NS")
+            .Replace(copy.ProjectSha256,"digest").Replace(result.SettingsSha256,"settings").Replace(result.ChoicesSha256,"choices")
+            .Replace(Path.GetFileName(target),"TARGET");
+    }
+    public static void Run(string folder)
+    {
+        using (var sta=new Form())
+        {
+            var cad=new MaterialAssemblyFixture(folder,sta.Handle);
+            File.WriteAllText(cad.Document,"assembly");
+            var path=Path.Combine(folder,"original.beamng-project.json");
+            var settings=Path.Combine(folder,"store.xml");
+            var target=Path.Combine(folder,"copy.beamng-project.json");
+            var second=Path.Combine(folder,"client.beamng-project.json");
+            File.WriteAllText(path,Json.Serialize(new {
+                Version=3, SourceDocument=cad.Document, Identity=new {id=Id,@namespace="original_11223344"},
+                LastBuildReceipt=Path.Combine(folder,"absent.json"), FrameBuildReceipt="frame",
+                PhysicsBuildReceipt="physics", PhysicsTemplateReceipt="template",
+                Components=new[]{new {Id="preserved_component",Name="Source",Template="rigid",Configuration="Default"}}
+            }));
+            File.WriteAllText(path+".profile.json",Json.Serialize(new {
+                Name="Original",Brand="Trail",Author="Tester",Description="Managed",Configuration="Fixture",PreviewImage=""
+            }));
+            var source=SavedProjectOpening.Open(path);
+            var owner=New("UI.ExporterSettings",settings);
+            var project=Get(source,"Project");
+            Call(owner,"SelectProject",project);
+            Set(owner,"LastBuildReceipt",Path.Combine(folder,"absent.json"));
+            Call(owner,"Save");
+            var choices=settings+".projects.xml";
+            var originals=new[]{settings,choices,source.ProfilePath}.ToDictionary(x=>x,x=>File.ReadAllBytes(x));
+            var preferences=WorkstationPreferences.Inspect(settings);
+            using(var manager=(Form)New("UI.ModManager",New("UI.ExporterSettings",settings),null,project))
+            {
+                Set(manager,"SolidWorksApplication",cad.App);
+                manager.Show();Application.DoEvents();
+                Capture(cad,manager,source,folder);
+                string image=(string)Field(manager,"imagePath");
+                string hash=Digest(image);
+                var button=ActionButton(manager,"Create independent mod copy...");
+                var edit=Children(manager).OfType<TextBox>().Single(c=>c.Name=="ModName");
+                edit.Text="Trail copy";
+                Func<CancellationToken,int,PackageCopyReceipt> client=(cancel,version)=>PackageCopy.Create(source,preferences,
+                    target,"Trail copy","Trail","Tester","Managed","Fixture",image,hash,cancel,version);
+                var before=Inventory(folder);
+                Set(manager,"CopyPicker",new Func<string>(()=>null));
+                Click(manager,button);
+                Reject(()=>client(CancellationToken.None,0),"invalid_review");
+                try {client(new CancellationToken(true),1);throw new Exception("accepted cancellation");}
+                catch(OperationCanceledException){}
+                Require(before==Inventory(folder),"cancelled project changed");
+                Set(manager,"CopyPicker",new Func<string>(()=>target));
+                Action<string> refused=code=>{
+                    var baseline=Inventory(folder);
+                    Reject(()=>client(CancellationToken.None,1),code);
+                    Click(manager,button);
+                    Require(Get(manager,"LastCopy")==null && ((string)Get(manager,"TaskMessage")).StartsWith(code+":") &&
+                        edit.Text=="Trail copy" && (string)Get(Get(manager,"CurrentProject"),"FilePath")==path &&
+                        Inventory(folder)==baseline,"copy refusal changed files or view "+code+" "+Get(manager,"TaskMessage"));
+                };
+                File.WriteAllText(target+".profile.json","reserved");
+                refused("destination_occupied");
+                File.Delete(target+".profile.json");
+                File.WriteAllText(choices,File.ReadAllText(choices).Replace(Id,"ffffffffffffffffffffffffffffffff"));
+                refused("stale_selection");
+                File.WriteAllBytes(choices,originals[choices]);
+                var projectBytes=File.ReadAllBytes(path);
+                File.AppendAllText(path," ");
+                refused("stale_project");
+                File.WriteAllBytes(path,projectBytes);
+                File.AppendAllText(source.ProfilePath," ");
+                refused("stale_profile");
+                File.WriteAllBytes(source.ProfilePath,originals[source.ProfilePath]);
+                using(var locked=File.Open(choices,FileMode.Open,FileAccess.Read,FileShare.Read))
+                    refused("copy_write_failed");
+                Require(before==Inventory(folder),"refusals changed settings");
+                Click(manager,button);
+                var result=(PackageCopyReceipt)Get(manager,"LastCopy");
+                Require(result!=null,(string)Get(manager,"TaskMessage"));
+                var expected=Check(result,source,settings,target,image);
+                Require((string)Get(Get(manager,"CurrentProject"),"FilePath")==target &&
+                    Children(manager).OfType<TextBox>().Single(c=>c.Name=="ModReceipt").Text=="","UI failed to switch");
+                foreach(var original in originals)File.WriteAllBytes(original.Key,original.Value);
+                var other=PackageCopy.Create(source,preferences,second,"Trail copy","Trail","Tester","Managed",
+                    "Fixture",image,hash,CancellationToken.None);
+                Require(result.Copy.ProjectId!=other.Copy.ProjectId &&
+                    Check(other,source,settings,second,image)==expected,"receipt, selection or saved copy differs");
+                File.WriteAllText(Path.Combine(folder,"copies.json"),Json.Serialize(new[]{result,other}));
+                Console.WriteLine("PASS production and client copy, reopened selection, profile, backups and receipts");
+            }
+        }
+    }
+}
