@@ -196,13 +196,14 @@ try {
     $root.Controls.Add($plain)
     $plain.Text = 'Status'
     if ($tooltip.GetToolTip($plain)) { throw 'Unregistered control acquired job identity' }
-    foreach ($anchor in @('open-source-project','open-current-companion')) {
+    foreach ($anchor in @('open-source-project','open-current-companion','show-material-body-in-solidworks','refresh-materials')) {
+        $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         if ($tooltip.GetToolTip($plain)) { throw "Unregistered control acquired workspace identity $anchor" }
     }
     foreach ($anchor in @('project-setup-start-fresh',
         'open-logs-folder','export-diagnostics','refresh-diagnostics','overview-verify-package',
-        'show-material-body-in-solidworks','build')) {
+        'build')) {
         $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         Assert-Help $plain $anchor
