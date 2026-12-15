@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T02:14:39Z",
-  "next": "Compare moving-member inspection and classification across component, rack and spring entry points. Trace the 104 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T02:55:53Z",
+  "next": "Compare moving body classification across component, spring and steering editors. Trace the 102 remaining planned controls. Keep live material, companion, CAD and Drive acceptance separate.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -433,6 +433,13 @@
       "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure.",
       "evidence": "evidence/frame-move-bodies.json",
       "evidenceSha256": "c116dd2a93c8fa6e4b76718880eda26facad75641260436b4d769c2c3c5a846b"
+    },
+    {
+      "id": "settings-apply-paths",
+      "label": "Apply reviewed workstation settings",
+      "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local.",
+      "evidence": "evidence/settings-apply-paths.json",
+      "evidenceSha256": "d83b7b6b069309348b506fb979335af224950b647b94c94eb82712ef355d4d72"
     },
     {
       "id": "offline-experiments",

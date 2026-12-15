@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Compare changed preference fields against the reviewed values. Validate the effective game and mods paths after merging other windows' changes and keep saved assembly choices separate. [Decision](evidence/settings-apply-paths.json)
 - Moving bodies between Frame and Tabs changes two assignments. Recheck the selection after confirmation and verify that late project failure restores the preparation and both backups. [Decision](evidence/frame-move-bodies.json)
 - Frame capture, reset and removal affect the active preparation. Compare the separate project bytes and the other configuration independently. Reject changes during modal confirmation or a delayed save. [Decision](evidence/frame-edit-definition.json)
 - Pin the displayed preparation revision. A replacement can have a new frame ID while the project keeps the same component ID. Compare both, then check the expanded solids against their occurrences. [Decision](evidence/frame-use-saved.json)
