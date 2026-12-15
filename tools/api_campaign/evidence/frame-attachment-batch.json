@@ -84,5 +84,33 @@
       "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
     },
     "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
+  },
+  "integratedMemberClassification": {
+    "applicationRevision": "72b408d29564e7ce11c2b175d980db46f8e44ec8",
+    "base": "a0da4ae4286211c5870beb96c195fb24059f80c7",
+    "run": "api-linked-20261215-040508-d8fc02ea",
+    "assemblySha256": "cf7948a613c1fe49ad47cbf8da96df3e0dec6bfc30dc1e9c0e841d8ed1abb6ef",
+    "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+    "receiptSha256": "342c98514c690e7dfe41978f863a49b80dc3ddf6c511140e550ec65e887636ea",
+    "operations": {
+      "frame.inspectAttachments": [
+        "frame-attachments"
+      ],
+      "frame.saveAttachments": [
+        "save-all"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, managed assembly and registration disabled. Compared inspection, edited states, new project revision, backups and reopened rows through the production checklist and separate public client. Identical names, hidden choices, a fixed accessory and welded panel with pending review. Unchanged choices retained both file hashes.",
+      "Rejected an invalid batch, unknown mode, version, group and project, stale assembly before saving a filtered batch, changed project and configuration, cancellation and locked file. Compared both files and checked no CAD writes or loads.",
+      "Refused to attach a parent without its separate child and refused to release the child alone. Retained the saved fastener when attaching both. Returned one independent group to separate mode without changing the panel."
+    ],
+    "navigation": {
+      "control": "fastener-settings",
+      "coverage": "interface",
+      "fixture": "tools/Test-ProjectWorkspace.ps1",
+      "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
+    },
+    "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
   }
 }
