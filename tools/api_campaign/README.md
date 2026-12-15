@@ -186,6 +186,26 @@ The managed assembly fixture supplies the document and generated points. The pro
 
 For native acceptance, the SolidWorks session owner opens a disposable assembly copy with a saved graph and persistent centre and axis references. Record its path, configuration, update stamp and project hash privately. Move a referenced occurrence by a known distance and rebuild. From identical starting bytes run the button and then the client on the owning STA. Compare resolved coordinates in metres, refreshed anchor IDs, route contents and report digests, project bytes and backups. Change configuration during the worker, then repeat with a suppressed reference. Require an actionable refusal, unchanged project and no new report in each case. Check hover, F1 and Ctrl+F1 on the graph command. Record the build and fixture revisions. Retain separate generation and Drive checks.
 
+### Compare moving body classifications
+
+Build with registration disabled in development storage and run
+`tools/api_campaign/Test-MovingMembers.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+in Windows PowerShell STA on an inactive desktop. Restore the same saved
+project before clicking through Components, coilover setup or the steering
+rack editor. Check the public client against each editor for the inspected
+body IDs, selected occurrences, zoom request, draft rows and saved members.
+Compare the backup, project revision and repair flags. Verify refusal for
+changed CAD or project, mismatched owner and a locked project. Preserve the
+scan on unchanged membership.
+
+With the release owner, repeat on a disposable saved assembly with a
+multi-body coilover and rack. Record the build, configuration and stamp.
+Use two occurrences of the same part. Highlight and zoom to each and verify
+the actual occurrence and camera. Change the classification, reopen and
+compare the same member IDs with the restored client trial. Check stale
+references and a suppressed occurrence. Reserve separate evidence for
+companion creation, native mate compilation and physical acceptance.
+
 ### Compare frame attachment batches
 
 Run `tools/api_campaign/Test-FrameAttachments.ps1 -BuildDirectory BIN -Destination DIRECTORY`

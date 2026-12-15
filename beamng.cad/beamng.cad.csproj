@@ -36,6 +36,10 @@
       <Link>FramePipeline\calibration\Test Harness\frame_harness\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\dependencies\cad-calibration\Test Harness\frame_harness\replay.html">
+      <Link>FramePipeline\calibration\Test Harness\frame_harness\replay.html</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\dependencies\cad-calibration\Test Harness\examples\4130-reference.json">
       <Link>FramePipeline\calibration\Test Harness\examples\4130-reference.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

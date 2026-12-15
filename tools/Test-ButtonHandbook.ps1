@@ -116,6 +116,13 @@ $hints = @{
     'reset-hull-defaults'='short delay'
     'move-selection-to-tabs'='at least one body'
     'move-selection-to-frame'='empty Tabs group'
+    'moving-pieces-split-for-mates'='assigned CAD body'
+    'zoom-to-selected-bodies'='owning occurrences'
+    'save-classifications'='fresh mate scan'
+    'open-suspension-setup'='captures no wheel datum'
+    'assign-to-selected-bodies'='selected rows'
+    'classify-steering-rack-parts'='active configuration'
+    'set-up-coilover-parts-and-springs'='generated spring geometry'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))

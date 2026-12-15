@@ -368,6 +368,20 @@ namespace BeamNG.Cad.Preparation
             return disk;
         }
 
+        internal void AcceptMovingMembers(MovingMemberReceipt receipt)
+        {
+            var saved = receipt.Saved;
+            if (receipt.InputSha256 != OpenedRevision || receipt.ProjectId != Identity.Id ||
+                !ComponentAssignments.SameDocument(saved.FilePath, FilePath)) throw Stale();
+            var owner = Components.Single(c => c.Id == receipt.ComponentId);
+            var result = saved.Components.Single(c => c.Id == owner.Id);
+            JointWorkspace = saved.JointWorkspace;
+            owner.AppearancePackageState = result.AppearancePackageState;
+            owner.AppearancePackageError = result.AppearancePackageError;
+            Version = saved.Version;
+            openedBytes = saved.openedBytes;
+        }
+
         internal void AcceptFrameAttachments(FrameAttachmentReceipt receipt)
         {
             var saved = receipt.Saved;

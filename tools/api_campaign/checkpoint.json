@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T03:11:47Z",
-  "next": "Compare the saved workstation settings and build directory across entry points. Trace the 101 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T04:04:32Z",
+  "next": "Compare the saved workstation settings and build directory across entry points. Trace the 94 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -433,6 +433,13 @@
       "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure.",
       "evidence": "evidence/frame-move-bodies.json",
       "evidenceSha256": "c116dd2a93c8fa6e4b76718880eda26facad75641260436b4d769c2c3c5a846b"
+    },
+    {
+      "id": "member-classification",
+      "label": "Inspect and classify the moving pieces of a physical component",
+      "acceptance": "Compare inspection, zoom, assignment and saved classifications through the component, spring and rack entry points and a public client. Preserve IDs and unchanged scans. Refuse invalid ownership and stale revisions without changing the project or backup.",
+      "evidence": "evidence/member-classification.json",
+      "evidenceSha256": "afb6a11389df65051a9b16a337bf05beb7a302f597f6856ed12f3515c6ffd8e9"
     },
     {
       "id": "frame-attachment-batch",
