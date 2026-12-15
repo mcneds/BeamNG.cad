@@ -78,8 +78,8 @@ namespace BeamNG.Cad.UI
             await CalibrationBuilder.CalibrateSelectedAsync(settings,generation,material,new Progress<string>(Report),cancel.Token);
             var receipt=await CalibrationBuilder.PackageProjectAsync(settings,generation,material,project,new Progress<string>(Report),cancel.Token);project.SelectFrameBuild(receipt);snapshot.FrameBuildReceipt=receipt;settings.LastCalibrationGeneration=generation;settings.Save();Save();
         }
-        private static bool AutoConnectPanel(ComponentDefinition component)=>
-            component.Template=="panel"||(component.MvpRole??"").StartsWith("panel",StringComparison.Ordinal);
+        private static bool AutoConnectPanel(ComponentDefinition component) =>
+            AttachmentModes.AutoConnectPanel(component);
 
         private async Task AutoConnect()
         {

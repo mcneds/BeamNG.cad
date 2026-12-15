@@ -225,7 +225,7 @@ namespace BeamNG.Cad.UI
             connectionButtons.Controls.Add(flipAutoNormal);
             componentActions.Add(flipAutoNormal);
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
-            Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
+            connectionButtons.Controls.Add(RegisteredButton.OpenFrameAttachments(this));
             connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this));
             // Leave room for wrapped preview feedback in the narrow task pane.
             foreach(Control command in connectionButtons.Controls)

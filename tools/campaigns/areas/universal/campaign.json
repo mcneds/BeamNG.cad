@@ -4,6 +4,8 @@
   "goal": "Author vehicles from STL files and named points with the same engineering controls and workers used by the SolidWorks add-in.",
   "acceptance": "A clean standalone build imports and reimports a neutral Roadster, preserves reviewed ownership and generates equivalent physics through the calibrated production pipeline. Both hosts demonstrate the same engineering change.",
   "paths": [
+    "beamng.cad/Standalone/*",
+    "beamng.cad/UI/PreviewOrbitViewport.cs",
     "tools/campaigns/areas/universal/*"
   ],
   "sharedPaths": [
