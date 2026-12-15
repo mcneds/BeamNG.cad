@@ -1293,8 +1293,8 @@
       "id": "open-suspension-setup",
       "group": "Driveline and suspension",
       "label": "Open Suspension Setup",
-      "description": "Open the selected wheel or spring's suspension setup.",
-      "coverage": "planned"
+      "description": "Go to Suspension Setup. Resolve pending edits separately. Opening the page captures no wheel datum and saves no spring settings.",
+      "coverage": "interface"
     },
     {
       "id": "apply-spring-settings",

@@ -111,6 +111,7 @@ $hints = @{
     'moving-pieces-split-for-mates'='assigned CAD body'
     'zoom-to-selected-bodies'='owning occurrences'
     'save-classifications'='fresh mate scan'
+    'open-suspension-setup'='captures no wheel datum'
     'assign-to-selected-bodies'='selected rows'
     'classify-steering-rack-parts'='active configuration'
     'set-up-coilover-parts-and-springs'='generated spring geometry'

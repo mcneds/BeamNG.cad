@@ -196,7 +196,7 @@ class ButtonReferenceTests(unittest.TestCase):
 
     def test_interface_choices_and_historical_links(self):
         inventory = {button["id"]: button["coverage"] for button in self.buttons}
-        for anchor in ("inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
+        for anchor in ("open-suspension-setup", "inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
                        "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
             self.assertEqual(inventory[anchor], "interface", anchor)
         for anchor in ("save-settings", "apply-driveline-changes", "use-measured-values",
