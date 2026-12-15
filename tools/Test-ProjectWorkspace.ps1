@@ -1282,7 +1282,7 @@ public static class ProjectWorkspaceTest {
   ChecklistFastener(project,floating,grounded,true);
   ChecklistFastener(project,frame,broken,true);ChecklistFastener(project,frame,broken,false);
   ChecklistFastener(project,frame,fixedGroup,false);
-  var method=code.GetType("BeamNG.Cad.Preparation.FrameAttachments").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  var method=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
   var rows=((IEnumerable)method.Invoke(null,new object[]{project,configuration,0})).Cast<object>().ToDictionary(c=>(string)Field(c,"Name"));
   Func<string,string,string> get=(name,field)=>(string)Field(rows[name],field);
   Check(rows.Count==9&&get("Unjoined panel","Status")=="Unjoined"&&get("Unclassified group","Status")=="Needs role"&&
@@ -1307,7 +1307,7 @@ public static class ProjectWorkspaceTest {
   var frame=((IList)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"Template")=="calibrated_frame");
   AssignChecklistFixture(project,frame,configuration);
   var groups=Enumerable.Range(0,40).Select(i=>ChecklistGroup(project,"Fixture "+i.ToString("00"),"accessory",configuration)).ToArray();
-  var describe=code.GetType("BeamNG.Cad.Preparation.FrameAttachments").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  var describe=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
   using(var window=(Form)New("UI.ComponentWorkflow+AttachmentChecklist",Prop(project,"FilePath"),configuration,new Button {Name="FrameAttachmentSave",Text="Save all",AutoSize=true})){
    Show(window);
    Action refresh=()=>Call(window,"Configure",describe.Invoke(null,new object[]{project,configuration,0}),0,null);
