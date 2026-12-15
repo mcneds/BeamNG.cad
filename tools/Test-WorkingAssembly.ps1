@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest,[ValidateSet('button','api')][string]$BodyRemovalClient='button')
+param([Parameter(Mandatory=$true)][string]$OutputDirectory,[Parameter(Mandatory=$true)][string]$Destination,[string]$ReviewFixture,[switch]$SyncTest,[string]$SyncFixture,[string]$Python,[switch]$WorkspaceHandoffOnly,[switch]$BodyRemovalTest,[switch]$BodyRemovalRecoveryTest,[switch]$AssignmentRecoveryTest,[ValidateSet('button','api')][string]$BodyRemovalClient='button',[string]$SolidWorksExecutable)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SolidWorksSlot.ps1"
 $BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
@@ -844,7 +844,7 @@ public static class WorkingAssemblyTest {
   using(var texture=new System.Drawing.Bitmap(8,8)){for(var x=0;x<8;x++)for(var y=0;y<8;y++)texture.SetPixel(x,y,(x+y)%2==0?System.Drawing.Color.Black:System.Drawing.Color.White);texture.Save(texturePath);}
   foreach(var index in new[]{0,2}){
    var materialFile=System.IO.Path.Combine(folder,"source-finish-"+index+".p2m");
-   var materialText=File.ReadAllText(System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles),@"SOLIDWORKS Corp\SOLIDWORKS\data\graphics\materials\color.p2m"));
+   var materialText=File.ReadAllText(System.IO.Path.Combine(app.GetExecutablePath(),@"data\graphics\materials\color.p2m"));
    File.WriteAllText(materialFile,System.Text.RegularExpressions.Regex.Replace(materialText,"(?m)^\"col1\"[^\\r\\n]*","\"col1\" "+(index==0?"0.2 0.4 0.2":"1 1 1")));
    var finish=source.Extension.CreateRenderMaterial(materialFile);
    Check(finish.AddEntity(instances[index]),"native appearance attaches to source component "+index);
@@ -1003,7 +1003,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-OwnedSolidWorks
+ $process=Start-OwnedSolidWorks -Executable $SolidWorksExecutable
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing user process'}
  $until=(Get-Date).AddSeconds(120)

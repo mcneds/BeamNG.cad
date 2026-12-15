@@ -27,9 +27,13 @@ materials, effective face colours and native render appearances carry over,
 including appearances applied to components in the source assembly. The copier
 reconstructs the exposed finish and mapping properties and copies available
 appearance/texture files into an `appearances` folder beside the new parts. Keep
-that folder with the CAD. If an original custom `.p2m` is missing, its saved values
-are reconstructed on a standard colour appearance; missing assets are listed in
-the copy's `working-assembly.json` (under `parts/` in an update revision). Decals
+that folder with the CAD. If an original custom `.p2m` is missing, the copier
+reconstructs its saved values using `data/graphics/materials/color.p2m` from the
+connected SolidWorks installation. This also applies when refreshing appearances
+or replacing a spring. If both files are missing, restore one of them before
+retrying detailed transfer. For a new companion you can also use the basic
+colour option below. The copy lists missing assets in `working-assembly.json`
+(under `parts/` in an update revision). Decals
 and shader details not exposed by the API are not
 recreated. Check texture placement on transformed parts. This native CAD transfer
 is separate from BeamNG's approximate PBR conversion; it does not bake textures
@@ -38,6 +42,24 @@ for BeamNG.
 ## If creation stops
 
 After restarting SolidWorks, open **Settings → Diagnostics** and choose **Export Diagnostics...**. The retained operation records cover source validation, body copying and import, appearance application, saving, activation, closing and final display. [Read the diagnostic summary](/reference/troubleshooting/#export-companion-diagnostics) before retrying; the last attempted call alone does not identify a crash cause.
+
+If creation stops while applying appearances, clear **Copy detailed appearances**
+in **Vehicle setup → Companion**, then choose **Create companion copy...** again.
+This makes a new copy with basic face colours, geometry and physical materials.
+It skips recreation of native render finishes and copying of texture assets.
+The choice is recorded in `working-assembly.json` and retained by geometry updates
+and moving-member copies. Earlier copies keep their existing behaviour.
+
+Detailed appearance copying remains selected by default. During a detailed copy,
+SolidWorks opens each generated part and activates it before applying finishes.
+Allow the add-in to switch documents and close each part as it finishes.
+The basic colour option keeps generated parts in the background.
+
+When detailed copying is enabled, diagnostic
+records identify material creation, individual property and mapping setters,
+face attachment and display-state registration. Keep the new export if a retry
+still stops. **Refresh selected appearances from source** explicitly reapplies
+detailed finishes, so defer that action while investigating an appearance crash.
 
 ## Preserve colours and moving members
 

@@ -103,16 +103,23 @@ namespace BeamNG.Cad.UI
             if(shaftProbeQueued||!IsHandleCreated||IsDisposed||(!drivelinePanel.ProbingShaftSelection&&!drivelinePanel.PortSelectionProbes.Any()))return 0;
             shaftProbeQueued=true;
             BeginInvoke((Action)(()=>{
-                shaftProbeQueued=false;
-                if(IsDisposed)return;
-                ProbeDrivelinePorts();
-                if (!drivelinePanel.ProbingShaftSelection || shaftEdit == null) return;
-                string issue = null;
-                try { RequireCurrentMeasurement().Preview(shaftEdit.Next); }
-                catch(Exception e){issue=e.Message;}
-                drivelinePanel.SetShaftSelectionStatus(issue);
+                // Reading a persistent reference can synchronously notify SolidWorks
+                // selection observers. Keep those notifications inside this probe.
+                try { ProbeShaftSelection(); }
+                finally { shaftProbeQueued=false; }
             }));
             return 0;
+        }
+
+        private void ProbeShaftSelection()
+        {
+            if(IsDisposed)return;
+            ProbeDrivelinePorts();
+            if (!drivelinePanel.ProbingShaftSelection || shaftEdit == null) return;
+            string issue = null;
+            try { RequireCurrentMeasurement().Preview(shaftEdit.Next); }
+            catch(Exception e){issue=e.Message;}
+            drivelinePanel.SetShaftSelectionStatus(issue);
         }
 
         private void ProbeDrivelinePorts()

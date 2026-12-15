@@ -100,6 +100,18 @@ namespace BeamNG.Cad.Diagnostics
         GraphicsRedraw = 195,
         RegisterCompanion = 200,
         UpdateCompanionUi = 201,
-        RestoreWorkflowUi = 202
+        RestoreWorkflowUi = 202,
+        ReadAppearanceExtension = 210,
+        CreateRenderMaterial = 211,
+        SetAppearanceProperty = 212,
+        SetAppearanceUDirection = 213,
+        SetAppearanceVDirection = 214,
+        SetAppearanceCenterPoint = 215,
+        AddAppearanceEntity = 216,
+        ReadAppearanceConfigurationManager = 217,
+        ReadAppearanceActiveConfiguration = 218,
+        ReadAppearanceDisplayStates = 219,
+        RegisterRenderMaterial = 220,
+        ReadAppearanceLibrary = 221
     }
 }

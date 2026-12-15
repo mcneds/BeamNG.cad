@@ -95,8 +95,12 @@ public static class ProjectWorkspaceTest {
   }
   return opened;
  }
+ // Creation exposes ComponentGroupRole.Id as a property. Saved MvpRole entries use a field.
+ static string RoleId(object role){
+  return (string)(role.GetType().GetProperty("Id",Flags)!=null?Prop(role,"Id"):Field(role,"Id"));
+ }
  static void CheckShaftRoleChoices(IEnumerable roles,string context,string savedRole=null){
-  var ids=roles.Cast<object>().Select(role=>(string)Field(role,"Id")).ToList();
+  var ids=roles.Cast<object>().Select(RoleId).ToList();
   var retained=new[]{"drive_shaft","shaft_carrier","fl_upper_wishbone","fl_wheel","brake","panel","accessory"};
   var legacyBrakes=new[]{"fl_brake","fr_brake","rl_brake","rr_brake"};
   Check(retained.All(ids.Contains)&&LegacyShaftRoles.Concat(legacyBrakes).Where(role=>role!=savedRole).All(role=>!ids.Contains(role)),
@@ -114,9 +118,9 @@ public static class ProjectWorkspaceTest {
     try{
      var role=(ComboBox)Named(dialog,"NewGroupRole");
      CheckShaftRoleChoices(role.Items,"New CAD group");
-     initialRole=(string)Field(role.SelectedItem,"Id");
+     initialRole=RoleId(role.SelectedItem);
      var create=All(dialog).OfType<Button>().Single(b=>b.Text=="Create new group");
-     if(chosenRole!=null)role.SelectedItem=role.Items.Cast<object>().Single(item=>(string)Field(item,"Id")==chosenRole);
+     if(chosenRole!=null)role.SelectedItem=role.Items.Cast<object>().Single(item=>RoleId(item)==chosenRole);
      if(name==null)dialog.Close();
      else{
       ((TextBox)Named(dialog,"NewGroupName")).Text=name;
@@ -1011,8 +1015,22 @@ public static class ProjectWorkspaceTest {
     foreach(var list in new[]{owner,connections}){
      var page=inspector.TabPages.Cast<TabPage>().Single(p=>All(p).Contains(list));inspector.SelectedTab=page;Pump(65);
      Check(split.Panel1Collapsed&&list.Visible&&list.Height>110&&list.Bottom<=list.Parent.ClientSize.Height&&
-       list.Parent.Controls.OfType<Label>().All(l=>l.Bottom<=list.Top),"attachment list fills its pane without covering text at "+size);
+       list.Parent.Controls.OfType<Label>().All(l=>l.Bottom<=list.Top),list.Name+" fills its pane without covering text at "+size+
+       " with bounds "+list.Bounds+" in "+list.Parent.ClientSize+" and labels ending at "+
+       string.Join(", ",list.Parent.Controls.OfType<Label>().Select(l=>l.Bottom)));
      Check(list.Items.Count>=45,"saved attachment rows remain reachable");
+     if(list==connections){
+      var feedback=(TextBox)Named(workflow,"SavedFastenerPreviewStatus");
+      var message=feedback.Text;
+      try{
+       feedback.Text=string.Join(System.Environment.NewLine,Enumerable.Repeat("Preview unavailable. The saved point belongs to another configuration.",6));
+       list.Parent.PerformLayout();
+       Check(feedback.ReadOnly&&feedback.Multiline&&feedback.ScrollBars==ScrollBars.Vertical&&
+        feedback.Visible&&feedback.Height>=2*feedback.Font.Height&&feedback.Bottom<=list.Top&&
+        list.Height>110&&list.Bottom<=list.Parent.ClientSize.Height,
+        "long preview diagnostics stay scrollable above the fastener list at "+size);
+      }finally{feedback.Text=message;}
+     }
      if(list==connections)Check(autoConnect.CanSelect&&autoConnect.TabStop&&FitsCaption(autoConnect),
       "Auto-connect fits and accepts keyboard focus at "+size);
      if(list==owner)list.ClearSelected();
@@ -2263,7 +2281,19 @@ public static class ProjectWorkspaceTest {
   sketch.Insert3DSketch(true);
   model.ClearSelection2(true);
   Check(point.Select4(false,((SelectionMgr)model.SelectionManager).CreateSelectData()),"selected the fixture's CAD point for the shared shaft centre");
-  ((Button)Named(panel,"DrivelineCaptureCentre")).PerformClick();
+  var capture=(Button)Named(panel,"DrivelineCaptureCentre");
+  var deadline=DateTime.UtcNow.AddSeconds(5);
+  while(!capture.Enabled&&DateTime.UtcNow<deadline)Pump(30);
+  Check(capture.Enabled,"the native selection probe enables shaft centre capture");
+  model.ClearSelection2(true);
+  deadline=DateTime.UtcNow.AddSeconds(5);
+  while(capture.Enabled&&DateTime.UtcNow<deadline)Pump(30);
+  Check(!capture.Enabled,"clearing the CAD selection disables shaft centre capture again");
+  Check(point.Select4(false,((SelectionMgr)model.SelectionManager).CreateSelectData()),"reselected the shaft centre");
+  deadline=DateTime.UtcNow.AddSeconds(5);
+  while(!capture.Enabled&&DateTime.UtcNow<deadline)Pump(30);
+  Check(capture.Enabled,"the next CAD selection re-enables capture after the probe returns");
+  capture.PerformClick();
   Pump(80);
   var saved=ReadAttachmentProject(project,(string)Prop(project,"FilePath"));
   var savedRear=((IList)Prop(Field(saved,"Driveline"),"Shafts")).Cast<object>().Single(s=>Equals(Prop(s,"Id"),Prop(rear,"Id")));

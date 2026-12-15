@@ -22,6 +22,58 @@ PIPELINE = Path(os.environ.get("BEAMNG_CAD_BENCHMARK_PIPELINE_ROOT",ROOT)).resol
 
 
 class AnalyticMomentTests(unittest.TestCase):
+    def test_wheel_setup_keeps_original_geometry_and_support_policy(self):
+        from prepare_balanced_roadster import prepare
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "setup"
+            prepare(output, wheel_setup=True)
+            original, revised = output / "original", output / "capture"
+            expected = benchmark.read(original / "definition.json")
+            expected["parameters"].update(tire_pressure_psi=24., front_alignment_toe_in_deg=.5)
+            self.assertEqual(expected, benchmark.read(revised / "definition.json"))
+            self.assertEqual(benchmark.read(output / "study.json"), benchmark.read(original / "recipe.json"))
+            for name in ("frame", "geometry"):
+                def inventory(root):
+                    return {f.relative_to(root): benchmark.digest(f) for f in (root / name).rglob("*") if f.is_file()}
+                self.assertEqual(inventory(original), inventory(revised))
+
+    def test_study_publishes_new_inputs_and_keeps_the_frame(self):
+        from prepare_balanced_roadster import prepare
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "design"
+            original_cwd = Path.cwd()
+            result = prepare(output)
+            self.assertEqual(Path.cwd(), original_cwd)
+            capture = output / "capture"
+            self.assertEqual(result["snapshot"], benchmark.digest(capture / "capture.json"))
+            original = benchmark.read(output / "original/definition.json")
+            study = benchmark.read(capture / "definition.json")
+            self.assertEqual(study["fixed_mounts"], original["fixed_mounts"])
+            self.assertEqual(study["parameters"], original["parameters"] | dict(
+                minimum_loaded_node_kg=1.5, minimum_wheel_support_node_kg=2.))
+            self.assertEqual(benchmark.digest(output / "original/frame/receipt.json"),
+                             benchmark.digest(capture / "frame/receipt.json"))
+            with self.assertRaises(FileExistsError):
+                prepare(output)
+
+    def test_balanced_study_keeps_original_capture_mounts_and_mass(self):
+        from prepare_balanced_roadster import balanced_recipe
+        with zipfile.ZipFile(FIXTURE / "capture.zip") as archive:
+            mounts = json.loads(archive.read("definition.json"))["fixed_mounts"]["engine"]
+        original = benchmark.read(FIXTURE / "recipe.json")
+        before = benchmark.analytic_expectations(original)["assembly"]
+        revised = balanced_recipe(original, mounts)
+        self.assertEqual(original, benchmark.read(FIXTURE / "recipe.json"))
+        self.assertNotEqual(benchmark.verify_recipe(revised), benchmark.verify_recipe(original))
+        after = benchmark.analytic_expectations(revised)["assembly"]
+        self.assertGreater(before["center_m"][0], .006)
+        np.testing.assert_allclose(after["center_m"], [0, *before["center_m"][1:]], atol=1e-12, rtol=0)
+        self.assertAlmostEqual(before["mass_kg"], after["mass_kg"], places=11)
+        self.assertEqual([a["id"] for a, b in zip(original["components"], revised["components"])
+                          if a != b], ["engine"])
+        with self.assertRaisesRegex(ValueError, "mounts"):
+            balanced_recipe(original, [[1., 0., 0.], *mounts[1:]])
+
     def test_native_contract_volume_area_perimeter_and_unit_mass(self):
         # Independent simple dimensions give closed-form contract entries
         # [3:6] = [volume, boundary area, unit-density mass] for solids;
