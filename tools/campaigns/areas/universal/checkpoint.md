@@ -10,7 +10,7 @@ Prepare and calibrate from reviewed neutral materials, keep the graph and fixtur
 
 ## Evidence and resumption
 
-After physical intake landed in [#167](https://github.com/mcneds/BeamNG.cad/pull/167) at `4f560399f7e718e861543c8a3651c7d8baebffe0`, both hosts still matched on 41 entries at each height. Only the seat default changed between heights. Keep the reviewed definition bytes unchanged for a camera-only edit.
+After physical intake landed in [#167](https://github.com/mcneds/BeamNG.cad/pull/167) at `4f560399f7e718e861543c8a3651c7d8baebffe0`, both hosts still matched on 41 entries at each height. Only the seat default changed between heights. Keep the reviewed definition bytes unchanged for a camera-only edit. The [handbook walkthrough](../../../../website/src/content/docs/contributors/vehicle-workspace.md) and assignment controls now explain the difference between sharing a position and reflecting it. The Windows test found accessible descriptions on all eight assignment controls and resolved the short list in three batch actions.
 
 Repeated the cross-host check after [#163](https://github.com/mcneds/BeamNG.cad/pull/163) landed at `24a2f86d01b5dd075255907173174bfd39f40cf9`. The add-in loaded the shared controls assembly with COM registration disabled. Package contents still matched at both heights with the same displacement. The shared application, controls and standalone workspace builds each refused an injected SolidWorks interop reference. The guided example still resolved 70 requests from 46 rows.
 

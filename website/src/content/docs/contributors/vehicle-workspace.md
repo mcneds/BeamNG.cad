@@ -35,7 +35,7 @@ $pin = (Get-FileHash $project).Hash.ToLowerInvariant()
 python -B $cli assign $project "$example/reduced-setup.json" "$example/reviewed.json" --snapshot $pin --executable "$bin/VehicleWorkspace.exe"
 ```
 
-The list shows the request, its physical owner and the proposed source. Selecting an unresolved row highlights the owner. Inspect each batch before accepting it.
+The list shows the request, its physical owner and the proposed source. Selecting an unresolved row highlights the owner. Hover over an assignment action for help or read its accessible description. Check the proposed sources and the count on each button before accepting a batch.
 
 | Action | Roadster result |
 | --- | --- |

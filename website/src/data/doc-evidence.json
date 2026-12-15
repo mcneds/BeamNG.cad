@@ -1208,7 +1208,7 @@
         "beamng.cad/Preparation/VehicleConfiguration.cs": "33ecb60d8f6e1fe1deea4435495b90fc0d90beee692dad75a6b0c5832b551a6d",
         "beamng.cad/Shared/Application/SeatCameraRules.cs": "b84c28c0f5665816edbf6e4b9d3f3829f0398604970c4685feb1c892a70b12fe",
         "beamng.cad/Shared/Controls/SeatCameraEditor.cs": "d8c6b48351699a020a811c89e004f65a55184f8b677a96a04295dedff23ff154",
-        "beamng.cad/Standalone/PointAssignmentPanel.cs": "bf8db1fada83171a7eed9eea39f752e969448d6eccdd8b4cf8936382d413601d",
+        "beamng.cad/Standalone/PointAssignmentPanel.cs": "8a2fad3271f1536e5e80367ffa423811376c49372a82e511775d1b58e65ffa73",
         "beamng.cad/Standalone/PointBrowser.cs": "f3b0c5e3eabde979983fb1edf8927da5249897eff3ec2ea7f7997ec79ac841cc",
         "beamng.cad/Standalone/Workspace.cs": "030b6b4a51473acafb012a9d8a486a107708a57bc15d1e2a2010781a3bf06d24",
         "beamng.cad/Standalone/neutral.py": "a9434e2ee28836190fa3d9123b02e39c9dc304cacd6fbd2e635d68101676872e",
