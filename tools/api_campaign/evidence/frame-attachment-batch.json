@@ -1,0 +1,60 @@
+{
+  "gate": "frame-attachment-batch",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "66e0c12333a3189d57567006887a6c8950df82bf",
+  "base": "ca2069fbaf172ee5da7060652d73ed270f25d988",
+  "run": "api-linked-20261215-015233-257876f1",
+  "assemblySha256": "9bb989e0db4fac6a188df2f9b97f9b33782592e020524db922537eb7f6349937",
+  "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+  "receiptSha256": "b9921487b46d22895bccc37e313d6cf548eae83e241d0c2e135a869b119bf08d",
+  "operations": {
+    "frame.inspectAttachments": [
+      "frame-attachments"
+    ],
+    "frame.saveAttachments": [
+      "save-all"
+    ]
+  },
+  "checks": [
+    "Inactive Windows desktop, managed assembly and registration disabled. Compared inspection, edited states, new project revision, backups and reopened rows through the production checklist and separate public client. Identical names, hidden choices, a fixed accessory and welded panel with pending review. Unchanged choices retained both file hashes.",
+    "Rejected an invalid batch, unknown mode, version, group and project, stale assembly before saving a filtered batch, changed project and configuration, cancellation and locked file. Compared both files and checked no CAD writes or loads.",
+    "Refused to attach a parent without its separate child and refused to release the child alone. Retained the saved fastener when attaching both. Returned one independent group to separate mode without changing the panel."
+  ],
+  "navigation": {
+    "control": "fastener-settings",
+    "coverage": "interface",
+    "fixture": "tools/Test-ProjectWorkspace.ps1",
+    "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
+  },
+  "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate.",
+  "connectionOwner": {
+    "applicationRevision": "80a8deb648393c4eb544c0d9a684f11c8f0681d7",
+    "base": "ca2069fbaf172ee5da7060652d73ed270f25d988",
+    "run": "api-linked-20261215-015624-741c3422",
+    "assemblySha256": "e2266fba2c3f88c98d0481f82907c2a1bb43cead5e5f404636971fd657284388",
+    "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+    "receiptSha256": "a53274d0b6af828aa946936a29c7cb854b00749871bcbb55de98c5c1b385463c",
+    "operations": {
+      "frame.inspectAttachments": [
+        "frame-attachments"
+      ],
+      "frame.saveAttachments": [
+        "save-all"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, managed assembly and registration disabled. Compared inspection, edited states, new project revision, backups and reopened rows through the production checklist and separate public client. Identical names, hidden choices, a fixed accessory and welded panel with pending review. Unchanged choices retained both file hashes.",
+      "Rejected an invalid batch, unknown mode, version, group and project, stale assembly before saving a filtered batch, changed project and configuration, cancellation and locked file. Compared both files and checked no CAD writes or loads.",
+      "Refused to attach a parent without its separate child and refused to release the child alone. Retained the saved fastener when attaching both. Returned one independent group to separate mode without changing the panel.",
+      "Repeated both clients, grouped fastener visibility, viewport and row coverage in the workspace, button help, document context and frame reopen with AttachmentModes wired to vehicle-connections documentation."
+    ],
+    "navigation": {
+      "control": "fastener-settings",
+      "coverage": "interface",
+      "fixture": "tools/Test-ProjectWorkspace.ps1",
+      "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
+    },
+    "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
+  }
+}

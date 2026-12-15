@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Frame attachment choices are keyed by group ID. Save hidden drafts together and keep the fastener for a return to separate mode. Weld declaration and contact approval are distinct. [Decision](evidence/frame-attachment-batch.json)
 - Frame capture, reset and removal affect the active preparation. Compare the separate project bytes and the other configuration independently. Reject changes during modal confirmation or a delayed save. [Decision](evidence/frame-edit-definition.json)
 - Pin the displayed preparation revision. A replacement can have a new frame ID while the project keeps the same component ID. Compare both, then check the expanded solids against their occurrences. [Decision](evidence/frame-use-saved.json)
 - The first editor/client comparison retained points 0.667248 m off the hinge. The production resolver refused both. Check the reflected or captured site against the 0.0001 m limit and verify the effective endpoint axis with the worker. [Regression procedure](README.md#compare-reviewed-joint-bindings)
