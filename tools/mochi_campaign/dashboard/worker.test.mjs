@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {handle, CampaignStore} from "./worker.mjs";
 import {refreshRegistry} from "./registry.mjs";
 
@@ -162,6 +163,89 @@ test("pinned registration keeps the complete snapshot after every rejected refre
     return Response.json({...publicRepository, private:true, visibility:"private"});
   }), /requires its configured public repository/);
   assert.deepEqual(await (await storedRegistry()).json(), saved);
+});
+
+test("the workstation publisher updates only the registry after validating a complete pinned report", async () => {
+  const bound = {...env, CAMPAIGN:isolatedStores()};
+  const path = "/api/publish/campaign-registry";
+  const observed = "2026-12-01T12:00:00Z";
+  const later = "2026-12-01T12:05:00Z";
+  function packet(timestamp, marker) {
+    const trees = {};
+    const blobs = {};
+    const objectId = (kind, bytes) => createHash("sha1").update(kind + " " + bytes.length + "\0").update(bytes).digest("hex");
+    function blob(value) {
+      const data = Buffer.from(value);
+      const sha = objectId("blob", data);
+      blobs[sha] = data.toString("base64");
+      return sha;
+    }
+    function tree(rows) {
+      const data = Buffer.concat(rows.flatMap(([mode, name, sha]) => [
+        Buffer.from(mode + " " + name + "\0"), Buffer.from(sha, "hex"),
+      ]));
+      const sha = objectId("tree", data);
+      trees[sha] = data.toString("base64");
+      return sha;
+    }
+    const directory = (name, sha) => tree([["40000", name, sha]]);
+    const areaTree = id => tree([
+      ["100644", "campaign.json", blob(JSON.stringify({
+        id, version:1, archived:false, goal:"Maintain the handbook", acceptance:"Verify public evidence",
+        checkpoint:"tools/campaigns/areas/" + id + "/checkpoint.md", procedure:"tools/campaigns/campaign.py",
+        paths:["tools/campaigns/areas/" + id + "/*"], sharedPaths:[], checks:[], reviewers:[],
+        autoMerge:true, warnHours:24, warnPaths:30, maxOpen:1, integration:null,
+      }))],
+      ["100644", "checkpoint.md", blob("# Checkpoint\n\nNext outcome: Review the guide.")],
+    ]);
+    const handbook = areaTree("handbook");
+    const workflow = areaTree("workflow");
+    const areas = tree([["40000", "handbook", handbook], ["40000", "workflow", workflow]]);
+    const root = directory("tools", directory("campaigns", tree([
+      ["40000", "areas", areas], ["100644", "campaign.py", blob("Campaign workflow")],
+    ])));
+    const commit = Buffer.from("tree " + root + "\n\n" + marker);
+    const revision = objectId("commit", commit);
+    const rows = ["handbook", "workflow"].map(id => ({
+      id, setup:"registered", goal:"Maintain the handbook", acceptance:"Verify public evidence",
+      archived:false, implementation:null, verified:[],
+      checkpoint:{url:"https://github.com/mcneds/BeamNG.cad/blob/" + revision + "/tools/campaigns/areas/" + id + "/checkpoint.md",
+        summary:["Next outcome: Review the guide."]},
+    }));
+    return {payload:{digest:revision, observed:timestamp, proof:{commit:commit.toString("base64"), trees, blobs}},
+      snapshot:{revision, areas:rows}, workflow};
+  }
+  const record = ({payload, snapshot}) => ({digest:payload.digest, observed:payload.observed, snapshot});
+  const send = (value, headers = {Authorization:"Bearer " + env.MOCHI_PUBLISH_TOKEN}) =>
+    handle(req(path, {method:"POST", headers, body:JSON.stringify(value)}), bound);
+  const stored = name => bound.CAMPAIGN.getByName(name).fetch("https://store/latest").then(reply => reply.json());
+  const first = packet(observed, "first");
+  const next = packet(later, "next");
+  assert.equal((await send(first.payload, {cookie:await ownerCookie()})).status, 403);
+  const accepted = await send(first.payload);
+  assert.equal(accepted.status, 204);
+  assert.equal(accepted.headers.get("X-Campaign-Registry-Digest"), first.payload.digest);
+  assert.deepEqual(await stored("campaign-registry"), record(first));
+  assert.equal((await send({digest:next.payload.digest, observed:later})).status, 400);
+  const partial = structuredClone(next.payload);
+  delete partial.proof.trees[next.workflow];
+  assert.equal((await send(partial)).status, 400);
+  const unproven = {...next.payload, proof:{...next.payload.proof, commit:first.payload.proof.commit}};
+  assert.equal((await send(unproven)).status, 400);
+  const forged = structuredClone(next.payload);
+  const checkpoint = Object.keys(forged.proof.blobs).find(sha =>
+    Buffer.from(forged.proof.blobs[sha], "base64").toString().startsWith("# Checkpoint"));
+  forged.proof.blobs[checkpoint] = Buffer.from("A forged checkpoint").toString("base64");
+  assert.equal((await send(forged)).status, 400);
+  const invented = structuredClone(next.snapshot);
+  invented.areas[0].checkpoint.url += ".missing";
+  assert.equal((await send({...next.payload, snapshot:invented})).status, 400);
+  assert.deepEqual(await stored("campaign-registry"), record(first));
+  assert.equal((await send(next.payload)).status, 204);
+  assert.equal((await send(first.payload)).status, 409);
+  assert.equal((await send({...next.payload, observed})).status, 409);
+  assert.deepEqual(await stored("campaign-registry"), record(next));
+  for (const name of ["mochi", "architecture", "campaign-work"]) assert.equal(await stored(name), null);
 });
 
 test("an API roadmap upgrade preserves accepted evidence and refuses inconsistent or opaque updates", async () => {
