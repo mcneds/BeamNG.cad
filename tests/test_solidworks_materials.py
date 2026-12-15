@@ -27,6 +27,26 @@ def material(identity='a', **values):
 
 
 class MaterialTests(unittest.TestCase):
+    def test_neutral_material_cannot_be_relabelled_as_cad(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            body = material(source_kind='reviewed_neutral', provenance='Synthetic test')
+            path = self.snapshot(root, [body])
+            with self.assertRaisesRegex(ValueError, 'mislabeled'):
+                load_snapshot(path)
+            record = dict(format='beamng.cad.neutral-materials', version=1, units='SI', bodies=[body])
+            write_json(path, record)
+            self.assertEqual(load_snapshot(path, ['a'])['a'], body)
+            for name in ('  ', {'name': 'steel'}, True, ['steel'], None):
+                with self.subTest(name=name):
+                    write_json(path, dict(record, bodies=[dict(body, name=name)]))
+                    with self.assertRaisesRegex(ValueError, 'invalid neutral material name'):
+                        load_snapshot(path)
+            for change in (dict(provenance='  '), dict(provenance=True), dict(source_kind='cad')):
+                write_json(path, dict(record, bodies=[dict(body, **change)]))
+                with self.assertRaisesRegex(ValueError, 'neutral material provenance'):
+                    load_snapshot(path)
+
     def snapshot(self, root, records):
         path=root/'material-snapshot.json'
         write_json(path, dict(format='solidworks-body-materials', version=1, units='SI', bodies=records))

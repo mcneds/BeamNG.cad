@@ -239,3 +239,92 @@ python -B $cli check-intake "$intake/reviewed.json" "$intake/engineering.json" -
 Review at least three separated, non-collinear frame mounts for each fixed physical component, including the rack and engine. Keep moving shafts and suspension parts out of the fixed mount list. The supported shafts need at least 1 mm between endpoints and positive plunge below half that span. Intermediate carriers and separate brake mounting contracts are outside this adapter. Use a rigid parent for positive visual mass. An endpoint-only approximation cannot carry the additional inertia tensor.
 
 The [static reference check](check_frame_reference.py) uses the benchmark's synthetic material, the recorded load cases and the original frame node positions. It extracts member sections from the new neutral geometry. The relative limit of one part per million allows exporter and solver rounding for the same discretization. This comparison measures compliance and first-yield force. It cannot establish in-game failure behavior.
+
+## Calibrated neutral generation
+
+Use the assigned project from [Guided point assignments](#guided-point-assignments) and the [body review](#reviewed-body-properties-and-vehicle-intake). The [generator](../../../../beamng.cad/Standalone/neutral_generation.py) prepares the production tube-frame reference, graph and mount fixtures. This operation also needs Blender and a CGAL Python executable. Inspecting files, editing a saved camera and comparing the sealed package need neither.
+
+### Review a vehicle
+
+Include a `material` object in each measured body record before attaching properties. Specify a name, provenance, `model` of `linear_isotropic`, density in `density_kg_m3`, elastic and shear moduli in `young_pa` and `shear_pa`, `poisson`, `yield_pa` and `ultimate_pa`. Density must match the reviewed body. The [material adapter](../../../../beamng.cad/Standalone/neutral_materials.py) records the body, configuration and source hashes as reviewed neutral inputs. The add-in's native material editor still requires a SolidWorks assignment.
+
+Supply engineering settings for the reviewed project, including `project_snapshot`, the vehicle identity and the `hull`, `profile` and `vehicle_info` records shown in [the example](produce_roadster.py). The importer uses your declared source axes and origin. The worker maps normalized assembly coordinates `(x, y, z)` to vehicle coordinates `(x, -z, y)`. Set `$project`, `$settings`, `$blender` and `$cgal` to the respective file paths. Use a new output folder for each stage.
+
+```powershell
+$generator = 'beamng.cad/Standalone/neutral_generation.py'
+$pin = (Get-FileHash $project).Hash.ToLowerInvariant()
+$stage = Join-Path $run 'staged'
+python -B $generator prepare $project $stage --snapshot $pin --settings $settings --blender $blender --cgal $cgal
+if ($LASTEXITCODE) { throw 'Preparation failed' }
+```
+
+Keep the returned preparation hash. Review `generation/review.json` against the intended graph, support and load nodes, directions and cut. If any are unsuitable, stop and correct the inputs. After review set `$approval` to the SHA-256 of the file you reviewed and `$preparation` to the preparation hash. Leave the staged files in place. They include absolute references used by the production worker.
+
+```powershell
+python -B $generator generate $project "$run/output" --snapshot $pin --prepared $stage --preparation $preparation --approve-review $approval --cgal $cgal
+if ($LASTEXITCODE) { throw 'Calibration or generation failed' }
+Get-Content "$run/output/result.json"
+```
+
+Inspect `output/generation/study/calibration-study.json` for individual responses. `output/calibrated.json` points to the completed frame. The vehicle receipt in `output/vehicle/static_frame_build.json` identifies the package. The offline fit checks numerical limits. Optimizer termination, local reference agreement and in-game qualification have separate results. A changed mass, material or resolved pickup needs a fresh preparation. For order-only reimports use the new project hash with the original preparation and review.
+
+### Reproduce the comparison
+
+Use Windows x64 with the [benchmark environment](../../../benchmarks/README.md#verify-a-fresh-checkout), one Haswell OpenBLAS thread, Python hash seed zero and Blender 4.3.2. Set `$blender` and `$cgal` as above. Use `$area`, `$run` and `$example` from the assignment check. The test's approval applies only to the exact reviewed synthetic graph and fixtures. It stops if their hash changes.
+
+```powershell
+$build = Join-Path $run 'neutral-build'
+python -B "$area/produce_roadster.py" "$example/reduced-assigned.json" $build --blender $blender --cgal $cgal
+if ($LASTEXITCODE) { throw 'Check the generation log and fixture review' }
+python -B "$area/check_generation.py" "$build/measured.json" "$build/staged" "$run/guards"
+if ($LASTEXITCODE) { throw 'Calibration invalidation failed' }
+$benchmark = 'tools/benchmarks/vehicle_benchmark.py'
+python -B $benchmark export "$run/control-input"
+if ($LASTEXITCODE) { throw 'Analytic export failed' }
+python -B $benchmark calibrate "$run/control-input" "$run/control-frame" --blender $blender --cgal $cgal
+if ($LASTEXITCODE) { throw 'Analytic calibration failed' }
+$control = "$run/control-frame/project.json"
+python -B beamng.cad/FramePipeline/component_worker.py vehicle --project $control --source-project $control --output "$run/control" --cgal $cgal
+if ($LASTEXITCODE) { throw 'Control generation failed' }
+python -B "$area/compare_vehicle.py" "$build/result/vehicle" "$run/control" "$run/fresh.json"
+```
+
+The analytic control exports directly from the public recipe without the neutral importer. The [comparison](compare_vehicle.py) reports both physical hashes and requires identical payload names and file bytes. For physical snapshots it ignores only declaration provenance and template category ordering. Discrete fields and template coordinates must match exactly. For other floating-point arithmetic it allows the larger of `1e-15` in field units and `1e-12` times the reference magnitude to cover numerical roundoff. This tolerance cannot excuse a changed package entry. ZIP timestamps are outside the comparison.
+
+Repeat the comparison with a separately rebuilt [historical benchmark](../../../benchmarks/README.md) vehicle directory containing `static_frame_build.json`, using a fresh report path. Keep its producer check and result distinct. A difference in even one support beam fails the historical comparison.
+
+### Compare the packaged workers
+
+Build the add-in in an isolated directory with registration disabled. Use the benchmark interpreter for build-time actions.
+
+```powershell
+$addin = Join-Path $run 'addin'
+$python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
+dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:OutputPath=$addin" "-p:ActionGeneratorPython=$python"
+if ($LASTEXITCODE) { throw 'Add-in build failed' }
+```
+
+The [bundle check](check_bundle.py) compares seven source hashes, removes inherited Python module paths for subprocesses and replays the reviewed preparation with the deployed calibration, customization and vehicle workers. It requires identical physical hashes before normalization and identical package contents. It does not open SolidWorks or edit CAD assignments.
+
+```powershell
+python -B "$area/check_bundle.py" $build $addin "$run/bundle" $cgal
+if ($LASTEXITCODE) { throw 'Packaged worker comparison failed' }
+```
+
+Run the [cross-host seat regression](#cross-host-seat-regression) on this new calibration. Supply the project explicitly so that the test starts from the imported Roadster. Inspect `neutral-hosts/parity.json` against the same displacement and package limits as the prepared example.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$area/Test-HostCamera.ps1" -AddinDirectory $addin -WorkDirectory "$run/neutral-hosts" -Project "$build/result/calibrated.json" -Python $python -Cgal $cgal
+if ($LASTEXITCODE) { throw 'Cross-host comparison failed' }
+```
+
+To isolate a historical graph discrepancy, compare each raw frame with the sealed graph. Run this separately from package comparison. A nonzero exit and a completed report identify differing node positions, beam endpoints or ordered torsion constraints. Reversing an axis leaves the theoretical lever length unchanged. The report includes the two computed minimum lever lengths and their local floating-point spacing.
+
+For a reversed axis with identical points, the report also shows how the two scores change if each three-coordinate squared norm uses a fused multiply-add per coordinate. The diagnostic evaluates each product plus the running sum as an exact fraction before rounding to binary64. The cross products and candidate endpoints stay fixed. This sensitivity check cannot identify the historical processor or relax the topology comparison.
+
+```powershell
+python -B "$area/compare_bracing.py" "$build/staged/generation/source/mochi_raw.jbeam" "$run/neutral-graph.json"
+python -B "$area/compare_bracing.py" "$run/control-frame/generation/source/mochi_raw.jbeam" "$run/control-graph.json"
+```
+
+The Windows CI [material check](check_materials.py) exercises body coverage, missing properties, invalid names, provenance, inconsistent density, invalid stiffness and tensile strength before mesh preparation. Keep the full generation, bundle and historical graph checks in a development environment with Blender and CGAL.

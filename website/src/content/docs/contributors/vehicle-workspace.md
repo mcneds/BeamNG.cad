@@ -7,6 +7,8 @@ sidebar:
 
 Use the Windows workspace to inspect an assembly and review the points that each component needs. A **raw import** starts with mesh files and named measurements. A **prepared capture** already has component IDs, physical assignments and a calibrated frame. The seat editor uses the prepared capture.
 
+For a prepared vehicle, [install the Windows desktop](/start/install/#open-a-prepared-vehicle-without-solidworks) to view, edit and export a capture with the bundled workers. The source workflow below also supports raw inputs.
+
 ## Try the shorter point list
 
 Run these commands from the repository root in Windows PowerShell. Use a .NET SDK with .NET Framework 4.7.2 build support and the [Roadster Python environment](https://github.com/mcneds/BeamNG.cad/blob/main/tools/benchmarks/README.md#verify-a-fresh-checkout) on PATH. The checks run without SolidWorks or BeamNG.
@@ -70,6 +72,12 @@ python -B $cli open $raw --snapshot $receipt.snapshot --executable "$bin/Vehicle
 The axis points from the first named point to the second. If two names share a position, choose the intended name when picking. The mesh supplies shape. You still need to identify the physical components and supply their mass properties.
 
 Use the [assignment procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#guided-point-assignments) to prepare your own setup. Select the template categories, tag each occurrence and declare each fixed mount's parent and child. Keep saved revisions outside the export folder. Run `reimport` against the most recent reviewed project to inspect changed bodies and points before repairing held assignments.
+
+## Generate from a reviewed import
+
+After assigning the points, check the mass, center of mass, inertia and [material properties](/concepts/calibration/#where-material-properties-come-from) for each body. Keep the measurements tied to the body ID and mesh hash. Review the component methods, joints and fixed mounts before preparing the frame.
+
+Use the [standalone generation commands](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#calibrated-neutral-generation) to prepare the graph, inspect its supports and loads, approve the review and generate the package. A changed pickup, mass or material requires fresh preparation. In the result, check the optimizer status and individual load cases separately from the numerical limit. A generated package can still be diagnostic.
 
 ## Edit the same seat setting in both hosts
 
