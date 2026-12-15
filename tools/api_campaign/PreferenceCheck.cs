@@ -58,9 +58,13 @@ public static class PreferenceCheck
     static void Match(string folder,string path,string expected,PreferenceReceipt client,object ui)
     {
         var saved=(PreferenceReceipt)Get(ui,"LastPreferenceReceipt");
-        Require(saved!=null && saved.Version==1 && saved.Operation=="settings.apply" &&
-            saved.SavedSha256==Digest(path) && saved.PreviousSha256==Digest(path+".bak") &&
-            saved.CleanupPending.Length==0 && Json.Serialize(saved)==Json.Serialize(client),"Different saved receipts");
+        Require(saved!=null, "Application produced no settings receipt");
+        Require(saved.Version==1 && saved.Operation=="settings.apply", "Unexpected settings receipt contract");
+        Require(saved.SavedSha256==Digest(path), "Saved settings digest does not match receipt");
+        Require(saved.PreviousSha256==Digest(path+".bak"), "Backup digest does not match receipt");
+        Require(saved.CleanupPending.Length==0, "Settings receipt reported pending cleanup");
+        Require(Json.Serialize(saved)==Json.Serialize(client),
+            "Different saved receipts. Application "+Json.Serialize(saved)+" Client "+Json.Serialize(client));
         Require(expected==Inventory(folder),"Different settings, choices or backup bytes");
         File.WriteAllText(Path.Combine(folder,(client.BuildDirectoryChecked?"build":"apply")+".receipt.json"),Json.Serialize(saved));
     }
@@ -150,7 +154,9 @@ public static class PreferenceCheck
                 Match(folder,path,expected,client,editor);
                 var display=editor.Controls.Find("BuildDirectory",true).Single();
                 Require(display.Text==output && Directory.Exists(output) && !Directory.EnumerateFileSystemEntries(output).Any(),"Build selection");
-                result=Path.Combine(path,"cannot-create");
+                string blocked=Path.Combine(folder,"blocked-output.txt");
+                File.WriteAllText(blocked,"not a directory");
+                result=Path.Combine(blocked,"cannot-create");
                 before=Inventory(folder);
                 foreach(var ui in new[]{false,true})
                 {
@@ -165,6 +171,39 @@ public static class PreferenceCheck
                     Require(before==Inventory(folder) && display.Text==output && (string)Get(settings,"FrameOutput")==output &&
                         (!ui || Get(editor,"LastPreferenceReceipt")==null),"Failed build directory changed saved or visible state");
                 }
+
+                var reloaded=Path.Combine(folder,"reloaded-output");
+                WorkstationPreferences.Apply(WorkstationPreferences.Inspect(path),edit(reloaded));
+                Call(editor,"RefreshBuildPreferences");
+                var activeSettings=Field(editor,"settings");
+                Require(display.Text==reloaded && (string)Get(activeSettings,"FrameOutput")==reloaded,
+                    "Frame reloaded preferences without showing the current directory");
+                foreach(var next in new[]{"after-reload-1","after-reload-2"})
+                {
+                    var initial=display.Text;
+                    var review=WorkstationPreferences.Inspect(path);
+                    result=Path.Combine(folder,next);
+                    Set(editor,"PickBuildDirectory",new Func<string,string>(hint=>{
+                        Require(hint==initial,"Picker starts at the wrong build directory");
+                        return result;
+                    }));
+                    Click(editor,choose);
+                    var receipt=(PreferenceReceipt)Get(editor,"LastPreferenceReceipt");
+                    Require(receipt!=null && receipt.ReviewedSha256==review.Sha256 &&
+                        receipt.SavedSha256==Digest(path) && Directory.Exists(result) &&
+                        display.Text==result && (string)Get(activeSettings,"FrameOutput")==result,
+                        "Repeated build directory choice after reload was not saved");
+                }
+                string displayed=display.Text;
+                WorkstationPreferences.Apply(WorkstationPreferences.Inspect(path),edit(Path.Combine(folder,"other-editor")));
+                before=Inventory(folder);
+                result=Path.Combine(folder,"stale-attempt");
+                Set(editor,"PickBuildDirectory",new Func<string,string>(_=>result));
+                Click(editor,choose);
+                Require(Get(editor,"LastPreferenceReceipt")==null && display.Text==displayed &&
+                    ((Control)Field(editor,"status")).Text.Contains("stale_settings") &&
+                    before==Inventory(folder) && !Directory.Exists(result),
+                    "Frame overwrote a competing output edit after reload");
             }
         }
         Console.WriteLine("PASS Build directory, cancellation, write probe and late failure rollback");
@@ -236,6 +275,78 @@ public static class PreferenceCheck
         Console.WriteLine("PASS concurrent path pair, new store and no-op");
         Console.WriteLine("PASS settings and project choices intact");
     }
+    static void ReservedOutputs(string folder)
+    {
+        var aliases=Path.Combine(folder,"aliases");
+        var path=Path.Combine(aliases,"stores","reserved.xml");
+        foreach(var storeExists in new[]{false,true})
+        {
+            if(storeExists)
+                WorkstationPreferences.Apply(WorkstationPreferences.Inspect(path),
+                    new Dictionary<string,string>{{"SaveBuildReports","true"}});
+            var review=WorkstationPreferences.Inspect(path);
+            var before=Inventory(folder);
+            var directories=Directory.GetDirectories(aliases,"*",SearchOption.AllDirectories).OrderBy(x=>x).ToArray();
+            foreach(var file in new[]{path,path+".bak",path+".projects.xml",path+".projects.xml.bak"})
+            foreach(var candidate in new[]{file,Path.Combine(file,"nested"),
+                Path.Combine(aliases,"store-alias",Path.GetFileName(file)),
+                Path.Combine(aliases,"store-alias",Path.GetFileName(file),"nested")})
+            foreach(var probe in new[]{false,true})
+                Reject(()=>WorkstationPreferences.Apply(review,
+                    new Dictionary<string,string>{{"FrameOutput",candidate}},probe),"invalid_path");
+
+            Require(before==Inventory(folder) && directories.SequenceEqual(
+                Directory.GetDirectories(aliases,"*",SearchOption.AllDirectories).OrderBy(x=>x)),
+                "A refused build folder changed the settings, selection, backups or directories");
+        }
+        Console.WriteLine("PASS reserved settings and project paths through physical directories and aliases");
+    }
+
+    static void EffectiveDirectoryAliases(string folder,string path)
+    {
+        var aliases=Path.Combine(folder,"aliases");
+        var game=Path.Combine(aliases,"game-alias");
+        var outside=Path.Combine(aliases,"outside","mods");
+        var inside=Path.Combine(aliases,"inside","mods");
+        var original=File.ReadAllBytes(path);
+        var backup=File.ReadAllBytes(path+".bak");
+        var client=WorkstationPreferences.Apply(WorkstationPreferences.Inspect(path),new Dictionary<string,string>{
+            {"GameDirectory",game},{"ModsDirectory",outside}
+        });
+        var before=Inventory(folder);
+        var current=WorkstationPreferences.Inspect(path);
+        Require(current.Values["GameDirectory"]==game && current.Values["ModsDirectory"]==outside,
+            "Legitimate external aliases must retain the configured path");
+        Reject(()=>WorkstationPreferences.Apply(current,new Dictionary<string,string>{{"ModsDirectory",inside}}),
+            "The mods folder must be outside the game installation.");
+        Require(before==Inventory(folder),"Refused client alias changed preferences or backups");
+
+        File.WriteAllBytes(path,original);
+        File.WriteAllBytes(path+".bak",backup);
+        using(var host=new Form())
+        using(var panel=(Control)New("UI.SettingsPanel",New("UI.ExporterSettings",path)))
+        {
+            host.Controls.Add(panel);
+            host.Show();
+            Application.DoEvents();
+            var apply=(Button)panel.Controls.Find("SaveSettings",true).Single();
+            var modsField=(TextBox)panel.Controls.Find("ModsDirectory",true).Single();
+            ((TextBox)panel.Controls.Find("GameDirectory",true).Single()).Text=game;
+            modsField.Text=outside;
+            Click(host,apply);
+            var ui=(PreferenceReceipt)Get(panel,"LastPreferenceReceipt");
+            Require(ui!=null && Json.Serialize(ui)==Json.Serialize(client) && before==Inventory(folder),
+                "Settings panel and automation disagreed on the valid outside alias");
+            modsField.Text=inside;
+            Click(host,apply);
+            Require(Get(panel,"LastPreferenceReceipt")==null && (bool)Get(panel,"HasPendingChanges") &&
+                panel.Controls.Find("SettingsStatus",true).Single().Text.Contains("outside") &&
+                before==Inventory(folder),"Settings panel accepted a mods alias inside the resolved installation");
+            ((Button)panel.Controls.Find("DiscardSettings",true).Single()).PerformClick();
+        }
+        Console.WriteLine("PASS reject mods inside the resolved installation and accept an external alias");
+    }
+
     public static void Run(string folder)
     {
         var factory=TypeOf("UI.DiagnosticActions").GetField("CreateOverride",BindingFlags.Static|BindingFlags.NonPublic);
@@ -258,6 +369,8 @@ public static class PreferenceCheck
             Panel(folder,path,tool);
             Build(folder,path);
             Refusals(folder,path);
+            ReservedOutputs(folder);
+            EffectiveDirectoryAliases(folder,path);
             Require(projects==Digest(choices),"Changed selected projects");
         }
         finally { factory.SetValue(null,previous); }

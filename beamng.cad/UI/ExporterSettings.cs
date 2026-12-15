@@ -201,12 +201,56 @@ namespace BeamNG.Cad.UI
             { PreferenceRevision = null; }
         }
 
+        private static bool SameOrBelow(string path, string root)
+        {
+            string Normalize(string value) => value.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            return Normalize(path).StartsWith(Normalize(root), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string ResolveExistingAncestors(string path)
+        {
+            var missing = new Stack<string>();
+            var directory = new DirectoryInfo(path);
+            while (!directory.Exists && directory.Parent is DirectoryInfo parent)
+            {
+                missing.Push(directory.Name.TrimEnd(' ', '.'));
+                directory = parent;
+            }
+            var resolved = directory.Exists
+                ? FramePipeline.PackageDeliveryInputs.ResolveDirectory(directory.FullName)
+                : directory.FullName;
+            foreach (var name in missing)
+                resolved = Path.Combine(resolved, name);
+            return resolved;
+        }
+
+        internal void ValidateBuildDirectory(string output)
+        {
+            var settings = PreferencePath;
+            var projects = Path.GetFullPath(ProjectsPath);
+            bool Conflicts(string candidate, string preferences, string selection) =>
+                SameOrBelow(candidate, preferences) || SameOrBelow(candidate, preferences + ".bak") ||
+                SameOrBelow(candidate, selection) || SameOrBelow(candidate, selection + ".bak");
+
+            var conflicts = Conflicts(output, settings, projects);
+            if (!conflicts)
+            {
+                // Project selections and both backups live beside the settings file.
+                var parent = ResolveExistingAncestors(Path.GetDirectoryName(settings));
+                conflicts = Conflicts(ResolveExistingAncestors(output),
+                    Path.Combine(parent, Path.GetFileName(settings)), Path.Combine(parent, Path.GetFileName(projects)));
+            }
+            if (conflicts)
+                throw new ArgumentException("invalid_path: choose a build folder outside the preferences and project selection files and their backups.", nameof(output));
+        }
+
         private static void ValidateDirectories(string game, string mods)
         {
             if (string.IsNullOrWhiteSpace(game) || string.IsNullOrWhiteSpace(mods)) return;
-            game = Path.GetFullPath(game.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            mods = Path.GetFullPath(mods.Trim()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            if (mods.StartsWith(game, StringComparison.OrdinalIgnoreCase))
+            game = ResolveExistingAncestors(Path.GetFullPath(game.Trim()));
+            mods = ResolveExistingAncestors(Path.GetFullPath(mods.Trim()));
+            if (SameOrBelow(mods, game))
                 throw new ArgumentException("The mods folder must be outside the game installation.");
         }
 
@@ -252,6 +296,10 @@ namespace BeamNG.Cad.UI
                 if (saved.LoadError != null || (changed.Length == 0 && previous != saved.PreferenceRevision)) throw Conflict();
                 var readback = WorkstationPreferences.Snapshot(saved);
                 if (edits.Any(edit => edit.Value.Length > 0 && readback[edit.Key] != edit.Value)) throw Conflict();
+                if (edits.ContainsKey(nameof(GameDirectory)) || edits.ContainsKey(nameof(ModsDirectory)))
+                    ValidateDirectories(saved.GameDirectory, saved.ModsDirectory);
+                if (edits.TryGetValue(nameof(FrameOutput), out var output) && output.Length != 0)
+                    ValidateBuildDirectory(saved.FrameOutput);
                 if (checkBuildDirectory) FramePipeline.BuildStorage.EnsureDirectory(saved.FrameOutput);
             });
             foreach (var property in Values())

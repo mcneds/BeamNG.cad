@@ -115,11 +115,14 @@ namespace BeamNG.Cad.Preparation
                         error="Choose an existing executable.";
                     else if ((item.Key=="FrameSource" || item.Key=="HarnessProfile") && !Directory.Exists(value))
                         error="Choose an existing directory.";
-                    else if (item.Key=="FrameOutput" && (File.Exists(value) ||
-                        string.Equals(System.IO.Path.GetFullPath(value),review.Path,StringComparison.OrdinalIgnoreCase)))
+                    else if (item.Key=="FrameOutput" && File.Exists(value))
                         error="Choose a directory instead of a file.";
                     if (error != null) throw new ArgumentException("invalid_path: "+item.Key+". "+error,item.Key);
-                    if (item.Key=="FrameOutput") value=System.IO.Path.GetFullPath(value);
+                    if (item.Key=="FrameOutput")
+                    {
+                        value=System.IO.Path.GetFullPath(value);
+                        review.Owner.ValidateBuildDirectory(value);
+                    }
                 }
                 edits.Add(item.Key,value);
             }
