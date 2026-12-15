@@ -41,7 +41,7 @@ class NativeAppearanceContracts(unittest.TestCase):
                        DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
                        DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1")
         command = [DOTNET, "build", str(PROBE), "--configuration", "Release", "--nologo",
-                   "-p:TargetFramework=net" + str(supported[0]) + ".0",
+                   "-p:ProbeTargetFramework=net" + str(supported[0]) + ".0",
                    "-p:BaseIntermediateOutputPath=" + str(root / "obj") + os.sep,
                    "-p:OutputPath=" + str(cls.output) + os.sep]
         if ASSEMBLY.is_file():
