@@ -788,6 +788,35 @@ ID, reference counts, input and saved hashes and any pending cleanup.
 The project group remains a separate assignment. Prepare the hull again
 after changing the frame.
 
+## Move bodies between Frame and Tabs
+
+Use the source assembly on the owning SolidWorks thread. Start from a
+saved frame whose physical bodies match the calibrated frame group in
+the vehicle project. Select bodies belonging to just one of the two groups.
+
+```csharp
+var move = FrameBodyMove.Begin(app, assemblyPath, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    "tabs", token, version: 1);
+// Review move.Summary, move.MovedBodyIds, move.FrameGroupId and move.TabsGroupId.
+var receipt = move.Commit();
+```
+
+Choose `tabs` to move selected bodies into fixed Tabs or `frame` to return
+them. Discard the review to cancel. A first move can create Tabs. Returning
+the last body removes that group if its other references have been cleared.
+Keep one structural body in Frame. Reassign affected welds, joint members
+and points before moving their supporting bodies. An occurrence-level
+mount needs at least one body from that occurrence in its original group.
+If a saved mate or placement depends on ownership that would change,
+the operation refuses the move. Make the change in the source project
+before scanning mates and review the new scan.
+
+Compare both saved SHA-256 digests, the body IDs in each group and any
+pending cleanup. A changed selection, file or CAD revision requires a new
+review. If recovery fails, inspect the retained originals before retrying.
+Prepare and calibrate the new structure before relying on its physical result.
+
 ## Create a fresh CAD project
 
 Use **New from CAD** in the project workspace. Choose native mates or reviewed template mounting, then **Choose project location** and select an unused filename. The add-in creates a project and a mod profile beside it. Its required component groups start unassigned.

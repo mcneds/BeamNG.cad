@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T01:30:10Z",
-  "next": "Compare body moves between the frame and Tabs through the editor and client. Trace the 106 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T02:14:39Z",
+  "next": "Compare moving-member inspection and classification across component, rack and spring entry points. Trace the 104 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -426,6 +426,13 @@
       "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing.",
       "evidence": "evidence/frame-edit-definition.json",
       "evidenceSha256": "e810d37d57845057d2e9132c9f26f0b6bc75735ac1599650a05b582d9ca9a8cc"
+    },
+    {
+      "id": "frame-move-bodies",
+      "label": "Transfer selected bodies between Frame and fixed Tabs",
+      "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure.",
+      "evidence": "evidence/frame-move-bodies.json",
+      "evidenceSha256": "c116dd2a93c8fa6e4b76718880eda26facad75641260436b4d769c2c3c5a846b"
     },
     {
       "id": "offline-experiments",
