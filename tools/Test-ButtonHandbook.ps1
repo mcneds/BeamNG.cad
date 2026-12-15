@@ -114,6 +114,8 @@ $hints = @{
     'use-current-selection'='current frame ID'
     'remove-assignment'='separate project group'
     'reset-hull-defaults'='short delay'
+    'move-selection-to-tabs'='at least one body'
+    'move-selection-to-frame'='empty Tabs group'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
