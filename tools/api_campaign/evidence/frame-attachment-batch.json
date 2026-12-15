@@ -112,5 +112,34 @@
       "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
     },
     "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
+  },
+  "integratedSeatCamera": {
+    "applicationRevision": "94530c0d2c7870d97e70eeacd22d8e3157f04753",
+    "base": "06d9ae80daa95ec5866862826757a7375c710a33",
+    "run": "api-linked-20261215-131220-c8284891",
+    "assemblySha256": "7d5ce7295ff04aaf1e7b3f429dda5a9ad1bad9451b11604f5dffa5512b87ddd3",
+    "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+    "receiptSha256": "883837f4659cff0ff8345f98a6309c50b069b3bdebab10f1d4ec76677e29b357",
+    "operations": {
+      "frame.inspectAttachments": [
+        "frame-attachments"
+      ],
+      "frame.saveAttachments": [
+        "save-all"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, managed assembly and registration disabled. Compared inspection, edited states, new project revision, backups and reopened rows through the production checklist and separate public client. Identical names, hidden choices, a fixed accessory and welded panel with pending review. Unchanged choices retained both file hashes.",
+      "Rejected an invalid batch, unknown mode, version, group and project, stale assembly before saving a filtered batch, changed project and configuration, cancellation and locked file. Compared both files and checked no CAD writes or loads.",
+      "Refused to attach a parent without its separate child and refused to release the child alone. Retained the saved fastener when attaching both. Returned one independent group to separate mode without changing the panel.",
+      "Test-FrameDocumentContext verifies the action fits the narrow suspension dock. The compiled spring example reproduced the four comparison rows and applied values. Both original asset hashes still match their manifest."
+    ],
+    "navigation": {
+      "control": "fastener-settings",
+      "coverage": "interface",
+      "fixture": "tools/Test-ProjectWorkspace.ps1",
+      "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
+    },
+    "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
   }
 }
