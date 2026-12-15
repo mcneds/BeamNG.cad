@@ -181,6 +181,8 @@ namespace BeamNG.Cad.UI
 
     internal sealed partial class ModManager
     {
+        void IModManagerCommands.CreateIndependentCopy() => Guard(CreateIndependentCopy);
+        void IModManagerCommands.CaptureViewport() => Guard(CaptureViewport);
         void IModManagerCommands.ChooseImage() => Guard(ChooseImage);
         void IModManagerCommands.UseHullImage() => Guard(UseHullImage);
         void IModManagerCommands.SaveModProfile() => Guard(SaveForFutureBuilds);

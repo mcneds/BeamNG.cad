@@ -730,6 +730,20 @@
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
     },
     {
+      "id": "package-copy-viewport",
+      "title": "Prepare the viewport image and select an independent vehicle project",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery and independent project editors",
+      "direction": "CAD view to selector JPEG, reviewed project and metadata to an independent package identity",
+      "decision": "Which image and project should future packages use?",
+      "input": "Assembly, stable camera, project and profile pins, proposed fields, preview hash, selected calibration digest, settings and unused destination",
+      "output": "Image dimensions and hash, saved source profile, new project identity, calibration path and digest, cleared builds and selected project",
+      "source": "beamng.cad/FramePipeline/PackageCopy.cs",
+      "milestone": "package-copy-viewport",
+      "acceptance": "Compare both callers on the same view, including defaults without a project and refusal after an external profile edit. Load the relocated calibration beside both copies. Reject a late camera change, cancellation, missing or changed calibration, occupied output and conflicting or locked selection without unintended writes."
+    },
+    {
       "id": "package-save-profile",
       "title": "Save a reviewed selector profile",
       "state": "available",
