@@ -89,5 +89,50 @@
       "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes."
     ],
     "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification."
+  },
+  "integratedSettings": {
+    "applicationRevision": "752ab0e42502fd670cfa2e66d2ad78f7204fac03",
+    "base": "abb5baa9b0b727f6832d309486db18c4fb97b0d7",
+    "run": "api-linked-20261215-151144-73a543e9",
+    "assemblySha256": "5cf6bcf44b903b7671561350df0956fe6418b97dee492c9b1abf0fd0b4fc472f",
+    "fixture": "tools/api_campaign/Test-DrivelineDatums.ps1",
+    "receiptSha256": {
+      "CaptureInput.receipt.json": "56522e4c23b0c3c44bb42693886012c26c5e6802a1da269a770769df66d61501",
+      "CaptureAxis.receipt.json": "f9ed688795f1e589837df01843dcfcb25167f59689c429bdb62018da1ebebe40",
+      "MeasureShaft.receipt.json": "c168e9a4e1bc03bb1fe471ccc5ef1c3d1f5ad7f43d79f3dca1ee06d5fc0be258",
+      "CaptureMidpoint.receipt.json": "e293ed0076fb9a4d2e538a7d2e5ffa06e9fa30b5e2bfd9418515443a475d7015",
+      "ClearAxis.receipt.json": "2598cb901dcc2d9158d159c04a5112a47a15c5248b50f86727afed2be7387ccb",
+      "CaptureOutput.receipt.json": "1eb47e926d1cf8ce14d72a982a9698b87290e664412c4e49776688f240cab5aa",
+      "CaptureCentre.receipt.json": "95fb82a66a1080222018a406bb2cbe4975d015757ba7532ce51a89cb5884f045",
+      "CaptureReactionAxis.receipt.json": "0c604a575d579b6b336ed12d11bd4aef72d160e8df291869132869b4c860dd77"
+    },
+    "operations": {
+      "component.showAssignment": [
+        "show-cad"
+      ],
+      "driveline.editDatum": [
+        "clear-axis-point",
+        "capture-input",
+        "capture-output",
+        "capture-reaction-axis-point",
+        "capture-port-centre",
+        "capture-port-centre-as-midpoint",
+        "capture-port-axis-point"
+      ],
+      "driveline.measureShaft": [
+        "measure-shaft",
+        "capture-shaft-axis",
+        "capture-input-cap",
+        "capture-output-cap",
+        "save-shaft-measurement",
+        "cancel-measurement"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, registration disabled, managed assembly. Compared eight saves after resetting project and backup. Matched all fields and receipts after mapping independently assigned anchor IDs and checking the corresponding revisions. Reused assignment inspection to compare the selected body, zoom request and prior selection after wrong-document refusal.",
+      "Measured a cylinder and ordered caps at -0.25 and +0.25 metres on X. Verified 250 mm in the editor and input-to-output direction [1,0,0] despite reversed graph edge storage. Verified draft cancellation and no early save. Compared port centre, midpoint, both torque ends, manual reaction axis and optional clearing.",
+      "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes."
+    ],
+    "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification."
   }
 }
