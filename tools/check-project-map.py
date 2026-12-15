@@ -12,6 +12,7 @@ PIPELINE = APP + "FramePipeline/"
 HARNESS = "dependencies/cad-calibration/Test Harness/"
 WIZARD = "dependencies/cad-calibration/Vehicle Wizard/"
 REFERENCE = HARNESS + "examples/4130-reference.json"
+REPLAY = HARNESS + "frame_harness/replay.html"
 
 
 def runtime_inventory(roles, root=ROOT):
@@ -32,9 +33,10 @@ def runtime_inventory(roles, root=ROOT):
                for path in sorted(registered - expected)]
 
     output = {path.removeprefix(APP) for path in expected}
-    output.add("FramePipeline/calibration/Test Harness/examples/4130-reference.json")
-    if roles.get(REFERENCE) != "add-in":
-        errors.append(f"The packaged reference must be tracked and mapped as add-in: {REFERENCE}")
+    for asset, label in ((REFERENCE, "packaged reference"), (REPLAY, "replay template")):
+        output.add("FramePipeline/calibration/" + asset.removeprefix("dependencies/cad-calibration/"))
+        if roles.get(asset) != "add-in":
+            errors.append(f"The {label} must be tracked and mapped as add-in: {asset}")
     for prefix, extensions in ((HARNESS + "frame_harness/", (".py", ".lua")),
                                (WIZARD + "vehicle_wizard/", (".py",))):
         output.update(
