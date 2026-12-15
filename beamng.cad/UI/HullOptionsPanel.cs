@@ -6,7 +6,7 @@ using BeamNG.Cad.Preparation;
 namespace BeamNG.Cad.UI
 {
     // Geometry settings only: reusable by future component assignment workflows.
-    internal sealed class HullOptionsPanel : UserControl
+    internal sealed partial class HullOptionsPanel : UserControl
     {
         private readonly NumericUpDown width=Number("HullWidth",2,100,3,0);
         private readonly NumericUpDown height=Number("HullHeight",2,100,5,0);
@@ -47,13 +47,17 @@ namespace BeamNG.Cad.UI
             var flipRow=table.RowCount++;table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.Controls.Add(flip,0,flipRow);table.SetColumnSpan(flip,2);
             Row(table,"Seam merge (m)",merge,"Merge mirrored vertices at the X centre of the selection bounds.");
-            var reset=new Button { Name="ResetHullDefaults",Text="Reset hull defaults",AutoSize=true };
+            var reset=RegisteredButton.ResetHullDefaults(this);
             var resetRow=table.RowCount++;table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             table.Controls.Add(reset,0,resetRow);table.SetColumnSpan(reset,2);
-            reset.Click+=(s,e)=> { Value=new HullOptions(); Changed(); };
             foreach(var number in new[]{width,height,length,offset,weld,divisor,ratio,merge}) number.ValueChanged+=(s,e)=>Changed();
             symmetry.CheckedChanged+=(s,e)=>Changed();flip.CheckedChanged+=(s,e)=>Changed();
             Value=new HullOptions();
+        }
+        private void ResetHullSettings()
+        {
+            Value = new FrameHullSettings().Options();
+            Changed();
         }
         private void Changed()
         {

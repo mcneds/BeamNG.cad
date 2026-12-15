@@ -64,11 +64,11 @@ class ButtonReferenceTests(unittest.TestCase):
             "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
             "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
                 "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
-            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:preparation.Save(frame)"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:SaveHullSettings"),
             "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
-            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:preparation.Save(frame)"),
-            "remove-assignment": ("FrameWorkflow:preparation.Assignments.RemoveAll",
-                                  "FrameWorkflow:JsonFile.Write(PreparationFile.FileName"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "remove-assignment": ("FrameWorkflow:RemoveFrameAssignment", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "reset-hull-defaults": ("HullOptionsPanel:ResetHullSettings", "FrameWorkflow:OptionsChanged", "FrameWorkflow:SaveHullSettings"),
             "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
             "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
             "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
@@ -115,6 +115,21 @@ class ButtonReferenceTests(unittest.TestCase):
         editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
         dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
         self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
+
+    def test_frame_definition_edits_use_the_reviewed_selection_and_revision(self):
+        self.assertEqual({row["id"] for row in self.buttons if "frame.editDefinition" in row.get("operations", [])},
+                         {"use-current-selection", "remove-assignment", "reset-hull-defaults"})
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("return FrameDefinitionEdit.Begin(app, sourceDocument, sourceConfiguration, stamp,", workflow)
+        self.assertIn("preparation.Revision, frame?.Id, mode", workflow)
+        self.assertIn("LastFrameEdit = edit.Commit()", workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("remove"))', workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("hull"))', workflow)
+        start = workflow.index('var edit = BeginDefinition("capture")')
+        confirm = workflow.index("MessageBox.Show(this,edit.Summary", start)
+        self.assertLess(confirm, workflow.index("SaveDefinition(edit)", start))
+        for bypass in ("preparation.Save(frame)", "preparation.Assignments.RemoveAll", "JsonFile.Write(PreparationFile.FileName"):
+            self.assertNotIn(bypass, workflow)
 
     def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
         workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")

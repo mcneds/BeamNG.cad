@@ -1354,8 +1354,11 @@
       "id": "use-current-selection",
       "group": "Frame",
       "label": "Use current selection",
-      "description": "Replace the frame body assignment with the current CAD selection.",
-      "coverage": "planned"
+      "description": "Review the selected solid bodies and save the frame beside this assembly. Keep the current frame ID and hull settings.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "show-saved-selection",
@@ -1389,8 +1392,11 @@
       "id": "remove-assignment",
       "group": "Frame",
       "label": "Remove assignment",
-      "description": "Remove the frame assignment for this configuration and invalidate its preview.",
-      "coverage": "planned"
+      "description": "Remove the saved frame for this configuration and invalidate its preview. The separate project group stays in place.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "choose-build-directory",
@@ -1519,8 +1525,11 @@
       "id": "reset-hull-defaults",
       "group": "Frame",
       "label": "Reset hull defaults",
-      "description": "Restore the hull preparation controls to their default values.",
-      "coverage": "planned"
+      "description": "Restore the hull defaults. With a saved frame, the editor saves these settings after a short delay.",
+      "coverage": "public",
+      "operations": [
+        "frame.editDefinition"
+      ]
     },
     {
       "id": "start-preview",
@@ -3417,6 +3426,37 @@
           ],
           "handledBy": "solidworks",
           "reply": "Return the saved appearance assignment and its project revision"
+        }
+      },
+      {
+        "id": "frame.editDefinition",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Active saved assembly and configuration on the owning STA",
+          "Current solid geometry for capture"
+        ],
+        "inputs": [
+          "Version 1, document, configuration, update stamp, preparation SHA-256, frame ID and cancellation token",
+          "Choose capture, hull or remove. Pass FrameHullSettings for hull. Omit both pins only when the file and frame do not exist."
+        ],
+        "acceptedProvenance": [
+          "Saved preparation beside the reviewed assembly and the active selection for capture"
+        ],
+        "outputs": [
+          "Inspect Summary, CapturedBodyIds and Hull before Commit on the same STA. Discard the edit to cancel.",
+          "Frame ID, active configuration, old and new reference counts, preparation revisions and hull settings with distances in metres"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Read the saved definition or recover from the named ownership or revision blocker."
         }
       },
       {

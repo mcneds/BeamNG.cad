@@ -105,6 +105,9 @@ $hints = @{
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
     'remove-selected'='copied bodies'
+    'use-current-selection'='current frame ID'
+    'remove-assignment'='separate project group'
+    'reset-hull-defaults'='short delay'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
