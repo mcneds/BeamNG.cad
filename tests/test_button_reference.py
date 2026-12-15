@@ -444,6 +444,21 @@ class ButtonReferenceTests(unittest.TestCase):
                        ".AxisAnchor=", "Save();", "PersistProject(", "File.Write"):
             self.assertNotIn(bypass, editor)
 
+    def test_workstation_edits_use_one_reviewed_writer(self):
+        self.assertEqual({b["id"] for b in self.buttons if "settings.apply" in b.get("operations", [])},
+                         {"apply-settings", "choose-build-directory"})
+        panel = (UI / "SettingsPanel.cs").read_text(encoding="utf-8-sig")
+        frame = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        choose = frame.split("private void ChooseBuildDirectory()", 1)[1].split("private Button AddButton(", 1)[0]
+        self.assertIn("WorkstationPreferences.Apply(review, edits)", panel)
+        self.assertIn("var reviewed = outputReview;", choose)
+        self.assertIn("ReferenceEquals(settings, reviewed.Owner)", choose)
+        self.assertIn("WorkstationPreferences.Apply(reviewed,", choose)
+        self.assertIn("checkBuildDirectory:true", choose)
+        for bypass in (".Save()", "BuildStorage.EnsureDirectory", "File.Write", "settings.FrameOutput="):
+            self.assertNotIn(bypass, panel)
+            self.assertNotIn(bypass, choose)
+
     def test_frame_moves_commit_the_reviewed_pair_of_files(self):
         self.assertEqual({b["id"] for b in self.buttons if "frame.moveBodies" in b.get("operations", [])},
                          {"move-selection-to-frame", "move-selection-to-tabs"})

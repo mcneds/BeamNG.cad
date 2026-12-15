@@ -1,0 +1,24 @@
+{
+  "id": "standalone",
+  "version": 1,
+  "goal": "Ship BeamNG.cad as an independent Windows vehicle engineering application with optional SolidWorks integration and shared desktop, CLI, Python and MCP operations.",
+  "acceptance": "On clean Windows without SolidWorks, install, author and rebuild a neutral vehicle, reproduce the desktop result through automation, and analyze a revision-verified Drive run. Verify optional add-in parity, upgrade, repair and removal separately.",
+  "paths": [
+    "tools/campaigns/areas/standalone/*"
+  ],
+  "sharedPaths": [
+    "beamng.cad/beamng.cad.csproj",
+    "installer/Package.wxs",
+    "beamng.cad.slnx"
+  ],
+  "checks": [],
+  "reviewers": [],
+  "archived": false,
+  "autoMerge": true,
+  "warnHours": 24,
+  "warnPaths": 30,
+  "maxOpen": 3,
+  "integration": null,
+  "procedure": "tools/campaigns/areas/standalone/procedure.md",
+  "checkpoint": "tools/campaigns/areas/standalone/checkpoint.md"
+}

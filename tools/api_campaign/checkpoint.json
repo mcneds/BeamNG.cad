@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T13:54:10Z",
-  "next": "Compare the saved workstation settings and build directory across entry points. Trace the 80 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T15:11:04Z",
+  "next": "Compare viewport capture and independent package copies through the manager and client. Trace the 78 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -447,6 +447,13 @@
       "acceptance": "Compare all saved modes through Save all and a public client, including duplicate labels and hidden rows. Refuse unsupported modes, stale owners or conflicting supports without changing the project or backup.",
       "evidence": "evidence/frame-attachment-batch.json",
       "evidenceSha256": "340a12406cd61c547d6dfc2e0164541a3ac9cf0c3a159637ad045c829cd612ea"
+    },
+    {
+      "id": "settings-apply-paths",
+      "label": "Apply reviewed workstation settings",
+      "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local.",
+      "evidence": "evidence/settings-apply-paths.json",
+      "evidenceSha256": "b36208e8ac806b2ea03be1a9b4b5aa19f23824b7a67dfdf3bfda474cec1d4872"
     },
     {
       "id": "driveline-datums",
