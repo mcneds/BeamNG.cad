@@ -161,6 +161,23 @@ namespace BeamNG.Cad
                 }
                 catch (Exception error) { operation.Fail(error); }
             }
+            try
+            {
+                DiagnosticLog.Observe(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.RegisterCommands, _ =>
+                {
+                    RegisterCommands();
+                    return true;
+                });
+            }
+            catch
+            {
+                DiagnosticLog.Stop();
+                throw;
+            }
+        }
+
+        private void RegisterCommands()
+        {
             CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
                 OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
@@ -203,7 +220,18 @@ namespace BeamNG.Cad
         }
         public override void OnDisconnect()
         {
-            try { workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null; }
+            try
+            {
+                DiagnosticLog.Observe(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.Disconnect, _ =>
+                {
+                    workspace?.StopTask();
+                    projectPane?.Dispose();
+                    workspace?.Dispose();
+                    workspace = null;
+                    projectPane = null;
+                    return true;
+                });
+            }
             finally { DiagnosticLog.Stop(); }
         }
     }

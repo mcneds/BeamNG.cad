@@ -189,6 +189,9 @@ namespace BeamNG.Cad.Diagnostics
         public void Stage(DiagnosticStage stage, int? componentIndex = null, int? bodyIndex = null) =>
             Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage), ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex) }, false);
 
+        public void Checkpoint(DiagnosticStage stage) =>
+            Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage) }, true);
+
         public T Native<T>(DiagnosticStage stage, Func<T> action, int? componentIndex = null, int? bodyIndex = null)
         {
             var call = Guid.NewGuid().ToString("N");
@@ -264,6 +267,34 @@ namespace BeamNG.Cad.Diagnostics
             lock (Gate) return session ?? (session = DiagnosticSession.Start(LogDirectory));
         }
         internal static DiagnosticOperation BeginOperation(DiagnosticOperationKind kind, DiagnosticSource source) => Start().BeginOperation(kind, source);
+        // Never create a default session from a background thread or after disconnect.
+        // The owner can close the session while work completes. Later writes are no-ops.
+        internal static DiagnosticOperation BeginIfRunning(DiagnosticOperationKind kind, DiagnosticStage stage)
+        {
+            DiagnosticSession active;
+            lock (Gate) active = session;
+            if (active == null || !active.IsEnabled) return null;
+            var operation = active.BeginOperation(kind, DiagnosticSource.AddIn);
+            operation.Checkpoint(stage);
+            return operation;
+        }
+
+        internal static T Observe<T>(DiagnosticOperationKind kind, DiagnosticStage stage, Func<DiagnosticOperation, T> action)
+        {
+            using var operation = BeginIfRunning(kind, stage);
+            try
+            {
+                var result = action(operation);
+                operation?.Complete();
+                return result;
+            }
+            catch (Exception error)
+            {
+                operation?.Fail(error);
+                throw;
+            }
+        }
+
         internal static void Stop()
         {
             lock (Gate) { session?.Dispose(); session = null; }

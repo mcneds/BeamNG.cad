@@ -56,7 +56,7 @@ namespace BeamNG.Cad.FramePipeline
         {
             var output=NewOutput(settings,"calibrated-frame");
             await Run(settings,"package --job "+OwnedWorker.Quote(job)+" --case "+OwnedWorker.Quote(material)+" --output "+OwnedWorker.Quote(output),log,token,job);
-            var receipt=Path.Combine(output,"static_frame_build.json");
+            var receipt=StaticFrameBuilder.RequireReceipt(output);
             if(File.Exists(ModProfile.DefaultPath))receipt=await ModPackage.CustomizeAsync(settings.CalibrationPythonExecutable,receipt,ModProfile.DefaultPath,log,token);
             return receipt;
         }
@@ -64,7 +64,7 @@ namespace BeamNG.Cad.FramePipeline
         {
             var output=NewOutput(settings,"calibrated-frame");
             await Run(settings,"package --job "+OwnedWorker.Quote(job)+" --case "+OwnedWorker.Quote(material)+" --output "+OwnedWorker.Quote(output),log,token,job);
-            return await ModPackage.CustomizeForProjectAsync(settings.CalibrationPythonExecutable,Path.Combine(output,"static_frame_build.json"),project.ProfilePath,log,token,settings.FrameOutput,project.FilePath);
+            return await ModPackage.CustomizeForProjectAsync(settings.CalibrationPythonExecutable,StaticFrameBuilder.RequireReceipt(output),project.ProfilePath,log,token,settings.FrameOutput,project.FilePath);
         }
     }
 }

@@ -13,7 +13,7 @@ using System.Text.RegularExpressions;
 
 namespace BeamNG.Cad.Diagnostics
 {
-    internal enum DiagnosticOperationKind { AddInLifecycle, CompanionCreation }
+    internal enum DiagnosticOperationKind { AddInLifecycle, CompanionCreation, WorkerProcess, SavedFileWrite }
     internal enum DiagnosticSource { AddIn, CompanionPanel, ProjectWorkspace, NativeCaller }
     internal enum DiagnosticSessionState { Active, Completed, Interrupted, Unavailable }
 
@@ -117,6 +117,8 @@ namespace BeamNG.Cad.Diagnostics
                 result.Frames = raw.Frames.Where(f => f != null && IsId(f.ModuleId) && f.Token > 0 && f.IlOffset >= -1).Take(8)
                     .Select(f => new DiagnosticFrame { ModuleId = f.ModuleId, Token = f.Token, IlOffset = f.IlOffset }).ToArray();
             // Malformed terminal/native records must not hide an interrupted operation.
+            if (raw.Kind == "session_end" && (result.Stage != "SessionStop" || result.Outcome != "completed" ||
+                raw.OperationId != null || raw.CallId != null)) return null;
             if (raw.Kind.StartsWith("operation_", StringComparison.Ordinal) && (result.OperationId == null || result.Operation == null || result.Source == null)) return null;
             if (raw.Kind == "operation_end" && !new[] { "completed", "failed", "cancelled", "abandoned" }.Contains(result.Outcome)) return null;
             if (raw.Kind.StartsWith("native_", StringComparison.Ordinal) && (result.OperationId == null || result.CallId == null || result.Stage == null)) return null;

@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using BeamNG.Cad.Diagnostics;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -15,11 +16,11 @@ namespace BeamNG.Cad.FramePipeline
             => RunWithScratch(python,script,arguments,log,token,cancelFile,null);
         public static Task RunWithScratch(string python, string script, string arguments, IProgress<string> log, CancellationToken token, string cancelFile, string scratchRoot)
         {
-            return Task.Run(() => {
+            return Task.Run(() => DiagnosticLog.Observe(DiagnosticOperationKind.WorkerProcess, WorkerStage(script), operation => {
                 token.ThrowIfCancellationRequested();
                 // run_path on a file does not add its directory to sys.path as
                 // direct script execution does. Workers import sibling modules.
-                var bootstrap = "import sys,runpy,os;sys.stdin.readline();sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(os.path.abspath(sys.argv[0])));runpy.run_path(sys.argv[0],run_name='__main__')";
+                var bootstrap = "import sys,runpy,os;sys.stdin.readline().strip()=='GO' or sys.exit(1);sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(os.path.abspath(sys.argv[0])));runpy.run_path(sys.argv[0],run_name='__main__')";
                 var start = new ProcessStartInfo(python, "-X utf8 -u -c " + Quote(bootstrap) + " " + Quote(script) + " " + arguments)
                 { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
                 if(scratchRoot!=null)BuildStorage.ConfigureScratch(start,scratchRoot);
@@ -27,34 +28,65 @@ namespace BeamNG.Cad.FramePipeline
                 using (var process = new Process { StartInfo = start })
                 {
                     string errorDetail = null;
-                    process.OutputDataReceived += (s,e) => { if (e.Data != null) log?.Report(e.Data); };
+                    var report = new WorkerProgress(log, operation);
+                    process.OutputDataReceived += (s,e) => { if (e.Data != null) report.Report(e.Data); };
                     process.ErrorDataReceived += (s,e) => { if (e.Data != null) {
-                        log?.Report(e.Data);
+                        report.Report(e.Data);
                         if(e.Data.StartsWith("RuntimeError:") || e.Data.StartsWith("ValueError:") || e.Data.StartsWith("FileNotFoundError:") || e.Data.StartsWith("ImportError:") || e.Data.StartsWith("ModuleNotFoundError:")) errorDetail=e.Data;
                     } };
                     process.Start();
                     try { job.Assign(process.Handle); }
-                    catch { process.Kill(); throw; }
+                    catch
+                    {
+                        // A worker can exit before assignment. Keep the assignment failure.
+                        try { process.Kill(); }
+                        catch (InvalidOperationException) { }
+                        catch (Win32Exception) { }
+                        throw;
+                    }
                     process.BeginOutputReadLine(); process.BeginErrorReadLine();
+                    // The parent may exit while descendants still hold redirected pipes.
+                    // Bound the entire drain, including that case, by the same grace period.
+                    using (var deadline = new Timer(_ => job.Terminate(), null, Timeout.Infinite, Timeout.Infinite))
                     using (token.Register(() => {
                         if(cancelFile==null){job.Terminate();return;}
                         try{File.WriteAllText(cancelFile,"cancel");}catch{job.Terminate();return;}
                         // Let the harness close its owned Drive process and save cancellation evidence.
-                        ThreadPool.QueueUserWorkItem(_=> {Thread.Sleep(15000);try{if(!process.HasExited)job.Terminate();}catch(InvalidOperationException){} });
+                        deadline.Change(15000, Timeout.Infinite);
                     }))
                     {
                         token.ThrowIfCancellationRequested();
+                        operation?.Checkpoint(DiagnosticStage.WorkerRunning);
                         process.StandardInput.WriteLine("GO"); process.StandardInput.Close();
                         process.WaitForExit();
                     }
+                    operation?.ReturnCode(DiagnosticStage.WorkerExit, process.ExitCode);
                     token.ThrowIfCancellationRequested();
                     if (process.ExitCode != 0) throw new InvalidOperationException(errorDetail ?? ("Worker failed (exit " + process.ExitCode + "). See the generation log for details."));
                 }
-            }, token);
+                return true;
+            }), token);
         }
+        // No script paths, arguments, stdout or stderr enter the shareable log.
+        private static DiagnosticStage WorkerStage(string script)
+        {
+            switch (script?.Substring(Math.Max(script.LastIndexOf('/'), script.LastIndexOf('\\')) + 1))
+            {
+                case "prepare_frame.py": return DiagnosticStage.PrepareFrameWorker;
+                case "calibration_worker.py": return DiagnosticStage.CalibrationWorker;
+                case "component_worker.py": return DiagnosticStage.ComponentWorker;
+                case "preview_search_worker.py": return DiagnosticStage.PreviewSearchWorker;
+                case "vehicle_capture.py": return DiagnosticStage.CaptureWorker;
+                case "verification_receipts.py": return DiagnosticStage.VerificationWorker;
+                default: return DiagnosticStage.StartWorker;
+            }
+        }
+
         internal static string Quote(string value) => StaticFrameBuilder.Quote(value);
         private sealed class ProcessJob : IDisposable
         {
+            // A timer callback may already be queued when the worker unwinds.
+            private readonly object gate = new object();
             private IntPtr handle;
             public ProcessJob()
             {
@@ -65,8 +97,19 @@ namespace BeamNG.Cad.FramePipeline
                 { Dispose(); throw new Win32Exception(); }
             }
             public void Assign(IntPtr process) { if (!AssignProcessToJobObject(handle, process)) throw new Win32Exception(); }
-            public void Terminate() { if (handle != IntPtr.Zero) TerminateJobObject(handle, 1); }
-            public void Dispose() { if (handle != IntPtr.Zero) { CloseHandle(handle); handle = IntPtr.Zero; } }
+            public void Terminate()
+            {
+                lock (gate) if (handle != IntPtr.Zero) TerminateJobObject(handle, 1);
+            }
+            public void Dispose()
+            {
+                lock (gate)
+                {
+                    if (handle == IntPtr.Zero) return;
+                    CloseHandle(handle);
+                    handle = IntPtr.Zero;
+                }
+            }
             [StructLayout(LayoutKind.Sequential)] private struct Basic { public long ProcessTime, JobTime; public uint Flags; public UIntPtr Min, Max; public uint Active; public UIntPtr Affinity; public uint Priority, Scheduling; }
             [StructLayout(LayoutKind.Sequential)] private struct Io { public ulong Read, Write, Other, ReadBytes, WriteBytes, OtherBytes; }
             [StructLayout(LayoutKind.Sequential)] private struct Extended { public Basic Basic; public Io Io; public UIntPtr ProcessMemory, JobMemory, PeakProcess, PeakJob; }
