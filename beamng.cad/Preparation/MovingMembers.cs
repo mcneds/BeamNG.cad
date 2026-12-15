@@ -206,8 +206,14 @@ namespace BeamNG.Cad.Preparation
             var workspace = project.JointWorkspace;
             var removed = new HashSet<string>(previous.Select(m => m.Id));
             removed.ExceptWith(workspace.Members.Select(m => m.Id));
-            if (project.Components.Any(c => removed.Contains(c.VisualParentMemberId)))
-                throw new InvalidOperationException("member_in_use: reassign the visual parent before removing its moving member.");
+            var retained = new HashSet<string>(workspace.Members.Where(m => m.ComponentId == owner.Id).Select(m => m.Id));
+            foreach (var visual in project.Components.Where(c => c.Representation == "visual_only" && c.VisualParentId == owner.Id))
+            {
+                if (retained.Count == 0 ? string.IsNullOrEmpty(visual.VisualParentMemberId)
+                    : retained.Contains(visual.VisualParentMemberId)) continue;
+                throw new InvalidOperationException("member_in_use: assign " + visual.Name +
+                    " to another physical parent before changing these members. Select its intended member after saving.");
+            }
             if (removed.Contains(workspace.RackMotion?.FixedHousingMemberId))
                 throw new InvalidOperationException("member_in_use: release the fixed rack housing before removing its moving member.");
 

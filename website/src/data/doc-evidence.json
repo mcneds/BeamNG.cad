@@ -589,7 +589,7 @@
         "beamng.cad/UI/DrivelineViewKey.cs": "6d78352fe4777b4f1e738b97785cd16198f02f59ded86100c58e3036ba331662",
         "beamng.cad/Preparation/DrivelineCheck.cs": "1fed1657fa2c24120cf8ed9ad51a0c95ad0e1ac008423b32ace3ec12a41013ad",
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
-        "beamng.cad/Preparation/MovingMembers.cs": "21b344676626d2bc243d1d97d057a9b798e6c8f2eef937d1196d8c0d9c3b5773",
+        "beamng.cad/Preparation/MovingMembers.cs": "d833464ecc94efdfc13b6bbdf60be7a3b4aeadd3255bbe5b6b646b04a1dbf926",
         "beamng.cad/UI/RackSetupPanel.cs": "106fbbd05fdcf34bee0ea8e59312aa8b30e33ee47da2cf1434bd4de844dcaa2c"
       }
     },
@@ -755,7 +755,7 @@
         "beamng.cad/Preparation/FrameBodyMove.cs": "9270508e915667a3f7ceeba114e9929c006a56439015779e2409eabd87aa16b8",
         "beamng.cad/Preparation/FrameDefinitionEdit.cs": "60d337a95c017fc2249958ea38063466c4b58022218d57bbaf19e50ebed0e45f",
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
-        "beamng.cad/Preparation/MovingMembers.cs": "21b344676626d2bc243d1d97d057a9b798e6c8f2eef937d1196d8c0d9c3b5773",
+        "beamng.cad/Preparation/MovingMembers.cs": "d833464ecc94efdfc13b6bbdf60be7a3b4aeadd3255bbe5b6b646b04a1dbf926",
         "beamng.cad/Preparation/ProjectMassEdit.cs": "83f458db38290eabb035cfe44751ed9066dd07e5428a305b0ca8cbbb6b16d853",
         "beamng.cad/Preparation/SavedFileBatch.cs": "3f1ac893d15202aa9f0cd88de58fa42347e78571f9b2c03d6cfcb893b50fa25b",
         "beamng.cad/Preparation/SavedFrame.cs": "33ef55d37ade265b34fc19915a62c8cfdde1d6161e6b2a8bda644d20557cc805",

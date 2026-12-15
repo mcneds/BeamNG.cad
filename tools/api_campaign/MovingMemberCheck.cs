@@ -277,7 +277,7 @@ public static class MovingMemberCheck
         File.WriteAllText(path+".bak","previous saved project");
         var backup=Digest(path+".bak");
         var issues=new System.Collections.Generic.List<string>();
-        foreach(var test in new[]{"swapped","visual","endpoint","shaft","port-body","cap-body","coilover"})
+        foreach(var test in new[]{"swapped","visual","whole-parent","retained-parent","endpoint","shaft","port-body","cap-body","coilover"})
         {
             File.WriteAllBytes(path,clean);
             var project=Json.Deserialize<Row>(File.ReadAllText(path));
@@ -290,9 +290,15 @@ public static class MovingMemberCheck
                 members[0]["Selections"]=members[1]["Selections"];
                 members[1]["Selections"]=selected;
             }
-            if(test=="visual")
+            if(test=="visual"||test.EndsWith("-parent"))
                 project["Components"]=new object[]{components[0],new {Id="trim",Name="Trim",Representation="visual_only",
-                    VisualParentId="assembly",VisualParentMemberId="case"}};
+                    VisualParentId="assembly",VisualParentMemberId=test=="whole-parent"?"":"case"}};
+            if(test=="whole-parent")
+            {
+                workspace["Members"]=new object[0];
+                workspace["Joints"]=new object[0];
+                workspace["Bindings"]=new object[0];
+            }
             if(test=="coilover")
                 components[0]["AppearanceCoilover"]=new {Pieces=new[]{new {Kind="housing",SourceDocument=cad.Document,
                     Configuration="Default",Selections=new[]{Pick("Ag==")},BodyIds=new[]{BodyId("Ag==")}}}};
@@ -325,12 +331,25 @@ public static class MovingMemberCheck
                     Console.WriteLine("PASS explicit unassignment survived coilover appearance and reopen");
                     continue;
                 }
+                if(test=="retained-parent")
+                {
+                    draft[BodyId("Ag==")]="shaft";
+                    var result=MovingMembers.Save(review,draft);
+                    var latest=Json.Deserialize<Row>(File.ReadAllText(path));
+                    var visual=((System.Collections.IEnumerable)latest["Components"]).Cast<Row>().Single(c=>(string)c["Id"]=="trim");
+                    Require(result.MembershipChanged && Digest(path+".bak")==before && (string)visual["VisualParentMemberId"]=="case" &&
+                        Inspect(cad,path).Bodies.Single(b=>b.BodyId==BodyId("AQ==")).MemberId=="case","retained parent changed");
+                    File.WriteAllText(path+".bak","previous saved project");
+                    Console.WriteLine("PASS visual child retained its assigned parent member");
+                    continue;
+                }
                 if(test!="swapped")
                 {
                     draft[BodyId("Ag==")]="shaft";
                     if(!test.EndsWith("-body"))draft[BodyId("AQ==")]="shaft";
                 }
-                if(test=="port-body")
+                if(test=="whole-parent")draft[BodyId("Aw==")]="housing";
+                if(test=="port-body"||test=="whole-parent")
                 {
                     var owner=Field(review,"Owner");
                     using(var panel=(Form)New("UI.MovingMembersPanel",cad.App,cad.App.ActiveDoc,
@@ -340,21 +359,22 @@ public static class MovingMemberCheck
                         Application.DoEvents();
                         var grid=(DataGridView)panel.Controls.Find("MovingBodyRows",true).Single();
                         var index=review.Bodies.Select(b=>b.BodyId).ToList().IndexOf(BodyId("Ag=="));
-                        grid.Rows[index].Cells[1].Value="shaft";
+                        for(int i=0;i<review.Bodies.Count;i++)grid.Rows[i].Cells[1].Value=draft[review.Bodies[i].BodyId];
+                        var reason=test=="port-body"?"invalid_graph:":"member_in_use:";
                         Click(panel,Children(panel).OfType<Button>().Single(b=>b.Text=="Save classifications"));
                         Require(Get(panel,"LastMemberSave")==null && (string)grid.Rows[index].Cells[1].Value=="shaft" &&
-                            panel.Controls.Find("MovingOperationFeedback",true).Single().Text.StartsWith("Failed: invalid_graph:") &&
-                            Digest(path)==before && Digest(path+".bak")==backup,"editor saved a transferred port datum");
+                            panel.Controls.Find("MovingOperationFeedback",true).Single().Text.StartsWith("Failed: "+reason) &&
+                            Digest(path)==before && Digest(path+".bak")==backup,"editor accepted conflicting ownership "+test);
                     }
                     cad.Selected.Clear();
-                    Console.WriteLine("PASS editor refused the transferred port datum and kept the draft");
+                    Console.WriteLine("PASS editor refused "+test+" and kept the draft");
                 }
                 MovingMembers.Save(review,draft);
                 issues.Add(test+" accepted");
             }
             catch(Exception error)
             {
-                var prefix=test=="swapped"?"stale_member:":test=="visual"?"member_in_use:":"invalid_graph:";
+                var prefix=test=="swapped"?"stale_member:":(test=="visual"||test=="whole-parent")?"member_in_use:":"invalid_graph:";
                 if(!error.Message.StartsWith(prefix))issues.Add(test+" "+error.Message);
                 else Console.WriteLine("PASS refused "+test+" "+prefix);
             }
