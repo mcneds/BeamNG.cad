@@ -117,6 +117,11 @@ namespace BeamNG.Cad.UI
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
     }
 
+    internal sealed partial class HullOptionsPanel
+    {
+        void IHullOptionsPanelCommands.ResetHullDefaults() => ResetHullSettings();
+    }
+
     internal sealed partial class FrameAssignmentPanel
     {
         void IFrameAssignmentPanelCommands.UseSavedFrame() => UseSavedRequested?.Invoke();
@@ -126,6 +131,8 @@ namespace BeamNG.Cad.UI
     {
         void IFrameWorkflowCommands.LoadFrameData() => Try(LoadFrameData);
         void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
+        void IFrameWorkflowCommands.CaptureFrameSelection() => Try(CaptureSelection);
+        void IFrameWorkflowCommands.RemoveFrameAssignment() => Try(RemoveFrameAssignment);
         void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
         void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
     }

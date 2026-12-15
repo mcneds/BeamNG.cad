@@ -205,7 +205,7 @@ namespace BeamNG.Cad.Preparation
                 string.IsNullOrWhiteSpace(pick.Reference) ||
                 (pick.Kind == "body" && string.IsNullOrWhiteSpace(pick.ComponentReference))))
                 throw new InvalidDataException("missing_reference: reselect the frame and save its body owners.");
-            var pairs = Expand(frame);
+            var pairs = SnapshotBodies(frame);
             RequireBodyOwners(pairs);
             if (pairs.Any(pair => pair.Item2.GetType() != (int)swBodyType_e.swSolidBody))
                 throw new InvalidOperationException("surface_frame: select only solid bodies for the frame.");

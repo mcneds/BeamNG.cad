@@ -79,6 +79,7 @@
       "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
       "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
       "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
+      "frame.editDefinition": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"
     },
@@ -91,6 +92,7 @@
     "factories": {
       "Preparation.ComponentGroupCreation.Begin": "Create",
       "Preparation.CompanionBodyExclusion.Begin": "Commit",
+      "Preparation.FrameDefinitionEdit.Begin": "Commit",
       "Preparation.PhysicalAssignmentEdit.Begin": "Commit"
     }
   },

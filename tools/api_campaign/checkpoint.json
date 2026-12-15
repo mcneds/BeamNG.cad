@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T01:43:32Z",
-  "next": "Compare frame attachment decisions by group and check saved support paths. Trace the 102 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T02:04:33Z",
+  "next": "Compare frame attachment decisions by group and check saved support paths. Trace the 99 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -419,6 +419,13 @@
       "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate.",
       "evidence": "evidence/frame-use-saved.json",
       "evidenceSha256": "6f23e0fa204022c99e2d37832acfc75f6a6fb8b0d827630e27c7f52ac8368cb8"
+    },
+    {
+      "id": "frame-edit-definition",
+      "label": "Save or remove a frame definition in the active configuration",
+      "acceptance": "Compare capture, reset and removal through the editor and an independent client. Preserve other configurations and the separate vehicle project. Refuse stale selection, document and file revisions before writing.",
+      "evidence": "evidence/frame-edit-definition.json",
+      "evidenceSha256": "e810d37d57845057d2e9132c9f26f0b6bc75735ac1599650a05b582d9ca9a8cc"
     },
     {
       "id": "member-classification",

@@ -230,7 +230,7 @@
     },
     {
       "controls": ["prepare-actual-hull", "refit-on-existing-frame-graph"],
-      "sites": ["UI/FrameWorkflow:requestedFixedGeneration", "UI/FrameWorkflow:private async void Prepare()", "UI/FrameWorkflow:preparation.Save(frame)", "UI/FrameWorkflow:settings.Save()"],
+      "sites": ["UI/FrameWorkflow:requestedFixedGeneration", "UI/FrameWorkflow:private async void Prepare()", "UI/FrameWorkflow:SaveHullSettings", "UI/FrameWorkflow:settings.Save()"],
       "effect": "Prepare invalidates the preview and saves frame options and settings before export. Refit first selects a fixed generation.",
       "check": "Cancel the picker before preparation. On export failure or cancellation compare earlier saves separately from output. Check the fixed graph and reject stale geometry."
     },
@@ -356,7 +356,7 @@
     },
     {
       "controls": ["use-current-selection"],
-      "sites": ["UI/FrameWorkflow:CaptureSelection", "UI/FrameWorkflow:selection.Capture()", "UI/FrameWorkflow:preparation.Save(frame)"],
+      "sites": ["UI/FrameWorkflow:CaptureSelection", "UI/FrameWorkflow:BeginDefinition", "UI/FrameWorkflow:SaveDefinition"],
       "effect": "Confirm and persist the CAD selection beside the document. Keep prior frame ID and hull and invalidate the preview.",
       "check": "Cancel before saving. Compare the confirmed assignment and preserve other configurations."
     },
@@ -374,7 +374,7 @@
     },
     {
       "controls": ["remove-assignment"],
-      "sites": ["UI/FrameWorkflow:preparation.Assignments.RemoveAll", "UI/FrameWorkflow:JsonFile.Write(PreparationFile.FileName"],
+      "sites": ["UI/FrameWorkflow:RemoveFrameAssignment", "UI/FrameWorkflow:BeginDefinition", "UI/FrameWorkflow:SaveDefinition"],
       "effect": "Remove the active configuration's frame assignment from preparation and invalidate preview.",
       "check": "Compare remaining roles and configurations after reload. Verify stale preview and inspect write failure."
     },
@@ -434,7 +434,7 @@
     },
     {
       "controls": ["reset-hull-defaults"],
-      "sites": ["UI/FrameWorkflow:OptionsChanged", "UI/HullOptionsPanel:Reset hull defaults"],
+      "sites": ["UI/FrameWorkflow:OptionsChanged", "UI/HullOptionsPanel:ResetHullSettings", "UI/FrameWorkflow:SaveHullSettings"],
       "effect": "Reset hull options, invalidate preview and schedule preparation persistence.",
       "check": "Wait through the save timer. Check defaults and preserve other configurations."
     },

@@ -895,6 +895,17 @@
       "direction": {"requestFrom": ["SolidWorks Frame editor", "SolidWorks command bar", "native automation"], "handledBy": "solidworks", "reply": "Highlighted selection count and expanded body IDs. Restore the original selection on failure"}
     },
     {
+      "id": "frame.editDefinition",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Active saved assembly and configuration on the owning STA", "Current solid geometry for capture"],
+      "inputs": ["Version 1, document, configuration, update stamp, preparation SHA-256, frame ID and cancellation token", "Choose capture, hull or remove. Pass FrameHullSettings for hull. Omit both pins only when the file and frame do not exist."],
+      "acceptedProvenance": ["Saved preparation beside the reviewed assembly and the active selection for capture"],
+      "outputs": ["Inspect Summary, CapturedBodyIds and Hull before Commit on the same STA. Discard the edit to cancel.", "Frame ID, active configuration, old and new reference counts, preparation revisions and hull settings with distances in metres"],
+      "direction": {"requestFrom": ["SolidWorks Frame editor", "native automation"], "handledBy": "solidworks", "reply": "Read the saved definition or recover from the named ownership or revision blocker."}
+    },
+    {
       "id": "component.editPhysicalAssignment",
       "host": "solidworks",
       "entryPoint": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
