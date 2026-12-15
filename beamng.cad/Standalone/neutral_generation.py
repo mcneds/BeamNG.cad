@@ -24,7 +24,11 @@ def inputs(project):
     if project.get("repair") or project.get("propertyRepair"):
         raise ValueError("Review stale measurements and assignments before generation")
     display(project)
+    if not project.get("setup") or not project.get("selections"):
+        raise ValueError("Assign the required points and component roles before generation")
     _, positions = resolve(project, project["setup"], project["selections"])
+    if not project.get("properties"):
+        raise ValueError("Attach reviewed body properties and materials before generation")
     props = project["properties"]
     bodies = sorted(props["bodies"], key=lambda row: (row["occurrence"], row["body"]))
     meshes = sorted((group["id"], body["id"], body["sha256"])
@@ -150,9 +154,14 @@ if __name__ == "__main__":
     second.add_argument("--preparation", required=True)
     second.add_argument("--approve-review", required=True, help="SHA-256 of the graph and fixtures you reviewed")
     args = parser.parse_args()
-    if args.operation == "prepare":
-        result = stage(args.project, args.snapshot, args.settings, args.output.resolve(), args.blender, args.cgal)
-    else:
-        result = generate(args.project, args.snapshot, args.prepared.resolve(), args.preparation,
-                          args.approve_review, args.output.resolve(), args.cgal)
+    try:
+        if args.operation == "prepare":
+            result = stage(args.project, args.snapshot, args.settings, args.output.resolve(), args.blender, args.cgal)
+        else:
+            result = generate(args.project, args.snapshot, args.prepared.resolve(), args.preparation,
+                              args.approve_review, args.output.resolve(), args.cgal)
+    except KeyError as error:
+        parser.exit(1, f"Missing project or engineering field {error}\n")
+    except (ValueError, OSError) as error:
+        parser.exit(1, f"{error}\n")
     print(json.dumps(result))

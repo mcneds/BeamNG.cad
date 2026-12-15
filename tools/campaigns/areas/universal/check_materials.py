@@ -16,6 +16,9 @@ def run(assigned, output):
     pin, measured, snapshot = example(assigned, output)
     neutral = load_project(measured, snapshot)
     options = benchmark.read(output / "engineering.json")
+    refusal(lambda: inputs(dict(neutral, selections=[])), "Assign the required points")
+    refusal(lambda: inputs(dict(neutral, selections=neutral["selections"][1:])), "Unresolved")
+    refusal(lambda: inputs(load_project(assigned, pin)), "Attach reviewed body properties")
     fingerprint = inputs(neutral)
     assert not any(key in neutral for key in ("FrameBuildReceipt", "VehicleCalibration", "TemplateDefinitionPath"))
     assert len(neutral["properties"]["bodies"]) == 62
@@ -62,7 +65,8 @@ def run(assigned, output):
     assert inputs(changed) != fingerprint
     assert inputs(neutral) == fingerprint and benchmark.digest(assigned) == pin
     result = dict(reviewed_bodies=len(covered), components=len(vehicle["Components"]),
-                  refused=[name for name, _, _ in invalid], stiffness_invalidated=True)
+                  refused=[name for name, _, _ in invalid], incomplete_projects_refused=3,
+                  stiffness_invalidated=True)
     benchmark.write(output / "result.json", result)
     print("PASS", result)
 
