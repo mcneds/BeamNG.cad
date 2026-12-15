@@ -184,7 +184,7 @@
         "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38",
         "beamng.cad/FramePipeline/api_operations.json": "edfe9d53d5e0b2a41eb100462d1ae6f44914f545a5b186add5fdb2f04086fec3",
         "beamng.cad/FramePipeline/frame_attachments.py": "2948d90137e90cf4de2e0bd959ffce6f8acd9c074a69927da25f5e077c99b063",
-        "beamng.cad/FramePipeline/limit_straps.py": "c4cb3161d75c0230996269da640e7cffb89000d873485e4ab127263dfc935b3e",
+        "beamng.cad/FramePipeline/limit_straps.py": "cec231697022e5267cf2eaa68bfe258367e951fbc70b03b348fd9b153d87ab48",
         "beamng.cad/FramePipeline/seat_camera.py": "2c05bbf7d74aed43ca8dd9fd3089bf369ca09b679678600ef6bacfe3cbf8ab75",
         "beamng.cad/FramePipeline/attachment_check.py": "4450a05236cee780f37f58b7ab38c83cd4d330d39d87baf0d5fe64408b3b8a4c",
         "beamng.cad/FramePipeline/fixture_jobs.py": "405187d91c2956467e94b1ee4d4ff90befbc933ff5989f549868073fece08515",
