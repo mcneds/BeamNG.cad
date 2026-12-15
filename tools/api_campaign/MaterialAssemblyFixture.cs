@@ -61,7 +61,7 @@ public sealed class MaterialAssemblyFixture
     public int Stamp = 12;
     public bool Sheet, MissingOwner;
     public bool RejectSelection, ForeignOccurrence, FailRestore;
-    public bool Lightweight, FailHighlight;
+    public bool Lightweight, FailHighlight, WrongHighlightOwner;
     public int Loads;
     public int Writes;
     public bool AllowWrites, FailReadback;
@@ -81,12 +81,13 @@ public sealed class MaterialAssemblyFixture
         Component2 component = null;
         bool editingPart = false;
         var partSelection = new List<Body2>();
+        var otherOccurrence = Stub<Component2>(call => null);
         var selection = Stub<SelectionMgr>(call => {
             switch (call.MethodName)
             {
                 case "GetSelectedObjectCount2": return Selected.Count;
                 case "GetSelectedObject6": return Selected[(int)call.Args[0] - 1];
-                case "GetSelectedObjectsComponent4": return MissingOwner ? null : component;
+                case "GetSelectedObjectsComponent4": return MissingOwner ? null : WrongHighlightOwner ? otherOccurrence : component;
                 case "CreateSelectData": return Stub<SelectData>(data => null);
             }
             return null;
@@ -168,7 +169,7 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other };
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence };
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {

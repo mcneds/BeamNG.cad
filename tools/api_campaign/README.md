@@ -132,6 +132,10 @@ Run `tools/api_campaign/Test-SavedFrame.ps1 -BuildDirectory BIN -Destination NEW
 from Windows PowerShell STA on an inactive desktop. The managed fixture checks
 the real Frame editor, command handler, Components button and a separate public
 client. Retain the four receipts in NEW. The test assembly has no native CAD.
+For all three highlight callers, simulate a missing and a mismatched occurrence.
+Require refusal and the original selection. For assignment, start with a
+lightweight component and require zero loads on a rejected project revision,
+identity, working copy or saved owner. Compare the project and backup bytes.
 
 In a release-owner SolidWorks slot, use disposable copies with two configurations
 and repeated occurrences. Record the host version, document, configuration,

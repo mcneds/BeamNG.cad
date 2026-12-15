@@ -216,9 +216,17 @@ namespace BeamNG.Cad.Preparation
         internal void CheckHighlightedFrame(FrameAssignment frame)
         {
             var manager = (SelectionMgr)model.SelectionManager;
+            bool Matches(SelectionReference item, int index)
+            {
+                var selected = manager.GetSelectedObject6(index, -1);
+                if (item.Kind == "component")
+                    return selected is Component2 && Reference(selected) == item.Reference;
+                return selected is Body2 body && manager.GetSelectedObjectsComponent4(index, -1) is Component2 occurrence &&
+                    Reference(body) == item.Reference && Reference(occurrence) == item.ComponentReference;
+            }
             if (manager.GetSelectedObjectCount2(-1) != frame.Selections.Count ||
-                frame.Selections.Where((item,i) => Reference(manager.GetSelectedObject6(i+1,-1)) != item.Reference).Any())
-                throw new InvalidOperationException("selection_failed: verify the saved frame references and try again.");
+                frame.Selections.Where((item,i) => !Matches(item, i+1)).Any())
+                throw new InvalidOperationException("selection_failed: verify the saved frame bodies and their owning occurrences and try again.");
         }
 
         public void Show(FrameAssignment frame)

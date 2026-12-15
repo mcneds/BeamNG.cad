@@ -186,6 +186,24 @@ public static class SavedFrameCheck
                 Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Show saved selection"));
                 selected();
                 Require(Json.Serialize(Get(editor,"LastFrameHighlight"))==Json.Serialize(client),"Frame editor differs");
+                foreach (bool missing in new[]{true,false})
+                {
+                    previous();
+                    cad.MissingOwner=missing;
+                    cad.WrongHighlightOwner=!missing;
+                    Reject(()=>SavedFrame.Show(app,cad.Document,"Default",12,"frame",rev,token),"selection_failed");
+                    Require(ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Client lost previous selection");
+                    try { command.Invoke(null,new object[]{app,app.ActiveDoc}); throw new Exception("Command accepted foreign owner"); }
+                    catch(TargetInvocationException error) {
+                        Require(error.GetBaseException().Message.StartsWith("selection_failed:"),"Command owner refusal");
+                    }
+                    Require(ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Command lost previous selection");
+                    Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Show saved selection"));
+                    Require(Get(editor,"LastFrameHighlight")==null && ((Control)Field(editor,"status")).Text.StartsWith("selection_failed:") &&
+                        ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Frame editor accepted foreign occurrence");
+                    cad.MissingOwner=cad.WrongHighlightOwner=false;
+                    Console.WriteLine("PASS all three callers restored selection for "+(missing?"missing":"wrong")+" owner");
+                }
                 previous();
                 cad.Lightweight=true;
                 var loaded=SavedFrame.Load(app,cad.Document,"Default",12,"frame",rev,token);
@@ -217,8 +235,14 @@ public static class SavedFrameCheck
             Action assign=()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",rev,path,Owner,pin,token);
             Reject(()=>SavedFrame.Show(app,cad.Document,"Default",12,"frame",rev,token,2),"unsupported_version");
             Reject(()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",rev,path,Owner,pin,token,2),"unsupported_version");
+            cad.Lightweight=true;
+            var count=cad.Loads;
+            Action unchanged=()=>Require(cad.Loads==count && cad.Lightweight && ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]) &&
+                Digest(path)==pin && !File.Exists(path+".bak"),"Project refusal resolved lightweight CAD or changed files");
             Reject(()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",rev,path,"foreign",pin,token),"wrong_identity");
+            unchanged();
             Reject(()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",rev,path,Owner,new string('0',64),token),"stale_project");
+            unchanged();
             Reject(()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",new string('0',64),path,Owner,pin,token),"stale_frame");
             Reject(()=>SavedFrame.Show(app,cad.Document,"Default",12,"other",rev,token),"wrong_frame");
             cad.Stamp++;
@@ -227,6 +251,8 @@ public static class SavedFrameCheck
             cad.Configuration="Other";
             Reject(assign,"wrong_configuration");
             cad.Configuration="Default";
+            unchanged();
+            cad.Lightweight=false;
             cad.ForeignOccurrence=true;
             Reject(assign,"foreign_body");
             cad.ForeignOccurrence=false;
@@ -237,7 +263,9 @@ public static class SavedFrameCheck
             var link=Path.Combine(folder,"working-assembly.json");
             File.WriteAllText(link,Json.Serialize(new {Format="beamng-association-assembly",Version=5,Status="completed",
                 Project=path,SourceProject=Path.Combine(folder,"source.json"),Assembly=cad.Document}));
+            cad.Lightweight=true;
             Reject(assign,"source_project");
+            unchanged();
             File.Move(link,Path.Combine(folder,"reviewed-link.json"));
             Require(rev==Digest(prep)&&pin==Digest(path)&&!File.Exists(path+".bak")&&
                 ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]),"Refusal changed inputs or selection");
@@ -251,6 +279,7 @@ public static class SavedFrameCheck
                     throw new Exception("Accepted another group's body");
                 }
                 catch(InvalidOperationException error){if (!error.Message.Contains("already belong"))throw;}
+                unchanged();
                 File.WriteAllBytes(prep,prepBytes);
                 File.WriteAllText(prep,File.ReadAllText(prep).Replace("X-ZY","XYZ"));
                 var legacy=Digest(prep);
@@ -260,7 +289,25 @@ public static class SavedFrameCheck
             }
             finally { File.WriteAllBytes(prep,prepBytes); }
             Require(pin==Digest(path)&&!File.Exists(path+".bak"),"Conflicting selection changed project");
+            unchanged();
+            cad.Lightweight=false;
             CompareAssignment(cad,path,prep,"frame","Aw==",true);
+            var ownedBytes=File.ReadAllBytes(path);
+            var ownedBackup=Digest(path+".bak");
+            var state=Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(path));
+            var owners=((System.Collections.IEnumerable)state["Components"]).Cast<System.Collections.Generic.Dictionary<string,object>>();
+            owners.Single(c=>(string)c["Id"]=="frame")["CadSourceDocument"]=cad.Document+".foreign";
+            File.WriteAllText(path,Json.Serialize(state));
+            var foreign=Digest(path);
+            previous();
+            count=cad.Loads;
+            cad.Lightweight=true;
+            Reject(()=>SavedFrame.Assign(app,cad.Document,"Default",12,"frame",rev,path,Owner,foreign,token),"wrong_owner");
+            Require(cad.Loads==count && cad.Lightweight && ReferenceEquals(cad.Selected.Single(),cad.Bodies[0]) &&
+                Digest(path)==foreign && Digest(path+".bak")==ownedBackup,"Foreign group loaded CAD or changed files");
+            cad.Lightweight=false;
+            File.WriteAllBytes(path,ownedBytes);
+            Console.WriteLine("PASS zero lightweight loads for invalid project and saved owner");
             File.WriteAllText(prep,File.ReadAllText(prep).Replace("Aw==","Ag==").Replace("\"Id\":\"frame\"","\"Id\":\"replacement\""));
             CompareAssignment(cad,path,prep,"replacement","Ag==",false);
             using(var form=(Form)New("UI.ComponentWorkflow",app,app.ActiveDoc,settings))

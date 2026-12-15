@@ -401,7 +401,8 @@ var linked = SavedFrame.Assign(app, assembly, configuration, stamp,
 ```
 
 `frame.showSaved` reports the highlighted item count and expanded solid body
-IDs. A selected component may contain several bodies. If highlighting fails,
+IDs. A selected component may contain several bodies. For body picks, the
+highlight must match both the body and its occurrence. If highlighting fails,
 the operation attempts to restore the previous selection.
 
 `frame.loadSaved` resolves lightweight frame components for inspection and
@@ -411,6 +412,9 @@ preserves the earlier selection. Call `SavedFrame.Load` with the same inputs as
 Opening the workspace alone does not request that change.
 
 `frame.useSaved` saves the reviewed selection, hull settings and frame role.
+It checks the project revision, identity and saved group before resolving
+lightweight bodies. Expanding a valid selection can leave its components
+loaded even if a later geometry check fails.
 Compare `PreviousBodyIds` with `BodyIds`, then reopen the project at
 `SavedProjectSha256`. The initial group uses the frame ID. A replacement
 retains the existing component ID. The receipt reports grid dimensions,

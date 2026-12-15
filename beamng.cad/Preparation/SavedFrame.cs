@@ -106,6 +106,42 @@ namespace BeamNG.Cad.Preparation
                     SymmetryMergeDistanceMetres = hull.SymmetryMergeDistance,
                     Orientation = hull.Orientation, CoordinateConvention = hull.CoordinateConvention
                 };
+                PinnedCadProject context = null;
+                VehicleProject project = null;
+                ComponentDefinition component = null;
+                if (projectPath != null)
+                {
+                    context = new PinnedCadProject(app, projectPath, projectSha256, document, configuration, token);
+                    project = context.Project;
+                    if (project.OpenedRevision != projectSha256)
+                        throw new InvalidOperationException("stale_project: reload the reviewed source project.");
+                    if (project.Identity.Id != projectId)
+                        throw new InvalidOperationException("wrong_identity: select the source project that owns this frame.");
+                    if (CompanionAssemblyLink.IsWorkingCopy(project))
+                        throw new InvalidOperationException("source_project: assign the frame in the source project and update the working copy.");
+                    var owners = project.Components.Where(c => c.Template == "calibrated_frame" || c.MvpRole == "frame").ToArray();
+                    if (owners.Length > 1 || owners.Any(c => c.Template != "calibrated_frame" ||
+                        (!string.IsNullOrWhiteSpace(c.MvpRole) && c.MvpRole != "frame")))
+                        throw new InvalidOperationException("ambiguous_frame: review the component roles and keep a single calibrated frame.");
+                    component = owners.SingleOrDefault() ?? new ComponentDefinition {
+                        Id = frame.Id, Name = "Calibrated frame", Template = "calibrated_frame"
+                    };
+                    if (project.Components.Any(c => c != component && (c.Id == frame.Id || c.Id == component.Id)))
+                        throw new InvalidOperationException("wrong_owner: a different component already uses the frame identity.");
+                    if (component.Selections?.Count > 0 && (component.Configuration != configuration ||
+                        !ComponentAssignments.SameDocument(ComponentAssignments.Source(component, false), selection.Document)))
+                        throw new InvalidOperationException("wrong_owner: the saved group belongs to another assembly or configuration. Review its source.");
+                    // A direct body pick has an identity even before its occurrence is resolved.
+                    var direct = (frame.Selections ?? new List<SelectionReference>()).Where(p => p?.Kind == "body")
+                        .Select(p => FrameSelection.BodyIdFromReferenceKey(p.ComponentReference + "|" + p.Reference));
+                    var conflict = project.Components.FirstOrDefault(c => c != component &&
+                        (c.BodyIds ?? new List<string>()).Intersect(direct).Any());
+                    if (conflict != null)
+                        throw new InvalidOperationException("wrong_owner: selected bodies already belong to " + conflict.Name +
+                            ". Review that assignment before loading the frame.");
+                    context.VerifyContext();
+                    context.VerifyPin();
+                }
                 var previous = new SelectionSnapshot(model);
                 try
                 {
@@ -132,24 +168,6 @@ namespace BeamNG.Cad.Preparation
                 catch { previous.Dispose(); throw; }
                 previous.Dispose();
                 if (load) return receipt;
-                var context = new PinnedCadProject(app, projectPath, projectSha256, document, configuration, token);
-                var project = context.Project;
-                if (project.Identity.Id != projectId)
-                    throw new InvalidOperationException("wrong_identity: select the source project that owns this frame.");
-                if (CompanionAssemblyLink.IsWorkingCopy(project))
-                    throw new InvalidOperationException("source_project: assign the frame in the source project and update the working copy.");
-                var owners = project.Components.Where(c => c.Template == "calibrated_frame" || c.MvpRole == "frame").ToArray();
-                if (owners.Length > 1 || owners.Any(c => c.Template != "calibrated_frame" ||
-                    (!string.IsNullOrWhiteSpace(c.MvpRole) && c.MvpRole != "frame")))
-                    throw new InvalidOperationException("ambiguous_frame: review the component roles and keep a single calibrated frame.");
-                var component = owners.SingleOrDefault() ?? new ComponentDefinition {
-                    Id = frame.Id, Name = "Calibrated frame", Template = "calibrated_frame"
-                };
-                if (project.Components.Any(c => c != component && (c.Id == frame.Id || c.Id == component.Id)))
-                    throw new InvalidOperationException("wrong_owner: a different component already uses the frame identity.");
-                if (component.Selections?.Count > 0 && (component.Configuration != configuration ||
-                    !ComponentAssignments.SameDocument(ComponentAssignments.Source(component, false), selection.Document)))
-                    throw new InvalidOperationException("wrong_owner: the saved group belongs to another assembly or configuration. Review its source.");
                 receipt.ComponentId = component.Id;
                 receipt.PreviousBodyIds = Sorted(component.BodyIds ?? new List<string>());
                 var ids = ComponentAssignments.PhysicalBodyIds(project, selection, frame);
@@ -158,7 +176,7 @@ namespace BeamNG.Cad.Preparation
                 ComponentAssignments.Physical(project, component, frame, ids, selection.Document);
                 component.Hull = hull;
                 component.MvpRole = "frame";
-                if (owners.Length == 0) project.Components.Add(component);
+                if (!project.Components.Contains(component)) project.Components.Add(component);
 
                 return VehicleProject.WithProjectLock(projectPath, () => {
                     Verify();
