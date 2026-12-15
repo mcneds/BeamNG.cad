@@ -51,6 +51,13 @@ namespace BeamNG.Cad.UI
                 Text = "Height is measured from the center of the group's CAD bounds. Build the complete vehicle to add the Seat view. You can adjust its height in BeamNG under Vehicle Configuration > Tuning." });
         }
 
+        internal void SelectComponent(string id)
+        {
+            int index = Array.IndexOf(ids, id);
+            if (index < 0) throw new InvalidOperationException("The selected component is missing.");
+            seat.SelectedIndex = index + 1;
+        }
+
         public void Attach(Form dialog, Button save)
         {
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
