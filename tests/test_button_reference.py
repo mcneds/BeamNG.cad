@@ -426,6 +426,19 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
             self.assertNotIn(bypass, page)
 
+    def test_frame_moves_commit_the_reviewed_pair_of_files(self):
+        self.assertEqual({b["id"] for b in self.buttons if "frame.moveBodies" in b.get("operations", [])},
+                         {"move-selection-to-frame", "move-selection-to-tabs"})
+        editor = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = editor.split("private void MoveFrameBodies(bool toTabs)", 1)[1].split("private void SaveOptions()", 1)[0]
+        self.assertLess(handler.index("FrameBodyMove.Begin("), handler.index("MessageBox.Show("))
+        self.assertLess(handler.index("MessageBox.Show("), handler.index("LastBodyMove = move.Commit()"))
+        self.assertIn("frame.Id, preparation.Revision, current.FilePath, current.Identity.Id, current.OpenedRevision", handler)
+        self.assertIn("settings.Reload().ResumeSaved(sourceDocument).Project", handler)
+        self.assertNotIn("ProjectForDocument(", handler)
+        for bypass in ("ComponentAssignments.Physical(", ".Save(", "File.Replace(", "File.Write", "JsonFile.Write("):
+            self.assertNotIn(bypass, handler)
+
     def test_moving_body_commands_share_the_inspection_and_member_save(self):
         for operation, ids in {
             "member.inspect": {"moving-pieces-split-for-mates", "set-up-coilover-parts-and-springs",

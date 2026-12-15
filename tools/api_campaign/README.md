@@ -333,6 +333,32 @@ changing the selection, reopening CAD during an edit and switching the
 configuration. Verify no stale save. Keep hull preparation and runtime
 acceptance separate.
 
+### Compare frame body moves
+
+Build with registration disabled in a fresh development storage run. Use an
+inactive desktop and Windows PowerShell STA. Run
+`tools/api_campaign/Test-FrameBodyMove.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a fresh fixture directory. Compare the editor and client in both directions
+on restored preparation and project files. Reopen the saved assignments, verify
+body and group identities, SI weld distance, unaffected configuration and both
+backups. Check cancellation, changes during confirmation and protected bodies.
+For the rollback check, stage both files and lock the project before publishing.
+Require the original contents of all four files after the failed replacement.
+
+For native acceptance, reserve SolidWorks with the release owner. Use a disposable
+source assembly with two configurations, a saved frame, fixed Tabs and a vehicle
+project. Record build, configuration, update stamp and both initial hashes.
+Select the same solids in the active configuration for the editor and an
+independent client, restoring original files at the same paths between trials.
+Compare receipts, restored CAD selection, persistent occurrence identities and
+both reopened groups. Repeat for a suppressed occurrence and a weld support.
+Place a datum on a component and try transferring its last body. Compare
+the retained datum when a body remains. Try splitting a scanned occurrence
+and emptying a Tabs group with saved mate and placement records. Confirm
+each refusal leaves both files and backups intact. From a fresh preferences
+store, cancel a transfer and check for unintended project or profile creation.
+Require refusal without partial changes. Reprepare and calibrate separately.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

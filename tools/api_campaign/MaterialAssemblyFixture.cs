@@ -13,6 +13,7 @@ public sealed class MaterialAssemblyFixture
     public interface FixturePart : ModelDoc2, PartDoc { }
     public interface FixtureEdge : Edge, Entity { }
     public bool SelectEdge, ForeignEdge;
+    public bool SecondOccurrence;
 
     sealed class WithOutput
     {
@@ -85,7 +86,12 @@ public sealed class MaterialAssemblyFixture
         Component2 component = null;
         bool editingPart = false;
         var partSelection = new List<Body2>();
-        var otherOccurrence = Stub<Component2>(call => null);
+        var otherOccurrence = Stub<Component2>(call => {
+            if (call.MethodName=="GetSuppression2") return 3;
+            if (call.MethodName=="get_Name2") return "Component-2";
+            if (call.MethodName=="GetBodies3") return new WithOutput {Value=new object[]{Bodies[1]},Argument=null};
+            return null;
+        });
         var partBody = Stub<Body2>(call=>call.MethodName=="get_Name" ? (object)"Body 2" : null);
         var edge = Stub<FixtureEdge>(call=>{
             if (call.MethodName=="GetBody") return partBody;
@@ -98,7 +104,9 @@ public sealed class MaterialAssemblyFixture
                 case "GetSelectedObjectCount2": return SelectEdge ? 1 : Selected.Count;
                 case "GetSelectedObject6": return SelectEdge ? (object)edge : Selected[(int)call.Args[0] - 1];
                 case "GetSelectedObjectMark": return SelectionMark;
-                case "GetSelectedObjectsComponent4": return MissingOwner ? null : WrongHighlightOwner ? otherOccurrence : component;
+                case "GetSelectedObjectsComponent4":
+                    return MissingOwner ? null : WrongHighlightOwner ||
+                        (SecondOccurrence && ReferenceEquals(Selected[(int)call.Args[0]-1],Bodies[1])) ? otherOccurrence : component;
                 case "CreateSelectData":
                     int mark = 0;
                     return Stub<SelectData>(data => {
@@ -179,7 +187,8 @@ public sealed class MaterialAssemblyFixture
                     Selected.Clear();
                     return 0;
                 case "GetBodies3": return new WithOutput {
-                    Value=new object[]{Bodies[0],Bodies[1],ForeignOccurrence ? other : Bodies[2]},Argument=null};
+                    Value=SecondOccurrence ? new object[]{Bodies[0],Bodies[2]} :
+                        new object[]{Bodies[0],Bodies[1],ForeignOccurrence ? other : Bodies[2]},Argument=null};
                 case "get_Name2": return "Component-1";
                 case "GetPathName": return partPath;
                 case "get_ReferencedConfiguration": return "Default";
@@ -187,7 +196,13 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge };
+        var parent = Stub<Component2>(call => {
+            if (call.MethodName=="GetSuppression2") return 3;
+            if (call.MethodName=="get_Name2") return "Subassembly-1";
+            if (call.MethodName=="GetChildren") return new object[]{component};
+            return null;
+        });
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge, parent };
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {

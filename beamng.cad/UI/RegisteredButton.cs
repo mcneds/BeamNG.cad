@@ -133,6 +133,8 @@ namespace BeamNG.Cad.UI
         void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
         void IFrameWorkflowCommands.CaptureFrameSelection() => Try(CaptureSelection);
         void IFrameWorkflowCommands.RemoveFrameAssignment() => Try(RemoveFrameAssignment);
+        void IFrameWorkflowCommands.MoveBodiesToTabs() => Try(() => MoveFrameBodies(true));
+        void IFrameWorkflowCommands.MoveBodiesToFrame() => Try(() => MoveFrameBodies(false));
         void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
         void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
     }
