@@ -73,6 +73,12 @@ The axis points from the first named point to the second. If two names share a p
 
 Use the [assignment procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#guided-point-assignments) to prepare your own setup. Select the template categories, tag each occurrence and declare each fixed mount's parent and child. Keep saved revisions outside the export folder. Run `reimport` against the most recent reviewed project to inspect changed bodies and points before repairing held assignments.
 
+## Generate from a reviewed import
+
+After assigning the points, check the mass, center of mass, inertia and [material properties](/concepts/calibration/#where-material-properties-come-from) for each body. Keep the measurements tied to the body ID and mesh hash. Review the component methods, joints and fixed mounts before preparing the frame.
+
+Use the [standalone generation commands](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#calibrated-neutral-generation) to prepare the graph, inspect its supports and loads, approve the review and generate the package. A changed pickup, mass or material requires fresh preparation. In the result, check the optimizer status and individual load cases separately from the numerical limit. A generated package can still be diagnostic.
+
 ## Edit the same seat setting in both hosts
 
 Use a fresh prepared example to open the seat editor. The following commands reuse the variables from the first example.
