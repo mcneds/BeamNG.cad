@@ -42,6 +42,18 @@ namespace BeamNG.Cad.Preparation
 
     public static class SavedFrame
     {
+        internal static ComponentDefinition FrameOwner(VehicleProject project, string frameId)
+        {
+            var owners = project.Components.Where(c => c.Template == "calibrated_frame" || c.MvpRole == "frame").ToArray();
+            if (owners.Length > 1 || owners.Any(c => c.Template != "calibrated_frame" ||
+                (!string.IsNullOrWhiteSpace(c.MvpRole) && c.MvpRole != "frame")))
+                throw new InvalidOperationException("ambiguous_frame: review the component roles and keep a single calibrated frame.");
+            var component = owners.SingleOrDefault();
+            if (project.Components.Any(c => c != component && (c.Id == frameId || c.Id == component?.Id)))
+                throw new InvalidOperationException("wrong_owner: a different component already uses the frame identity.");
+            return component;
+        }
+
         public static SavedFrameReceipt Show(ISldWorks app, string document, string configuration, int stamp,
             string frameId, string preparationSha256, CancellationToken token, int version = 1)
             => Execute(app, document, configuration, stamp, frameId, preparationSha256, token, version, null, null, null);
@@ -119,15 +131,9 @@ namespace BeamNG.Cad.Preparation
                         throw new InvalidOperationException("wrong_identity: select the source project that owns this frame.");
                     if (CompanionAssemblyLink.IsWorkingCopy(project))
                         throw new InvalidOperationException("source_project: assign the frame in the source project and update the working copy.");
-                    var owners = project.Components.Where(c => c.Template == "calibrated_frame" || c.MvpRole == "frame").ToArray();
-                    if (owners.Length > 1 || owners.Any(c => c.Template != "calibrated_frame" ||
-                        (!string.IsNullOrWhiteSpace(c.MvpRole) && c.MvpRole != "frame")))
-                        throw new InvalidOperationException("ambiguous_frame: review the component roles and keep a single calibrated frame.");
-                    component = owners.SingleOrDefault() ?? new ComponentDefinition {
+                    component = FrameOwner(project, frame.Id) ?? new ComponentDefinition {
                         Id = frame.Id, Name = "Calibrated frame", Template = "calibrated_frame"
                     };
-                    if (project.Components.Any(c => c != component && (c.Id == frame.Id || c.Id == component.Id)))
-                        throw new InvalidOperationException("wrong_owner: a different component already uses the frame identity.");
                     if (component.Selections?.Count > 0 && (component.Configuration != configuration ||
                         !ComponentAssignments.SameDocument(ComponentAssignments.Source(component, false), selection.Document)))
                         throw new InvalidOperationException("wrong_owner: the saved group belongs to another assembly or configuration. Review its source.");
