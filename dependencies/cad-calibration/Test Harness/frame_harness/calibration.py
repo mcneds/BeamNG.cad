@@ -615,6 +615,8 @@ def make_candidate(part, bodies, audits, targets, material, config, elastic_temp
             'mesh_breaking_policy':'Existing shell edges shared by CAD mesh locator groups; internal support edges do not break visible meshes',
             'material':material,'actual_condition':'SolidWorks assignments; physical condition unverified' if assigned is not None else 'unknown','ultimate_thresholds':'Elastic capacity proxies, not validated ductile rupture loads'}
     report['local_mount_reference']=local_targets
+    if config.get('material_source') == 'neutral':
+        report['actual_condition'] = 'Reviewed neutral material inputs, physical condition unverified'
     if support_capacity is not None:report['numerical_joint_support_capacity']=support_capacity
     report['paired_mount_responses']=paired_responses
     report['local_mount_reference_qualified']=all(v['cad_reference_qualified'] for v in local_targets.values())
@@ -630,6 +632,10 @@ def render_calibration(output,state):
     title='SolidWorks material calibration' if native else '4130 calibration'
     description=('Materials captured from the selected CAD bodies. Library values describe the assigned material; physical condition and ductile rupture remain unvalidated. Joints are assumed fully joined.' if native else
                  'Material condition unknown. Annealed and normalized cases are representative assumptions, not guaranteed bounds. Joints are assumed fully joined.')
+    neutral=state['config'].get('material_source')=='neutral'
+    if neutral:
+        title='Neutral material calibration'
+        description='Reviewed material inputs for the imported bodies. Physical condition and rupture remain unverified. Joints are assumed fully joined.'
     lines=['<!doctype html><meta charset="utf-8"><title>'+title+'</title>',
            '<style>body{font:16px system-ui;max-width:1150px;margin:2rem auto;padding:1rem}td,th{padding:.5rem;border:1px solid #ccc}table{border-collapse:collapse}pre{white-space:pre-wrap}</style>',
            '<h1>'+title+'</h1>',f"<p><strong>{html.escape(state['status'])}</strong></p>",
@@ -641,7 +647,7 @@ def render_calibration(output,state):
             lines.append(f'<p><a href="{filename}">{label}</a></p>')
     for problem in state.get('limitations',[]):
         lines.append('<p>'+html.escape(problem)+'</p>')
-    if native:
+    if native or neutral:
         from collections import Counter
         assignments=next(iter(state.get('candidates',{}).values()),{}).get('material',{}).get('bodies',{})
         counts=Counter(m['name'] for m in assignments.values())
@@ -689,14 +695,23 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
     generation=inputs(project)
     assigned=None
     if generation.get('material_snapshot'):
-        from .materials import load_snapshot,ASSIGNED_CASE
+        from .materials import load_snapshot,ASSIGNED_CASE,NEUTRAL_CASE,snapshot_source
         assigned=load_snapshot(project.source/generation['material_snapshot'])
-        if config.get('material_source')!='solidworks' or config.get('actual_condition')!='assigned_in_cad':
+        source_kind=snapshot_source(project.source/generation['material_snapshot'])
+        if source_kind=='neutral':
+            if config.get('material_source')!='neutral' or config.get('actual_condition')!='reviewed_input':
+                raise ValueError('Reviewed neutral materials require a matching reference configuration')
+        elif config.get('material_source')!='solidworks' or config.get('actual_condition')!='assigned_in_cad':
             raise ValueError('Captured SolidWorks materials require an assigned-material reference configuration')
+    elif config.get('material_source')=='neutral':raise ValueError('Reviewed neutral material snapshot missing')
     elif config.get('material_source')=='solidworks':raise ValueError('SolidWorks material snapshot missing')
     if (assigned is None and config.get('actual_condition')!='unknown') or config.get('joint_assumption')!='fully_joined':
         raise ValueError('Unsupported material condition or joint assumption')
-    cases={ASSIGNED_CASE:{'bodies':assigned,'source':'solidworks'}} if assigned is not None else dict(MATERIAL_CASES)
+    neutral=config.get('material_source')=='neutral'
+    if assigned is not None:
+        cases={NEUTRAL_CASE if neutral else ASSIGNED_CASE:dict(bodies=assigned,source=source_kind)}
+    else:
+        cases=dict(MATERIAL_CASES)
     if case is not None:
         if case not in cases:raise ValueError('Material candidate is not available in this generation: '+case)
         cases={case:cases[case]}
@@ -772,8 +787,10 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             if assigned is not None and record.get('MassKg') is not None:
                 native_mass=float(record['MassKg']);mesh_mass=audit['volume_m3']*assigned[body.name]['density_kg_m3']
                 if not np.isfinite(native_mass) or native_mass<=0 or abs(native_mass/mesh_mass-1)>.05:
-                    raise ValueError(body_names[body.name]+': SolidWorks mass differs from audited mesh/material mass by more than 5%')
-                audit.update(native_mass_kg=native_mass,mass_source='SolidWorks MassProperty2; tessellated COM and normalized inertia',
+                    origin='Reviewed' if neutral else 'SolidWorks'
+                    raise ValueError(body_names[body.name]+': '+origin+' mass differs from audited mesh/material mass by more than 5%')
+                origin='Reviewed neutral mass, tessellated COM and normalized inertia' if neutral else 'SolidWorks MassProperty2; tessellated COM and normalized inertia'
+                audit.update(native_mass_kg=native_mass,mass_source=origin,
                              tessellated_mass_kg=mesh_mass)
             if not panel:
                 try: sections[body.name]=override.get('section') or extract_member(body)
@@ -856,7 +873,7 @@ def run_calibration(project,reference,output,*,resume=False,live=True,diagnostic
             write_json(directory/generation['vehicle'],{generation['part']:generated}); write_json(directory/'report.json',report)
             artifact={'version':1,'source_hashes':identity['source'],'vehicle_file':generation['vehicle'],'vehicle_sha256':sha256(directory/generation['vehicle']),
                       'report_sha256':sha256(directory/'report.json'),
-                      'reference_config':config,'material':material,'material_source':('SolidWorks material snapshot '+identity['source'][generation['material_snapshot']] if assigned is not None else MATERIAL_SOURCE),'condition_case':name,
+                      'reference_config':config,'material':material,'material_source':(('Reviewed neutral material snapshot ' if neutral else 'SolidWorks material snapshot ')+identity['source'][generation['material_snapshot']] if assigned is not None else MATERIAL_SOURCE),'condition_case':name,
                       'offline_accepted':report['offline_accepted'],'geometry_valid':not unresolved,
                       'local_mount_reference':report.get('local_mount_reference',{}),
                       'local_mount_reference_qualified':report.get('local_mount_reference_qualified',True),
