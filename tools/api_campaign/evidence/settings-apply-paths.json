@@ -52,5 +52,29 @@
       "First-use settings refused an XML directory, an absent review and a build directory colliding with the proposed XML filename. Rechecked shared delivery selection, saved project opening, narrow frame dock, persistence and frame assignments after integrating attachment ownership."
     ],
     "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
+  },
+  "integratedViewport": {
+    "applicationRevision": "b23daf295ed3b0da656459d7056fd8cc8d0bc91e",
+    "base": "2c576786e16e7d69e86009a565508a3d97e0d124",
+    "run": "api-linked-20261215-140556-8239dc73",
+    "assemblySha256": "7ca1679a2f53148680dfc422e02020f677555f0353a8c6fc377d75a61a9c9585",
+    "fixture": "tools/api_campaign/Test-WorkstationPreferences.ps1",
+    "receiptSha256": {
+      "apply.receipt.json": "ae28e101c39450cdddf5dedd225a6a7820227c6de02662e89fc6a2e002fc90f6",
+      "build.receipt.json": "8a38aa3e275bb58e61ae81f7360d8661a1e78b84b0c442a63d159e179a370601"
+    },
+    "operations": {
+      "settings.inspect": [],
+      "settings.apply": [
+        "apply-settings",
+        "choose-build-directory"
+      ]
+    },
+    "checks": [
+      "Managed Windows forms on a private desktop with registration disabled. Compared Apply settings against a public client on the same XML. Exact receipt, fields, effective values, saved bytes and backups match. Preserved a second editor's tool preferences, most recent build receipt and project choices. Refused same-field conflicts with the draft visible.",
+      "Compared Choose build directory and client after resetting both files. Checked full path, folder creation, writable probe cleanup, picker cancellation and failure to create a folder under a file. Both refusals left the saved path, XML and backup unchanged.",
+      "Refused invalid stores, project-selection XML as preferences, unsupported versions, malformed input, invalid flags, unknown fields, relative paths, settings file as a folder, missing output, conflicting effective mods and install paths and locked preferences. Tested no-op and initial save."
+    ],
+    "nativePending": "Repeat Compare workstation settings in tools/api_campaign/README.md on a disposable profile before claiming interactive picker or default discovery acceptance."
   }
 }
