@@ -78,5 +78,32 @@
       "Reran managed CAD material and saved frame clients with the shared selection owner, frame read and write, document context, project workspace, handbook dispatch and assembly audit."
     ],
     "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence."
+  },
+  "edgeOwnership": {
+    "applicationRevision": "92a51da7f7ba339eaa52fabdf0760e5db1837cc2",
+    "base": "12981aeb4225722f1ba404dd8ef0643f42105426",
+    "run": "api-linked-20261215-012857-a082b553",
+    "assemblySha256": "36050c6c2551ebb9cc3cdc5d484e2ddf40bde94b5cf812f8f0c1452e270317d5",
+    "fixture": "tools/api_campaign/Test-FrameDefinition.ps1",
+    "receiptSha256": {
+      "capture.receipt.json": "4e0e0b30f3632dc19cdbc3069fd11399285262ae4dc25b88b50684f9f4d28e24",
+      "hull.receipt.json": "49ba24d6cad07c47c8e47149c05053823979856daad1491c7117da1d62080060",
+      "remove.receipt.json": "2fea0c9e1c8db3b1b717cde13dee2ce12856a8f052f62284172669b5d874bfb8"
+    },
+    "operations": {
+      "frame.editDefinition": [
+        "use-current-selection",
+        "remove-assignment",
+        "reset-hull-defaults"
+      ]
+    },
+    "checks": [
+      "Registration disabled. Ran the Frame editor on a managed assembly fixture on an inactive Windows desktop. Compared the public client and production buttons after restoring identical input bytes. Matched full serialized receipts and saved and backup hashes for replacement, delayed reset and removal.",
+      "Reopened each result and checked active frame ID, selection, grid width and length, weld in metres, unchanged alternative configuration, separate vehicle project and zero CAD writes. Checked first capture with absent file and new identity.",
+      "Refused wrong owners, frame, version, invalid mode, non-finite weld, repeated commit, stale document and file. Cancelled the client and the editor. Changed selection during confirmation and changed CAD or preparation while the timer was pending. No unintended file or backup changes.",
+      "Compared an assembly edge whose part-context body has a different reference with the unique body on its selected occurrence. Verified the occurrence body in the review and saved result. Rejected a foreign edge occurrence at initial capture and on changed confirmation. Retained direct body, lightweight mark and editor limit regressions.",
+      "Reran CAD material, saved frame, frame assignment, document context, workspace and compiled command checks with the updated selection normalizer."
+    ],
+    "nativePending": "Repeat Compare a saved frame definition in tools/api_campaign/README.md with the SolidWorks owner. Native selection persistence, preparation, calibration and runtime results require separate evidence."
   }
 }
