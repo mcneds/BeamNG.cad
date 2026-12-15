@@ -6,6 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using BeamNG.Cad.Diagnostics;
+using BeamNG.Cad.FramePipeline;
 using Stopwatch = System.Diagnostics.Stopwatch;
 #if NETFRAMEWORK
 using System.Web.Script.Serialization;
@@ -27,6 +28,9 @@ namespace BeamNG.Cad.DiagnosticProbe
             {
                 switch (args[0])
                 {
+                    case "observe": Observe(args[1]); break;
+                    case "worker": Worker(args); break;
+                    case "receipt": Receipt(args[1]); break;
                     case "write": Write(args); break;
                     case "bound-write": BoundWrite(args[1]); break;
                     case "bound-provider": BoundProvider(args[1], args[2]); break;
@@ -51,6 +55,69 @@ namespace BeamNG.Cad.DiagnosticProbe
                 Console.Error.WriteLine(error);
                 return 1;
             }
+        }
+
+        private sealed class BrokenProgress : IProgress<string>
+        {
+            public void Report(string line) => throw new IOException(SensitiveMessage);
+        }
+
+        private static void Receipt(string folder)
+        {
+            try { Print(new { receipt = StaticFrameBuilder.RequireReceipt(folder) }); }
+            catch (InvalidDataException) { Print(new { receipt = (string)null }); }
+        }
+
+        // The console host must never create a default session in the user profile.
+        private static System.Reflection.FieldInfo SessionSlot => typeof(DiagnosticLog).GetField("session",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+
+        private static void Observe(string root)
+        {
+            using var session = DiagnosticSession.Start(root);
+            SessionSlot.SetValue(null, session);
+            var expected = new InvalidOperationException(SensitiveMessage);
+            int thread = Thread.CurrentThread.ManagedThreadId;
+            bool original = false;
+            try
+            {
+                DiagnosticLog.Observe<bool>(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.RegisterCommands,
+                    _ => throw expected);
+            }
+            catch (Exception error) { original = ReferenceEquals(expected, error); }
+            int actual = DiagnosticLog.Observe(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.Disconnect,
+                _ => Thread.CurrentThread.ManagedThreadId);
+            DiagnosticLog.Stop();
+            bool detached = DiagnosticLog.Observe(DiagnosticOperationKind.WorkerProcess, DiagnosticStage.StartWorker,
+                operation => operation == null);
+            Print(new { original, inline = actual == thread, detached, stopped = SessionSlot.GetValue(null) == null });
+        }
+
+        private static void Worker(string[] args)
+        {
+            using var session = DiagnosticSession.Start(args[1]);
+            using var cancel = new CancellationTokenSource();
+            SessionSlot.SetValue(null, session);
+            string result = "returned";
+            try
+            {
+                if (args[4] == "cancel") cancel.CancelAfter(1500);
+                var sink = args[4] == "broken" ? new BrokenProgress() : null;
+                string signal = args[4] == "grace" ? args[3] + ".cancel" : null;
+                var worker = OwnedWorker.Run(args[2], args[3], "", sink, cancel.Token, signal);
+                if (signal != null)
+                {
+                    if (!SpinWait.SpinUntil(() => File.Exists(args[3] + ".ready") || worker.IsCompleted, 5000))
+                        throw new TimeoutException();
+                    cancel.Cancel();
+                }
+                worker.GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException) { result = "cancelled"; }
+            catch (InvalidOperationException) { result = "failed"; }
+            catch (System.ComponentModel.Win32Exception) { result = "launch_error"; }
+            finally { DiagnosticLog.Stop(); }
+            Print(new { id = session.Id, result });
         }
 
         private static DiagnosticOptions Options(string[] args, int start)

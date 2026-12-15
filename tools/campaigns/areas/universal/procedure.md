@@ -1,0 +1,124 @@
+# Universal vehicle authoring
+
+[Architecture #26](https://github.com/mcneds/BeamNG.cad/issues/26) covers both hosts. [Offline editors #105](https://github.com/mcneds/BeamNG.cad/issues/105) establish the shared controls. [Universal import #111](https://github.com/mcneds/BeamNG.cad/issues/111) adds raw authoring and cross-host verification.
+
+Resume from the [checkpoint](checkpoint.md). Use the [campaign workflow](../../README.md) for each independently reviewable decision. Record the revision, fixture identity, commands, observed results, failures and next discriminating check in the checkpoint with each decision. Keep run files outside Git. Work on copies in isolated development storage. Offline checks must leave the public fixture unchanged and run without launching SolidWorks or BeamNG.
+
+## Delivery and acceptance
+
+1. **Offline editor.** Trace the production control, saved project, validators, capture reader and worker. List which actions require live selection, retrieval or COM. Use a Windows STA test on a writable Roadster copy to drive the real editor through the [offline camera cases](#offline-seat-camera). Compare the generated camera displacement with the requested height difference after unit conversion. Check refused edits leave the saved bytes unchanged. Document a clean-checkout command and remaining native checks for contributors.
+2. **Shared 3D workspace.** Reuse the offline executable for the standalone host. Separate the imported selection provider from SolidWorks selection and associative refresh. Evaluate the frame preview and reference skeleton for rendering and picking. Demonstrate selecting, hiding and highlighting components and picking named points with stable IDs in the tree and viewport. Exercise the same engineering panels and worker calls with both providers. Keep native commands explicitly unavailable when unsupported.
+3. **Neutral import.** Start with one STL per body in assembly coordinates plus a CSV with columns `name,x,y,z`. Require explicit units, origin and oriented vehicle axes. Store the transform and stable occurrence and body identities in the project. Support axes from two ordered points and reject degenerate pairs. Record reviewed body grouping and physical properties with sources, including mass, density and inertia where required. A display mesh supplies neither joint ownership nor missing physical data.
+4. **Point assignment.** Derive a fillable list from the selected templates, component tags, driveline and attachment requirements. Use the catalog and existing binding operations. Keep imported locations separate from engineering assignments. Offer exact-name proposals, arbitrary-name picking, explicit reuse and reviewed mirroring about a declared plane. Show the next unresolved request with its owner highlighted. Test an asymmetric corner, ambiguous names, missing points and foreign owners. Never merge coincident locations automatically.
+5. **Reimport.** Save and reopen, reorder unchanged files, then replace a body and move a referenced point. Retain unambiguous unchanged bindings, flag stale or ambiguous owners for repair and invalidate dependent calibration. Check failed imports preserve the last valid project. Reject generation while required inputs remain unresolved.
+6. **Production equivalence.** Build a redistributable raw example independently from the Roadster recipe. Keep prepared projects, bindings, frame receipts and calibration out of the raw inputs. Prepare and calibrate through the supported operations. Generate with the production worker. Pin producer versions, normalization rules and justified per-field tolerances before comparing resolved owners, reference coordinates, mass properties and generated vehicle physics with the independent benchmark. Report the first difference and its limit. Record native integration and physical qualification separately.
+7. **Two-host regression.** Build shared and standalone code without SolidWorks interop, build the add-in with COM registration disabled and verify one shared engineering change in both hosts. Enforce the dependency boundary in CI. Maintain one handbook workflow with host-specific import, selection and refresh steps. Defer optional CAD exporters until the neutral route works.
+
+## Offline seat camera
+
+Use Windows PowerShell 5.1 (STA) and the [Roadster Python environment](../../../benchmarks/README.md#verify-a-fresh-checkout). The following commands assume the pinned environment is on PATH. In a fresh checkout install its requirements first. Run from the repository root. Choose a fresh output directory on machines without development storage.
+
+```powershell
+if ($env:BEAMNG_CAD_DEV_ROOT) {
+    . .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-camera
+    $work = Join-Path $env:BEAMNG_CAD_RUN_ROOT 'camera'
+} else {
+    $work = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+}
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OPENBLAS_CORETYPE = 'Haswell'
+$env:PYTHONHASHSEED = '0'
+$area = 'tools/campaigns/areas/universal'
+python -B "$area/check_seat_camera.py" $work
+if ($LASTEXITCODE) { throw 'Roadster camera check failed' }
+python -B -m unittest discover -s tests -p test_capture_edits.py
+```
+
+The [check](check_seat_camera.py) unpacks a verified copy, runs the [STA test](Test-SeatCamera.ps1) without showing a window and writes two builds and `result.json` under the fresh directory. The synthetic `accessory` component provides a geometry owner for this test. Select it at 400 mm, reopen the derived capture, change to 650 mm and reopen again. Switching **Off** must remove the saved setting. The test requires the generated view to move 0.25 m vertically within 0.000001 m, with no horizontal motion beyond the same tolerance. It checks the packaged camera expression and reference nodes. Actual in-game rendering remains a separate check.
+
+To try an edit interactively after the check, use a fresh destination for each save. Reopen by passing the new manifest and its returned snapshot. Cancel leaves the destination absent.
+
+```powershell
+$manifest = Join-Path $work 'original/capture.json'
+$pin = (Get-Content (Join-Path $work 'result.json') -Raw | ConvertFrom-Json).parent_snapshot
+powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $manifest -Snapshot $pin -Destination (Join-Path $work 'manual')
+```
+
+| Boundary | Offline | SolidWorks add-in |
+| --- | --- | --- |
+| Controls | [SeatCameraEditor](../../../../beamng.cad/UI/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
+| Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
+| Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
+
+## Standalone viewport
+
+Use Windows, the .NET SDK with .NET Framework 4.7.2 targeting support and the same Python environment as the offline seat check. From the repository root, run the following in PowerShell.
+
+```powershell
+if ($env:BEAMNG_CAD_DEV_ROOT) {
+    . .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-viewport
+    $run = $env:BEAMNG_CAD_RUN_ROOT
+} else {
+    $run = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+}
+$area = 'tools/campaigns/areas/universal'
+$bin = Join-Path $run 'workspace'
+$work = Join-Path $run 'roadster'
+dotnet build "$area/WorkspaceChecks.csproj" -p:XCadRegDll=false -o $bin
+if ($LASTEXITCODE) { throw 'Workspace build failed' }
+python -B "$area/check_workspace.py" $work "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Roadster workspace check failed' }
+```
+
+The [STA check](WorkspaceChecks.cs) references the [standalone executable](../../../../beamng.cad/Standalone/Workspace.csproj). It arranges the production viewport off screen, checks the 33 component groups, 62 bodies and 28,224 triangles, then selects the frame and picks the floor at the center. Hiding the floor must remove the hit. Restoring it must highlight the same owner even with duplicate labels. The [runner](check_workspace.py) checks a stale snapshot and missing geometry binding, derives a camera edit and reopens it. It checks the original files and the absence of a destination after cancellation.
+
+For interactive inspection, use a new output directory for each edit.
+
+```powershell
+$pin = (Get-Content "$work/result.json" -Raw | ConvertFrom-Json).parent_snapshot
+python -B beamng.cad/Standalone/workspace.py "$work/original/capture.json" --snapshot $pin --output "$work/manual" --executable "$bin/VehicleWorkspace.exe"
+```
+
+Click a body or select its component in the tree. Checkboxes control visibility. Press **H** with the viewport focused to hide or restore the selected group. Drag or use the arrow keys to orbit, scroll to zoom and press **Home** to fit. Open **Seat camera** to choose an owner and height. Click **Use selected component** to transfer the active selection into the editor. You can still pick another body while editing. **Save copy and close** returns the edit to the launcher, which publishes a child through `derive_capture` and prints the receipt. Closing the window discards the session.
+
+The [frame preview](../../../../beamng.cad/UI/FramePreviewWindow.cs) supplies shared WPF navigation. The [reference skeleton](../../../../beamng.cad/UI/ReferenceSkeleton.cs) links example markers to requests and remains a guide for point selection. The standalone host draws the actual verified mesh inventory with the production STL reader, using assembly metres converted to vehicle coordinates by `X-ZY`. It accepts up to 200,000 triangles and requires geometry for every component. A viewport pick changes display selection only. The saved camera owner comes from the editor. Native selection, associative refresh and physical qualification require separate checks.
+
+### Named points
+
+Turn on **Named points** to see the verified template locations over the vehicle. The list and the viewport refer to the same IDs. Select a row to highlight its owner and show the coordinates in vehicle metres. Click a marker to select it in the list. Markers remain visible through surfaces. When markers overlap, choose the intended ID above the point list. Orbiting, zooming or changing visibility clears a pending choice. A point checkbox hides just that marker. Hiding a component also hides its points.
+
+The [point browser](../../../../beamng.cad/Standalone/PointBrowser.cs) displays the [worker's resolved definition](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py). Suspension IDs come from the selected catalog requests. Shaft ends use the shaft owner and joint name. The worker identifies reviewed fixed mounts by owner and ordered slot within a snapshot. Those slots cannot establish identity across new imports. The overlay never writes a binding or merges locations. If a required location or unique physical owner is missing, inspection of verified bodies remains available with a warning and no markers.
+
+The same check above exercises every Roadster location from the tree and at its projected pixel. It requires a choice at all four hub and outer shaft pairs, samples highlighted pixels, checks visibility and repeats selection after camera changes. Separate re-pinned copies lack a front hub or required halfshaft endpoints, or have an invalid fastener parent. Each must show a warning and no points while retaining all 33 components and 62 bodies.
+
+## Point-entry comparison
+
+Use the same configuration for both runs. First supply every coordinate explicitly. Then supply one suspension side and confirm mirrors, retaining explicit exceptions. Count supplied coordinate rows, manual assignment actions, reviewed proposals, unresolved requests and wrong owners separately. Require fewer supplied rows with identical resolved assignments and geometry, zero unresolved requirements and zero wrong owners. Include fixed mounts and driveline endpoints in the full-vehicle comparison. A smaller suspension list alone cannot establish whole-vehicle parity.
+
+## Roadster inventory
+
+Run this read-only check in Python from the repository root. The counts describe the prepared reference. They are not minimum input requirements for other vehicles.
+
+```python
+import hashlib, json, zipfile
+from pathlib import Path
+
+path = Path("tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip")
+print(hashlib.sha256(path.read_bytes()).hexdigest())
+with zipfile.ZipFile(path) as z:
+    d = json.loads(z.read("definition.json"))
+    print(len(json.loads(z.read("project.json"))["Components"]),
+          sum(name.endswith(".stl") for name in z.namelist()))
+catalog = json.loads(Path("beamng.cad/FramePipeline/template_catalog.json").read_bytes())
+requests = [r["id"] for group in catalog["mvp_template_sets"] for option in group["options"]
+            if option["id"] == d["templates"][group["id"]] for r in option.get("joint_requests", [])]
+points = {f"{corner}.{key}": p for corner, group in d["hardpoints"].items() for key, p in group.items()}
+assert sorted(requests) == sorted(points)
+left = {k: p for k, p in points.items() if k.startswith(("FL.", "RL."))}
+assert all(points[k[0] + "R" + k[2:]] == [-x, y, z] for k, (x, y, z) in left.items())
+mounts = [p for group in d["fixed_mounts"].values() for p in group]
+ends = [v[end] for group in ("halfshafts", "shafts") for v in d[group].values() for end in ("inner", "outer")]
+rows = list(points.values()) + mounts + ends
+print(len(points), len(left), len(mounts), len(ends), len(rows), len(set(map(tuple, rows))))
+print(sum(v["outer"] == points[v["corner"] + ".hub"] for v in d["halfshafts"].values()))
+```

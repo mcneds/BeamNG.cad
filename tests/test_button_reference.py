@@ -17,6 +17,219 @@ class ButtonReferenceTests(unittest.TestCase):
         self.buttons = json.loads((UI / "button_help.json").read_bytes())
         self.labels = {entry["label"] for entry in self.buttons}
 
+    def test_planned_buttons_have_traceable_owners_and_acceptance_cases(self):
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        self.assertEqual(register["version"], 1)
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        contexts = {}
+        for route in register["routes"]:
+            with self.subTest(controls=route["controls"]):
+                for field in ("effect", "check"):
+                    self.assertTrue(route[field].strip())
+                self.assertTrue(route["sites"])
+                self.assertTrue(route["controls"])
+                for site in route["sites"]:
+                    owner, symbol = site.split(":", 1)
+                    self.assertRegex(owner, r"^(?:(?:UI|Preparation|FramePipeline)/)?[A-Za-z]+(?:\.[A-Za-z]+)*$")
+                    self.assertTrue(symbol.strip())
+                    source = (UI.parent / (owner + ".cs")).read_text(encoding="utf-8-sig")
+                    self.assertIn(symbol, source, site)
+                for anchor in route["controls"]:
+                    self.assertIn(anchor, inventory)
+                    contexts.setdefault(anchor, []).append(route["sites"])
+        planned = {key for key, coverage in inventory.items() if coverage == "planned"}
+        self.assertEqual(planned - contexts.keys(), set())
+        self.assertEqual({key for key, sites in contexts.items() if len(sites) > 1},
+                         {"bind-reviewed-joint"})
+        commands = {b["id"]: b for b in self.buttons}
+        self.assertEqual(commands["bind-reviewed-joint"]["operations"], ["joint.bindReviewed", "driveline.bindJoint"])
+        self.assertEqual(commands["bind-selected-joint"]["operations"], ["joint.bindReviewed"])
+        self.assertEqual(commands["bind-joint-centre-and-axis"]["operations"], ["driveline.bindJoint"])
+        for key in ("mirror-from-opposite-side", "remove-mirrored-point", "mirror-left-to-right", "mirror-right-to-left"):
+            self.assertEqual(commands[key]["operations"], ["joint.mirrorPoints"])
+        joint_sites = contexts["bind-reviewed-joint"]
+        self.assertEqual(len(joint_sites), 2)
+        self.assertTrue(any("UI/ComponentWorkflow.Driveline:BindRequested" in sites for sites in joint_sites))
+        self.assertTrue(any("UI/ComponentWorkflow.Joints:BindJointCenter" in sites for sites in joint_sites))
+
+    def test_shared_captions_retain_distinct_persistence_and_cancellation_paths(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        required = {
+            "set-sheet-thickness": ("MaterialsPage.PhysicalProperties:SelectPhysicalGroup",
+                "MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", "MaterialsPage.PhysicalProperties:properties.FocusThickness()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:SaveSheetThickness"),
+            "accept-visual-only-with-excluded-mass": (
+                "ComponentWorkflow:AcknowledgeVisualMass", "MaterialsPage.PhysicalProperties:ApplyPhysicalChanges()",
+                "ProjectWorkspace.Materials:SaveMaterialProperties", "ProjectWorkspace.Materials:ReviewMaterialVisualMass"),
+            "remove": ("ComponentWorkflow.Attachments:RemoveMountPoints", "ComponentWorkflow:RemoveConnection"),
+            "refresh": ("ComponentWorkflow:ResolveAnchors();Save();RefreshLists()",),
+            "check-definition": ("ComponentWorkflow.RackSetup:CheckJointDefinition", "ComponentWorkflow.Joints:ScanJoints"),
+            "stop": ("ProjectWorkspace:StopTask", "FrameWorkflow:StopTask", "ComponentWorkflow.Drafts:StopTask",
+                     "FrameWorkflow:()=>cancellation?.Cancel()"),
+            "stop-search-check": ("FramePreviewWindow.Search:StopSearch",),
+            "stop-update": ("FramePreviewWindow:CancelUpdate()", "FramePreviewWindow:pending?.Cancel()"),
+            "approve-orientation-and-fixtures": ("FrameWorkflow:ReviewFixtures", "FixtureReview:review.Save(path)",
+                "ComponentWorkflow.AutoConnect:new FixtureReview", "ComponentWorkflow.AutoConnect:SelectFrameBuild"),
+            "prepare-actual-hull": ("FrameWorkflow:private async void Prepare()", "FrameWorkflow:SaveHullSettings"),
+            "refit-on-existing-frame-graph": ("FrameWorkflow:requestedFixedGeneration", "FrameWorkflow:settings.Save()"),
+            "use-current-selection": ("FrameWorkflow:CaptureSelection", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "remove-assignment": ("FrameWorkflow:RemoveFrameAssignment", "FrameWorkflow:BeginDefinition", "FrameWorkflow:SaveDefinition"),
+            "reset-hull-defaults": ("HullOptionsPanel:ResetHullSettings", "FrameWorkflow:OptionsChanged", "FrameWorkflow:SaveHullSettings"),
+            "stop-task": ("ComponentWorkflow:StopComponentTask", "ComponentWorkflow.Drafts:StopTask"),
+            "capture-selection": ("ComponentWorkflow.Joints:geometry.CaptureRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "clear-selection": ("ComponentWorkflow.Joints:geometry.ClearRequested", "ComponentWorkflow.Joints:PersistProject()"),
+            "keep-current-values": ("CoiloverProcedurePanel:ReviewMeasurement",),
+            "use-measured-values": ("CoiloverProcedurePanel:fields.ApplyMeasurement",),
+            "save-spring-geometry-settings": ("ComponentWorkflow.Joints:geometry.ReadSettings",),
+        }
+        for anchor, expected in required.items():
+            with self.subTest(anchor=anchor):
+                sites = {site for route in routes if anchor in route["controls"] for site in route["sites"]}
+                self.assertFalse({"UI/" + owner for owner in expected} - sites)
+        joints = (UI / "ComponentWorkflow.Joints.cs").read_text(encoding="utf-8-sig")
+        save = joints.index("message=change(owner);")
+        self.assertLess(joints.index("PersistProject();", save), joints.index("afterSave?.Invoke(owner)", save))
+        materials = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("if (physicalOwner != null && ApplyPhysicalChanges()) ReviewVisualMassRequested?.Invoke", materials)
+
+    def test_material_actions_resolve_pending_properties_before_checking_the_audit(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        for key in ("apply-thickness", "set-sheet-thickness", "coilover-mass-material",
+                    "use-solidworks-material-for-selected-bodies", "reset-selected-coilover-groups-to-solidworks-materials",
+                    "steel-7-850-kg-m", "6061-aluminum-2-700-kg-m"):
+            sites = next(route["sites"] for route in routes if key in route["controls"])
+            self.assertIn("UI/MaterialsPage.PhysicalProperties:ResolvePropertiesDraft", sites)
+            self.assertIn("UI/ProjectWorkspace.Materials:SaveMaterialProperties", sites)
+            if "thickness" not in key:
+                self.assertIn("UI/ProjectWorkspace.Materials:MarkMaterialsStale", sites)
+        workspace = (UI / "ProjectWorkspace.Materials.cs").read_text(encoding="utf-8-sig")
+        apply = workspace.split("private bool SaveMaterialProperties(", 1)[1].split("private void SaveCoiloverMassMaterials(", 1)[0]
+        self.assertLess(apply.index("context.Project.Save()"), apply.index("MarkMaterialsStale("))
+        invalidate = workspace.split("private void MarkMaterialsStale(", 1)[1].split("}", 1)[0]
+        self.assertIn("materialsStamp = null", invalidate)
+        override = workspace.split("private void SaveCoiloverMassMaterials(", 1)[1].split("private bool SaveSheetThickness(", 1)[0]
+        self.assertLess(override.index("materials.ResolvePropertiesDraft()"), override.index("RequireMaterialAudit(rows)"))
+        self.assertLess(override.index("RequireMaterialAudit(rows)"), override.index("ProjectMassEdit.SetCoiloverMaterial("))
+        audit = workspace.split("private string RequireMaterialAudit(", 1)[1].split("private void ShowMassChange(", 1)[0]
+        for guard in ("materialsStamp != session.Model.GetUpdateStamp()", "row.AssemblyConfiguration != session.Configuration",
+                      "SameDocument(row.Document, session.Project.SourceDocument)", "materialAuditRows.Contains(row)",
+                      "row.ProjectId != materialAuditProject.Identity.Id", "materialAuditProject.OpenedSha256()"):
+            self.assertIn(guard, audit)
+        sheet = workspace.split("private bool SaveSheetThickness(", 1)[1].split("catch(", 1)[0]
+        self.assertLess(sheet.index("RequireMaterialAudit(rows)"), sheet.index("ProjectMassEdit.SetSheetThickness("))
+        self.assertNotIn("context.Project.Save()", sheet + override)
+        editor = (UI / "MaterialsPage.PhysicalProperties.cs").read_text(encoding="utf-8-sig")
+        dialog = editor.split("if(!ResolvePropertiesDraft())return;", 1)[1]
+        self.assertLess(dialog.index("RegisteredButton.ApplyThickness()"), dialog.index("SheetThicknessRequested?.Invoke("))
+
+    def test_frame_definition_edits_use_the_reviewed_selection_and_revision(self):
+        self.assertEqual({row["id"] for row in self.buttons if "frame.editDefinition" in row.get("operations", [])},
+                         {"use-current-selection", "remove-assignment", "reset-hull-defaults"})
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("return FrameDefinitionEdit.Begin(app, sourceDocument, sourceConfiguration, stamp,", workflow)
+        self.assertIn("preparation.Revision, frame?.Id, mode", workflow)
+        self.assertIn("LastFrameEdit = edit.Commit()", workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("remove"))', workflow)
+        self.assertIn('SaveDefinition(BeginDefinition("hull"))', workflow)
+        start = workflow.index('var edit = BeginDefinition("capture")')
+        confirm = workflow.index("MessageBox.Show(this,edit.Summary", start)
+        self.assertLess(confirm, workflow.index("SaveDefinition(edit)", start))
+        for bypass in ("preparation.Save(frame)", "preparation.Assignments.RemoveAll", "JsonFile.Write(PreparationFile.FileName"):
+            self.assertNotIn(bypass, workflow)
+
+    def test_frame_diagnostic_request_is_independent_of_the_verification_selection(self):
+        workflow = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('"Verify in BeamNG",()=>RunCalibration(true)', workflow)
+        self.assertIn('"Run diagnostics in BeamNG",()=>RunCalibration(true,true)', workflow)
+        self.assertIn('diagnostic?"full":verificationMode.SelectedIndex==0?"quick":"full"', workflow)
+        builder = (UI.parent / "FramePipeline/CalibrationBuilder.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('" --verification "+mode+(diagnostic?" --diagnostic":"")', builder)
+
+    def test_driveline_draft_routes_and_effects(self):
+        cases = {
+            "driveline.prepareDraft": {"new-empty-graph", "load-4wd-sample", "import-reviewed-graph"},
+            "driveline.editDraft": {"fill-missing-4wd-sample-ratios", "add-device", "save-settings",
+                                    "add-launch-clutch", "use-a-wheel-halfshaft", "split-section",
+                                    "remove-driveline-selection"},
+        }
+        for operation, controls in cases.items():
+            self.assertEqual({row["id"] for row in self.buttons if operation in row.get("operations", [])}, controls)
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8")
+        drafts = (UI / "DrivelinePanel.Drafts.cs").read_text(encoding="utf-8")
+        inspector = (UI / "DrivelinePanel.Inspector.cs").read_text(encoding="utf-8")
+        palette = (UI / "DrivelinePanel.Palette.cs").read_text(encoding="utf-8")
+        self.assertIn("RegisteredButton.LoadDrivelineSample(this).AsStripButton()", panel)
+        for route in ("NewDrivelineGraph", "ImportDrivelineGraph", "FillSampleRatios"):
+            self.assertIn(f"RegisteredButton.{route}(this).AsMenuItem()", panel)
+        self.assertIn('Stage("add",', palette)
+        self.assertIn('Stage("settings",', inspector)
+        for action in ("clutch", "halfshaft", "split", "remove", "ratios"):
+            self.assertIn(f'Stage("{action}",', drafts)
+        for method in ("Prepare", "Edit"):
+            self.assertEqual(drafts.count("DrivelineDraft." + method + "("), 1)
+        self.assertEqual(drafts.count("project.Identity.Id, DraftProjectSha256"), 2)
+        source = panel + inspector + palette + drafts
+        for bypass in ("DrivelineTemplates.CreatePreAuditFourWheelDrive(", "DrivelineEditing.InsertLaunchClutch(",
+                       "DrivelineEditing.AddDevice(", "DrivelineEditing.Remove(", "DrivelineEditing.Split("):
+            self.assertNotIn(bypass, source)
+        owner = (UI.parent / "Preparation/DrivelineDraft.cs").read_text(encoding="utf-8")
+        for write in ("File.Write", ".Save(", ".PlanSave(", "DrivelineEdit.Apply("):
+            self.assertNotIn(write, owner)
+
+    def test_graph_commit_uses_the_reviewed_project_revision(self):
+        row = next(b for b in self.buttons if b["id"] == "apply-driveline-changes")
+        self.assertEqual(row["operations"], ["driveline.applyGraph"])
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("RegisteredButton.ApplyDrivelineChanges(this).AsStripButton()", panel)
+        self.assertLess(panel.index("if (HasChanges && !force && !switched) return;"),
+                        panel.index("DraftProjectSha256 = value?.OpenedRevision"))
+        self.assertLess(panel.index("ApplyRequested(draft.Copy())"), panel.index("DrivelineCanvasLayout.Save("))
+        source = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        handler = source.split("private void ApplyDrivelineGraph(", 1)[1].split("private void RemoveUnused", 1)[0]
+        self.assertEqual(handler.count("DrivelineEdit.Apply("), 1)
+        self.assertIn("drivelinePanel.DraftProjectSha256", handler)
+        self.assertIn("project = result.SavedProject", handler)
+        for bypass in ("PersistProject(", ".Save(", "project.Driveline =", "File.Write", "ModPackage.Hash("):
+            self.assertNotIn(bypass, handler)
+
+    def test_graph_check_uses_the_saved_graph_and_owning_document(self):
+        row = next(button for button in self.buttons if button["id"] == "check-graph")
+        self.assertEqual(row["operations"], ["driveline.checkGraph"])
+        panel = (UI / "DrivelinePanel.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("RegisteredButton.CheckDrivelineGraph(this).AsStripButton()", panel)
+        self.assertIn("if (ResolveChanges() && !OfferLaunchClutchRepair()) CheckRequested?.Invoke();", panel)
+        workflow = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("drivelinePanel.CheckRequested += CheckDrivelineGraph;", workflow)
+        handler = workflow.split("private void CheckDrivelineGraph()", 1)[1].split("private void ObserveShaftSelection", 1)[0]
+        self.assertEqual(handler.count("DrivelineCheck.RunAsync("), 1)
+        self.assertIn("project.OpenedRevision, selection.Document, selection.Configuration, model.GetUpdateStamp()", handler)
+        self.assertIn("project = receipt.SavedProject", handler)
+        for bypass in ('WorkerRun("driveline-check"', "RefreshDrivelineReferences("):
+            self.assertNotIn(bypass, workflow)
+        for bypass in ("PersistProject(", ".Save(", "File.Write", "ModPackage.Hash("):
+            self.assertNotIn(bypass, handler)
+
+    def test_interface_choices_and_historical_links(self):
+        inventory = {button["id"]: button["coverage"] for button in self.buttons}
+        for anchor in ("open-suspension-setup", "inspect-device", "name-and-settings", "keep-current-values", "select-shown-missing-materials", "browse",
+                       "discard-changes", "continue-with-imported-template", "refresh-companion-geometry"):
+            self.assertEqual(inventory[anchor], "interface", anchor)
+        for anchor in ("save-settings", "apply-driveline-changes", "use-measured-values",
+                       "save-spring-geometry-settings", "components-mounts"):
+            self.assertNotEqual(inventory[anchor], "interface", anchor)
+        register = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())
+        page = (ROOT / "website/src/content/docs/reference/add-in-buttons.mdx").read_text(encoding="utf-8")
+        self.assertEqual(set(register["retired"]), {"convert-current-layout", "capture-draft-points"})
+        for anchor in register["retired"]:
+            self.assertNotIn(anchor, inventory)
+            self.assertEqual(page.count(f'<section id="{anchor}">'), 1)
+        routes = json.loads((ROOT / "tools/campaigns/areas/architecture/commands.json").read_bytes())["routes"]
+        self.assertEqual(routes["ConfirmCapture"]["variantOf"], "CaptureMountPoints")
+        self.assertEqual(routes["ConfirmCapture"]["count"], 2)
+        for name in ("CaptureMountPoints", "ConfirmCapture"):
+            self.assertEqual(routes[name]["id"], "capture")
+            self.assertEqual(routes[name]["operations"], ["component.captureMountPoints"])
+
     def test_open_saved_routes_through_public_loader(self):
         for key in ("open-saved-project", "resume-current-assembly", "open-saved-project-from-template"):
             button = next(row for row in self.buttons if row["id"] == key)
@@ -121,9 +334,56 @@ class ButtonReferenceTests(unittest.TestCase):
         manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
         self.assertIn("FollowLatestPackage() => Guard(() => InspectDelivery(true))", ADAPTERS)
         self.assertIn("RefreshStatus() => Guard(RefreshStatus)", ADAPTERS)
+        self.assertEqual(entries["choose-build"]["operations"], ["package.selectBuild"])
+        self.assertIn("ChooseBuild() => Guard(PickBuild)", ADAPTERS)
+        self.assertIn("RegisteredButton.ChooseBuild(this)", manager)
+        selection = manager.split("private void ChooseBuild(string path)", 1)[1].split("private PackageDeliveryInspection", 1)[0]
+        self.assertIn("project.OpenedSha256()", selection)
+        self.assertLess(selection.index("PackageBuildSelection.CommitWithPreferences("), selection.index("DisplayDelivery("))
+        self.assertNotIn("RememberBuild()", selection)
+        self.assertEqual(entries["install-selected-build"]["operations"], ["package.install"])
+        self.assertIn("RegisteredButton.InstallSelectedBuild(this)", manager)
+        self.assertIn("InstallSelectedBuild() => Run(Install)", ADAPTERS)
+        install = manager.split("private async Task Install()", 1)[1].split("private async void Run(", 1)[0]
+        self.assertLess(install.index("InspectDelivery("), install.index("PackageInstallation.InstallAsync(displayedBuild"))
+        self.assertNotIn("RememberBuild()", install)
+        self.assertNotIn("StaticFrameBuilder.InstallAsync(", manager)
+        self.assertEqual(entries["apply-to-selected-build"]["operations"], ["package.saveProfile", "package.applyProfile", "package.selectBuild"])
+        self.assertIn("RegisteredButton.ApplySelectedBuild(this)", manager)
+        self.assertIn("ApplySelectedBuild() => Run(Apply)", ADAPTERS)
+        apply = manager.split("private async Task Apply()", 1)[1].split("private async Task Install()", 1)[0]
+        self.assertLess(apply.index("InspectDelivery("), apply.index("SaveProfile()"))
+        self.assertLess(apply.index("PackageRevision.ApplyAsync("), apply.index("PackageBuildSelection.CommitWithPreferences("))
+        self.assertNotIn("CustomizeForProjectAsync(", manager)
+        self.assertNotIn("RememberBuild()", manager)
+        self.assertNotIn("StaticFrameBuilder.InstallAsync(", (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig"))
         for fragment in ("RegisteredButton.FollowLatestPackage(this)", "RegisteredButton.RefreshStatus(this)",
                          "PackageDeliveryInspection.Latest(", "PackageDeliveryInspection.Open(", "status.Text=result.Description"):
             self.assertIn(fragment, manager)
+
+    def test_manager_saves_reviewed_profiles_and_keeps_preview_removal_local(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["remove-image"]["coverage"], "interface")
+        self.assertEqual(buttons["save-for-future-builds"]["operations"], ["package.saveProfile"])
+        manager = (UI / "ModManager.cs").read_text(encoding="utf-8-sig")
+        self.assertIn('Button(actions,"Remove image",()=>SetImage(""));', manager)
+        self.assertIn("RegisteredButton.SaveModProfile(this)", manager)
+        self.assertIn("SaveModProfile() => Guard(SaveForFutureBuilds)", ADAPTERS)
+        route = manager.split("private SavedProjectOpening ReviewProfile()", 1)[1].split("private async Task Apply()", 1)[0]
+        self.assertIn("var review=ReviewProfile()", route)
+        for key in ("choose-image", "use-hull-image"):
+            self.assertEqual(buttons[key]["operations"], ["package.createPreview"])
+        self.assertIn("PackagePreview.Create(ReviewProfile(),file,hash,build)", manager)
+        self.assertIn("lineage.Resolve(build)", manager)
+        self.assertIn("displayedBuild.ReceiptSha256", manager)
+        self.assertNotIn("ModPackage.HullImage(", manager)
+        self.assertNotIn("ModPackage.ImportImage(", manager)
+        self.assertIn("SavedProjectOpening.Open(project.FilePath,project.Identity.Id,", route)
+        self.assertIn("project.OpenedSha256()", route)
+        self.assertIn("profilePin,project.SourceDocument,project.Identity.Namespace", route)
+        self.assertIn("PackageProfile.Save(review,", route)
+        self.assertIn("imagePath,imagePin", route)
+        self.assertNotIn(".Save(profilePath)", manager)
 
     def test_open_companion_uses_the_lineage_checked_public_operation(self):
         entry = next(item for item in self.buttons if item["id"] == "open-companion")
@@ -166,6 +426,52 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
             self.assertNotIn(bypass, page)
 
+    def test_frame_moves_commit_the_reviewed_pair_of_files(self):
+        self.assertEqual({b["id"] for b in self.buttons if "frame.moveBodies" in b.get("operations", [])},
+                         {"move-selection-to-frame", "move-selection-to-tabs"})
+        editor = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        handler = editor.split("private void MoveFrameBodies(bool toTabs)", 1)[1].split("private void SaveOptions()", 1)[0]
+        self.assertLess(handler.index("FrameBodyMove.Begin("), handler.index("MessageBox.Show("))
+        self.assertLess(handler.index("MessageBox.Show("), handler.index("LastBodyMove = move.Commit()"))
+        self.assertIn("frame.Id, preparation.Revision, current.FilePath, current.Identity.Id, current.OpenedRevision", handler)
+        self.assertIn("settings.Reload().ResumeSaved(sourceDocument).Project", handler)
+        self.assertNotIn("ProjectForDocument(", handler)
+        for bypass in ("ComponentAssignments.Physical(", ".Save(", "File.Replace(", "File.Write", "JsonFile.Write("):
+            self.assertNotIn(bypass, handler)
+
+    def test_frame_attachment_drafts_and_fastener_parameters_have_separate_owners(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["frame-attachments"]["operations"], ["frame.inspectAttachments"])
+        self.assertEqual(buttons["save-all"]["operations"], ["frame.saveAttachments"])
+        self.assertEqual(buttons["fastener-settings"]["coverage"], "interface")
+        editor = (UI / "ComponentWorkflow.AttachmentChecklist.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("AttachmentModes.Inspect(app,", editor)
+        self.assertIn("LastAttachmentSave = AttachmentModes.Save(review, choices)", editor)
+        self.assertIn("project.AcceptFrameAttachments(LastAttachmentSave)", editor)
+        for bypass in ("PersistProject(", ".Save()", ".FrameAttachment =", ".WeldReviewFingerprint =", "File.Write"):
+            self.assertNotIn(bypass, editor)
+        fasteners = (UI / "FastenerEditor.cs").read_text(encoding="utf-8-sig")
+        toggle = fasteners.split("settings.Click +=", 1)[1].split("};", 1)[0]
+        self.assertIn("advanced.Visible = !advanced.Visible;", toggle)
+        self.assertNotIn("SaveRequested", toggle)
+        self.assertIn("save.Click += (sender, args) => SaveRequested?.Invoke()", fasteners)
+
+    def test_moving_body_commands_share_the_inspection_and_member_save(self):
+        for operation, ids in {
+            "member.inspect": {"moving-pieces-split-for-mates", "set-up-coilover-parts-and-springs",
+                               "classify-steering-rack-parts"},
+            "member.assignDraft": {"assign-to-selected-bodies"},
+            "member.show": {"zoom-to-selected-bodies"},
+            "member.save": {"save-classifications"},
+        }.items():
+            self.assertEqual({b["id"] for b in self.buttons if operation in b.get("operations", [])}, ids)
+        panel = (UI / "MovingMembersPanel.cs").read_text(encoding="utf-8-sig")
+        for call in ("MovingMembers.Inspect(", "MovingMembers.Assign(Reviewed()", "MovingMembers.Show(Reviewed()",
+                     "MovingMembers.Save(Reviewed()", "Save();SplitRequested?.Invoke()"):
+            self.assertIn(call, panel)
+        for bypass in ("JointWorkspace.Members.RemoveAll", "project.Save(", ".ViewZoomToSelection(", ".SnapshotBodies("):
+            self.assertNotIn(bypass, panel)
+
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}
         for button in ("set-to-selected", "assign-whole-components", "add-to-component", "clear-bodies"):
@@ -186,10 +492,34 @@ class ButtonReferenceTests(unittest.TestCase):
                               "ComponentAssignments.RemovePhysical(", "project.Save("):
             self.assertNotIn(private_write, assign + remove)
 
+    def test_cad_assignment_reviews_the_targets_again_before_using_the_existing_writer(self):
+        commands = {item["id"]: item for item in self.buttons}
+        for key in ("assign-material", "assign-to-cad-selection", "set-material-for-current-cad-selection",
+                    "set-material-for-saved-component", "set-material-for-saved-frame"):
+            self.assertEqual(commands[key]["operations"], ["material.reviewCadAssignment", "material.applyCadAssignment"])
+        for source in ("ProjectWorkspace.Materials", "ComponentWorkflow.Materials", "FrameWorkflow"):
+            handler = (UI / (source + ".cs")).read_text(encoding="utf-8-sig")
+            self.assertLess(handler.index("CadMaterialAssignment.Review("), handler.index("MaterialPicker.Pick("))
+            self.assertLess(handler.index("MaterialPicker.Pick("), handler.index("CadMaterialAssignment.ApplyAsync("))
+            self.assertNotIn("new BulkMaterialAssignment(", handler)
+        operation = (UI.parent / "Preparation" / "CadMaterialAssignment.cs").read_text(encoding="utf-8-sig")
+        apply = operation.split("Task<CadMaterialAssignmentReceipt> ApplyAsync", 1)[1]
+        write = apply.index("assignment.ApplyAsync(")
+        for guard in ("RequireVersion(", "VerifyHost(", "Resolve(", "RequireReviewedScope(", "context.Verify("):
+            self.assertIn(guard, apply[:write])
+        self.assertIn("CadMaterialInvalidation.Save(", apply[write:])
+
     def test_components_and_materials_highlights_have_distinct_routes(self):
         same_label = {b["name"]: b for b in self.buttons if b["label"] == "Show in SolidWorks"}
         self.assertEqual(same_label["ShowAssignedGeometry"]["operations"], ["component.showAssignment"])
-        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["coverage"], "planned")
+        self.assertEqual(same_label["ShowMaterialBodyInSolidWorks"]["operations"], ["material.showCadBody"])
+        refresh = next(button for button in self.buttons if button["id"] == "refresh-materials")
+        self.assertCountEqual(refresh["operations"], ["material.auditCad", "material.readCadGroup"])
+        for name, methods in {"ProjectWorkspace.Materials": ("ReadAsync", "Show"),
+                              "ComponentWorkflow.Materials": ("ReadGroup",), "FrameWorkflow": ("ReadGroup",)}.items():
+            handler = (UI / (name + ".cs")).read_text(encoding="utf-8-sig")
+            for method in methods:
+                self.assertIn("CadMaterialAudit." + method + "(", handler)
         source = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
         handler = source.split("private Task ShowAssignedGeometry()", 1)[1].split("private string NewFolder", 1)[0]
         self.assertIn("ComponentAssignmentApi.Show(", handler)
@@ -274,6 +604,11 @@ class ButtonReferenceTests(unittest.TestCase):
     def test_reject_bypasses_and_inconsistent_dispatch(self):
         buttons, ops, inventory, sources = GENERATOR["inputs"]()
         for file, before, after in [
+            ("MaterialsPage", "RegisteredButton.SteelCoiloverBodies(this)", "RegisteredButton.ResetCoiloverGroups(this)"),
+            ("RegisteredButton", 'Choose("steel",false)', 'Choose("aluminum_6061",false)'),
+            ("MaterialsPage", "", 'menu.Items.Add("Use SolidWorks material for selected bodies", null, Wrong);'),
+            ("MaterialsPage.PhysicalProperties", "RegisteredButton.ApplyThickness()", 'new Button {Text="Apply thickness"}'),
+            ("ProjectWorkspace.Materials", "materials.CoiloverMassRequested += SaveCoiloverMassMaterials;", ""),
             ("ComponentWorkflow", "RegisteredButton.CaptureMountPoints(this)", "/*RegisteredButton.CaptureMountPoints(this)*/"),
             ("ComponentWorkflow", "RegisteredButton.VerifyPackage(this)", "RegisteredButton.VerifyScenarios(this)"),
             ("ComponentWorkflow", "", 'Button(panel, "Renamed preview", () => Run(Preview));'),
@@ -288,6 +623,11 @@ class ButtonReferenceTests(unittest.TestCase):
             ("ComponentWorkflow", "", "RegisteredButton.VerifyPackage(this).Click += Handler;"),
             ("ComponentWorkflow", "", "assignSelection.Click += (s,e) => Run(Build);"),
             ("MainSwAddIn", "Show = 11", "Show = 12"),
+            ("MainSwAddIn", "ShowSavedFrame(Application.Sw, model);", "OpenWorkspace(\"Frame\");"),
+            ("MainSwAddIn", "return SavedFrame.Show(", "return Other.Show("),
+            ("FrameWorkflow", "RegisteredButton.ShowSavedSelection(this)", "new Button()"),
+            ("ComponentWorkflow", "frameAssignment.UseSavedRequested+=()=>Run(AddFrame)", ""),
+            ("RegisteredButton", "Try(ShowSavedSelection)", "Try(CaptureSelection)"),
         ]:
             altered = dict(sources)
             altered[file] = sources[file].replace(before, after, 1)
@@ -344,6 +684,15 @@ class ButtonReferenceTests(unittest.TestCase):
         self.assertNotIn("vehicle-calibration-info", handler)
 
     def test_literal_captions_in_controls_and_factories(self):
+        routes = json.loads((ROOT / "tools/api_campaign/control-routes.json").read_bytes())["routes"]
+        owners = {}
+        for route in routes:
+            for anchor in route["controls"]:
+                owners.setdefault(anchor, set()).update(site.split(":", 1)[0] for site in route["sites"])
+        planned = {}
+        for button in self.buttons:
+            if button["coverage"] == "planned":
+                planned.setdefault(button["label"], []).append(button["id"])
         patterns = [
             r'new Button\s*\{[^}]*?\bText\s*=\s*"([^"]+)"(?!\s*\+)',
             r'new ToolStrip(?:Button|MenuItem|DropDownButton)\("([^"]+)"',
@@ -361,6 +710,8 @@ class ButtonReferenceTests(unittest.TestCase):
                 for match in re.finditer(pattern, source):
                     if match[1] not in self.labels:
                         missing.append((path.name, match[1]))
+                    for anchor in planned.get(match[1], []):
+                        self.assertIn("UI/" + path.stem, owners[anchor], (anchor, path.name))
         self.assertEqual(sorted(set(missing)), [])
 
     def test_captured_workspace_buttons_have_handbook_help(self):
@@ -376,6 +727,24 @@ class ButtonReferenceTests(unittest.TestCase):
         for context, capture in panels.items():
             inspect(capture["panel"], context)
         self.assertEqual(sorted(missing), [])
+
+    def test_frame_assignment_and_highlight_share_the_public_owner(self):
+        entries = {b["id"]: b for b in self.buttons}
+        for anchor in ("show-frame-selection-command", "show-saved-selection"):
+            self.assertEqual(entries[anchor]["operations"], ["frame.showSaved"])
+        self.assertEqual(entries["use-saved-frame"]["operations"], ["frame.useSaved"])
+        self.assertEqual(entries["define-edit-frame"]["coverage"], "interface")
+        component = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
+        assign = component.split("private Task AddFrame()", 1)[1].split("private Task RemoveGeometry", 1)[0]
+        self.assertIn("SavedFrame.Assign(", assign)
+        self.assertIn("project.OpenedRevision", assign)
+        self.assertNotIn("ComponentAssignments.Physical(", assign)
+        self.assertNotIn("PreparationFile.Load(", assign)
+        panel = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("LastFrameHighlight=SavedFrame.Show(", panel)
+        self.assertEqual(entries["load-frame-data"]["operations"], ["frame.loadSaved", "material.readCadGroup"])
+        self.assertIn("SavedFrame.Load(", panel)
+        self.assertIn("CadMaterialAudit.ReadGroup(", (UI.parent / "Preparation/SavedFrame.cs").read_text())
 
     def test_native_command_descriptions_match_handbook(self):
         source = (UI.parent / "MainSwAddIn.cs").read_text(encoding="utf-8-sig")

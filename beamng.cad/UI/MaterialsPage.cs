@@ -9,6 +9,29 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
+    internal sealed partial class CoiloverMaterialMenu : ContextMenuStrip
+    {
+        private readonly MaterialsPage page;
+        private readonly MaterialAuditRow[] targets;
+        internal CoiloverMaterialMenu(MaterialsPage page, MaterialAuditRow[] targets)
+        {
+            this.page = page;
+            this.targets = targets;
+            Name = "CoiloverMaterialChoices";
+            Items.Add(RegisteredButton.ResetCoiloverBodies(this).AsMenuItem());
+            Items.Add(RegisteredButton.SteelCoiloverBodies(this).AsMenuItem());
+            Items.Add(RegisteredButton.AluminumCoiloverBodies(this).AsMenuItem());
+            Items.Add(new ToolStripSeparator());
+            Items.Add(RegisteredButton.ResetCoiloverGroups(this).AsMenuItem());
+            // WinForms still reparents the drop-down after Closed and dispatches
+            // the selected item's command. Release it on the next UI turn.
+            Closed += (s,e) => BeginInvoke(new Action(Dispose));
+            ButtonHandbook.BindStrip(this);
+        }
+
+        private void Choose(string material, bool resetGroup) => page.ApplyMassChoice(targets, material, resetGroup);
+    }
+
     internal sealed partial class MaterialsPage : UserControl
     {
         private sealed class Scope
@@ -54,13 +77,13 @@ namespace BeamNG.Cad.UI
             Name = "MaterialsDetails", AccessibleName = "Selected body material details", ReadOnly = true,
             Multiline = true, Height = 95, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill
         };
-        private readonly Button refresh = MakeButton("RefreshMaterials", "Refresh materials");
-        private readonly Button assignCurrent = MakeButton("AssignMaterialToCadSelection", "Assign to CAD selection…");
+        private readonly Button refresh;
+        private readonly Button assignCurrent;
         private readonly Button selectMissing = MakeButton("SelectMissingMaterials", "Select shown missing materials");
-        private readonly Button assign = MakeButton("AssignMaterialToSelectedRows", "Assign material…");
-        private readonly Button select = MakeButton("ShowMaterialBodyInSolidWorks", "Show in SolidWorks");
-        private readonly Button thickness = MakeButton("SetMaterialSheetThickness", "Set sheet thickness…");
-        private readonly Button massMaterial = MakeButton("CoiloverMassMaterial", "Coilover mass material…");
+        private readonly Button assign;
+        private readonly Button select;
+        private readonly Button thickness;
+        private readonly Button massMaterial;
 
         private IReadOnlyList<MaterialAuditRow> rows = Array.Empty<MaterialAuditRow>();
         private string stale = "Refresh materials to inspect the current CAD.";
@@ -74,6 +97,12 @@ namespace BeamNG.Cad.UI
         public event Action<IReadOnlyList<MaterialAuditRow>,string,bool> CoiloverMassRequested;
         public MaterialsPage()
         {
+            assign = RegisteredButton.AssignAuditRows(this);
+            assignCurrent = RegisteredButton.AssignCadSelection(this);
+            refresh = RegisteredButton.RefreshProjectMaterials(this);
+            select = RegisteredButton.ShowMaterialBody(this);
+            thickness = RegisteredButton.SetSheetThickness(this);
+            massMaterial = RegisteredButton.CoiloverMassMaterial(this);
             Name = "MaterialsPage";
             Dock = DockStyle.Fill;
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8), ColumnCount = 1, RowCount = 6 };
@@ -133,27 +162,18 @@ namespace BeamNG.Cad.UI
             filter.SelectedIndexChanged += (sender, args) => { if (!updating) RebuildRows(); };
             search.TextChanged += (sender, args) => { if (!updating) RebuildRows(); };
             list.SelectedIndexChanged += (sender, args) => { if (!updating) ShowSelection(); };
-            refresh.Click += (sender, args) => RefreshRequested?.Invoke();
-            assignCurrent.Click += (sender, args) => ApplyCurrentSelectionRequested?.Invoke();
-            assign.Click += (sender, args) => ApplyRequested?.Invoke(SelectedRows());
-            select.Click += (sender, args) => SelectRequested?.Invoke(SelectedRows().Single());
-            thickness.Click += (sender, args) => OpenSheetThickness();
-            massMaterial.Click += (sender,args) =>
-            {
-                var selected=SelectedRows();
-                var menu=new ContextMenuStrip();
-                menu.Items.Add("Use SolidWorks material for selected bodies",null,(s,e)=>CoiloverMassRequested?.Invoke(selected,null,false));
-                foreach(var name in new[]{"steel","aluminum_6061"})
-                    menu.Items.Add(CoiloverMassMaterial.Label(name),null,(s,e)=>CoiloverMassRequested?.Invoke(selected,name,false));
-                menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add("Reset selected coilover groups to SolidWorks materials",null,(s,e)=>CoiloverMassRequested?.Invoke(selected,null,true));
-                menu.Closed+=(s,e)=>menu.Dispose();
-                ButtonHandbook.BindStrip(menu);
-                menu.Show(massMaterial,0,massMaterial.Height);
-            };
             selectMissing.Click += (sender, args) => SelectMissingMaterials();
             RebuildRows();
         }
+
+        private void ShowMassMenu()
+        {
+            var menu = new CoiloverMaterialMenu(this, SelectedRows());
+            menu.Show(massMaterial, 0, massMaterial.Height);
+        }
+
+        internal void ApplyMassChoice(MaterialAuditRow[] rows, string material, bool resetGroup) =>
+            CoiloverMassRequested?.Invoke(rows, material, resetGroup);
 
         public void ShowRows(IReadOnlyList<MaterialAuditRow> value)
         {

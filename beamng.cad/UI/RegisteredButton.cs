@@ -1,10 +1,34 @@
 using System;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace BeamNG.Cad.UI
 {
+    internal sealed partial class MovingMembersPanel
+    {
+        void IMovingMembersPanelCommands.AssignMovingBodies() => Try(AssignBodies);
+        void IMovingMembersPanelCommands.ZoomMovingBodies() => Try(() => ShowBodies(true));
+        void IMovingMembersPanelCommands.SaveMovingMembers() => Try(Save);
+    }
+
+    internal sealed partial class CoiloverPanel
+    {
+        void ICoiloverPanelCommands.OpenSpringMembers() => SplitRequested?.Invoke();
+    }
+
+    internal sealed partial class RackSetupPanel
+    {
+        void IRackSetupPanelCommands.OpenRackMembers() => ClassifyRequested?.Invoke();
+    }
+
     internal sealed partial class ComponentWorkflow
     {
+        void IComponentWorkflowCommands.OpenMovingMembers() => Run(EditMovingMembers);
+        void IComponentWorkflowCommands.OpenFrameAttachments() => ShowAttachmentChecklist();
+        void IComponentWorkflowCommands.SaveFrameAttachments() => SaveAttachmentDrafts();
+        void IComponentWorkflowCommands.AssignComponentSelection() => Run(() => SetComponentMaterials(true));
+        void IComponentWorkflowCommands.AssignComponentMaterial() => Run(() => SetComponentMaterials(false));
+        void IComponentWorkflowCommands.RefreshComponentMaterials() => Run(RefreshComponentMaterials);
         void IComponentWorkflowCommands.BrakeComponentSettings() => Run(EditBrakeComponent);
         void IComponentWorkflowCommands.SetCaliperContactFaces() => Run(() => MeasureCaliper(false));
         void IComponentWorkflowCommands.RemeasureCaliperFaces() => Run(() => MeasureCaliper(true));
@@ -71,8 +95,78 @@ namespace BeamNG.Cad.UI
         void IWorkflowNextStepCommands.NextStep() => FollowRequested?.Invoke();
     }
 
+    internal sealed partial class JointWorkspacePanel
+    {
+        void IJointWorkspacePanelCommands.BindHardpointJoint() => WithRequest(BindJointRequested);
+        void IJointWorkspacePanelCommands.MirrorPoint() => WithRequest(MirrorRequested);
+        void IJointWorkspacePanelCommands.RemovePointMirror() => WithRequest(RemoveMirrorRequested);
+        void IJointWorkspacePanelCommands.MirrorLeftToRight() => MirrorSideRequested?.Invoke('L');
+        void IJointWorkspacePanelCommands.MirrorRightToLeft() => MirrorSideRequested?.Invoke('R');
+    }
+
+    internal sealed partial class DrivelinePanel
+    {
+        void IDrivelinePanelCommands.BindPortJoint() => BindEndpoint();
+        void IDrivelinePanelCommands.LoadDrivelineSample() => RunEditor(LoadSample);
+        void IDrivelinePanelCommands.NewDrivelineGraph() => RunEditor(NewGraph);
+        void IDrivelinePanelCommands.ImportDrivelineGraph() => RunEditor(ImportReviewed);
+        void IDrivelinePanelCommands.FillSampleRatios() => RunEditor(FillRatios);
+        void IDrivelinePanelCommands.AddLaunchClutch() => RunEditor(RepairClutch);
+        void IDrivelinePanelCommands.UseWheelHalfshaft() => RunEditor(UseHalfshaft);
+        void IDrivelinePanelCommands.SplitDrivelineSection() => RunEditor(SplitSelected);
+        void IDrivelinePanelCommands.RemoveDrivelineSelection() => RemoveSelected();
+        void IDrivelinePanelCommands.CheckDrivelineGraph() => RunEditor(RequestGraphCheck);
+        void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
+    }
+
+    internal sealed partial class HullOptionsPanel
+    {
+        void IHullOptionsPanelCommands.ResetHullDefaults() => ResetHullSettings();
+    }
+
+    internal sealed partial class FrameAssignmentPanel
+    {
+        void IFrameAssignmentPanelCommands.UseSavedFrame() => UseSavedRequested?.Invoke();
+    }
+
+    internal sealed partial class FrameWorkflow
+    {
+        void IFrameWorkflowCommands.LoadFrameData() => Try(LoadFrameData);
+        void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
+        void IFrameWorkflowCommands.CaptureFrameSelection() => Try(CaptureSelection);
+        void IFrameWorkflowCommands.RemoveFrameAssignment() => Try(RemoveFrameAssignment);
+        void IFrameWorkflowCommands.MoveBodiesToTabs() => Try(() => MoveFrameBodies(true));
+        void IFrameWorkflowCommands.MoveBodiesToFrame() => Try(() => MoveFrameBodies(false));
+        void IFrameWorkflowCommands.AssignFrameMaterial() => SetMaterials();
+        void IFrameWorkflowCommands.RefreshFrameMaterials() => Try(RefreshSavedFrame);
+    }
+
+    internal sealed partial class MaterialsPage
+    {
+        void IMaterialsPageCommands.AssignAuditRows() => ApplyRequested?.Invoke(SelectedRows());
+        void IMaterialsPageCommands.AssignCadSelection() => ApplyCurrentSelectionRequested?.Invoke();
+        void IMaterialsPageCommands.RefreshProjectMaterials() => RefreshRequested?.Invoke();
+        void IMaterialsPageCommands.ShowMaterialBody() => SelectRequested?.Invoke(SelectedRows().Single());
+        void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();
+        void IMaterialsPageCommands.CoiloverMassMaterial() => ShowMassMenu();
+    }
+
+    internal sealed partial class CoiloverMaterialMenu
+    {
+        void ICoiloverMaterialMenuCommands.ResetCoiloverBodies() => Choose(null,false);
+        void ICoiloverMaterialMenuCommands.ResetCoiloverGroups() => Choose(null,true);
+        void ICoiloverMaterialMenuCommands.SteelCoiloverBodies() => Choose("steel",false);
+        void ICoiloverMaterialMenuCommands.AluminumCoiloverBodies() => Choose("aluminum_6061",false);
+    }
+
     internal sealed partial class ModManager
     {
+        void IModManagerCommands.ChooseImage() => Guard(ChooseImage);
+        void IModManagerCommands.UseHullImage() => Guard(UseHullImage);
+        void IModManagerCommands.SaveModProfile() => Guard(SaveForFutureBuilds);
+        void IModManagerCommands.ChooseBuild() => Guard(PickBuild);
+        void IModManagerCommands.InstallSelectedBuild() => Run(Install);
+        void IModManagerCommands.ApplySelectedBuild() => Run(Apply);
         void IModManagerCommands.FollowLatestPackage() => Guard(() => InspectDelivery(true));
         void IModManagerCommands.RefreshStatus() => Guard(RefreshStatus);
     }
@@ -95,6 +189,46 @@ namespace BeamNG.Cad.UI
         private bool navigating;
 
         internal ButtonHandbook.Entry Help => navigating ? alternate : primary;
+        // A menu item keeps the factory's reviewed identity and callback even
+        // if the visible caption changes. Never resolve an operation by text.
+        internal sealed class MenuCommand : ToolStripMenuItem
+        {
+            internal ButtonHandbook.Entry Help { get; }
+            private readonly Action run;
+            internal MenuCommand(RegisteredButton command)
+            {
+                if (command.execute == null || command.alternate != null) throw new InvalidOperationException();
+                run = command.execute;
+                Help = command.Help;
+                Text = Help.label;
+            }
+            protected override void OnClick(EventArgs e) => run();
+        }
+
+        internal sealed class StripCommand : ToolStripButton
+        {
+            internal ButtonHandbook.Entry Help { get; }
+            private readonly Action run;
+            internal StripCommand(RegisteredButton command)
+            {
+                if (command.execute == null || command.alternate != null) throw new InvalidOperationException();
+                run = command.execute;
+                Help = command.Help;
+                Name = command.Name;
+                Text = Help.label;
+            }
+            protected override void OnClick(EventArgs e) => run();
+        }
+
+        internal StripCommand AsStripButton()
+        {
+            using (this) return new StripCommand(this);
+        }
+
+        internal MenuCommand AsMenuItem()
+        {
+            using (this) return new MenuCommand(this);
+        }
         internal event Action IdentityChanged;
 
         internal void ShowContinuation(bool imported)

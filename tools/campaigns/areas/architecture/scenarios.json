@@ -39,6 +39,22 @@
     "loophole": "LimitStrap and BrakeContactPatch are mutable saved records; their constructors establish neither ownership nor geometry.",
     "counterexample": "Remove a bound component or mount, change strap stiffness after mount resolution, or replace the saved contact total and every face area with matching invented values.",
     "operations": {
+      "material.auditCad": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadAsync",
+      "material.readCadGroup": "BeamNG.Cad.Preparation.CadMaterialAudit.ReadGroup",
+      "material.showCadBody": "BeamNG.Cad.Preparation.CadMaterialAudit.Show",
+      "material.reviewCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.Review",
+      "material.applyCadAssignment": "BeamNG.Cad.Preparation.CadMaterialAssignment.ApplyAsync",
+      "member.inspect": "BeamNG.Cad.Preparation.MovingMembers.Inspect",
+      "member.assignDraft": "BeamNG.Cad.Preparation.MovingMembers.Assign",
+      "member.show": "BeamNG.Cad.Preparation.MovingMembers.Show",
+      "member.save": "BeamNG.Cad.Preparation.MovingMembers.Save",
+      "frame.inspectAttachments": "BeamNG.Cad.Preparation.AttachmentModes.Inspect",
+      "frame.saveAttachments": "BeamNG.Cad.Preparation.AttachmentModes.Save",
+      "joint.bindReviewed": "BeamNG.Cad.Preparation.JointBindings.Bind",
+      "driveline.bindJoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
+      "joint.mirrorPoints": "BeamNG.Cad.Preparation.JointBindings.Mirror",
+      "material.setSheetThickness": "BeamNG.Cad.Preparation.ProjectMassEdit.SetSheetThickness",
+      "material.setCoiloverMaterial": "BeamNG.Cad.Preparation.ProjectMassEdit.SetCoiloverMaterial",
       "project.setSeatCamera": "BeamNG.Cad.Preparation.VehicleConfiguration.SetSeatCamera",
       "component.setBrakeType": "BeamNG.Cad.Preparation.VehicleConfiguration.SetBrakeComponent",
       "component.measureCaliperFaces": "BeamNG.Cad.Preparation.VehicleConfiguration.MeasureCaliperFaces",
@@ -62,6 +78,11 @@
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
+      "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
+      "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
+      "frame.showSaved": "BeamNG.Cad.Preparation.SavedFrame.Show",
+      "frame.editDefinition": "BeamNG.Cad.Preparation.FrameDefinitionEdit.Begin",
+      "frame.moveBodies": "BeamNG.Cad.Preparation.FrameBodyMove.Begin",
       "component.editPhysicalAssignment": "BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin",
       "component.showAssignment": "BeamNG.Cad.Preparation.ComponentAssignmentApi.Show"
     },
@@ -74,6 +95,8 @@
     "factories": {
       "Preparation.ComponentGroupCreation.Begin": "Create",
       "Preparation.CompanionBodyExclusion.Begin": "Commit",
+      "Preparation.FrameDefinitionEdit.Begin": "Commit",
+      "Preparation.FrameBodyMove.Begin": "Commit",
       "Preparation.PhysicalAssignmentEdit.Begin": "Commit"
     }
   },
@@ -149,7 +172,12 @@
     "rule": "Hardpoints, mates, shafts and ports carry stable owners through native editing and compilation.",
     "loophole": "Mutable graph rows can describe missing endpoints and incompatible coordinate frames. Assembly and compiler checks carry that burden.",
     "counterexample": "Remove a referenced owner or reuse an endpoint on another shaft and run the owning validation.",
-    "operations": {},
+    "operations": {
+      "driveline.prepareDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Prepare",
+      "driveline.editDraft": "BeamNG.Cad.Preparation.DrivelineDraft.Edit",
+      "driveline.checkGraph": "BeamNG.Cad.Preparation.DrivelineCheck.RunAsync",
+      "driveline.applyGraph": "BeamNG.Cad.Preparation.DrivelineEdit.Apply"
+    },
     "records": [
       "Preparation.JointWorkspace",
       "Preparation.RackMotionSettings",
@@ -293,13 +321,22 @@
       "build.run": "harness_jobs.py build.run",
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
-      "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open"
+      "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
+      "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
+      "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
+      "package.install": "BeamNG.Cad.FramePipeline.PackageInstallation.InstallAsync",
+      "package.applyProfile": "BeamNG.Cad.FramePipeline.PackageRevision.ApplyAsync"
     },
     "managed": {
       "variant.build": "BeamNG.Cad.Preparation.CapturedVariantApi.BuildAsync"
     },
     "records": [
+      "FramePipeline.InstallationRecord",
       "FramePipeline.ModBuildRecord",
+      "FramePipeline.ModCalibrationInputs",
+      "FramePipeline.ModIdentityExport",
+      "FramePipeline.ModParentPins",
       "FramePipeline.ModProfile",
       "FramePipeline.ModSelectorInfo"
     ],

@@ -1,7 +1,29 @@
 # API Campaign insights
 
+- Frame attachment choices are keyed by group ID. Save hidden drafts together and keep the fastener for a return to separate mode. Refresh the merge baseline after a save and report pending welds even when a later batch changes another group. [Decision](evidence/frame-attachment-batch.json)
+- Resolve each moving member’s saved CAD selections before regrouping. Keep referenced datums on their owning bodies and review both ends of affected joints. Coilover appearance leaves physical membership unchanged. [Decision](evidence/member-classification.json)
+- Moving bodies between Frame and Tabs changes two assignments. Recheck the selection after confirmation and verify that late project failure restores the preparation and both backups. [Decision](evidence/frame-move-bodies.json)
+- Frame capture, reset and removal affect the active preparation. Compare the separate project bytes and the other configuration independently. Reject changes during modal confirmation or a delayed save. [Decision](evidence/frame-edit-definition.json)
+- Pin the displayed preparation revision. A replacement can have a new frame ID while the project keeps the same component ID. Compare both, then check the expanded solids against their occurrences. [Decision](evidence/frame-use-saved.json)
+- The first editor/client comparison retained points 0.667248 m off the hinge. The production resolver refused both. Check the reflected or captured site against the 0.0001 m limit and verify the effective endpoint axis with the worker. [Regression procedure](README.md#compare-reviewed-joint-bindings)
+- Check the saved hardpoint and the driveline endpoint independently. Both pickers offer reviewed joints, but only the hardpoint can retain a captured or reflected point. Removing a mirror must preserve its source anchor. [Decision](evidence/joint-bind-reviewed.json)
+- A material write can succeed before readback or project invalidation fails. Preserve unconfirmed targets, compare the resulting project and backup bytes, and report the recovery action. [Decision](evidence/material-assignment-managed.json)
+- A selected body can belong to a different occurrence of the same part. Verify its actual owner, restore prior selection on failure and refuse changed saved assignments before displaying material results. [Decision](evidence/material-cad-inspection.json)
+- A route report can list every correct ID and still exchange the wheels. Follow each source port through its ordered shaft sections to the reported input before publishing the check. [Decision](evidence/driveline-check-graph.json)
+- Compare new graph records by kind and follow their IDs through the ports and connections. Existing IDs must survive unchanged. Check an import against saved owners before offering to discard the current draft. [Decision](evidence/driveline-drafts.json)
+- Keep the opened project hash while editing a graph. Once the graph commits, a failed canvas save can retry without changing physical state. [Decision](evidence/driveline-apply-graph.json)
+- A child package can finish before its selection fails. Retry Choose build on that receipt. Check the previously installed hash under the mods lock and verify the backup independently of the selected revision. [Decision](evidence/package-actions.json)
+
+- A selector image remains a draft until Save. Component and vehicle revisions pin frame or baseline receipts, while legacy exports pin the original JBeam. Check the recorded calibration hull hash before rendering polygons or fixed-graph beam pairs. [Decision](evidence/package-profile.json)
+
+- A body can move to another coilover while an old override stays behind. A group reset checks every current owner and reports the retired entry without changing the new owner. [Decision](evidence/material-mass.json)
+
+- Applying an earlier physical draft invalidates its material audit. Refresh the rows and project revision before changing a coilover override or sheet thickness. [Decision](evidence/material-mass.json)
+- Choose build can save B while A remains installed. A blocked preferences update must restore the original project and backup so reopening agrees with the manager. [Decision](evidence/package-select-build.json)
 - A working copy can still link to family A while its source selects family B. Components opens A. Both Project controls for the current companion follow B and refuse if the displayed selection changes. [Workspace acceptance](README.md#workspace-source-and-current-companion)
 - Both Locate buttons commit the same reviewed pair. A changed receipt or previous choice requires a new review. A blocked second replacement must restore both the working link and the previous backup. [Attachment check](README.md#verify-a-saved-companion-choice)
+- The 167 planned entries included eight editor or selection actions and two stale entries. Both capture confirmations already use the public mount operation. Joint binding requires separate driveline and joint workspace checks. [Control routes](control-routes.json)
+- Opening device settings leaves the draft intact. Keeping spring dimensions leaves the captured CAD reference saved. Standalone Components / mounts can persist a project choice. [Control checks](evidence/control-inventory.json)
 - Selecting the Project stage alone leaves Open companion hidden. Select the nested Companion tab before exercising the button in both the managed and live workers. [Caller comparison](README.md#linked-companion-opening)
 
 - Both capture readers resolve the relocated three-file fixture and reject changed bytes, missing inputs and an incorrect pin. [Portable contract decision](evidence/portable-contract.json)

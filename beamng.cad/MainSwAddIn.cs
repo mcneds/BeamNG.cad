@@ -123,7 +123,6 @@ namespace BeamNG.Cad
         }
         private ISwTaskPane<DockedProjectHost> projectPane;
         private ProjectWorkspace workspace;
-        private bool installing;
 
         private static EnumCommandGroupSpec CreateWorkspaceCommandSpec(IXCommandManager commandManager)
         {
@@ -140,6 +139,15 @@ namespace BeamNG.Cad
 
         private static bool CommandHelp(ButtonHandbook.Entry entry) =>
             (Control.ModifierKeys & Keys.Control) != 0 && ButtonHandbook.Open(entry, false);
+        internal static SavedFrameReceipt ShowSavedFrame(ISldWorks app, ModelDoc2 model)
+        {
+            var selection = new FrameSelection(app, model);
+            selection.ValidateDocument();
+            var saved = PreparationFile.Read(selection.Document, false);
+            return SavedFrame.Show(app, selection.Document, selection.Configuration, model.GetUpdateStamp(),
+                saved.Frame(selection.Configuration)?.Id, saved.Revision, System.Threading.CancellationToken.None);
+        }
+
         public override void OnConnect()
         {
             var diagnosticSession = DiagnosticLog.Start();
@@ -153,6 +161,23 @@ namespace BeamNG.Cad
                 }
                 catch (Exception error) { operation.Fail(error); }
             }
+            try
+            {
+                DiagnosticLog.Observe(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.RegisterCommands, _ =>
+                {
+                    RegisterCommands();
+                    return true;
+                });
+            }
+            catch
+            {
+                DiagnosticLog.Stop();
+                throw;
+            }
+        }
+
+        private void RegisterCommands()
+        {
             CommandManager.AddCommandGroup(CreateWorkspaceCommandSpec(CommandManager)).CommandClick += command =>
                 OnButtonClick((Commands_e)((XCommandManagerExtension.EnumCommandSpec)command).Value);
             CommandManager.AddCommandGroup<FrameCommands>().CommandClick += cmd => Guard(() => {
@@ -160,8 +185,7 @@ namespace BeamNG.Cad
                 var model = Application.Documents.Active?.Model as ModelDoc2;
                 if(model == null) throw new InvalidOperationException("Open an assembly first.");
                 if(cmd == FrameCommands.Show) {
-                    var selection = new FrameSelection(Application.Sw, model);
-                    selection.Show(PreparationFile.Load(selection.Document).Frame(selection.Configuration));
+                    ShowSavedFrame(Application.Sw, model);
                 } else {
                     OpenWorkspace(cmd==FrameCommands.Define?"Frame":"Build");
                 }
@@ -196,26 +220,19 @@ namespace BeamNG.Cad
         }
         public override void OnDisconnect()
         {
-            try { workspace?.StopTask();projectPane?.Dispose();workspace?.Dispose();workspace=null;projectPane=null; }
+            try
+            {
+                DiagnosticLog.Observe(DiagnosticOperationKind.AddInLifecycle, DiagnosticStage.Disconnect, _ =>
+                {
+                    workspace?.StopTask();
+                    projectPane?.Dispose();
+                    workspace?.Dispose();
+                    workspace = null;
+                    projectPane = null;
+                    return true;
+                });
+            }
             finally { DiagnosticLog.Stop(); }
-        }
-        private async void Install()
-        {
-            if(installing) return;
-            installing=true;
-            var form=new Form { Text="beamng.cad - Install Mod", Width=750, Height=350, ShowInTaskbar=false };
-            var log=new TextBox { Multiline=true, ReadOnly=true, Dock=DockStyle.Fill, ScrollBars=ScrollBars.Vertical };
-            form.Controls.Add(log);
-            FormClosingEventHandler preventClose=(s,e)=>e.Cancel=installing;
-            form.FormClosing+=preventClose;
-            CreatePopupWindow(form).Show();
-            try {
-                var settings=new ExporterSettings(null);
-                var installed=await StaticFrameBuilder.InstallAsync(settings.PythonExecutable,settings.LastBuildReceipt,
-                    settings.GameDirectory,settings.ModsDirectory,new Progress<string>(line=>log.AppendText(line+System.Environment.NewLine)));
-                log.AppendText("Installed: "+installed+System.Environment.NewLine);
-            } catch(Exception e) { log.AppendText(e.Message); }
-            finally { installing=false;form.FormClosing-=preventClose; }
         }
     }
 }

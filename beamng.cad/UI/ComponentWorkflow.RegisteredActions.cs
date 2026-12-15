@@ -29,7 +29,7 @@ namespace BeamNG.Cad.UI
                 else if(!EditAttachmentFields(title,RegisteredButton.ConfirmCapture(),(capture.Count==1?"Name":"Name prefix",anchorName)))return;
                 ids=capture.Commit(anchorName.Text,capture.CanUseMidpoint&&captureMode.SelectedIndex==0).AnchorIds;
             }
-            project.Anchors=VehicleProject.Load(project.FilePath).Anchors;
+            project=project.ReloadSameProject();
             ProjectChanged?.Invoke();
             RefreshLists();
             anchors.ClearSelected();

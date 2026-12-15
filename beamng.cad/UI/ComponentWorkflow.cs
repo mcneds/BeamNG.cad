@@ -52,6 +52,8 @@ namespace BeamNG.Cad.UI
             Text="Add groups and restore bodies in the source project. Remove selected hides bodies here and excludes them from the mod."};
         private bool workingCopyCad;
         private FrameAssignment savedFrame;
+        private string savedFrameRevision;
+        internal SavedFrameReceipt LastSavedFrame { get; private set; }
         private string savedFrameError;
         private string[] otherFrameConfigurations=Array.Empty<string>();
         private Action continueTemplate;
@@ -131,7 +133,7 @@ namespace BeamNG.Cad.UI
             components.DoubleClick+=(s,e)=>assignmentInspection.ShowCurrent();
             var assignment=DetailPage(details,"CAD assignment");
             var partButtons=Section(assignment,"Assign a physical group","Select a component row and pick bodies in SolidWorks. Use Set to selected to replace its CAD, Add to component to append, or Remove selected to subtract. Clear bodies empties the CAD assignment and keeps the component.");
-            Button(partButtons,"Moving pieces / split for mates",()=>Run(EditMovingMembers));
+            partButtons.Controls.Add(RegisteredButton.OpenMovingMembers(this));
             partButtons.Controls.Add(openSuspensionSetup);
             openSuspensionSetup.Click+=(s,e)=>OpenSelectedSuspensionSetup();
             Labeled(partButtons,"Role",mvpRole);
@@ -223,7 +225,7 @@ namespace BeamNG.Cad.UI
             connectionButtons.Controls.Add(flipAutoNormal);
             componentActions.Add(flipAutoNormal);
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
-            Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
+            connectionButtons.Controls.Add(RegisteredButton.OpenFrameAttachments(this));
             connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this));
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
             connections.FormattingEnabled=true;
@@ -275,10 +277,10 @@ namespace BeamNG.Cad.UI
             jointsPanel.ScanRequested+=()=>Run(ScanJoints);
             jointsPanel.NativeMateRequested+=()=>Run(()=>{sketchPointTools.Reset();PrepareNativeMate();return Task.CompletedTask;});
             jointsPanel.CaptureRequested+=request=>Run(()=>{CaptureJointPoint(request);return Task.CompletedTask;});
-            jointsPanel.MirrorRequested+=request=>Run(()=>MirrorJointPoints(targetId:request.Id));
-            jointsPanel.MirrorSideRequested+=side=>Run(()=>MirrorJointPoints(sourceSide:side));
-            jointsPanel.RemoveMirrorRequested+=request=>Run(()=>RemoveMirroredPoint(request));
-            jointsPanel.BindJointRequested+=request=>Run(()=>{BindJointCenter(request);return Task.CompletedTask;});
+            jointsPanel.MirrorRequested += MirrorRequestedPoint;
+            jointsPanel.MirrorSideRequested += MirrorRequestedSide;
+            jointsPanel.RemoveMirrorRequested += RemoveRequestedMirror;
+            jointsPanel.BindJointRequested += BindRequestedJoint;
             jointsPanel.ApproveRequested+=id=>Run(()=>{ApproveJoint(id);return Task.CompletedTask;});
             jointsPanel.PositioningRequested+=id=>Run(async()=>{var value=project.JointWorkspace.Joints.Single(j=>j.Id==id);foreach(var mate in project.JointWorkspace.Mates.Where(m=>value.MateIds.Contains(m.Id)))mate.PositioningOnly=value.Status!="positioning_only";await ScanJoints();});
             jointsPanel.ValidateRequested+=()=>Run(CheckJointDefinition);
@@ -605,13 +607,17 @@ namespace BeamNG.Cad.UI
 
         private Task AddFrame()
         {
-            RequireSourceAssignment();
-            var saved=PreparationFile.Load(selection.Document).Frame(selection.Configuration);
-            if(saved==null)throw new InvalidOperationException("Define the frame selection in the Frame workflow first.");
-            var c=project.Components.SingleOrDefault(item=>item.Template=="calibrated_frame")??new ComponentDefinition {Id=saved.Id,Name="Calibrated frame",Template="calibrated_frame"};
-            var ids=ComponentAssignments.PhysicalBodyIds(project,selection,saved);ComponentAssignments.Physical(project,c,saved,ids,selection.Document);c.Hull=saved.Hull;
-            c.MvpRole="frame";
-            if(!project.Components.Contains(c))project.Components.Add(c);Save();RefreshLists();components.SelectedItem=c;assignmentInspection.Appearance=false;
+            LastSavedFrame=null;
+            selection.ValidateDocument();
+            var receipt=SavedFrame.Assign(app,selection.Document,savedFrame?.Configuration,model.GetUpdateStamp(),
+                savedFrame?.Id,savedFrameRevision,project.FilePath,project.Identity.Id,project.OpenedRevision,cancel.Token);
+            LastSavedFrame=receipt;
+            InvalidateHullPreview(Selected);
+            project=VehicleProject.Load(project.FilePath);
+            RefreshLists();
+            components.SelectedItem=project.Components.Single(c=>c.Id==receipt.ComponentId);
+            assignmentInspection.Appearance=false;
+            log.AppendText(new JavaScriptSerializer().Serialize(receipt)+Environment.NewLine);
             RefreshFrameDefinition();status.Text="Frame CAD assignment saved in this project; it will reload after restarting SolidWorks. Fresh calibration is required before a physical package is generated.";return Task.CompletedTask;
         }
         private Task RemoveGeometry(bool clear)
@@ -640,10 +646,12 @@ namespace BeamNG.Cad.UI
         }
         private void RefreshFrameDefinition()
         {
-            savedFrame=null;savedFrameError=null;otherFrameConfigurations=Array.Empty<string>();
+            savedFrame=null;savedFrameRevision=null;savedFrameError=null;otherFrameConfigurations=Array.Empty<string>();
             try
             {
-                var definition=PreparationFile.Load(selection.Document);savedFrame=definition.Frame(selection.Configuration);
+                var definition=PreparationFile.Read(selection.Document,false);
+                savedFrame=definition.Frame(selection.Configuration);
+                savedFrameRevision=definition.Revision;
                 otherFrameConfigurations=definition.Assignments.Where(a=>a.Role=="frame"&&a.Configuration!=selection.Configuration).Select(a=>a.Configuration).Distinct().ToArray();
             }
             catch(Exception e){savedFrameError=e.Message;}

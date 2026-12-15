@@ -6,11 +6,10 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class CoiloverPanel : FlowLayoutPanel
+    internal sealed partial class CoiloverPanel : FlowLayoutPanel
     {
         private readonly Label selectedAssembly=new Label {Name="SpringSetupAssembly",AutoSize=true};
-        private const string SetupButtonText="Set up coilover parts and springs";
-        private readonly Button movingPieces=new Button {Name="OpenCoiloverMovingMembers",Text=SetupButtonText,AutoSize=true};
+        private readonly Button movingPieces;
         private readonly FlowLayoutPanel springControls=new FlowLayoutPanel {AutoSize=true,FlowDirection=FlowDirection.TopDown,WrapContents=false};
         private readonly ComboBox springMode=new ComboBox {Name="CoiloverSpringMode",DropDownStyle=ComboBoxStyle.DropDownList,Width=360};
         private readonly NumericUpDown mainRate=Number("MainSpringRate",30),tenderRate=Number("TenderSpringRate",15),crossover=Number("CrossoverCompression",10);
@@ -22,14 +21,14 @@ namespace BeamNG.Cad.UI
         {
             Name="CoiloverAssignments";AutoSize=true;FlowDirection=FlowDirection.TopDown;WrapContents=false;Dock=DockStyle.Top;Padding=new Padding(8);
             Controls.Add(selectedAssembly);
+            movingPieces=RegisteredButton.OpenSpringMembers(this);
             Controls.Add(movingPieces);
-            movingPieces.Click+=(s,e)=>SplitRequested?.Invoke();
             Controls.Add(springControls);
             springControls.Controls.Add(Heading("Spring physics"));
             springControls.Controls.Add(Help("Apply spring settings, then regenerate physics to use them in the vehicle."));
             springMode.Items.AddRange(new object[]{"Automatic single-rate spring","Two-stage springs with crossover"});springMode.SelectedIndex=0;springControls.Controls.Add(springMode);
             Field("Main spring rate (N/mm)",mainRate);Field("Tender spring rate (N/mm)",tenderRate);Field("Crossover bump from CAD ride position (mm)",crossover);
-            springControls.Controls.Add(Help("Enter your hardware values. The starting values are examples. Use "+SetupButtonText+" to configure generated spring geometry."));
+            springControls.Controls.Add(Help("Enter your hardware values. The starting values are examples. Use "+movingPieces.Text+" to configure generated spring geometry."));
             foreach(var number in new[]{mainRate,tenderRate,crossover})number.ValueChanged+=(s,e)=>{if(!loading)SpringChanged?.Invoke();};
             springMode.SelectedIndexChanged+=(s,e)=>{mainRate.Enabled=tenderRate.Enabled=crossover.Enabled=springMode.SelectedIndex==1;if(!loading)SpringChanged?.Invoke();};
         }
@@ -41,6 +40,7 @@ namespace BeamNG.Cad.UI
         {
             var width=Math.Max(160,availableWidth-Padding.Horizontal-Margin.Horizontal-8);
             springControls.MaximumSize=new Size(width,0);
+            movingPieces.MaximumSize=new Size(width-movingPieces.Margin.Horizontal,0);
             foreach(var label in Controls.OfType<Label>().Concat(springControls.Controls.OfType<Label>()))
                 label.MaximumSize=new Size(width-6,0);
             springMode.Width=Math.Min(360,width-6);

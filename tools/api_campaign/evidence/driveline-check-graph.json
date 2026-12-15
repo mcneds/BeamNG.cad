@@ -1,0 +1,166 @@
+{
+  "gate": "driveline-check-graph",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "63b831daeba5049d8150ed219a2f2f6ff22827ce",
+  "base": "dd10020706bd92f09a45be77b0fa2ec3dfd53aa3",
+  "run": "api-linked-20261214-223636-19cad014",
+  "addInSha256": "ca332e1cc4ba3edcd4bebac75d107991de764ce616e38c7f74a4d1a27d8b4fc5",
+  "operations": {
+    "driveline.checkGraph": [
+      "check-graph"
+    ]
+  },
+  "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+  "sha256": {
+    "explicit": {
+      "InputProjectSha256": "2bd0317543c7c7db91ea1f6c869d119baa9ab2f7ea574c20e3ae4a2fb12a603e",
+      "SavedProjectSha256": "2bd0317543c7c7db91ea1f6c869d119baa9ab2f7ea574c20e3ae4a2fb12a603e",
+      "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+      "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+    },
+    "generated": {
+      "InputProjectSha256": "26b19a1cb194d14e50bcc01739665e719f4e1162289fe38baf47b8be5574c8a2",
+      "SavedProjectSha256": "5da83b6ea4de76d79dd24143061bdb90e4f4ffc4eb591b025c2eb20ccb4451ec",
+      "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+      "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+    }
+  },
+  "checks": [
+    "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+    "Both refused a locked project, disconnected route, unresolved reference, missing graph, changed component configuration and stale project without publishing files. The client refused wrong configuration, document, ID, version, update stamp and cancellation. Cancelling pending edits or offering a clutch repair stopped before checking.",
+    "Exchanging wheel targets while retaining all device IDs passed the earlier report reader in api-linked-20261214-222239-eb0fd879. The corrected reader rejected exchanged targets, output ports and shaft lists.",
+    "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 28 Python driveline tests passed including omitted and null optional body lists."
+  ],
+  "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open.",
+  "integrated": {
+    "applicationRevision": "cf49edb88c6488a742b7c5bae2361a3c9a344bd1",
+    "base": "351f0ae1c198c6cf888de51099a02b6d779a241a",
+    "run": "api-linked-20261214-230312-152028aa",
+    "addInSha256": "e0285833ee0ed00b84b9b96849fe1f6749e81b7e37e474697e19c91cee9dd613",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "a563020f5f7958e94a19186b21ad1b107f048a71a46ad76dda326504a775881b",
+        "SavedProjectSha256": "a563020f5f7958e94a19186b21ad1b107f048a71a46ad76dda326504a775881b",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "aa4d72ac39b95bc7629e8e98f5b2376512a2c5eb03a95fd9b902c3237acf3fc6",
+        "SavedProjectSha256": "f1b4a6f91175367339e49f8ee8cac1fe219289ad1ee20b9b29c512a53e76c2d9",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+      "Both refused a locked project, disconnected route, unresolved reference, missing graph, changed component configuration and stale project without publishing files. The client refused wrong configuration, document, ID, version, update stamp and cancellation. Cancelling pending edits or offering a clutch repair stopped before checking.",
+      "Exchanging wheel targets while retaining all device IDs passed the earlier report reader in api-linked-20261214-222239-eb0fd879. The corrected reader rejected exchanged targets, output ports and shaft lists.",
+      "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 28 Python driveline tests passed including omitted and null optional body lists."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+  },
+  "ownerRecheck": {
+    "applicationRevision": "edf5ef374ac39a6d20c6e4ce602897e146f50d27",
+    "base": "351f0ae1c198c6cf888de51099a02b6d779a241a",
+    "run": "api-linked-20261214-231550-e5ddd9c1",
+    "addInSha256": "ea48f1e191ddbd425b94cd5f0c7dd179cda59862c19aafd26458420c59bf9fe6",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "ba0ea17b2a9c6b35cb9f3fd4ae7fc20b3137987d5830020648434c99868183cd",
+        "SavedProjectSha256": "ba0ea17b2a9c6b35cb9f3fd4ae7fc20b3137987d5830020648434c99868183cd",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "0e2e6bc1505ed16bddcb8e79185dfd6f7a6da5cc0e68d1e3e941ff043166c265",
+        "SavedProjectSha256": "fd0aa1db96260d5424ed278d5b9668e049c8985f3c51216a8b42fca1aad6cbe3",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+      "Both refused a locked project, disconnected route, unresolved reference, missing graph, changed component configuration and stale project without publishing files. The client refused wrong configuration, document, ID, version, update stamp and cancellation. Cancelling pending edits or offering a clutch repair stopped before checking.",
+      "Exchanging wheel targets while retaining all device IDs passed the earlier report reader in api-linked-20261214-222239-eb0fd879. The corrected reader rejected exchanged targets, output ports and shaft lists.",
+      "Managed driveline, workspace and command help passed. The help fixture now distinguishes a registered graph command from an unregistered item with the same caption. All 29 Python driveline tests passed including omitted and null optional body lists.",
+      "Both callers rejected physical assignments from a foreign assembly, a reassigned component-level datum, an assembly datum without physical CAD, an Auto-connect hash mismatch against a readable export and an inferred site from another joint revision. All file snapshots remained identical. The successful inference fixture now records resolved bindings, an approved source joint and matching digests.",
+      "The worker also verified a current export and binding, then refused changed geometry, joint ownership, approval, source hash, binding owner, missing joint, ambiguous binding and stale binding status. Reviewed vehicle and model references against the resolver and regression tests. Preserved historical results."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open. In the native slot also move a component-level datum to a different occurrence, unassign the group for an assembly datum and replace a nested owner. Require refusal without publishing files. Reassign and recapture to verify a successful paired refresh.",
+    "buildRun": "api-linked-20261214-231425-2c6accb7"
+  },
+  "jointIssue": {
+    "applicationRevision": "9a17d2948610491ba3092722df92594db99f5edc",
+    "base": "351f0ae1c198c6cf888de51099a02b6d779a241a",
+    "run": "api-linked-20261214-232259-bfbf84dc",
+    "addInSha256": "bc30f4b2781c4f0bb564badac802071e8d46e7c62bee69c6c271971c01c51a1d",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "d7fc8c135e869ee0d8ce4d7f5b6dcc7495379e41d15646dbbd5c337dd61a0f0b",
+        "SavedProjectSha256": "d7fc8c135e869ee0d8ce4d7f5b6dcc7495379e41d15646dbbd5c337dd61a0f0b",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "e73e842c7c3098d5729354529ec614fb1bc746f811b0eb2dc150e6dcbf225a65",
+        "SavedProjectSha256": "69b2b98974f9b8c430c866208a1c2a211e013c3c22ad63c9b46b2a4a3cc39e8a",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "Both callers agreed on four reports across two projects. Independent checks verified the owner, every hash, seven devices, two shafts and six directed torque paths. Explicit coordinates left project bytes unchanged. Generated anchors refreshed to 0.25 m and 0.75 m. Both backups matched the input.",
+      "Reran all previous owner, source and file-preservation cases. A fixture with matching joint and anchor hashes and approved status but a nonempty joint issue was accepted by the prior resolver. The shared direct and inferred source check now rejects it through both callers. Neither project nor report files changed. All 29 driveline tests passed."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+  },
+  "integratedAfterOwnerRepairs": {
+    "applicationRevision": "6c7b12b8d38d60d7ad59918ff71f5d6af0bfa9b1",
+    "base": "5ed2f4eb7f07b391d4847a838c9d65cf453f54b0",
+    "run": "api-linked-20261214-233309-e80211ab",
+    "addInSha256": "a7a0e5026c26836dc48036f9c9437c5a8755d30c9d1a60b303dae9e15648b4d1",
+    "operations": {
+      "driveline.checkGraph": [
+        "check-graph"
+      ]
+    },
+    "fixture": "Windows PowerShell STA in an inactive desktop. Registration-disabled build, managed SolidWorks assembly and real component worker. DrivelineRouteCheck uses the public API and the production Components workflow against restored project bytes.",
+    "sha256": {
+      "explicit": {
+        "InputProjectSha256": "5433c0b9c7e08c46211169d2336e338552dfb5d60bc36652a806403bbb9491f4",
+        "SavedProjectSha256": "5433c0b9c7e08c46211169d2336e338552dfb5d60bc36652a806403bbb9491f4",
+        "GraphSha256": "8495a0228ebac20b4a9c8c053216752806932047605d70168512e83e7b900474",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      },
+      "generated": {
+        "InputProjectSha256": "72a3736c376e1ddb7b1cf8b70e9f09fa882b6eb2eb9a9be4220a63a94b6f6629",
+        "SavedProjectSha256": "4a64b826f4adb10c339413781ba518990a5f67fcff290fe1d19af03253b143f3",
+        "GraphSha256": "28fdf647ad4feb66d515fe2b397a5046a897dcbfff0b01ed5808b2d7cfded092",
+        "ReportSha256": "7c3ae39078f65f1f0799ad3e0265c6797777829b47da7d9f5250997f25774e66"
+      }
+    },
+    "checks": [
+      "After integrating the native ownership repairs from #145 both production and public callers retained all six paths and both project and report comparisons. All owner, source, joint issue and no-write regressions passed again. Registration disabled. The workspace, driveline, 84 command factories and 125 focused Python checks passed."
+    ],
+    "remaining": "Use the native procedure under Compare Check graph in tools/api_campaign/README.md for persistent references in a real assembly. Physical generation, native motion and Drive qualification remain open."
+  }
+}

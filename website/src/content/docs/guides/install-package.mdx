@@ -11,7 +11,9 @@ A package is a reproducible artifact with an identity and receipt. Installing it
 
 <CapturedPanel id="install-selected-build" guide />
 
-Use **Choose build** to inspect a specific build receipt. The manager checks the archive hash, project ownership when recorded, and vehicle selector metadata before remembering the build. If the package lacks selector metadata, the previous selection stays in place. Choose a complete build or package the vehicle again.
+Use **Choose build** to remember a specific build receipt. The manager checks the archive hash and requires a vehicle name in the selector metadata. For an open project, both the build's project ID and vehicle namespace must match. You can inspect an older package without a recorded owner separately.
+
+If the manager refuses a selection, returning to its window keeps the reason visible. Select **Refresh status** to check for changes from another window. Even if the latest receipt was cleared or moved, you can use **Choose build** to review a complete package. If another window changed the mods folder, check the installation status in the new location before installing.
 
 **Refresh status** shows the generated ZIP's SHA-256 and compares its bytes with the ZIP in the configured mods folder. **Follow latest package** reads the latest receipt from the saved project. If revision A is installed while the project points to B, the manager displays B and reports that a different build is installed. An offline .NET caller can inspect the same files with `PackageDeliveryInspection.Open` or `PackageDeliveryInspection.Latest`. The result includes both hashes, the vehicle namespace and the selector title read from the archive.
 
@@ -32,20 +34,30 @@ A mounting-plan change needs fresh frame preparation/calibration before the full
 
 Open **Manage Mod** for a frame or **Manage project mod** for a vehicle. Review the name, brand, author, configuration and description.
 
-Use **Capture SolidWorks viewport**, choose an existing image, or **Use hull image**. Arrange the CAD view first. Managed selector images are normalized to 1024×576 without distortion.
+Arrange the CAD view before **Capture SolidWorks viewport**, or use **Choose image** to fit an existing picture into a 1024 × 576 pixel JPEG. **Use hull image** draws the mesh from the selected package or its verified parent. If a parent is missing or belongs to another vehicle, restore the matching build or choose an image.
 
-**Save for future builds** stores defaults. **Apply to selected build** creates a package revision with the parent receipt retained.
+**Save for future builds** stores the selector fields and image reference. **Remove image** clears the draft preview. Save to remember that change. The JPEG stays on disk. If another window edited the profile, reopen the manager and review the changes before saving again.
+
+**Apply to selected build** saves the edits, creates a child revision and selects it. The parent and installed ZIP stay in place. If the project cannot remember the completed child, resolve the reported file conflict and use **Choose build** on the receipt path in the message. Repeating Apply creates another revision.
 
 ## Install
 
 1. Confirm the active user's mods folder in Settings.
 2. Select the intended build receipt and review its hash/status and limitations.
-3. Choose **Install selected build**.
+3. Choose **Install selected build**. If the project, build or installed ZIP has changed since you reviewed it, refresh the status and check the destination again.
 4. Reopen the BeamNG selector or restart/reload if an old package is already loaded.
 
 The installer verifies package integrity and provenance before replacing the project's ZIP. Prior ZIPs are backed up outside the mods folder. Identical installs normally do nothing unless explicit reinstall/overwrite is selected. Conflicting unpacked or repository copies require resolution.
 
+The package worker writes `installation.json` beside the selected build receipt. If it cannot publish that record, it restores the previous ZIP or removes the new ZIP on a first install. Close any program holding the files open and refresh the status before retrying.
+
+The manager compares the receipt with the worker's response and verifies the installed ZIP and any backup. If it reports `installation_unverified`, check the files before trying again. Automation clients can [inspect the same receipt](/reference/automation-api/#install-a-reviewed-package).
+
+If the worker reports **Install recovery required**, another write or a file lock prevented safe restoration. Check the paths in the log. A recovery folder can contain the displaced ZIP (`previous`) or the file withdrawn during rollback (`withdrawn`). Compare their hashes with the selected build, installed ZIP and any backup before choosing which revision to keep. If the log says **Install completed** and names retained files, verify the new installation receipt before cleaning up those files. The worker cannot guarantee recovery after a process or machine shutdown.
+
 Changing a display name keeps the project namespace; importing/forking physics creates a distinct identity. The manager shows the actual package path.
+
+If the worker finishes without a receipt hash, check `installation.json`, the installed ZIP and any backup before retrying. For a missing or empty build receipt after customization, keep the parent build and inspect the output folder. [Export the add-in diagnostics](/reference/troubleshooting/#export-companion-diagnostics) to review the worker exit and output checks.
 
 ## Expected result
 

@@ -177,11 +177,14 @@ namespace BeamNG.Cad.UI
         private static readonly ConditionalWeakTable<ToolStrip, object> Strips = new ConditionalWeakTable<ToolStrip, object>();
         internal static void BindStrip(ToolStrip strip)
         {
+            Entry HelpFor(ToolStripItem item) => item is RegisteredButton.MenuCommand command
+                ? command.Help : item is RegisteredButton.StripCommand stripCommand
+                    ? stripCommand.Help : Find(item.Name, item.Text);
             if (Strips.TryGetValue(strip, out _)) return;
             Strips.Add(strip, new object());
             void BindItem(ToolStripItem item)
             {
-                var entry = Find(item.Name, item.Text);
+                var entry = HelpFor(item);
                 if (entry != null) {
                     item.AutoToolTip = false;
                     item.ToolTipText = entry.description + Hint;
@@ -193,7 +196,7 @@ namespace BeamNG.Cad.UI
             strip.ItemAdded += (s, e) => BindItem(e.Item);
             strip.KeyDown += (s, e) => {
                 var item = strip.Items.Cast<ToolStripItem>().FirstOrDefault(i => i.Selected);
-                if (e.KeyCode == Keys.F1 && item != null && Open(Find(item.Name, item.Text), e.Control))
+                if (e.KeyCode == Keys.F1 && item != null && Open(HelpFor(item), e.Control))
                     e.SuppressKeyPress = true;
             };
         }

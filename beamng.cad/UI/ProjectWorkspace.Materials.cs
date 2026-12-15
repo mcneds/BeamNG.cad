@@ -17,6 +17,9 @@ namespace BeamNG.Cad.UI
         private bool materialPickerOpen;
         private int? materialsStamp;
         private ModelDoc2 materialsModel;
+        private VehicleProject materialAuditProject;
+        private IReadOnlyList<MaterialAuditRow> materialAuditRows;
+        internal MassEditReceipt LastMassEdit { get; private set; }
         private string materialTaskMessage = "";
         private string materialTaskLog = "";
 
@@ -25,11 +28,9 @@ namespace BeamNG.Cad.UI
             if (materials == null)
             {
                 materials = new MaterialsPage();
-                materials.RefreshRequested += () => RunMaterialTask("Reading SolidWorks materials…", ReadProjectMaterials);
-                materials.ApplyRequested += rows => RunMaterialTask("Inspecting selected material targets…",
-                    token => ApplyProjectMaterials(rows, token));
-                materials.ApplyCurrentSelectionRequested += () => RunMaterialTask("Inspecting the SolidWorks selection…",
-                    token => ApplyProjectMaterials(null, token));
+                materials.RefreshRequested += RefreshMaterialAudit;
+                materials.ApplyRequested += AssignAuditedMaterials;
+                materials.ApplyCurrentSelectionRequested += AssignSelectedMaterials;
                 materials.SelectRequested += ShowMaterialBody;
                 materials.CoiloverMassRequested += SaveCoiloverMassMaterials;
                 materials.ApplyPropertiesRequested = SaveMaterialProperties;
@@ -57,12 +58,20 @@ namespace BeamNG.Cad.UI
             materials = null;
             materialsStamp = null;
             materialsModel = null;
+            materialAuditProject = null;
+            materialAuditRows = null;
+            LastMaterialAudit = null;
+            LastMaterialSelection = null;
+            LastProjectAssignment = null;
+            LastMassEdit = null;
             materialTaskMessage = materialTaskLog = "";
         }
 
         private void MarkMaterialsStale(string message)
         {
             materialsStamp = null;
+            LastMaterialAudit = null;
+            LastMaterialSelection = null;
             materials?.SetStale(message);
         }
 
@@ -121,20 +130,30 @@ namespace BeamNG.Cad.UI
             }
         }
 
+        internal CadMaterialInspection LastMaterialAudit { get; private set; }
+        internal CadMaterialSelection LastMaterialSelection { get; private set; }
+
+        private void RefreshMaterialAudit() => RunMaterialTask("Reading SolidWorks materials...", ReadProjectMaterials);
+
         private async Task ReadProjectMaterials(CancellationToken token)
         {
             MarkMaterialsStale("Checking material assignments in SolidWorks…");
             try
             {
-                var context = MaterialContext();
-                var stamp = context.Model.GetUpdateStamp();
-                var rows = await ProjectMaterialAudit.ReadAsync(app, context.Model, context.Frame, context.Project,
-                    frameOnly: false, token: token);
+                var problem = session.ContextProblem(app);
+                if (problem != null) throw new InvalidOperationException(problem);
+                var model = session.Model;
+                var project = VehicleProject.Load(session.Project.FilePath);
+                var receipt = await CadMaterialAudit.ReadAsync(app, project.FilePath, session.Project.Identity.Id,
+                    project.OpenedRevision, session.Project.SourceDocument, session.Configuration, model.GetUpdateStamp(), token);
                 if (materials == null) return;
-                materials.SetPhysicalProject(context.Project);
-                materials.ShowRows(rows);
-                materialsModel = context.Model;
-                materialsStamp = stamp;
+                materials.SetPhysicalProject(receipt.Context.Project);
+                materials.ShowRows(receipt.Findings);
+                materialAuditProject = receipt.Context.Project;
+                materialAuditRows = receipt.Findings;
+                materialsModel = model;
+                materialsStamp = receipt.UpdateStamp;
+                LastMaterialAudit = receipt;
             }
             catch
             {
@@ -166,51 +185,69 @@ namespace BeamNG.Cad.UI
             }
         }
 
+        private string RequireMaterialAudit(IReadOnlyList<MaterialAuditRow> rows)
+        {
+            var problem = session.ContextProblem(app);
+            if (problem != null) throw new InvalidOperationException(problem);
+            if (!ReferenceEquals(materialsModel, session.Model) || materialsStamp != session.Model.GetUpdateStamp() ||
+                materialAuditProject == null || materialAuditRows == null || rows.Count == 0 ||
+                !ComponentAssignments.SameDocument(materialAuditProject.FilePath, session.Project.FilePath) ||
+                session.Project.Identity.Id != materialAuditProject.Identity.Id ||
+                rows.Any(row => row.ProjectId != materialAuditProject.Identity.Id || !materialAuditRows.Contains(row) ||
+                    !ComponentAssignments.SameDocument(row.Document, session.Project.SourceDocument) ||
+                    row.AssemblyConfiguration != session.Configuration))
+                throw new InvalidOperationException("stale_audit: refresh materials and select the bodies again.");
+            return BitConverter.ToString(materialAuditProject.OpenedSha256()).Replace("-", "").ToLowerInvariant();
+        }
+
+        private void ShowMassChange(MassEditReceipt result)
+        {
+            LastMassEdit = result;
+            var project = result.SavedProject;
+            materials.PhysicalPropertiesSaved(project, refreshAudit:true);
+            MarkMaterialsStale("Project mass inputs changed. Refresh materials.");
+            var groups = result.Changes.Select(change => change.GroupId).Distinct()
+                .Select(id => RequireMaterialGroup(project, id)).ToArray();
+            foreach (var group in groups) components?.InvalidatePhysicalProperties(group);
+            if (groups.Any(group => group.WeldedToFrame)) frame?.OnWeldedPhysicalPropertiesChanged();
+            session.Refresh();
+            if(result.CleanupPending.Length!=0)
+            {
+                var message="Mass inputs saved. Inspect retained files before refreshing: "+string.Join(", ",result.CleanupPending);
+                AppendMaterialLog(message);
+                materials.SetFeedback(message,true);
+            }
+        }
+
         private void SaveCoiloverMassMaterials(IReadOnlyList<MaterialAuditRow> rows,string material,bool resetGroup)
         {
+            LastMassEdit=null;
             if(IsBusy || rows.Count==0 || !materials.ResolvePropertiesDraft())return;
             try
             {
-                var context=MaterialContext();
-                if(materialsModel!=context.Model || materialsStamp!=context.Model.GetUpdateStamp())
-                    throw new InvalidOperationException("Refresh the material audit after changing CAD.");
-                var changed=new List<ComponentDefinition>();
-                foreach(var selection in rows.GroupBy(r=>r.GroupId))
-                {
-                    var group=RequireMaterialGroup(context.Project,selection.Key);
-                    if(group.MassPolicy!="cad" || !CoiloverMassMaterial.IsCoilover(group.MvpRole) ||
-                        selection.Any(r=>r.ProjectId!=context.Project.Identity.Id || !group.BodyIds.Contains(r.BodyId)))
-                        throw new InvalidOperationException("Refresh the coilover body assignment before applying a project material.");
-                    var bodyIds=new HashSet<string>(selection.Select(r=>r.BodyId));
-                    var entries=(group.CoiloverMassMaterials ?? new List<CoiloverMassMaterial>()).Where(e=>!resetGroup && !bodyIds.Contains(e.BodyId)).ToList();
-                    if(material!=null)entries.AddRange(bodyIds.Select(id=>new CoiloverMassMaterial{BodyId=id,Material=material}));
-                    group.CoiloverMassMaterials=entries.Count==0?null:entries;
-                    changed.Add(group);
-                }
-                context.Project.Save();
-                materials.PhysicalPropertiesSaved(context.Project,refreshAudit:true);
-                foreach(var group in changed)components?.InvalidatePhysicalProperties(group);
-                session.Refresh();
-                RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
+                var pin = RequireMaterialAudit(rows);
+                var targets = rows.GroupBy(row => row.GroupId).ToDictionary(group => group.Key,
+                    group => group.Select(row => row.BodyId).Distinct().ToArray());
+                ShowMassChange(ProjectMassEdit.SetCoiloverMaterial(materialAuditProject.FilePath,
+                    materialAuditProject.Identity.Id, pin, targets, resetGroup ? "groups" : "bodies", material));
+                if(LastMassEdit.CleanupPending.Length==0)
+                    RunMaterialTask("Reading coilover mass materials…",ReadProjectMaterials);
             }
             catch(Exception error){materials.SetFeedback(error.Message,true);}
         }
 
-        private bool SaveSheetThickness(IReadOnlyList<string> ids,double thickness)
+        private bool SaveSheetThickness(IReadOnlyList<MaterialAuditRow> rows,double thickness)
         {
+            LastMassEdit=null;
             if(IsBusy)return false;
             try
             {
-                var context=MaterialContext();
-                var groups=ids.Select(id=>RequireMaterialGroup(context.Project,id)).ToArray();
-                if(groups.Any(group=>group.SurfaceMassMode=="ignore"||group.MassPolicy!="cad"))
-                    throw new InvalidOperationException("A group no longer uses CAD sheet mass. Refresh the material audit.");
-                foreach(var group in groups)group.Thickness=thickness;
-                context.Project.Save();
-                materials.PhysicalPropertiesSaved(context.Project,refreshAudit:true);
-                foreach(var group in groups)components?.InvalidatePhysicalProperties(group);
-                if(groups.Any(group=>group.WeldedToFrame))frame?.OnWeldedPhysicalPropertiesChanged();
-                session.Refresh();
+                var pin = RequireMaterialAudit(rows);
+                if (rows.Any(row => !row.IsSurface))
+                    throw new InvalidOperationException("Select sheet bodies before applying thickness.");
+                var ids = rows.Select(row => row.GroupId).Distinct().ToArray();
+                ShowMassChange(ProjectMassEdit.SetSheetThickness(materialAuditProject.FilePath,
+                    materialAuditProject.Identity.Id, pin, ids, thickness));
                 return true;
             }
             catch(Exception error){materials.SetFeedback(error.Message,true);return false;}
@@ -246,33 +283,38 @@ namespace BeamNG.Cad.UI
         {
             try
             {
-                var context = MaterialContext();
-                var target = ProjectMaterialAudit.ResolveBodyTarget(app, context.Model, context.Frame, context.Project, row);
-                var previous = new SelectionSnapshot(context.Model);
-                try
-                {
-                    context.Model.ClearSelection2(true);
-                    var data = ((SelectionMgr)context.Model.SelectionManager).CreateSelectData();
-                    if (!target.Item2.Select2(false, data))
-                        throw new InvalidOperationException("The body could not be highlighted. Show the component in SolidWorks and try again.");
-                }
-                catch { previous.Dispose(); throw; }
+                LastMaterialSelection = null;
+                RequireMaterialAudit(new[] { row });
+                var audit = LastMaterialAudit;
+                var target = audit?.Bodies.SingleOrDefault(body => ReferenceEquals(body.Row, row));
+                LastMaterialSelection = CadMaterialAudit.Show(app, audit, target, CancellationToken.None);
             }
             catch (Exception error) { materials.SetFeedback(error.Message, true); }
         }
 
+        private void AssignAuditedMaterials(IReadOnlyList<MaterialAuditRow> rows) => RunMaterialTask("Inspecting selected material targets…",
+                    token => ApplyProjectMaterials(rows, token));
+        private void AssignSelectedMaterials() => RunMaterialTask("Inspecting the SolidWorks selection…",
+                    token => ApplyProjectMaterials(null, token));
+
+        internal CadMaterialAssignmentReceipt LastProjectAssignment { get; private set; }
+
         private async Task ApplyProjectMaterials(IReadOnlyList<MaterialAuditRow> rows, CancellationToken token)
         {
-            var context = MaterialContext();
+            LastProjectAssignment = null;
+            var problem = session.ContextProblem(app);
+            if (problem != null) throw new InvalidOperationException(problem);
             EnsureComponents();
             components.ReloadProject();
-            var targets = ResolveMaterialTargets(context, rows);
-            var selection = new FrameSelection(app, context.Model, true);
-            var reviewedIds = new HashSet<string>(targets.Select(pair => selection.BodyId(pair.Item1, pair.Item2)), StringComparer.Ordinal);
-            using var reviewed = new BulkMaterialAssignment(app, context.Model, targets, allowSurfaces: true);
-            var stamp = context.Model.GetUpdateStamp();
-            var scope = reviewed.HasPartTargets
-                ? reviewed.ScopePreview.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries).ToList()
+            var audit = rows == null ? null : LastMaterialAudit;
+            var pin = rows == null ? VehicleProject.Load(session.Project.FilePath).OpenedRevision : RequireMaterialAudit(rows);
+            var bodies = rows?.Select(row => audit.Bodies.Single(body => ReferenceEquals(body.Row, row))).ToArray();
+            var stamp = session.Model.GetUpdateStamp();
+            var reviewed = CadMaterialAssignment.Review(app, session.Project.SourceDocument, session.Configuration,
+                stamp, rows == null ? "selection" : "audit", token, session.Project.FilePath, session.Project.Identity.Id,
+                pin, audit: audit, bodies: bodies);
+            var scope = reviewed.IncludesPartTargets
+                ? reviewed.PartScope.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries).ToList()
                 : null;
             if (scope != null)
             {
@@ -281,10 +323,10 @@ namespace BeamNG.Cad.UI
                 else if (rows == null)
                     scope.Insert(0, "Set sheet thickness separately for surfaces that contribute CAD mass.");
             }
-            NativeMaterialChoice choice;
+            CadMaterialOption choice;
             materialPickerOpen = true;
             UpdateTaskFooter();
-            try { choice = MaterialPicker.Pick(FindForm(), app, reviewed.Count, AppendMaterialLog, scope); }
+            try { choice = MaterialPicker.Pick(FindForm(), reviewed, AppendMaterialLog, scope); }
             finally { materialPickerOpen = false; UpdateTaskFooter(); }
             token.ThrowIfCancellationRequested();
             if (choice == null)
@@ -293,36 +335,19 @@ namespace BeamNG.Cad.UI
                 return;
             }
 
-            var current = MaterialContext();
-            if (!ReferenceEquals(current.Model, context.Model) || context.Model.GetUpdateStamp() != stamp)
-                throw new InvalidOperationException("CAD changed while choosing a material. Refresh and choose the targets again.");
-            var currentTargets = ResolveMaterialTargets(current, rows);
-            var selected = currentTargets.Select(pair => (Id: selection.BodyId(pair.Item1, pair.Item2),
-                Key: FrameSelection.MaterialBodyKey(pair.Item1, pair.Item2))).ToArray();
-            if (!reviewedIds.SetEquals(selected.Select(target => target.Id)))
-                throw new InvalidOperationException("The selected CAD bodies changed. Choose the material again for the current selection.");
-
-            BulkMaterialResult result;
-            using (var assignment = new BulkMaterialAssignment(app, current.Model, currentTargets, allowSurfaces: true))
-            {
-                reviewed.RequireSameScope(assignment);
-                stamp = context.Model.GetUpdateStamp();
-                assignment.Status = SetMaterialTaskMessage;
-                var units = assignment.HasPartTargets ? "targets" : "bodies";
-                result = await assignment.ApplyAsync(choice, (done, count, label) =>
-                    SetMaterialTaskMessage("Checking " + choice.Name + " (" + done + " / " + count + " " + units + ")…"), token);
-            }
+            problem = session.ContextProblem(app);
+            if (problem != null) throw new InvalidOperationException(problem);
+            var units = reviewed.IncludesPartTargets ? "targets" : "bodies";
+            LastProjectAssignment = await CadMaterialAssignment.ApplyAsync(app, reviewed, choice, token,
+                (done, count, label) => SetMaterialTaskMessage("Checking " + choice.Name + " (" + done + " / " + count + " " + units + ")..."),
+                SetMaterialTaskMessage);
+            var result = LastProjectAssignment.Result;
             AppendMaterialLog(choice.Name + ": " + result.Summary);
             foreach (var line in result.Diagnostics) AppendMaterialLog(line);
             foreach (var label in result.Remaining) AppendMaterialLog("Not confirmed: " + label);
             try
             {
-                if (result.MayHaveWritten)
-                {
-                    var ids = new HashSet<string>(selected.Where(target => result.AffectedKeys.Contains(target.Key))
-                        .Select(target => target.Id), StringComparer.Ordinal);
-                    components.InvalidateProjectMaterialInputs(ids, result.AffectedKeys, stamp);
-                }
+                components.RefreshAfterMaterialWrite(LastProjectAssignment);
             }
             finally
             {
@@ -334,15 +359,6 @@ namespace BeamNG.Cad.UI
             }
             materials.SetFeedback(result.Summary + (result.MayHaveWritten ? " Use SolidWorks Save All to save the affected parts, then Refresh." : ""),
                 result.Error != null || result.Warnings.Count > 0);
-        }
-
-        private List<Tuple<Component2, Body2>> ResolveMaterialTargets(
-            (ModelDoc2 Model, VehicleProject Project, FrameAssignment Frame) context, IReadOnlyList<MaterialAuditRow> rows)
-        {
-            if (rows != null)
-                return ProjectMaterialAudit.ResolveTargets(app, context.Model, context.Frame, context.Project, rows);
-            var selection = new FrameSelection(app, context.Model, true);
-            return selection.SnapshotBodies(selection.Capture());
         }
 
         private void SetMaterialTaskMessage(string message)

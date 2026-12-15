@@ -2,6 +2,8 @@
 
 Contributions are welcome from software developers, engineers, student engineering teams, researchers and users. Contributions can include software implementation, physical modelling, experimental verification, CAD workflows, usability improvements, documentation and practical feedback. Neither AI usage nor participation in engineering campaigns is required.
 
+For a first contribution, clone the [public repository](https://github.com/mcneds/BeamNG.cad), find the workflow in the [architecture map](ARCHITECTURE.md), then follow the [public joint-fixture walkthrough](https://beamng-cad.mcneds.dev/contributors/development/#first-portable-check). It covers setup, tracing a real implementation, running focused tests and choosing follow-up verification with just Git and Python.
+
 ## A note on artificial intelligence
 
 BeamNG.cad has been developed with extensive use of AI. This is disclosed openly, recognizing the legitimate ethical, environmental, economic and technical concerns surrounding these technologies.
@@ -47,7 +49,7 @@ The [public roadmap](https://github.com/users/mcneds/projects/2/views/2) tracks 
 | Handbook | User guidance, engineering explanations and reviewed examples |
 | Development tooling | Regression tests, experimental procedures and evidence analysis |
 
-Start with the [architecture map](ARCHITECTURE.md) to locate the owner of the intended change and the [pipeline guide](https://beamng-cad.mcneds.dev/concepts/pipeline/) to understand the CAD-to-JBeam transformation. Familiarity with the entire repository is not a prerequisite.
+Start with the [architecture map](ARCHITECTURE.md) to locate the owner of the intended change and the [pipeline guide](https://beamng-cad.mcneds.dev/concepts/pipeline/) to understand the CAD-to-JBeam transformation. Follow the [command registration and build checks](ARCHITECTURE.md#engineering-contract-admission) when changing a public control. For a public operation, look up the entry point, owner and refusal coverage in the [engineering contract audit](tools/campaigns/areas/architecture/audit.md). Check the operation's supported host and inputs in the [automation reference](https://beamng-cad.mcneds.dev/reference/automation-api/).
 
 The [project map](PROJECT_MAP.md) lists registered paths, packaging roles and responsibilities. Edit its canonical [JSON source](project-map.json) when a new tracked file needs a rule; the most specific file or directory rule wins. Regenerate the Markdown reference and check tracked-file coverage with:
 
@@ -63,13 +65,14 @@ The checker uses the Git index, so stage new files before checking their coverag
 
 ### Windows add-in
 
-The add-in targets .NET Framework 4.7.2. Build from the repository root with COM registration disabled:
+Use Windows, the .NET 10 SDK used by CI, and Python 3.11 or newer. The target is .NET Framework 4.7.2. Run `dotnet --version` from the repository root to check which SDK the shell selects. If MSBuild reports `MSB4068` on the `<Solution>` element, check for an older SDK on your path. The build restores packages from NuGet. The build uses Python for action generation and compiled engineering contract admission.
 
 ```powershell
-dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
+python -m pip install -r tools/requirements-project-map.txt
+dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false
 ```
 
-This avoids unintentionally replacing an installed add-in registration. Native CAD checks require SolidWorks. See [installation prerequisites](https://beamng-cad.mcneds.dev/start/install/) and the [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/).
+Run these commands from the repository root with the intended Python environment active, or pass its executable using `-p:ActionGeneratorPython=PATH`. The build can run with SolidWorks and BeamNG absent. CI also installs .NET 8 for managed fixture checks. See the [installation prerequisites](https://beamng-cad.mcneds.dev/start/install/) for native use and the [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) for verification.
 
 See [when to publish a release](installer/README.md#when-to-publish-a-release) for release timing, version scope and readiness checks; the same guide covers development artifacts, build provenance, channel switching and required release notes.
 
@@ -85,23 +88,7 @@ Native verification requires an appropriate BeamNG environment. BeamNG.tech and 
 
 ### Handbook development
 
-The Astro Starlight handbook can be developed independently of SolidWorks and BeamNG. From `website/`:
-
-```powershell
-npm ci
-npm run dev
-```
-
-Applicable production checks include:
-
-```powershell
-npm run check
-npm run docs:check
-npm run build
-npm test
-```
-
-See [website setup](website/README.md) and [documentation maintenance](https://beamng-cad.mcneds.dev/contributors/documentation/).
+The Astro Starlight handbook can be developed independently of SolidWorks and BeamNG. Use [website setup](website/README.md) for the Node version, dependency installation, production build and browser tests. Follow [documentation maintenance](https://beamng-cad.mcneds.dev/contributors/documentation/) when changing implementation-sensitive statements or visuals.
 
 ### Development storage
 
@@ -117,9 +104,9 @@ Keep generated builds, raw experimental data and application profiles outside tr
 
 1. Identify the intended user action, engineering operation or physical response. Locate its implementation owner through the architecture map and trace its inputs and outputs.
 2. Use existing engineering types, registration mechanisms and operation contracts. Extend the responsible abstraction when necessary instead of introducing unrelated parallel workflows.
-3. Develop a focused change on a branch from current shared main. Select appropriate fixtures and tests for the changed behaviour.
+3. Develop a focused change on a branch from current upstream `main`. Use a branch in your fork if you lack push access. Run the relevant baseline checks before editing and rerun them after the change.
 4. Integrate verified experimental improvements into the supported production workflow where applicable. A successful experimental script alone does not establish that the normal application implements the same behaviour.
-5. Submit a pull request with the change, verification results and remaining limitations. Applicable automated checks and review requirements apply regardless of development method.
+5. Review the diff, push the branch and open a pull request targeting upstream `main`. Include the exact fixture and commands, observed results and any unavailable checks. See [pull requests and review](#pull-requests-and-review) for the required checks and how to obtain approval.
 
 Humans need not use AI, invoke agent skills, operate the campaign CLI, maintain agent checkpoints or configure autonomous development environments. Repository-wide checks may still apply to the files changed.
 
@@ -129,7 +116,7 @@ Verification depends on the claim being made. Automated software tests establish
 
 ### Mathematical and numerical methods
 
-The [Understanding the math](https://beamng-cad.mcneds.dev/math/) connects each method to its equations, selection rationale, implementation and verification. The table distinguishes geometry processing and independent engineering references from the algorithms executed by the generated JBeam vehicle.
+The [Understanding the math handbook](https://beamng-cad.mcneds.dev/math/) connects each method to its equations, selection rationale, implementation and verification. It identifies where the method runs and where it serves as an independent reference for the generated JBeam vehicle.
 
 | Method | Purpose | General technical reference | BeamNG.cad handbook |
 | --- | --- | --- | --- |
@@ -154,7 +141,7 @@ A model can agree with its mathematical reference and still differ from a real v
 
 **Most Mochi verification requires a vehicle model and test data outside the public repository.** Read the [verification procedure](tools/mochi_campaign/README.md), [findings](tools/mochi_campaign/key-insights.md) and [open questions](tools/mochi_campaign/open-problems.json) for published results.
 
-The current [14-maneuver driving comparison](tools/mochi_campaign/protocol.json) has defined numerical tolerances ([#48](https://github.com/mcneds/BeamNG.cad/issues/48)). It checks the generated model against an independent reduced-order simulation; that is useful, but it does not by itself prove agreement with the physical vehicle.
+The [driving comparison protocol](tools/mochi_campaign/protocol.json) defines numerical tolerances for comparing the generated model against an independent reduced-order simulation. The [Mochi evidence reference](https://beamng-cad.mcneds.dev/reference/mochi/) identifies the configuration and explains which comparisons use measured hardware.
 
 ### Making physical modelling easier to contribute to
 
@@ -185,11 +172,7 @@ When physical data are unavailable, mathematical verification, improved formulat
 
 ### Running tests
 
-```powershell
-powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-All.ps1
-```
-
-Use focused checks appropriate to the subsystem. Report unavailable verification rather than relying on historical passing results. A successful vehicle spawn does not establish physical qualification.
+Start with focused checks appropriate to the subsystem. The [testing guide](https://beamng-cad.mcneds.dev/contributors/testing/) describes the combined Windows suite, isolated fixture setup, and separate native CAD and BeamNG procedures. Report the checks you actually ran and the verification still needed.
 
 ## Engineering data, documentation and issue reports
 
@@ -208,7 +191,7 @@ Describe the problem or capability, relevant implementation boundaries, verifica
 | Change | Required verification |
 | --- | --- |
 | Existing plain Markdown assigned the `prose` profile in the base project map | Project-map coverage and generated reference; repository document links; handbook content, source evidence, production build, internal links, anchors and assets |
-| Engineering implementation, test inputs, executable handbook content, packaging, policy, or any unclassified change | The checks above, plus the full Python regression suite, Windows add-in and native workspace checks, and Windows installer lifecycle verification |
+| Engineering implementation, test inputs, executable handbook content, packaging, policy, or any unclassified change | The checks above, plus the full Python regression suite, Windows add-in build and managed workspace fixtures, and Windows installer lifecycle verification |
 | Mixed changes | The combined requirements of every affected path and campaign |
 
 The prose route covers existing regular `.md` files in mapped root guides, the website overview and handbook content, with byte-for-byte unchanged frontmatter. New, removed or renamed files; mode or frontmatter changes; MDX, raw HTML and module statements; and unknown profiles take the full route. Map and workflow edits use the trusted base's requirements and cannot reduce their own checks.
@@ -260,13 +243,13 @@ Some investigations require local CAD files, recordings, physical measurements o
 
 Use the existing campaign when moving to another machine; its checkpoint and procedure hold the published state.
 
-Check the procedure's required inputs before resuming. [Mochi's native driving tests](#reference-vehicle-mochi) still need private CAD and evidence; documentation, code and independent analytical work can use the published findings.
+Check the procedure's required inputs before resuming. Some [Mochi checks](#reference-vehicle-mochi) need an existing generated package or recording. Fresh CAD capture needs the team's model. Documentation, public-fixture code and independent analytical work can use the published findings.
 
 For an existing campaign with accessible inputs:
 
 1. Clone the repository, set up the needed tools and choose an area from the [campaign directory](tools/campaigns/areas/).
-2. Read its checkpoint and procedure, then give your agent a goal that can be tested with the resources you actually have.
-3. Run the existing resume workflow, investigate the question and record the evidence for any new findings.
+2. Install `tools/requirements-project-map.txt` with pip and run `python tools/campaigns/campaign.py resume AREA`, substituting the registered area name. Read the returned checkpoint and its procedure before choosing a goal. A missing private receipt may limit reproducibility. Use published inputs for a new, separately scoped check.
+3. Use the [campaign operations guide](tools/campaigns/README.md) to start an isolated slice for the chosen question. Each clone has its own local slice registry. The public manifest and checkpoint carry the shared scope and decisions.
 4. Propose changes through a pull request; coordinate edits to shared campaign records so different investigations do not overwrite each other's progress.
 
 For example, you could start with:

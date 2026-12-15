@@ -59,7 +59,10 @@ must redo the CAD mate.
 
 After review, hardpoint bindings resolve either a captured CAD point or a
 reviewed joint centre. Keeping a captured point on a joint preserves its actual
-site and checks that it lies on the joint's axis or spherical centre. The
+site. Keep the point within 0.0001 m of the spherical centre or the axis of
+a revolute, prismatic or cylindrical joint. Check a mirror after reflecting
+the source across X = 0. Remove dependent mirrors before replacing their
+source with a joint centre. Use the centre for a rigid joint. The
 compiler checks required roles, unique owners, current references and whether
 the selected template preserves the reviewed motion. An approved joint that is
 neither used by the definition nor explicitly marked **Positioning only** is
@@ -149,6 +152,28 @@ owner is still an error. Endpoint-only wheel, shaft, locating-rod and coilover
 models currently require a rigid host for positive visual mass rather than
 silently dropping its inertia.
 
+## Review frame attachments
+
+In **Joints** under **Fasteners**, open **Frame attachments**. Check the
+component's role, assigned configuration and path to the calibrated frame.
+Keep exactly one calibrated frame in the project. Assign its physical CAD
+in the active configuration and leave the frame itself unattached.
+A missing mounting point needs repair even if another fastener is valid.
+
+- **Separate component** keeps the group's own fasteners active.
+- **Fixed to frame** makes the group follow the frame. Its saved fasteners
+  become inactive. Use a valid mass source. A driveline housing must own
+  a non-wheel device in the authored fixed-axis graph.
+- **Weld to frame** requires a single panel body with CAD material mass.
+  Open **Welds** to inspect the contact and approve it separately.
+
+**Save all** includes pending rows hidden by the current search or filter.
+If a choice fails, correct it and review the batch again. Closing the
+checklist discards unsaved choices.
+
+In the individual fastener editor, **Fastener settings** shows or hides
+the parameter fields. Use **Save** to validate and store that connection.
+
 ## Capture actual fastener sites
 
 For a first mounting pass, start with one panel. Keep the frame fixed and mate
@@ -182,8 +207,10 @@ remains free. You do not need to draw BeamNG nodes manually.
    exactly once using the moving-piece dropdown. Clicking a row highlights its
    body in the assembly without moving the camera; Ctrl/Shift selects several.
    Choose a piece and **Assign to selected bodies** to classify them together.
-   **Zoom to selected bodies** explicitly moves the camera. Then
-   save, and create its companion revision. New companions automatically split
+   **Zoom to selected bodies** explicitly moves the camera. **Save classifications**
+   updates the project. A change in membership marks affected joints and
+   bindings for repair. Check the [member IDs and scan status](/reference/automation-api/#classify-moving-bodies)
+   before creating the companion revision. New companions automatically split
    complete coilover housing/shaft/spring assignments into separately mateable
    instances. Existing combined companions still use **Create moving companion
    revision**. If that dialog contains blank rows, some physical bodies were not
@@ -207,6 +234,10 @@ remains free. You do not need to draw BeamNG nodes manually.
    centre without capturing a separate point. A captured point without a joint
    binding can supply the supported template's geometry; it does not create a
    new native joint. Off-axis bound points and stale joint approvals block generation.
+   **Mirror from opposite side** links an empty request to a captured point
+   across BeamNG X = 0. Both batch directions preserve existing bindings.
+   **Remove mirrored point** clears the destination link. Compare the saved
+   IDs in [the joint binding receipt](../../reference/automation-api/#bind-reviewed-joints-and-mirror-hardpoints).
    **Highlight CAD** selects the saved native geometry. The skeleton shows what
    is requested; its example coordinates are never assigned to your car. Changes
    to native mates trigger review again, including at build time.

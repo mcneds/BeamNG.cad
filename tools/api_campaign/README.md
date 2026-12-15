@@ -71,6 +71,12 @@ if ($LASTEXITCODE) { throw 'Add-in build failed.' }
 
 ## Record a decision
 
+[Control routes](control-routes.json) traces the 167 entries awaiting review on `fe1ec28`. Search by stable button ID and follow each `sites` entry to `beamng.cad/<owner>.cs` and the text following the colon. The joint workspace and driveline share `bind-reviewed-joint` but bind different objects. Keep both contexts. Each `check` describes the comparison still required or a regression to preserve after promotion.
+
+For the editor checks, run `tools/Test-Driveline.ps1` and `tools/Test-CoiloverAssignments.ps1` in separate Windows PowerShell STA processes. Supply the registration-disabled build with `-OutputDirectory` and a different new fixture folder with `-Destination` for each. Opening and cancelling **Name and settings** must preserve the selected device, graph draft, write count and project bytes. **Keep current values** must preserve manual edits, both saved springs and the project file. The original CAD pick was saved before review. Cancelling the review cannot undo that save.
+
+Use [button help](../../beamng.cad/UI/button_help.json) for current coverage. A trace records where to look and what to test. Only a public mapping identifies a supported operation. Keep historical links outside the live inventory and retain a route after its implementation changes. Update the owner and check when the caller changes. Run `python -B -m unittest discover -s tests -p test_button_reference.py` to catch missing planned IDs, invalid sites and retired controls returning to discovery.
+
 The [automation reference](../../website/src/content/docs/reference/automation-api.mdx) covers request direction, execution hosts, expected inputs, receipts and client entry points. In SolidWorks, focus a workspace button and press F1 for its handbook entry. Ctrl+F1 copies the direct link. Ctrl+click a native command bar action for its entry.
 
 The MCP server exposes read-only results by default. Configure `--executor-python` to submit builds or prepare tests, and `--game` with `--profile` to submit tests and sweeps. Supply `--cgal` when generating a package that requires it. On Windows, pass the development storage environment, including `BEAMNG_CAD_DEV_ROOT`, `BEAMNG_CAD_RUN_ROOT`, `TEMP`, `TMP` and `LOCALAPPDATA`, to the stdio process. Batch MATLAB callers can add the `matlab` directory to the path and call `beamngJob(python,"job.status",jobId,"--store",store)`. Each adapter returns the public job receipt.
@@ -119,7 +125,298 @@ For template reset, use `python -B tools/api_campaign/check_template_reset.py pr
 
 For template import, use `tools/Test-VehicleTemplateUI.ps1 -ImportOnly` with the reviewed template receipt, unregistered branch build and a fresh destination under the run. The picker fixture dismisses, retries after an intervening edit and chooses the actual template on its final attempt. From a separate PowerShell process run `Test-OfflineTemplateImport.ps1 -RunDirectory DESTINATION -BuildDirectory BIN -TemplateReceipt RECEIPT`. Keep the picker log at `result.log` in the destination's parent directory and run `python -B tools/api_campaign/check_template_import.py DESTINATION BIN RESULT.json` to check the reopened projects, inputs and package payloads.
 
+### Compare a saved frame
+
+In isolated development storage, build with registration disabled into BIN.
+Run `tools/api_campaign/Test-SavedFrame.ps1 -BuildDirectory BIN -Destination NEW`
+from Windows PowerShell STA on an inactive desktop. The managed fixture checks
+the real Frame editor, command handler, Components button and a separate public
+client. Retain the four receipts in NEW. The test assembly has no native CAD.
+For all three highlight callers, simulate a missing and a mismatched occurrence.
+Require refusal and the original selection. For assignment, start with a
+lightweight component and require zero loads on a rejected project revision,
+identity, working copy or saved owner. Compare the project and backup bytes.
+
+In a release-owner SolidWorks slot, use disposable copies with two configurations
+and repeated occurrences. Record the host version, document, configuration,
+update stamp, saved preparation and project digests privately. Compare panel
+and command-bar highlights with the public call, including selected persistent
+references, item count and expanded body IDs. Start with a lightweight part
+and compare Load frame data and the client, including load state, restored
+selection, material digest and density in kg/m³. Check that stale input cannot
+resolve it. Restore the input project for each
+caller. Assign once, then change the saved selection and repeat. Reopen after a
+restart and compare role, component and body IDs, grid, distances in metres,
+orientation, symmetry, ratios and both file digests. Confirm the preparation
+and other configuration are intact. Repeat with a working copy, stale pins,
+a foreign body and changed configuration. Require unchanged project and backup
+and restored selection on failure. Keep calibration and Drive acceptance open.
+
+### Compare graph drafts
+
+From a development run, build with registration disabled and substitute the output directory for BIN. Use an unused directory under the run for CASE. Run each caller in its own Windows PowerShell STA process on a separate, inactive Windows desktop. Use a window station that supports Windows Forms dialogs. A noninteractive station blocks the pending-changes prompt.
+
+```powershell
+python -B tools/api_campaign/check_driveline_draft.py prepare CASE
+foreach ($caller in 'Client','Panel') {
+    powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DrivelineDraft.ps1 -BuildDirectory BIN -Destination CASE -Caller $caller
+    if ($LASTEXITCODE) { throw $caller }
+    python -B tools/api_campaign/check_driveline_draft.py preserve CASE
+    if ($LASTEXITCODE) { throw 'Unexpected input write' }
+}
+python -B tools/api_campaign/check_driveline_draft.py compare CASE
+```
+
+The editor opens real dialogs on the fixture thread. Leave that thread's dialogs to the fixture. The client uses only the public assembly. Compare the complete draft receipts, selected records, graph digests, metre values and hashes of every input file. Only newly allocated IDs may differ. Require a one-to-one mapping and the same references on every port, shaft and connection. Retain the separate Apply, live CAD resolution and runtime checks.
+
+### Compare Check graph
+
+Use a registration-disabled build in BIN. Run on a separate inactive Windows desktop with Windows Forms dialog support. The development Python environment must be able to import the component worker dependencies. Use a fresh CASE under the development run.
+
+```powershell
+python -B tools/api_campaign/check_driveline_routes.py prepare CASE
+if ($LASTEXITCODE) { throw 'Fixture failed' }
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File tools/api_campaign/Test-DrivelineRoutes.ps1 -BuildDirectory BIN -Destination CASE
+if ($LASTEXITCODE) { throw 'Graph check failed' }
+python -B tools/api_campaign/check_driveline_routes.py compare CASE
+if ($LASTEXITCODE) { throw 'Route comparison failed' }
+```
+
+The managed assembly fixture supplies the document and generated points. The production button and public client use the real worker. Compare the four report files, route direction, ordered sections, owner, project and graph hashes, positions in metres and backups. Check that exchanging output indices, shaft lists or targets fails. The locked-project case must leave no published report. Cancellation and a proposed clutch repair must stop before execution.
+
+For native acceptance, the SolidWorks session owner opens a disposable assembly copy with a saved graph and persistent centre and axis references. Record its path, configuration, update stamp and project hash privately. Move a referenced occurrence by a known distance and rebuild. From identical starting bytes run the button and then the client on the owning STA. Compare resolved coordinates in metres, refreshed anchor IDs, route contents and report digests, project bytes and backups. Change configuration during the worker, then repeat with a suppressed reference. Require an actionable refusal, unchanged project and no new report in each case. Check hover, F1 and Ctrl+F1 on the graph command. Record the build and fixture revisions. Retain separate generation and Drive checks.
+
+### Compare moving body classifications
+
+Build with registration disabled in development storage and run
+`tools/api_campaign/Test-MovingMembers.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+in Windows PowerShell STA on an inactive desktop. Restore the same saved
+project before clicking through Components, coilover setup or the steering
+rack editor. Check the public client against each editor for the inspected
+body IDs, selected occurrences, zoom request, draft rows and saved members.
+Compare the backup, project revision and repair flags. Verify refusal for
+changed CAD or project, mismatched owner and a locked project. Preserve the
+scan on unchanged membership.
+
+With the release owner, repeat on a disposable saved assembly with a
+multi-body coilover and rack. Record the build, configuration and stamp.
+Use two occurrences of the same part. Highlight and zoom to each and verify
+the actual occurrence and camera. Change the classification, reopen and
+compare the same member IDs with the restored client trial. Check stale
+references and a suppressed occurrence. Reserve separate evidence for
+companion creation, native mate compilation and physical acceptance.
+
+### Compare frame attachment batches
+
+Run `tools/api_campaign/Test-FrameAttachments.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+on an inactive desktop with a registration-disabled build and an unused
+destination. Compare the managed checklist and public client after restoring
+the fixture. Check the duplicate labels, hidden drafts, project revision,
+backup, changed groups, modes and weld review after reopening. Refuse a
+mixed invalid batch, a stale revision and a locked project without writes.
+Verify both callers reject attaching only the parent or releasing only its
+dependent child. Follow a separate-mode save from a second client with an
+unrelated edit in the first and check that both changes survive.
+
+For native acceptance use a disposable assembly and the release owner's
+SolidWorks session. Record the add-in revision, project ID and digest,
+active configuration and model stamp. Assign a frame, accessory and CAD
+mass panel. Give two groups matching labels, connect a pair of points
+and record their identities and separation in metres. Use the attachment
+checklist and repeat through the public client from restored inputs.
+Verify saved group identities, inactive fasteners in fixed mode and
+reactivation when separate, pending weld review and unchanged geometry.
+Repeat with a multi-body plate and a housing that owns only a wheel.
+Confirm the unavailable modes, then assign a single CAD-mass panel body
+and a non-wheel device in the authored fixed-axis graph and repeat.
+Switch configurations and projects while a draft is pending. Check both
+files and backups. Verify contact, approval and downstream behavior separately.
+
+### Compare reviewed joint bindings
+
+Start an isolated development run. Build the add-in with registration disabled.
+On an inactive desktop in Windows PowerShell STA, create an empty fixture
+directory and run `tools/api_campaign/Test-JointBindings.ps1 -BuildDirectory BIN -Destination DIRECTORY`.
+A public client and the production editors each start from the same project bytes.
+The test reopens the saved data and compares both hashes, the backup, the
+receipt, SI centre and axis, point mode, owners and retained links. It also
+exercises cancellation, unsupported and unresolved joints, ownership errors
+and stale revisions. Use the development Python environment. The script runs
+the production hardpoint resolver on all eight saved snapshots and the
+driveline resolver on the full endpoint graph. Compare the retained and
+reflected sites with the receipt and distinguish the effective port axis
+from the reviewed joint axis. Require refusal before saving for off-axis
+sites, coincident axis points, stale or foreign members and a source change
+that would invalidate another mirror. Keep fixture files and receipts private.
+
+For live qualification, coordinate a SolidWorks slot. Use disposable copies of
+an assembly and saved project with a reviewed native mate, paired hardpoints
+and a driveline port with an assigned moving member. Record the build,
+configuration and update stamp. Verify both binding pickers, a captured point,
+the joint centre, a mirrored point, both batch directions and removal. Repeat
+through a separate client on a restored copy. Reopen and compare bindings,
+selected owners, saved revisions, metres, axis direction and preflight results.
+Reassign the member and suppress a mate in separate trials. Refresh the scan
+and confirm the stale binding cannot be saved. Retain generation and runtime
+acceptance separately.
+
+### Compare driveline Apply
+
+Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.
+
+For the native check, use a disposable copy with a measured shaft. Record the document, configuration, update stamp, project hash, shaft ID and ordered cylinder and cap IDs. Edit a ratio in the panel and apply. Replay the same graph against a restored copy through the client. Compare both receipts and reload the projects before running Check graph. Add and remove a moving member while keeping the same capture. Verify that both callers reject a reversed cap pair in either direction. Reassign a body or change the active configuration before a new measurement and confirm the stale picks cannot commit. A saved graph does not establish native resolution, compilation or Drive behavior.
+
+### Compare profiles for future builds
+
+Prepare an unused delivery fixture as below. Use two new Windows PowerShell STA processes with the same registration-disabled assembly and fixture. Run `tools/api_campaign/Test-PackageProfile.ps1 -BuildDirectory BIN -Fixture FIXTURE -Caller Client` first and repeat with `-Caller Manager`. Compare the two `observations.json` files in the fixture's `profile-Client` and `profile-Manager` folders. Only the caller folder in the profile path may differ.
+
+Check the project, backup and saved profile bytes, the JPEG hash, the six saved fields and the installed ZIP. Removing a thumbnail changes the draft only. A refused save must retain the complete file inventory and hashes, including any competing edit. The manager uses a real Save button. No file picker, SolidWorks view or game process is required.
+
+The same two processes run `Check-SelectorPreview.ps1`. Compare `previews.json` in each output folder. Expect two distinct managed paths per source, identical JPEG bytes and matching project, source and receipt hashes. Check the padding on the square input and the original JBeam digest at the legacy parent. Reject a foreign parent, changed archive, receipt cycle, stale project or profile, missing image and malformed mesh without creating a thumbnail. Picker cancellation must leave the draft empty. This fixture supplies the picker response and gives no credit for native viewport capture.
+
+### Compare saved CAD material inspection
+
+Use a new development run, a Debug build with `XCadRegDll=false` and a private
+desktop. Run Windows PowerShell in STA mode with
+`tools/api_campaign/Test-CadMaterials.ps1 -BuildDirectory BIN -Destination EMPTY_PATH`.
+Supply an unused path. Keep the resulting audit JSON private. The managed fixture
+executes the three Refresh buttons and the workspace Show command. It compares
+complete receipts with public calls and checks unchanged files and material
+writes, selection restoration and changed owners. It does not start SolidWorks.
+
+For native acceptance, coordinate a separate slot with the release owner.
+
+1. Copy a saved assembly, project, preparation file and parts to a disposable
+   directory. Use repeated occurrences, direct and inherited assignments, a sheet
+   and a coilover override. Record their initial digests, configuration, update
+   stamp, persistent references, database and material names.
+2. Run Refresh materials in Materials, Components and Frame. From the same
+   owning STA, compare with `CadMaterialAudit.ReadAsync` and both `ReadGroup`
+   roles. Match every group and body, source and entry digest, density in kg/m³,
+   moduli and strengths in Pa, override, thickness flags and unresolved issues.
+3. Show an inherited row and repeat with `CadMaterialAudit.Show`. Resolve the
+   selected body and occurrence back to both persistent references. Hide the
+   occurrence and exercise a failed selection. Check the previous selection.
+4. Change the active configuration, then the saved group and frame in separate
+   trials. Check that stale Show requests leave selection unchanged. Compare
+   material readback, dirty state and digests before and after each inspection.
+   Retain the CAD version, receipts and any discrepancy. Assignment and native
+   readback after writing require a separate test.
+
+### Compare reviewed CAD material assignments
+
+The same managed fixture drives both Materials actions, both component
+actions and the frame picker. It also repeats current selection on a sheet
+and with a failed readback. Compare each private `*-button.json` and
+`*-client.json` pair, the resulting project and backup digests, the modeled
+body overrides and inherited part material. The fixture restores the project
+between callers. It exercises cancellation before and during assignment,
+a changed selection, expanded sheet scope, database edits, a changed frame,
+and a concurrent project edit after a possible CAD write.
+
+Keep `material-assignment-native` pending until the release owner provides a
+SolidWorks slot. Follow the saved inspection procedure above, then use two
+independent copies restored to the same paths for the editor and public client.
+
+1. Record saved project and frame hashes, application and add-in versions,
+   assembly configuration and stamp, occurrence IDs, part configurations,
+   dirty flags, selections, body overrides, part materials, appearances and
+   registered database and entry digests. Include repeated occurrences and a
+   sheet sharing its part configuration with an unselected inheritor.
+2. For each of the five scopes in the operation reference, compare the review
+   with the picker. Cancel and verify no changes. Repeat after changing the
+   active configuration, saved project, selected body, inherited set, frame
+   or database entry separately. Require refusal before a material write.
+3. Restore each input. Choose the same entry in both callers. Read explicit
+   body overrides and inherited part assignments directly from SolidWorks,
+   including all affected occurrences. Check unrelated parts, preserved
+   appearance, restored selection, rebuild count and active document.
+   Compare confirmed, already assigned and unconfirmed targets and verify the
+   resulting saved project groups, revision and backup. Recheck frame preview.
+4. Cancel after one confirmed write, then exercise an unavailable target.
+   Reconcile partial results with actual part state and invalidated geometry.
+   Save only the disposable documents, reopen and audit again. Preserve the
+   measured comparison and any unresolved differences in private evidence.
+
+### Compare a saved frame definition
+
+Build with registration disabled in a development storage run. On an inactive
+desktop in Windows PowerShell STA run
+`tools/api_campaign/Test-FrameDefinition.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a fresh fixture directory. Restore identical preparation bytes before
+each client and editor trial. Compare the full capture, hull reset and removal
+receipts, saved revisions, body IDs, SI settings and backups. Check the other
+configuration and project bytes. Exercise first capture, cancellation,
+changed selection during confirmation and both CAD and file changes during
+the save delay. Verify refused edits leave the original files alone.
+
+For live qualification, arrange a SolidWorks slot and two disposable copies
+of the same saved assembly, preparation and project. Restore the same paths
+between trials. Record the build and configuration, select the same solid
+bodies and compare the editor with a separate owning-thread client. Reopen
+each file to verify the assignment and alternate configuration. Repeat after
+changing the selection, reopening CAD during an edit and switching the
+configuration. Verify no stale save. Keep hull preparation and runtime
+acceptance separate.
+
+### Compare frame body moves
+
+Build with registration disabled in a fresh development storage run. Use an
+inactive desktop and Windows PowerShell STA. Run
+`tools/api_campaign/Test-FrameBodyMove.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+with a fresh fixture directory. Compare the editor and client in both directions
+on restored preparation and project files. Reopen the saved assignments, verify
+body and group identities, SI weld distance, unaffected configuration and both
+backups. Check cancellation, changes during confirmation and protected bodies.
+For the rollback check, stage both files and lock the project before publishing.
+Require the original contents of all four files after the failed replacement.
+
+For native acceptance, reserve SolidWorks with the release owner. Use a disposable
+source assembly with two configurations, a saved frame, fixed Tabs and a vehicle
+project. Record build, configuration, update stamp and both initial hashes.
+Select the same solids in the active configuration for the editor and an
+independent client, restoring original files at the same paths between trials.
+Compare receipts, restored CAD selection, persistent occurrence identities and
+both reopened groups. Repeat for a suppressed occurrence and a weld support.
+Place a datum on a component and try transferring its last body. Compare
+the retained datum when a body remains. Try splitting a scanned occurrence
+and emptying a Tabs group with saved mate and placement records. Confirm
+each refusal leaves both files and backups intact. From a fresh preferences
+store, cancel a transfer and check for unintended project or profile creation.
+Require refusal without partial changes. Reprepare and calibrate separately.
+
+### Compare project mass edits
+
+Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.
+
 ### Reproduce package delivery inspection
+
+The two clients below also exercise Apply, selection and Install. Keep the same
+fixture between calls. Use a fresh directory for a new run. The game directory
+contains an inert marker. No game process starts.
+
+Both callers start with identical profiles and save the same edits. Repeat
+the preparation in a new directory with `--preview-jpeg PATH` pointing to
+the image from the selector check. The reducer verifies both JPEG entries
+in the child and checks that the original profile survived in the backup.
+
+Compare the selected parent, saved profile, child receipt, project, installed
+file and backups. The reducer checks each archive against its own raw hash
+and compares all ZIP bytes across clients except the DOS timestamp fields.
+Inspect the refusal traces for changed inputs and the recovery case with a
+locked project backup. Each caller must reuse the completed child after the
+lock clears. Install that child in the same manager, then edit a field and
+verify the next install is refused. Compare replacement, unchanged retry
+and forced reinstall with each saved installation record. These checks
+cover files on disk only.
+
+After reducing both clients on Windows, run
+`tools/api_campaign/Test-DeliveryJunctions.ps1 -BuildDirectory BIN -Fixture FOLDER -PythonExecutable PYTHON`
+once on the disposable fixture. It creates four NTFS junctions under the
+fixture. Check the resolved parent, child, game and mods paths and the
+actual backup and installation hashes in `junction-check/verified.json`.
+
+For the saved choice, prepare a fresh fixture as described below. In a new Windows PowerShell STA process, run `tools/api_campaign/Test-BuildSelection.ps1 -BuildDirectory BIN -Fixture FIXTURE`. The client calls `PackageBuildSelection.Commit` on an explicit review. The manager clicks **Choose build** with the file picker response supplied by the fixture. Compare the retained projects and receipts in `selection/proof`. Both callers begin with project and installed revision A. After selection the project points to B and the installation remains A. Refusals must leave the complete fixture file inventory and hashes unchanged. Only the manager updates the two recent paths in its isolated preferences.
 
 Build the add-in with COM registration disabled. Run `python -B -S tools/api_campaign/check_delivery_inspection.py prepare NEW_FIXTURE_DIRECTORY` to create two synthetic package revisions and an unrelated project. The installed archive starts at revision A while the saved project can select B. The fixture uses the maintained package customizer and needs only Python's standard library.
 

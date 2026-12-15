@@ -74,11 +74,11 @@ public static class FrameDocumentContextTest {
     ""devices"":[
       {""id"":""engine"",""type"":""engine""},{""id"":""cvt"",""type"":""cvt""},
       {""id"":""diff"",""name"":""Front differential"",""type"":""differential"",""component"":""diff-cad"",""ports"":[
-        {""direction"":""output"",""index"":1,""endpoint"":""shared-id"",""name"":""FL output""},
-        {""direction"":""output"",""index"":2,""endpoint"":""other-output"",""name"":""FR output""}]},
-      {""id"":""left"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""left-in""}]},
-      {""id"":""right"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""right-in""}]},
-      {""id"":""rear"",""name"":""Rear wheel"",""type"":""wheel"",""ports"":[{""direction"":""input"",""endpoint"":""rear-in""}]}],
+        {""id"":""fl-out"",""direction"":""output"",""index"":1,""endpoint"":""shared-id"",""name"":""FL output""},
+        {""id"":""fr-out"",""direction"":""output"",""index"":2,""endpoint"":""other-output"",""name"":""FR output""}]},
+      {""id"":""left"",""type"":""wheel"",""component"":""WHEEL_FL"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""left-in""}]},
+      {""id"":""right"",""type"":""wheel"",""component"":""WHEEL_FR"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""right-in""}]},
+      {""id"":""rear"",""name"":""Rear wheel"",""type"":""wheel"",""component"":""WHEEL_RL"",""ports"":[{""id"":""in"",""direction"":""input"",""index"":1,""endpoint"":""rear-in""}]}],
     ""endpoints"":[
       {""id"":""shared-id"",""name"":""Differential output"",""component"":""diff-cad""},
       {""id"":""other-output"",""name"":""Differential output"",""component"":""diff-cad""},
@@ -105,6 +105,19 @@ public static class FrameDocumentContextTest {
    Check(Equals(Prop(workspace,"CurrentStage"),"Driveline")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id")&&
     Find(editor,"DrivelineCaptureCentre").Visible&&canvas.AccessibleDescription.Contains("FL output"),
     "Review driveline graph opens the exact socket despite duplicate names and a shared shaft ID");
+   var wheelPath=(string)Prop(project,"FilePath");
+   var beforeWheel=File.ReadAllBytes(wheelPath);
+   Call(editor,"SelectItem",Call(editor,"RecordKey","endpoint","left-in"));
+   Application.DoEvents();
+   var wheelSetup=(Button)Find(editor,"DrivelineOpenWheelSuspension");
+   Check(wheelSetup.Visible&&wheelSetup.Enabled,"wheel endpoint routes to the suspension owner");
+   wheelSetup.PerformClick();Application.DoEvents();
+   Check(Equals(Prop(workspace,"CurrentStage"),"Joints")&&Find(workspace,"SuspensionSetup").Visible&&
+    File.ReadAllBytes(wheelPath).SequenceEqual(beforeWheel)&&!(bool)Prop(editor,"HasChanges"),
+    "opening wheel suspension setup changes no saved bytes or driveline datum");
+   next.PerformClick();Application.DoEvents();
+   Check(Equals(Prop(workspace,"CurrentStage"),"Driveline")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id"),
+    "the same outstanding socket remains after returning from suspension setup");
    Action refresh=()=>{Call(project,"Save");Call(Get(workspace,"components"),"ReloadProject");Application.DoEvents();};
    SupplyDrivelineDatum(Prop(editor,"Draft"),"shared-id");Set(editor,"graphDirty",true);
    Check(AnswerDialog(2,next.PerformClick)&&(bool)Prop(editor,"HasChanges")&&Equals(Get(editor,"selectedId"),"endpoint:shared-id"),
@@ -239,7 +252,12 @@ public static class FrameDocumentContextTest {
     var inspection=Find(workspace,"AssignmentInspection");
     Check(inspection.Visible&&inspection.Height>=inspection.PreferredSize.Height&&componentDetails.SelectedTab.Contains(inspection),
      "narrow CAD assignment retains the saved geometry inspection controls");
+    var springPath=(string)Prop(editorProject,"FilePath");
+    var beforeSpring=File.ReadAllBytes(springPath);
     springAction.PerformClick();Application.DoEvents();
+    Check(File.ReadAllBytes(springPath).SequenceEqual(beforeSpring)&&
+     Equals(Prop(editor,"SelectedSuspensionSetupOwnerId"),springId),
+     "opening spring suspension setup keeps the saved revision and selects the requested owner");
     var inspector=(TabControl)Find(workspace,"JointInspector");
     var setup=(TabPage)Find(workspace,"SuspensionSetup");
     var setupGroup=(ComboBox)Find(workspace,"SuspensionSetupGroup");

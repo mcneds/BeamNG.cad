@@ -150,6 +150,9 @@ namespace BeamNG.Cad.Preparation
         public static string PathFor(string document)=>document+".beamng-project.json";
         public static VehicleProject Load(string path) => ReadRevision(path,File.ReadAllBytes(path));
 
+        internal string OpenedRevision => openedBytes == null ? null :
+            BitConverter.ToString(OpenedSha256()).Replace("-", "").ToLowerInvariant();
+
         internal byte[] OpenedSha256()
         {
             using var hash=System.Security.Cryptography.SHA256.Create();
@@ -365,14 +368,58 @@ namespace BeamNG.Cad.Preparation
             return disk;
         }
 
-        private VehicleProject ReloadSameProject()
+        internal void AcceptMovingMembers(MovingMemberReceipt receipt)
+        {
+            var saved = receipt.Saved;
+            if (receipt.InputSha256 != OpenedRevision || receipt.ProjectId != Identity.Id ||
+                !ComponentAssignments.SameDocument(saved.FilePath, FilePath)) throw Stale();
+            var owner = Components.Single(c => c.Id == receipt.ComponentId);
+            var result = saved.Components.Single(c => c.Id == owner.Id);
+            JointWorkspace = saved.JointWorkspace;
+            owner.AppearancePackageState = result.AppearancePackageState;
+            owner.AppearancePackageError = result.AppearancePackageError;
+            Version = saved.Version;
+            openedBytes = saved.openedBytes;
+        }
+
+        internal void AcceptFrameAttachments(FrameAttachmentReceipt receipt)
+        {
+            var saved = receipt.Saved;
+            if (receipt.InputSha256 != OpenedRevision || receipt.ProjectId != Identity.Id ||
+                !ComponentAssignments.SameDocument(saved.FilePath, FilePath)) throw Stale();
+            foreach (var id in receipt.ChangedIds)
+            {
+                var component = Components.Single(c=>c.Id==id);
+                var accepted = saved.Components.Single(c=>c.Id==id);
+                component.FrameAttachment = accepted.FrameAttachment;
+                component.WeldReviewFingerprint = accepted.WeldReviewFingerprint;
+                // A future three-way merge must compare against this accepted pair.
+                if (savedPhysicalInputs.TryGetValue(id, out var baseline))
+                {
+                    baseline.FrameAttachment = accepted.FrameAttachment;
+                    baseline.WeldReviewFingerprint = accepted.WeldReviewFingerprint;
+                }
+            }
+            openedBytes = saved.openedBytes;
+            Version = saved.Version;
+        }
+
+        internal VehicleProject ReloadSameProject()
         {
             var current=Load(FilePath);
             if (current.Identity.Id!=Identity.Id || current.Identity.Namespace!=Identity.Namespace) throw Stale();
             return current;
         }
 
-        private void SaveUnderLock(VehicleProject forkSource=null)
+        internal void PlanBuildSelection(SavedFileBatch files, string receipt)
+        {
+            LastBuildReceipt=receipt;
+            PlanSave(files);
+        }
+
+        internal void PlanSave(SavedFileBatch files) => SaveUnderLock(files:files);
+
+        private void SaveUnderLock(VehicleProject forkSource=null, SavedFileBatch files=null)
         {
             Identity.Validate();
             // Back up the on-disk version, even after an in-memory clone/migration.
@@ -388,19 +435,31 @@ namespace BeamNG.Cad.Preparation
                 MergePhysicalInputs(previous);
             }
             else VehicleConfiguration.ValidateSave(this,previous ?? forkSource);
-            if(previous?.Version==2 && !File.Exists(FilePath+".v2.bak"))
-                File.Copy(FilePath,FilePath+".v2.bak");
+            void KeepOriginal(string path)
+            {
+                if (File.Exists(path)) return;
+                if (files==null) File.Copy(FilePath,path);
+                else files.Plan(path,null,previous.openedBytes);
+            }
+            if(previous?.Version==2) KeepOriginal(FilePath+".v2.bak");
             if(Driveline!=null&&previous!=null)
             {
                 var oldVersion=previous.Version;
-                if(oldVersion<4&&!File.Exists(FilePath+".v"+oldVersion+".bak"))File.Copy(FilePath,FilePath+".v"+oldVersion+".bak");
+                if(oldVersion==3) KeepOriginal(FilePath+".v3.bak");
                 if(Driveline.Version>=Driveline.FixedAxisVersion&&previous.Driveline!=null&&previous.Driveline.Version<Driveline.FixedAxisVersion)
                 {
                     var backup=FilePath+".driveline-v"+previous.Driveline.Version+".bak";
-                    if(!File.Exists(backup))File.Copy(FilePath,backup);
+                    KeepOriginal(backup);
                 }
             }
-            Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();JsonFile.Write(FilePath,this);
+            Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();
+            if (files!=null)
+            {
+                using var input=new MemoryStream(openedBytes,false);
+                files.Plan(FilePath,ModPackage.Hash(input),StateBytes(this));
+                return;
+            }
+            JsonFile.Write(FilePath,this);
             openedBytes=File.ReadAllBytes(FilePath);
             RememberPhysicalInputs();
         }

@@ -294,9 +294,18 @@ public static class ProjectWorkspaceTest {
    ((IList)Field(project,"Components")).Add(visual);
    Call(page,"SetPhysicalProject",project);
    Call(page,"ShowRows",rows);
+   int materialActions=0;
+   foreach(var name in new[]{"SelectRequested","ApplyRequested","ApplyCurrentSelectionRequested","CoiloverMassRequested"}){
+    var action=page.GetType().GetEvent(name);
+    var parameters=action.EventHandlerType.GetMethod("Invoke").GetParameters()
+     .Select(p=>System.Linq.Expressions.Expression.Parameter(p.ParameterType,p.Name)).ToArray();
+    var call=System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant((Action)(()=>materialActions++)));
+    action.AddEventHandler(page,System.Linq.Expressions.Expression.Lambda(action.EventHandlerType,call,parameters).Compile());
+   }
    Check(list.Items.Count==2&&((Label)Named(page,"MaterialsSummary")).Text.Contains("1 need thickness"),
     "Materials defaults to frame and weld inputs that need attention");
    ((Button)Named(page,"SelectMissingMaterials")).PerformClick();
+   Check(materialActions==0,"selecting missing rows does not select CAD or request a material assignment");
    var details=(TextBox)Named(page,"MaterialsDetails");
    Check(list.SelectedItems.Count==2&&list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==frame)&&
     list.SelectedItems.Cast<ListViewItem>().Any(item=>item.Tag==weld)&&assign.Enabled,
@@ -340,6 +349,66 @@ public static class ProjectWorkspaceTest {
    Check(mm.Value==2&&!apply.Enabled&&!discard.Enabled,"Discard restores the saved millimetres");
    groups.SelectedItem=visual;
    Check(groups.SelectedItem==visual&&mm.Value==0,"another group loads its own settings");
+  }
+ }
+ // Exercise the actual editor, prompt, picker and saved project. Substitute only
+ // the workspace callback that normally requires a live CAD document.
+ static void CheckThicknessDrafts(){
+  foreach(var bulk in new[]{false,true})foreach(var answer in new[]{6,7,2}){
+   var key="material-draft-"+(bulk?"bulk":"single")+"-"+answer;
+   var document=Path.Combine(output,key+".SLDASM");
+   File.WriteAllText(document,"Offline sheet fixture");
+   var project=Fresh(document,key);
+   var groups=(IList)Field(project,"Components");
+   foreach(var id in new[]{"draft","first","second"}){
+    var part=New("Preparation.ComponentDefinition");
+    SetField(part,"Id",id);SetField(part,"Name",id);SetField(part,"Thickness",.002);
+    groups.Add(part);
+   }
+   Call(project,"Save");
+   var path=(string)Prop(project,"FilePath");var before=File.ReadAllBytes(path);
+   var initial=groups.Cast<object>().ToDictionary(g=>(string)Field(g,"Id"),g=>(double)Field(g,"Thickness"));
+   using(var form=new Form {ClientSize=new Size(800,540)}){
+    var page=(Control)New("UI.MaterialsPage");form.Controls.Add(page);Show(form);
+    Call(page,"SetPhysicalProject",project);
+    var first=AuditRow("first","first","one","Missing",required:true,surface:true);
+    var rows=Array.CreateInstance(first.GetType(),2);
+    rows.SetValue(first,0);rows.SetValue(AuditRow("second","second","two","Missing",required:true,surface:true),1);
+    Call(page,"ShowRows",rows);
+    var list=(ListView)Named(page,"MaterialsRows");
+    foreach(ListViewItem item in list.Items)item.Selected=bulk||item.Tag==first;
+    var prior=groups.Cast<object>().Single(g=>(string)Field(g,"Id")=="draft");
+    Call(page,"LoadPhysicalGroup",prior);
+    var mm=(NumericUpDown)Named(page,"SurfaceThickness");mm.Value=4;
+    var writes=0;
+    Func<object,string,bool> save=(editor,id)=>{
+     if(id!="draft")throw new Exception("Wrong draft owner");
+     editor.GetType().GetMethod("WriteTo",BindingFlags.Instance|BindingFlags.Public).Invoke(editor,new[]{prior});
+     Call(project,"Save");writes++;
+     Call(page,"PhysicalPropertiesSaved",project,true);
+     Call(page,"SetStale","Refresh the material audit.");
+     return true;
+    };
+    var callback=page.GetType().GetProperty("ApplyPropertiesRequested");
+    var args=callback.PropertyType.GetMethod("Invoke").GetParameters().Select(p=>
+     System.Linq.Expressions.Expression.Parameter(p.ParameterType,p.Name)).ToArray();
+    var invoke=System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(save),args);
+    callback.SetValue(page,System.Linq.Expressions.Expression.Lambda(callback.PropertyType,invoke,args).Compile(),null);
+    var command=(Button)Named(page,"SetMaterialSheetThickness");
+    Check(command.Enabled&&list.SelectedItems.Count==(bulk?2:1),key+" has the intended sheet selection");
+    bool opened=false;
+    Answer(answer,()=>opened=DismissCommandDialog(command,"Set sheet thickness"));
+    var after=File.ReadAllBytes(path);
+    var reopened=project.GetType().GetMethod("Load").Invoke(null,new object[]{path});
+    var saved=((IList)Field(reopened,"Components")).Cast<object>().ToArray();
+    if(answer==6)initial["draft"]=.004;
+    Check(writes==(answer==6?1:0)&&before.SequenceEqual(after)==(answer!=6)&&saved.Length==initial.Count&&saved.All(part=>
+     (double)Field(part,"Thickness")==initial[(string)Field(part,"Id")]),
+     key+" saves only an explicitly applied earlier draft");
+    var owner=(string)Field(Field(page,"physicalOwner"),"Id");
+    Check(opened==(bulk&&answer!=2)&&owner==(!bulk&&answer!=2?"first":"draft")&&
+     mm.Value==(answer==2||bulk&&answer==6?4:2),key+" distinguishes focus, cancelled bulk dialog and retained draft");
+   }
   }
  }
  static void CheckMaterialPickerScope(){
@@ -678,6 +747,7 @@ public static class ProjectWorkspaceTest {
   CheckArchiveEvidenceReader();
   CheckComponentSplitAtSmallSizes();
   CheckMaterialsPage();
+  CheckThicknessDrafts();
   CheckMaterialPickerScope();
   var settings=Settings("offline-settings");var path=Path.Combine(output,"offline-settings.xml");
   using(var form=new Form {Width=650,Height=700}){
@@ -690,6 +760,26 @@ public static class ProjectWorkspaceTest {
    var saved=File.ReadAllBytes(path);python.Text="cancelled-draft";Answer(2,()=>Check(!(bool)Call(panel,"ResolveChanges"),"Cancel retains pending settings"));
    Answer(7,()=>Check((bool)Call(panel,"ResolveChanges"),"Discard resolves settings"));
    Check(File.ReadAllBytes(path).SequenceEqual(saved),"Discard settings leaves saved bytes unchanged");
+   var builds=(TextBox)Named(panel,"SettingsFrameOutput");
+   var previousFolder=builds.Text;var previousTool=python.Text;
+   var draftFolder=Path.Combine(output,"picked-folder");
+   var draftTool=Path.Combine(output,"picked.exe");
+   var cancelPick=false;
+   SetField(panel,"showPicker",new Func<CommonDialog,IWin32Window,DialogResult>((dialog,owner)=>{
+    if(cancelPick)return DialogResult.Cancel;
+    if(dialog is OpenFileDialog)((OpenFileDialog)dialog).FileName=draftTool;
+    else ((FolderBrowserDialog)dialog).SelectedPath=draftFolder;
+    return DialogResult.OK;
+   }));
+   Action<TextBox> browse=field=>field.Parent.Controls.OfType<Button>().Single().PerformClick();
+   browse(builds);browse(python);
+   Check(builds.Text==draftFolder&&python.Text==draftTool&&(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved)&&!Directory.Exists(draftFolder),"Browse stages paths without creating a folder or saving settings");
+   cancelPick=true;python.Text="keep pending";browse(python);
+   Check(python.Text=="keep pending","cancelling Browse preserves the pending value");
+   ((Button)Named(panel,"DiscardSettings")).PerformClick();
+   Check(builds.Text==previousFolder&&python.Text==previousTool&&!(bool)Prop(panel,"HasPendingChanges")&&
+    File.ReadAllBytes(path).SequenceEqual(saved),"Discard changes restores the editor without saving");
    var other=Call(settings,"Reload");other.GetType().GetProperty("LastBuildReceipt").SetValue(other,"other-panel-receipt",null);Call(other,"Save");
    ((TextBox)Named(panel,"SettingsFrameOutput")).Text=Path.Combine(output,"new-builds");
    Check((bool)Call(panel,"ApplyChanges")&&(string)Prop(Call(settings,"Reload"),"LastBuildReceipt")=="other-panel-receipt","Apply preserves another panel's unrelated settings");
@@ -812,6 +902,8 @@ public static class ProjectWorkspaceTest {
    var request=Prop(panel,"SelectedRequest");var owner=((IEnumerable)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"MvpRole")==((string)Field(request,"Role")));
    var joint=New("Preparation.JointDefinition");SetField(joint,"Id","audit-joint");SetField(joint,"Name","Reviewed fixture joint");SetField(joint,"Status","approved");SetField(joint,"Parent",(string)Field(owner,"Id"));SetField(joint,"Center",new double[]{0,0,0});
    ((IList)Field(Field(project,"JointWorkspace"),"Joints")).Add(joint);Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
+   Check(!bind.Enabled,"approved status alone cannot bind an unsupported joint");
+   SetField(joint,"Kind","revolute");SetField(joint,"Axis",new double[]{0,1,0});Call(panel,"Configure",Catalog(),project);list.SelectedIndex=0;
    Check(bind.Enabled,"reviewed-joint binding is enabled for an eligible request");
    int calls=0;Action<object> handler=r=>calls++;panel.GetType().GetEvent("BindJointRequested").AddEventHandler(panel,handler);bind.PerformClick();Check(calls==1,"request binding invokes the handler");
    list.SelectedItem=list.Items.Cast<object>().Single(entry=>Field(entry,"Joint")==joint);Check(!bind.Enabled,"joint-only rows cannot invoke request binding");
@@ -1004,6 +1096,16 @@ public static class ProjectWorkspaceTest {
    Check(stretch.Enabled&&Field(first,"ReleaseExtension")==null,"existing connectors retain force-only release");
    stretch.Value=6;
    var limited=Call(editor,"Draft");
+   var settings=(Button)Named(editor,"FastenerSettings");
+   var saveRequests=0;
+   editor.GetType().GetEvent("SaveRequested",Flags).AddEventHandler(editor,new Action(()=>saveRequests++));
+   settings.PerformClick();
+   Check(!scope.Visible,"hiding fastener parameters collapses their fields");
+   settings.PerformClick();
+   var retained=Call(editor,"Draft");
+   Check(scope.Visible&&saveRequests==0&&Equals(Field(retained,"ReleaseExtension"),Field(limited,"ReleaseExtension"))&&
+       Equals(Field(retained,"AnchorA"),Field(limited,"AnchorA"))&&Equals(Field(retained,"AnchorB"),Field(limited,"AnchorB")),
+       "fastener settings only toggles visibility, retaining the draft endpoints and release distance without saving");
    Check(Equals(Field(limited,"ReleaseExtension"),.006)&&Equals(Field(limited,"Strength"),4000.0)&&
     (bool)Call(first,"SameProposalSettings",limited),"a 6 mm stretch limit preserves the approved site and per-beam force");
    spring.Value=200;
@@ -1180,7 +1282,7 @@ public static class ProjectWorkspaceTest {
   ChecklistFastener(project,floating,grounded,true);
   ChecklistFastener(project,frame,broken,true);ChecklistFastener(project,frame,broken,false);
   ChecklistFastener(project,frame,fixedGroup,false);
-  var method=code.GetType("BeamNG.Cad.UI.ComponentWorkflow").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  var method=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
   var rows=((IEnumerable)method.Invoke(null,new object[]{project,configuration,0})).Cast<object>().ToDictionary(c=>(string)Field(c,"Name"));
   Func<string,string,string> get=(name,field)=>(string)Field(rows[name],field);
   Check(rows.Count==9&&get("Unjoined panel","Status")=="Unjoined"&&get("Unclassified group","Status")=="Needs role"&&
@@ -1205,9 +1307,8 @@ public static class ProjectWorkspaceTest {
   var frame=((IList)Field(project,"Components")).Cast<object>().Single(c=>(string)Field(c,"Template")=="calibrated_frame");
   AssignChecklistFixture(project,frame,configuration);
   var groups=Enumerable.Range(0,40).Select(i=>ChecklistGroup(project,"Fixture "+i.ToString("00"),"accessory",configuration)).ToArray();
-  var workflow=code.GetType("BeamNG.Cad.UI.ComponentWorkflow");
-  var describe=workflow.GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
-  using(var window=(Form)New("UI.ComponentWorkflow+AttachmentChecklist",Prop(project,"FilePath"),configuration)){
+  var describe=code.GetType("BeamNG.Cad.Preparation.AttachmentModes").GetMethod("AttachmentRows",BindingFlags.NonPublic|BindingFlags.Static);
+  using(var window=(Form)New("UI.ComponentWorkflow+AttachmentChecklist",Prop(project,"FilePath"),configuration,new Button {Name="FrameAttachmentSave",Text="Save all",AutoSize=true})){
    Show(window);
    Action refresh=()=>Call(window,"Configure",describe.Invoke(null,new object[]{project,configuration,0}),0,null);
    refresh();Pump(35);
@@ -1726,6 +1827,8 @@ public static class ProjectWorkspaceTest {
    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
    var pickFixture=serializer.Serialize(points.Select(position).ToArray());
    Check(submit("Capture CAD points","Tank mounts",null),"four mounting sites open one capture prompt");
+   Check(Equals(Prop(Prop(workflow,"CurrentProject"),"OpenedRevision"),Prop(ReadAttachmentProject(project,path),"OpenedRevision")),
+    "Capture advances the project revision used for the next mount edit");
    var batch=saved();
    Check(batch.Length==4&&batch.Select(a=>(string)Field(a,"Id")).Distinct().Count()==4&&batch.Zip(points,(anchor,point)=>
     (string)Field(anchor,"Kind")=="point"&&((IList)Field(anchor,"References")).Count==1&&at(anchor,position(point))).All(match=>match),

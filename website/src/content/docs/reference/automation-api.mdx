@@ -19,7 +19,7 @@ python -B vehicle_capture.py derive MOVED_CAPTURE/capture.json --snapshot SNAPSH
 python -B vehicle_capture.py build CHILD_CAPTURE/capture.json --snapshot CHILD_SNAPSHOT --output NEW_BUILD --cgal CGAL_PYTHON
 ```
 
-Relocation preserves the snapshot. Derivation returns a child snapshot, keeps the original inputs and records a replayable edit request. Supported edits cover final-drive ratio, non-frame component mass, surface thickness/mass mode and explicit removal of selected vehicle calibration. Geometry, body ownership and mount changes require their capture or calibration owner. Validation uses the production worker's input checks; generation and runtime verification remain separate steps.
+Relocation preserves the snapshot. Derivation returns a child snapshot, keeps the original inputs and records a replayable edit request. Supported edits cover final-drive ratio, non-frame component mass, surface thickness/mass mode, the seat camera and explicit removal of selected vehicle calibration. For the seat camera, select the captured component ID and height in metres or supply a null component ID to switch it off. The [offline editor](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#offline-seat-camera) uses the same WinForms fields as the add-in. Geometry, body ownership and mount changes require their capture or calibration owner. Validation uses the production worker's input checks; generation and runtime verification remain separate steps.
 
 The [portable development guide](https://github.com/mcneds/BeamNG.cad/blob/main/tools/api_campaign/portable-development.md) includes complete inputs, exact edit requests, refusal cases and reproducibility checks. The [edit schema](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/capture_edits.schema.json) defines the supported fields. Use `inspect --attribute joints` or `inspect --component COMPONENT_ID --body BODY_ID` to query resolved engineering data through the same CLI.
 
@@ -99,6 +99,158 @@ as `matching`, `different`, `missing` or `unconfigured`. The manager's
 A `stale_receipt`, `wrong_identity` or `changed_archive` error requires reviewing
 the selected files again. Inspection retains the build's generation, recording
 and qualification status.
+
+### Remember an inspected build
+
+To change the project's selection, review the explicit result above, including
+its project ID, vehicle namespace, receipt hash and ZIP hash. Then use
+the same operation as **Choose build**.
+
+```csharp
+var saved = PackageBuildSelection.Commit(selected, version: 1);
+var previous = saved.PreviousReceiptPath;
+var savedProjectHash = saved.ProjectSha256;
+```
+
+The selector in `info.json` must include a nonblank `Name`. A brand alone
+cannot identify a vehicle in the selector. The manager uses the current mods
+folder when comparing the installed ZIP, even if another window changed it.
+
+The receipt retains the inspection in `Review`. Reopen with `Latest` to check
+the saved selection. The installed ZIP can still be a different revision.
+Only the manager updates recent paths in application preferences.
+
+A changed project, receipt or archive requires a fresh inspection. A legacy
+build without a project identity can be inspected on its own. Choose a build
+with matching ownership to save it against a project. If `CleanupPending`
+lists retained files, verify the saved selection before removing those files.
+
+## Prepare a selector JPEG
+
+Use `package.createPreview` to make a new image in the project's
+`mod-images` directory. **Choose image** fits the picture into a
+1024 × 576 pixel JPEG. It centers the picture and pads the unused space.
+**Use hull image** draws the selected package's saved mesh. Both actions
+leave the profile and package unchanged until you save or apply edits.
+
+```csharp
+var project = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var image = PackagePreview.Create(project, imagePath, imageSha256);
+var build = PackageDeliveryInspection.Open(receiptPath, modsDirectory,
+    projectPath, expectedReceiptSha256: receiptHash, expectedProjectId: projectId);
+var hull = PackagePreview.Create(project, hullPath, hullSha256, build, version: 1);
+```
+
+For either call, use the full path and lowercase SHA-256 of the source file.
+For a rendering, locate `work/mochi_hull.off` beside the selected receipt
+or follow its `parent_receipt` links to the first saved hull. The operation
+checks the project owner and each archive hash. A component or vehicle
+revision pins the frame or baseline receipt. Selector edits carry those
+pins forward. For an export from an older package without an owner,
+the original JBeam must match the source digest in the export.
+
+The renderer accepts polygon outlines and the beam pairs saved by a
+fixed-graph refit. When calibration recorded a hull digest, the OFF file
+must still match it. Restore the recorded hull if the file has changed.
+Older records without that digest only verify the supplied hull hash
+against the current file.
+
+The receipt identifies the source, ordered receipt hashes, image dimensions
+and output digest. Use its `PreviewImage` and `PreviewSha256` in the profile
+save below. If the source or build changed, inspect it again. If a parent is
+missing or unrelated, restore the matching build or choose an image. A hull
+preview describes appearance only.
+
+## Save the selector profile for future builds
+
+Use `package.saveProfile` to change the profile next to a saved project. The
+same operation backs **Save for future builds** in the project manager. Open
+the project before editing so the review pins both the project and the earlier
+profile, including the case where no profile existed.
+
+```csharp
+var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, expectedNamespace: vehicleNamespace);
+var saved = PackageProfile.Save(review, "Frame", "Example", "Workshop",
+    "Reviewed selector entry", "CAD frame", jpegPath, jpegSha256, version: 1);
+```
+
+Use a full path and the lowercase SHA-256 of a complete JPEG up to 10 MiB.
+Pass an empty path and a null hash to remove the reference. In Windows
+PowerShell use `[NullString]::Value` for a null string. The image stays on
+disk. Supply a vehicle name and configuration. Each text field accepts up
+to 2000 characters after trimming.
+
+Compare `ProjectSha256`, `PreviousProfileSha256`, `ProfileSha256` and
+`PreviewSha256` with the reviewed files. The receipt also identifies the
+owner and saved fields. Inspect any paths in `CleanupPending`. If another
+editor changed a file, reopen the project and review the current profile
+before retrying. Use **Apply to selected build** separately to create a
+package revision. Existing and installed ZIPs stay unchanged during Save.
+
+### Apply the saved selector profile
+
+Use **Apply to selected build** to save the edits, create a revision and select
+it. In an independent client, start with the reviewed profile SHA-256 and
+the hash of its JPEG, or `null` when the profile has no image.
+
+```csharp
+var parent = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var revision = await PackageRevision.ApplyAsync(
+    parent, pythonExecutable, outputDirectory, profileHash, previewHash,
+    cancellation: cancellationToken, version: 1);
+var selection = PackageBuildSelection.Commit(revision.Child, version: 1);
+```
+
+Use an absolute output directory. The worker creates a separate child for
+each request and leaves the original and installed ZIPs intact. Compare
+`revision.Parent` and `revision.Child` for the project ID, vehicle namespace,
+receipt hashes and archive hashes. Use the child's receipt hash for subsequent
+inspection. A component package needs new verification after customization.
+
+If the selection fails, the saved profile and completed child remain available.
+Inspect the path from `revision.Child.ReceiptPath` and retry the selection
+after resolving the reported conflict. Use **Choose build** in the same
+manager to select that exact child. If the profile and preview still match,
+you can install it immediately. Applying again creates another child.
+If cancellation stops the worker, inspect any partial output and use only
+a completed build.
+
+### Install a reviewed package
+
+After selecting or editing a build, inspect the saved revision again. Check
+the project, ZIP, destination and prior installed hash before authorizing a
+replacement. **Install selected build** uses this same operation.
+
+```csharp
+var review = PackageDeliveryInspection.Latest(
+    projectPath, modsDirectory, expectedReceiptSha256: receiptHash,
+    expectedProjectId: projectId);
+var installed = await PackageInstallation.InstallAsync(
+    review, pythonExecutable, gameDirectory, reinstall: false, version: 1);
+Console.WriteLine(installed.Action + " " + installed.InstalledPath);
+Console.WriteLine(installed.ReceiptSha256);
+```
+
+Use absolute paths. For a Windows junction, review the resolved build and
+mods paths. Installation records the resolved game folder and keeps any
+backup beside the destination mods folder.
+
+The worker checks the previously reviewed hash or absence
+under the mods folder lock. A `stale_installation` means the destination changed.
+Inspect it and decide again. Installation leaves the project selection and
+preferences alone.
+
+The first install returns `installed`. A different ZIP produces `replaced`
+with the previous file in `BackupPath`. A matching ZIP returns `unchanged`
+unless you pass `reinstall: true`, which backs it up and returns `reinstalled`.
+The result records the reviewed inputs, installed and backup hashes and the
+path and hash of `installation.json`. Retain the result before another install
+updates this file. For `installation_unverified`, inspect all three files
+before retrying. A disk match does not identify a vehicle already running in Drive.
 
 ## Open a linked companion
 
@@ -232,11 +384,351 @@ The floating Components window requires its bound source assembly. A
 `wrong_identity`, `wrong_document`, `stale_project` or `stale_profile` error
 requires reviewing the selected inputs before retrying.
 
+## Reuse the saved frame
+
+Run these calls on the owning SolidWorks STA. Keep the source assembly open in
+the reviewed configuration. Read the frame ID from the matching assignment in
+`<assembly>.truemesh-prep.json` and hash the complete file before review. Keep
+that SHA-256 and the model update stamp with your request. Use the project ID
+and SHA-256 from the saved source project for **Use saved frame**.
+
+```csharp
+var shown = SavedFrame.Show(app, assembly, configuration, stamp,
+    frameId, preparationSha256, token, version: 1);
+var linked = SavedFrame.Assign(app, assembly, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    token, version: 1);
+```
+
+`frame.showSaved` reports the highlighted item count and expanded solid body
+IDs. A selected component may contain several bodies. For body picks, the
+highlight must match both the body and its occurrence. If highlighting fails,
+the operation attempts to restore the previous selection.
+
+`frame.loadSaved` resolves lightweight frame components for inspection and
+preserves the earlier selection. Call `SavedFrame.Load` with the same inputs as
+`Show`. Read `Summary`, `BodyIds` and the nested `Materials` receipt from
+`material.readCadGroup`. Loading can leave those components resolved in CAD.
+Opening the workspace alone does not request that change.
+
+`frame.useSaved` saves the reviewed selection, hull settings and frame role.
+It checks the project revision, identity and saved group before resolving
+lightweight bodies. Expanding a valid selection can leave its components
+loaded even if a later geometry check fails.
+Compare `PreviousBodyIds` with `BodyIds`, then reopen the project at
+`SavedProjectSha256`. The initial group uses the frame ID. A replacement
+retains the existing component ID. The receipt reports grid dimensions,
+orientation, symmetry, proxy ratios and offset, weld and merge distances in
+metres. Resolve conflicting body ownership or stale revisions before retrying.
+Update the source project first if you are working in a companion. Recalibrate
+before generating a physical package.
+
 ## Create a named component group
 
 In **Components → CAD assignment**, choose **New component**, enter the name and select a role. **Create new group** saves an empty group. Use **Set to selected** to assign its geometry. A repeatable role such as Body panel supplies the role and representation. Choosing a unique role such as Frame leaves the new group unassigned and preserves the existing role owner. Duplicate names receive a numbered suffix.
 
 Automation calls `ComponentGroupCreation.Begin(projectPath, projectSha256, token)`. Choose from `Roles` and pass the name and role ID to `Create`. An empty role ID creates an unassigned group. The receipt gives the actual name, component ID, requested and assigned roles, representation, catalog hash and resulting project hash. The operation reads the source project with SolidWorks closed.
+
+## Prepare and edit a driveline draft
+
+Use `driveline.prepareDraft` to start an empty graph, load the 4WD sample
+or import a reviewed graph. Keep the project ID and revision you read when
+opening the editor. An import accepts a standalone graph or an object with
+a `driveline` property.
+
+```csharp
+var draft = DrivelineDraft.Prepare(projectPath, projectId, openedProjectSha256,
+    "import", reviewedJson: File.ReadAllText(reviewedFile), version: 1);
+var changed = DrivelineDraft.Edit(projectPath, projectId, openedProjectSha256,
+    draft.GraphJson, "split", kind: "shaft", id: sectionId, version: 1);
+```
+
+The receipt identifies the project and action. Inspect `GraphJson` and its
+SHA-256, then use the returned JSON as the next input. A split selects the
+new shared endpoint. New records have fresh IDs. Existing records keep their
+IDs, which are local to the record kind. Supply the full ID, including
+any colon. Port IDs are case-sensitive and local to the device.
+
+For `sample`, omit `sampleParameters` to use the saved project values.
+An explicit dictionary replaces the working values. A missing ratio then
+uses the sample default. Only unique physical housings are assigned.
+Shaft sections and ambiguous groups await a choice.
+
+For version 3 graphs, use `driveline.editDraft` with one of these actions.
+
+| Action | Arguments and effect |
+| --- | --- |
+| `add` | Supply `deviceType` and optionally `componentId`. The receipt selects the new device. |
+| `settings` | Supply kind `device`, ID, `deviceName`, a name for each port ID in `portNames`, and the full dictionary of editable `parameters`. Omitting an editable value clears it. |
+| `clutch` | Supply kind `device` and a connected engine ID to insert a launch clutch. |
+| `halfshaft` | Supply kind `connection` and the ID of a direct or internal route from a device output to a wheel input. |
+| `split` | Supply kind `shaft` and a fixed-axis section ID. Assign the new section before building. |
+| `remove` | Supply the record kind and ID. Removing a device also removes its attached routes. |
+| `ratios` | Fill absent gear ratios on the original sample. Supply the working project values as `parameters` or omit them to use saved values. |
+
+Both operations leave the project, measurements and canvas files unchanged.
+Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
+when ready to save. On a stale revision, reopen the project and review the
+new owners before repeating the edit.
+
+## Check the saved torque paths
+
+Call `driveline.checkGraph` from the owning SolidWorks STA with a running
+message pump. Apply pending edits first. Use the project hash from that
+save and the active assembly's current document path, configuration and
+update stamp.
+
+```csharp
+var check = await DrivelineCheck.RunAsync(app, projectPath, projectId,
+    savedProjectSha256, documentPath, configuration, updateStamp,
+    cancellationToken, settingsPath: settingsFile, version: 1);
+```
+
+The operation resolves referenced CAD points, validates the graph and
+runs the configured component worker. Native references must still belong
+to the saved physical assignment. Auto-connect sites require the current
+geometry digest. Inferred sites require a resolved binding to an approved
+joint on that component with no open issue and the same source hash.
+A mismatch stops the
+check before it publishes a project or route report. Compare `GraphSha256` with the graph
+you saved. Inspect `ReportPath` and verify its bytes against `ReportSha256`.
+Each route identifies its source, output port, target and ordered shaft IDs.
+Use `SavedProjectSha256` for subsequent edits. A check with no referenced
+anchors leaves the project unchanged.
+
+A stale assembly or configuration requires a fresh review. Recapture any
+unresolved point on its owning component. On a disconnected route, repair
+the indicated endpoint and apply the graph again. If recovery is required,
+retain the reported files for inspection before retrying. A successful
+connectivity check leaves physical generation and in-game validation open.
+
+## Classify moving bodies
+
+Use the owning SolidWorks thread and the active assembly configuration. Open
+**Moving pieces / split for mates** for a physical group. The coilover and
+steering editors use the same inspection with the selected suspension owner.
+
+```csharp
+var review = MovingMembers.Inspect(app, projectPath, projectId, projectSha256,
+    assemblyPath, configuration, stamp, componentId, token, version: 1);
+var draft = review.Bodies.ToDictionary(body => body.BodyId, body => body.Kind);
+var selected = new[] { reviewedBodyId };
+var highlight = MovingMembers.Show(review, selected, zoom: true);
+var changed = MovingMembers.Assign(review, draft, selected, "housing");
+var saved = MovingMembers.Save(review,
+    changed.Bodies.ToDictionary(body => body.BodyId, body => body.Kind));
+```
+
+Use the returned body IDs and `Choices`. Selecting a row highlights the
+corresponding occurrence. Zoom is optional. **Assign to selected bodies**
+updates the draft. **Save classifications** requires an entry for every body.
+Use an empty kind for a body still awaiting classification. Check
+`SavedSha256`, each member ID and the lists of joints and bindings for repair.
+A membership change invalidates the mate scan and marks both ends of each
+affected joint for binding repair. Inspect again after saving. Clearing a
+classification keeps that body unassigned even when a coilover appearance
+uses it. Repair mismatched saved selections in the owning CAD occurrence.
+Reassign visual children, fixed rack housings and driveline references before
+removing a member. If a visual child uses the whole group, give it another
+physical parent before creating the first moving members. After saving,
+choose the intended parent member for that child.
+Move a measured datum to a retained body before transferring
+the body that supports it.
+
+A companion split requires a complete classification and at least two pieces.
+Creating that revision, checking the separated CAD instances and verifying
+mate motion are separate steps.
+
+## Review and save frame attachments
+
+On the owning SolidWorks thread, use the saved project and active assembly
+configuration. The checklist reports saved fastener paths and issues,
+including missing children. It does not inspect live weld contact.
+
+```csharp
+var review = AttachmentModes.Inspect(app, projectPath, projectId, sha256,
+    assemblyPath, configuration, updateStamp, cancellationToken, version: 1);
+// Review Rows. Choose IDs from this revision, even when labels repeat.
+var choices = new Dictionary<string,string> {
+    [accessoryId] = "fixed", [panelId] = "welded"
+};
+var saved = AttachmentModes.Save(review, choices, version: 1);
+```
+
+Pass `null` for a separate component. Omit groups that should stay as
+they are. Check `HasFixedOwner` and `CanWeld` on the reviewed rows.
+Fixed attachments also require CAD mass or a positive custom mass.
+Check `ChangedIds`, `SavedSha256` and `Rows` on the receipt. `WeldReviewIds`
+includes every reviewed panel still awaiting approval, even after a save
+with no changes. A rejected choice leaves the batch unsaved. If the model
+or project changes, inspect the new revision before submitting again.
+See [Review frame attachments](/guides/joints/#review-frame-attachments).
+
+## Bind reviewed joints and mirror hardpoints
+
+Use the saved project identity and SHA-256 you inspected. Select the hardpoint
+by its template request ID and physical group ID. The joint must be supported,
+approved, free of open issues and owned by that group.
+
+```csharp
+var bound = JointBindings.Bind(path, projectId, projectSha256, requestId,
+    groupId, jointId, "anchor", capturedAnchorId, version: 1);
+var mirrored = JointBindings.Mirror(path, projectId, bound.SavedProjectSha256,
+    "add", oppositeRequestId);
+```
+
+For **Bind selected joint**, use `center` without a reference to use the joint
+centre. Use `anchor` with the existing captured anchor ID or `mirror` with the
+existing opposite request ID to keep the reviewed point. A mirror stays linked
+to its opposite across BeamNG X = 0. Use `remove` with the destination request
+to remove just that link. The batch actions `leftToRight` and `rightToLeft`
+fill empty requests and preserve independently captured points.
+
+Inspect `ResolvedPointMetres` for the bound site. A retained point, after any
+reflection, must lie within 0.0001 m of the spherical centre or the axis of a
+revolute, prismatic or cylindrical joint. Use `center` for a rigid joint.
+Remove dependent mirrors before replacing their source with a centre.
+
+**Bind reviewed joint** on a driveline endpoint has a separate effect.
+
+```csharp
+var port = JointBindings.BindEndpoint(path, projectId, projectSha256,
+    endpointId, componentId, approvedJointId, version: 1);
+```
+
+Start this example from the revision reviewed for the endpoint. Check the
+moving member and any required axis. A separately captured axis point must
+belong to the current member and be at least 0.00000001 m from the new centre.
+It determines `EffectiveEndpointAxis` even when `JointAxis` differs. Inspect the previous and current binding IDs, joint
+centre in metres, axis, workspace mode and saved hash. Reopen the project and
+run **Check graph** before building. A saved binding still needs native mate
+and datum checks and generation preflight.
+
+## Save a driveline graph
+
+Use `driveline.applyGraph` for **Apply driveline changes**. Record the project
+ID and SHA-256 when you open the draft. Pass the complete graph object as
+JSON, extracting `driveline` first if it is inside a reviewed definition.
+
+```csharp
+var result = DrivelineEdit.Apply(projectPath, projectId, openedProjectSha256,
+    graphJson, version: 1);
+```
+
+Supply graph version 1, 2 or 3 and arrays named `devices`, `endpoints`,
+`shafts` and `connections`. Empty arrays clear the graph. Device parameters
+can be a JSON object or the saved project's `Key` and `Value` rows.
+Positions, travel and half travel are in metres. Preserve device, port and
+endpoint IDs and the input and output order of measured shaft caps.
+
+The receipt gives the normalized graph SHA-256, saved project SHA-256,
+workspace mode, retained and removed anchor IDs and any files awaiting
+cleanup. Projects without a reviewed template switch to authored mode.
+Reopen a changed project and review its owners before resubmitting.
+The operation saves a draft. Check the graph against the current CAD
+references before building. Canvas positions stay local to the editor.
+
+## Inspect materials on saved CAD bodies
+
+Run these calls on the owning SolidWorks STA. Use the SHA-256 of the saved project
+you opened, its identity and the update stamp of the active assembly. Keep its
+configuration active while awaiting the audit.
+
+```csharp
+var audit = await CadMaterialAudit.ReadAsync(app, path, projectId, projectSha256,
+    assemblyPath, configuration, stamp, token, version: 1);
+var component = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "component", componentId, token, path, projectId, projectSha256);
+var frame = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "frame", frameId, token);
+var body = audit.Bodies.Single(b => b.GroupId == componentId && b.BodyId == bodyId);
+var selected = CadMaterialAudit.Show(app, audit, body, token);
+```
+
+**Refresh materials** reads the project audit in Materials and the saved group in
+each editor. Check assignment source, density in kg/m³, modulus and strength in Pa,
+and the database and entry hashes before relying on a value. Missing properties
+can be null. A sheet can still need thickness. A coilover mass override changes
+the project calculation while its CAD material stays in place.
+
+**Show in SolidWorks** changes the selection. Pass a resolved row from the same
+project audit in the same session. The operation checks saved revisions, resolves
+the occurrence again and verifies the selected body. If selection fails it attempts
+to restore the previous selection. Refresh after changes. Open Frame separately
+if a saved assignment needs migration. Inspection never migrates the file or
+assigns a CAD material.
+
+## Assign a reviewed SolidWorks material
+
+On the owning STA, start with an inspection of the saved project. The review
+resolves selected occurrences into unique body overrides or part configurations.
+Compare `BodyIds`, `Targets` and `PartScope` with the intended recipients.
+Select an entry by database, name and digest. Keep the original review and
+option in the same session.
+
+```csharp
+var review = CadMaterialAssignment.Review(app, assemblyPath, configuration,
+    stamp, "audit", token, path, projectId, projectSha256,
+    audit: audit, bodies: new[] { body }, version: 1);
+var option = review.Choices.Single(entry =>
+    entry.Database == library && entry.Name == name && entry.EntrySha256 == entryHash);
+var receipt = await CadMaterialAssignment.ApplyAsync(app, review, option, token);
+```
+
+| Scope | Targets | Additional input |
+| --- | --- | --- |
+| `audit` | Rows from the current project audit | Project path, identity, SHA-256, audit and rows |
+| `selection` | Current CAD selection including eligible surfaces | Project path, identity and SHA-256 |
+| `solidSelection` | Solid bodies selected in Components | Project path, identity and SHA-256 |
+| `component` | Solid bodies of a saved group | Project path, identity, SHA-256 and group ID |
+| `frame` | Solid bodies of the saved frame | Frame ID in `groupId` |
+
+A surface can change other bodies inheriting the same part configuration in
+every occurrence. A body override takes precedence over the part material.
+Review and Apply check that each persistent body belongs to its occurrence.
+A matching name alone cannot establish that link. Apply checks the registered
+entry again and rechecks saved revisions before each write. If a revision
+changes between targets, review the remaining bodies again. If the picker is
+cancelled, discard the review.
+
+Read `Assigned`, `AlreadyAssigned`, `Unconfirmed`, `Cancelled` and `Error`.
+Cancellation during a batch can leave changes. When `MayHaveWritten` is true,
+inspect the parts even after a failed readback. For a project scope, check
+`InvalidatedGroups` for committed changes and use `SavedProjectSha256` on the next request.
+If you see a restoration error, check the active document and selection before
+continuing. If a save failed or a concurrent edit prevented invalidation, reload and re-export the affected
+geometry before building. The frame editor also checks its prepared preview.
+Use **Save All** in SolidWorks to persist the part changes, then refresh the
+audit and tagged CAD.
+
+## Save project mass inputs
+
+Inspect the saved project and keep its ID, SHA-256 and component IDs. These
+operations edit the project's mass inputs without writing to CAD. For example,
+the audit's 2.75 mm bulk thickness becomes 0.00275 m in the client.
+
+```csharp
+var sheets = ProjectMassEdit.SetSheetThickness(
+    path, projectId, projectSha256, new[] { leftId, rightId }, 0.00275, version: 1);
+var targets = new Dictionary<string, string[]> { [coiloverId] = new[] { bodyId } };
+var saved = ProjectMassEdit.SetCoiloverMaterial(
+    path, projectId, sheets.SavedProjectSha256, targets, "bodies", "steel", version: 1);
+```
+
+Use `steel` or `aluminum_6061` for selected bodies. To remove overrides, pass
+`null` for the material with scope `bodies` or `groups`. The latter resets every
+body in each named group. Supply an assigned body ID for each selected group.
+Inspect `Changes` for the previous and saved values. A null material uses the
+native assignment. Each call requires the saved revision it will edit.
+If `CleanupPending` lists retained files, inspect them before refreshing the audit.
+The workspace checks the audit's assembly, configuration and project before
+saving. Refresh the audit after changing documents or applying an earlier
+draft. If an affected body occurs twice or belongs to two physical groups,
+repair its assignment first. This includes unselected bodies covered by a
+whole-group reset. After moving a body, select a remaining body in its old
+group and reset that group to clear any stranded override. Its change has
+`RetiredOverride` set to `true`. This leaves the new owner's settings intact.
+The one-group thickness shortcut opens the physical editor separately.
 
 ## Edit the physical bodies assigned to a component
 
@@ -331,6 +823,61 @@ var receipt = AppearanceAlignment.Apply(projectPath, projectSha256, componentId,
 ```
 
 The example rotates the mesh around X, then Y, then Z and translates it by 0.120, -0.035 and 0.007 metres. The receipt includes the row-major 4 by 4 transform and the saved project hash. Run **Package saved appearances** to apply the pending transform to the visible mesh. Physical nodes and mounts retain their positions.
+
+## Edit the frame definition
+
+On the owning SolidWorks thread, pin the active assembly, configuration and
+update stamp. Read the SHA-256 of `<assembly-file>.truemesh-prep.json` and
+the frame ID for the active configuration. Use a null digest for an absent
+file and a null ID for a new frame.
+
+```csharp
+var edit = FrameDefinitionEdit.Begin(app, assemblyPath, configuration, stamp,
+    preparationSha256, frameId, "capture", token, version: 1);
+// Review edit.Summary, edit.CapturedBodyIds and edit.Hull before committing.
+var saved = edit.Commit();
+```
+
+Discard the edit to cancel. A changed selection, document or saved revision
+requires a new review. For `hull`, pass a complete `FrameHullSettings`
+as `settings`. Its default constructor supplies **Reset hull defaults**.
+Use 2 to 100 points per grid dimension and an odd width for symmetry.
+The editor accepts distances from 0 to 1000 metres and proxy divisors
+and offset ratios from 0.001 to 1000000, including both limits. These
+limits apply to both capture and hull updates. For `remove`,
+omit settings. This removes just the active frame assignment. Check the frame
+ID, reference counts, input and saved hashes and any pending cleanup.
+The project group remains a separate assignment. Prepare the hull again
+after changing the frame.
+
+## Move bodies between Frame and Tabs
+
+Use the source assembly on the owning SolidWorks thread. Start from a
+saved frame whose physical bodies match the calibrated frame group in
+the vehicle project. Select bodies belonging to just one of the two groups.
+
+```csharp
+var move = FrameBodyMove.Begin(app, assemblyPath, configuration, stamp,
+    frameId, preparationSha256, projectPath, projectId, projectSha256,
+    "tabs", token, version: 1);
+// Review move.Summary, move.MovedBodyIds, move.FrameGroupId and move.TabsGroupId.
+var receipt = move.Commit();
+```
+
+Choose `tabs` to move selected bodies into fixed Tabs or `frame` to return
+them. Discard the review to cancel. A first move can create Tabs. Returning
+the last body removes that group if its other references have been cleared.
+Keep one structural body in Frame. Reassign affected welds, joint members
+and points before moving their supporting bodies. An occurrence-level
+mount needs at least one body from that occurrence in its original group.
+If a saved mate or placement depends on ownership that would change,
+the operation refuses the move. Make the change in the source project
+before scanning mates and review the new scan.
+
+Compare both saved SHA-256 digests, the body IDs in each group and any
+pending cleanup. A changed selection, file or CAD revision requires a new
+review. If recovery fails, inspect the retained originals before retrying.
+Prepare and calibrate the new structure before relying on its physical result.
 
 ## Create a fresh CAD project
 

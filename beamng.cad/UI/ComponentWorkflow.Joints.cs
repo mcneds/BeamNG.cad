@@ -64,38 +64,53 @@ namespace BeamNG.Cad.UI
             project.JointWorkspace.Bindings.Add(new HardpointBinding {Request=request.Id,ComponentId=owner.Id,AnchorId=anchor.Id});
             project.JointWorkspace.Mode="authored";Save();RefreshLists();status.Text=request.Label+": CAD reference saved.";
         }
+        internal JointBindingReceipt LastJointBinding { get; private set; }
+
+        private void ShowBinding(JointBindingReceipt receipt)
+        {
+            LastJointBinding = receipt;
+            project = receipt.SavedProject;
+            RefreshLists();
+            ProjectChanged?.Invoke();
+        }
+
+        private void MirrorRequestedPoint(JointRequest request) => Run(() => MirrorJointPoints(targetId: request.Id));
+        private void MirrorRequestedSide(char side) => Run(() => MirrorJointPoints(sourceSide: side));
+        private void RemoveRequestedMirror(JointRequest request) => Run(() => RemoveMirroredPoint(request));
+        private void BindRequestedJoint(JointRequest request) => Run(() => {
+            BindJointCenter(request);
+            return Task.CompletedTask;
+        });
+
         private Task MirrorJointPoints(string targetId=null,char? sourceSide=null)
         {
-            var requests=mvpCatalog.JointRequests(project);
-            var workspace=JointWorkspace.ForCurrentAssembly(project);
-            var additions=new List<HardpointBinding>();
-            foreach(var target in requests.Where(r=>targetId==null||r.Id==targetId))
-            {
-                if(project.JointWorkspace.Bindings.Any(b=>b.Request==target.Id))continue;
-                var source=VehicleReadiness.MirrorSource(project,workspace,requests,target);
-                if(source==null||(sourceSide.HasValue&&source.Role[1]!=char.ToLowerInvariant(sourceSide.Value)))continue;
-                additions.Add(new HardpointBinding {Request=target.Id,ComponentId=VehicleReadiness.SavedRequestOwner(project,target).Id,
-                    Point="mirror",MirrorRequest=source.Id});
-            }
-            if(additions.Count==0)throw new InvalidOperationException("Capture the opposite CAD point and leave the destination hardpoint empty to mirror it.");
-            project.JointWorkspace.Bindings.AddRange(additions);
-            project.JointWorkspace.Mode="authored";Save();RefreshLists();
-            status.Text="Mirrored "+additions.Count+(additions.Count==1?" hardpoint":" hardpoints")+" across BeamNG X = 0.";
+            LastJointBinding = null;
+            var action = targetId != null ? "add" : sourceSide == 'L' ? "leftToRight" : "rightToLeft";
+            ShowBinding(JointBindings.Mirror(project.FilePath, project.Identity.Id, project.OpenedRevision, action, targetId));
+            var count = LastJointBinding.Changes.Length;
+            status.Text = "Mirrored " + count + (count == 1 ? " hardpoint" : " hardpoints") + " across BeamNG X = 0.";
             return Task.CompletedTask;
         }
+
         private Task RemoveMirroredPoint(JointRequest request)
         {
-            project.JointWorkspace.Bindings.RemoveAll(b=>b.Request==request.Id&&!string.IsNullOrEmpty(b.MirrorRequest));
-            Save();RefreshLists();status.Text="Removed the mirrored point for "+request.Label+".";
+            LastJointBinding = null;
+            ShowBinding(JointBindings.Mirror(project.FilePath, project.Identity.Id, project.OpenedRevision, "remove", request.Id));
+            status.Text = "Removed the mirrored point for " + request.Label + ".";
             return Task.CompletedTask;
         }
+
         private void BindJointCenter(JointRequest request)
         {
-            var owner=RequestOwner(request);var choices=project.JointWorkspace.Joints.Where(j=>j.Status=="approved"&&j.Center?.Length==3&&(j.Parent==owner.Id||j.Child==owner.Id)).ToList();
+            LastJointBinding = null;
+            var owner = RequestOwner(request);
+            var opened = project;
+            var pin = opened.OpenedRevision;
+            var workspace = JointWorkspace.ForCurrentAssembly(opened);
+            var choices = workspace.Joints.Where(j => JointBindings.CanBind(j) && (j.Parent == owner.Id || j.Child == owner.Id)).ToList();
             if(choices.Count==0)throw new InvalidOperationException("Scan and approve a joint on "+owner.Name+", or capture its actual CAD point.");
             var previous=project.JointWorkspace.Bindings.FirstOrDefault(b=>b.Request==request.Id);
             var captured=project.Anchors.FirstOrDefault(a=>a.Id==previous?.AnchorId&&a.Status=="resolved"&&a.ComponentId==owner.Id);
-            var workspace=JointWorkspace.ForCurrentAssembly(project);
             var mirrored=!string.IsNullOrEmpty(previous?.MirrorRequest)&&
                 VehicleReadiness.MirrorSource(project,workspace,mvpCatalog.JointRequests(project),request)?.Id==previous.MirrorRequest;
             using(var picker=new HandbookForm {Text="Choose reviewed joint for "+request.Label,Width=680,Height=350,StartPosition=FormStartPosition.CenterParent})
@@ -103,20 +118,20 @@ namespace BeamNG.Cad.UI
                 var items=new ListBox {Dock=DockStyle.Fill,DisplayMember="Label",DataSource=choices};
                 var canKeepPoint=captured!=null||mirrored;
                 var keepPoint=new CheckBox {Text=mirrored?"Keep the mirrored point on this joint":"Keep the captured CAD point on this joint (for distinct hinge pivots / bearing endpoints)",Dock=DockStyle.Bottom,Height=44,Enabled=canKeepPoint,Checked=canKeepPoint};
-                var apply=new Button {Text="Bind selected joint",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK};picker.Controls.Add(items);picker.Controls.Add(keepPoint);picker.Controls.Add(apply);
+                var apply=RegisteredButton.ConfirmJointBinding();apply.Dock=DockStyle.Bottom;picker.Controls.Add(items);picker.Controls.Add(keepPoint);picker.Controls.Add(apply);
                 if(picker.ShowDialog(this)!=DialogResult.OK)return;
                 var selected=(JointDefinition)items.SelectedItem;
-                project.JointWorkspace.Bindings.RemoveAll(b=>b.Request==request.Id);
-                project.JointWorkspace.Bindings.Add(new HardpointBinding {Request=request.Id,ComponentId=owner.Id,JointId=selected.Id,
-                    AnchorId=keepPoint.Checked?captured?.Id:null,MirrorRequest=keepPoint.Checked&&mirrored?previous.MirrorRequest:null,
-                    Point=keepPoint.Checked?(mirrored?"mirror":"anchor"):"center"});
-                project.JointWorkspace.Mode="authored";Save();RefreshLists();
+                if (!ReferenceEquals(opened, project)) throw new InvalidOperationException("Reopen the joint picker on the active project.");
+                var point = !keepPoint.Checked ? "center" : mirrored ? "mirror" : "anchor";
+                var reference = !keepPoint.Checked ? null : mirrored ? previous.MirrorRequest : captured?.Id;
+                ShowBinding(JointBindings.Bind(opened.FilePath, opened.Identity.Id, pin,
+                    request.Id, owner.Id, selected.Id, point, reference));
             }
         }
         private void ApproveJoint(string id)
         {
             var joint=project.JointWorkspace.Joints.Single(j=>j.Id==id);
-            if(!new[]{"spherical","revolute","prismatic","cylindrical","rigid"}.Contains(joint.Kind)||!string.IsNullOrEmpty(joint.Issue))
+            if(!JointBindings.Supported(joint))
                 throw new InvalidOperationException("Resolve the unsupported/conflicting mate arrangement before approval: "+joint.Issue);
             if(joint.Source=="mates"&&(project.JointWorkspace.ScanStamp!=model.GetUpdateStamp()||project.JointWorkspace.ScanConfiguration!=model.ConfigurationManager.ActiveConfiguration.Name))
                 throw new InvalidOperationException("CAD changed since the scan. Scan native mates again before approving.");
@@ -156,11 +171,18 @@ namespace BeamNG.Cad.UI
         {
             var editor=new MovingMembersPanel(app,model,project,component);
             ConfigureCoiloverAppearance(editor,component.Id);
-            editor.Saved+=()=>{Save();RefreshLists();};
+            var opened = project;
+            editor.CurrentOwner = () => ReferenceEquals(opened, project) && project.Components.Contains(component);
+            editor.Saved += () => {
+                log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(editor.LastMemberSave)
+                    + System.Environment.NewLine);
+                ProjectChanged?.Invoke();
+                RefreshLists();
+            };
             editor.AppearanceRefreshRequested+=()=>RunMovingOperation(editor,()=>RefreshCompanionAppearances(component));
             editor.SplitRequested+=()=>RunMovingOperation(editor,async()=>
             {
-                Save();var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(),component.Id,
+                var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(),component.Id,
                     (value,message)=>{progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;editor.OperationFeedback(message);},cancel.Token);
                 ShowCompanion(result,"Moving members created in a new companion revision. Rebind affected mates and inspect their motion.");
                 editor.Close();

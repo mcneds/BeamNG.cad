@@ -49,7 +49,7 @@ public sealed class CommandProbe : RealProxy {
         catch (TargetInvocationException e) { if(e.InnerException is ArgumentException) return; throw; }
         throw new Exception("Accepted invalid command construction");
     }
-    public static void CheckHelp(Button button, object binding, string link) {
+    public static void CheckHelp(ButtonBase button, object binding, string link) {
         var field = binding.GetType().GetField("navigate", BindingFlags.Instance|BindingFlags.NonPublic);
         int count = 0;
         Action<string,bool> visit = (url,copy) => {
@@ -104,9 +104,27 @@ $hints = @{
     'assign-whole-components'='whole occurrence'
     'add-to-component'='existing bodies'
     'clear-bodies'='remain in the CAD assembly'
+    'frame-attachments'='saved fasteners'
+    'save-all'='including filtered groups'
+    'fastener-settings'='Show or hide'
+    'use-saved-frame'='Calibrate the frame again'
+    'show-saved-selection'='Reopen Frame'
+    'load-frame-data'='Resolve lightweight components'
     'remove-selected'='copied bodies'
+    'use-current-selection'='current frame ID'
+    'remove-assignment'='separate project group'
+    'reset-hull-defaults'='short delay'
+    'move-selection-to-tabs'='at least one body'
+    'move-selection-to-frame'='empty Tabs group'
+    'moving-pieces-split-for-mates'='assigned CAD body'
+    'zoom-to-selected-bodies'='owning occurrences'
+    'save-classifications'='fresh mate scan'
+    'open-suspension-setup'='captures no wheel datum'
+    'assign-to-selected-bodies'='selected rows'
+    'classify-steering-rack-parts'='active configuration'
+    'set-up-coilover-parts-and-springs'='generated spring geometry'
 }
-function Assert-Help([Windows.Forms.Button]$button, [string]$anchor) {
+function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
     $link = 'https://beamng-cad.mcneds.dev/reference/add-in-buttons/#' + $anchor
     $hover = $tooltip.GetToolTip($button)
@@ -187,25 +205,38 @@ try {
         $registered.GetMethod('ShowNextStep',$instance).Invoke($next,@($handoff,'Same caption'))
         Assert-Help $next $(if ($handoff) {'open-companion'} else {'next-workflow-action'})
     }
+    $companion = [Activator]::CreateInstance($assembly.GetType('BeamNG.Cad.UI.CompanionAssemblyPanel'),$true)
+    $root.Controls.Add($companion)
+    $geometry = $companion.Controls.Find('RefreshCompanionGeometry',$true)[0]
+    if ($geometry.Text -cne $catalog['refresh-companion-geometry'].label) { throw 'Geometry option caption drift' }
+    Assert-Help $geometry 'refresh-companion-geometry'
     $plain = New-Object System.Windows.Forms.Button
     $root.Controls.Add($plain)
     $plain.Text = 'Status'
     if ($tooltip.GetToolTip($plain)) { throw 'Unregistered control acquired job identity' }
-    foreach ($anchor in @('open-source-project','open-current-companion')) {
+    foreach ($anchor in @('open-source-project','open-current-companion','show-material-body-in-solidworks','refresh-materials')) {
+        $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         if ($tooltip.GetToolTip($plain)) { throw "Unregistered control acquired workspace identity $anchor" }
     }
     foreach ($anchor in @('project-setup-start-fresh',
         'open-logs-folder','export-diagnostics','refresh-diagnostics','overview-verify-package',
-        'show-material-body-in-solidworks','build')) {
+        'build')) {
         $plain.Name = [string]$catalog[$anchor].name
         $plain.Text = $catalog[$anchor].label
         Assert-Help $plain $anchor
     }
     $bar = New-Object System.Windows.Forms.ToolStrip
     $root.Controls.Add($bar)
-    $item = $bar.Items.Add('Check graph')
-    if (!$item.ToolTipText.Contains('invalid connections')) { throw 'Missing toolstrip help.' }
+    $fit = $bar.Items.Add('Fit')
+    if (!$fit.ToolTipText.Contains('entire device graph')) { throw 'Missing canvas toolstrip help.' }
+    $plainCheck = $bar.Items.Add('Check graph')
+    if ($plainCheck.ToolTipText.Contains('invalid connections')) { throw 'Unregistered toolstrip acquired graph identity.' }
+    $graphCommand = [CommandProbe]::Factory($registered.GetMethod('CheckDrivelineGraph',$static))
+    $graphItem = $registered.GetMethod('AsStripButton',$instance).Invoke($graphCommand,@())
+    $graphItem.Text = 'Renamed graph check'
+    [void]$bar.Items.Add($graphItem)
+    if (!$graphItem.ToolTipText.Contains('invalid connections')) { throw 'Missing graph toolstrip help.' }
     $addin = $assembly.GetType('BeamNG.Cad.MainSwAddIn',$true)
     foreach ($member in $inventory.bar.PSObject.Properties) {
         $group,$name = $member.Name.Split('.')

@@ -7,7 +7,7 @@ using BeamNG.Cad.Preparation;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class JointWorkspacePanel : UserControl
+    internal sealed partial class JointWorkspacePanel : UserControl
     {
         private sealed class Entry
         {
@@ -22,8 +22,8 @@ namespace BeamNG.Cad.UI
         private readonly ListBox list=new ListBox {Name="JointRequests",AccessibleName="Joints and hardpoints",Dock=DockStyle.Top,Height=112,IntegralHeight=false,HorizontalScrollbar=true};
         private readonly Label summary=new Label {Name="JointReadiness",AutoSize=true};
         private readonly Label detail=new Label {Name="JointDetail",AutoSize=true};
-        private readonly Button mirrorLeft=new Button {Name="MirrorHardpointsLeftToRight",Text="Mirror left → right",AccessibleName="Mirror left hardpoints to right",AutoSize=true};
-        private readonly Button mirrorRight=new Button {Name="MirrorHardpointsRightToLeft",Text="Mirror right → left",AccessibleName="Mirror right hardpoints to left",AutoSize=true};
+        private readonly Button mirrorLeft;
+        private readonly Button mirrorRight;
         private readonly TabPage editor=new TabPage("Joints");
         private readonly TabPage definitionPage=new TabPage("Definition");
         private readonly TabPage welds;
@@ -79,9 +79,11 @@ namespace BeamNG.Cad.UI
             requirements.SetToolTip(pointFilter,"Restrict CAD picking to sketch points and circle centres. Ctrl-click to add a second point.");
             requirements.SetToolTip(lineEndpoints,"Show and pick the ends of straight lines, including construction lines, in Sketch points view.");
             var mirrorTools=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true,Margin=Padding.Empty};
+            mirrorLeft = RegisteredButton.MirrorLeftToRight(this);
+            mirrorLeft.AccessibleName = "Mirror left hardpoints to right";
+            mirrorRight = RegisteredButton.MirrorRightToLeft(this);
+            mirrorRight.AccessibleName = "Mirror right hardpoints to left";
             mirrorTools.Controls.AddRange(new Control[]{mirrorLeft,mirrorRight});
-            mirrorLeft.Click+=(s,e)=>MirrorSideRequested?.Invoke('L');
-            mirrorRight.Click+=(s,e)=>MirrorSideRequested?.Invoke('R');
             const string mirrorHint="Fill empty hardpoints across BeamNG X = 0. Use for symmetric CAD.";
             requirements.SetToolTip(mirrorLeft,mirrorHint);
             requirements.SetToolTip(mirrorRight,mirrorHint);
@@ -97,9 +99,10 @@ namespace BeamNG.Cad.UI
             };
             captureAction=ActionButton("Capture selected CAD point",()=>{if(SelectedRequest!=null)CaptureRequested?.Invoke(SelectedRequest);});
             requirements.SetToolTip(captureAction,"Capture stores a point. Two selections on the same CAD component or two assembly datum points give their midpoint. Use reference axes when authoring native mates.");
-            bindAction=ActionButton("Bind reviewed joint",()=>{if(SelectedRequest!=null)BindJointRequested?.Invoke(SelectedRequest);});
-            mirrorAction=ActionButton("Mirror from opposite side",()=>{if(SelectedRequest!=null)MirrorRequested?.Invoke(SelectedRequest);});
-            removeMirrorAction=ActionButton("Remove mirrored point",()=>{if(SelectedRequest!=null)RemoveMirrorRequested?.Invoke(SelectedRequest);});
+            bindAction = RegisteredButton.BindHardpointJoint(this);
+            mirrorAction = RegisteredButton.MirrorPoint(this);
+            removeMirrorAction = RegisteredButton.RemovePointMirror(this);
+            actions.Controls.AddRange(new Control[] {bindAction, mirrorAction, removeMirrorAction});
             approveAction=ActionButton("Approve joint",()=>{if(SelectedJoint!=null)ApproveRequested?.Invoke(SelectedJoint.Id);});
             positionAction=ActionButton("Positioning only",()=>{if(SelectedJoint!=null)PositioningRequested?.Invoke(SelectedJoint.Id);});
             highlightAction=ActionButton("Highlight CAD",()=>{var e=list.SelectedItem as Entry;if(e!=null)HighlightRequested?.Invoke(e.Id);});
@@ -181,6 +184,10 @@ namespace BeamNG.Cad.UI
         }
         private static void Add(Control parent,string title,Action action)
         {var button=new Button {Text=title,AutoSize=true};button.Click+=(s,e)=>action();parent.Controls.Add(button);}
+        private void WithRequest(Action<JointRequest> action)
+        {
+            if (SelectedRequest != null) action?.Invoke(SelectedRequest);
+        }
         private Button ActionButton(string title,Action action)
         {var button=new Button {Text=title,AutoSize=true,AccessibleName=title};button.Click+=(s,e)=>action();actions.Controls.Add(button);return button;}
         public void Configure(MvpCatalog catalog,VehicleProject value)
@@ -272,7 +279,7 @@ namespace BeamNG.Cad.UI
             mirrorAction.Visible=entry.MirrorSource!=null;
             removeMirrorAction.Visible=!string.IsNullOrEmpty(mirroredFrom);
             var owners=project.Components.Where(c=>entry.Request!=null&&(entry.Request.Id.StartsWith(c.Id+".",StringComparison.Ordinal)||c.MvpRole==entry.Request.Role)).ToArray();
-            bindAction.Enabled=entry.Request!=null&&workspace.Joints.Any(j=>j.Status=="approved"&&string.IsNullOrEmpty(j.Issue)&&j.Center?.Length==3&&owners.Any(c=>j.Parent==c.Id||j.Child==c.Id));
+            bindAction.Enabled=entry.Request!=null&&workspace.Joints.Any(j=>JointBindings.CanBind(j)&&owners.Any(c=>j.Parent==c.Id||j.Child==c.Id));
             approveAction.Visible=entry.Joint!=null;
             positionAction.Visible=entry.Joint?.MateIds.Count>0;
             approveAction.Enabled=entry.Joint!=null&&string.IsNullOrEmpty(entry.Joint.Issue);
