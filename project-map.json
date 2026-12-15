@@ -235,6 +235,14 @@
       ]
     },
     {
+      "path": "beamng.cad/Standalone/",
+      "role": "build",
+      "responsibility": "Standalone Windows workspace, linked controls and offline capture adapter",
+      "verificationProfiles": [
+        "full"
+      ]
+    },
+    {
       "path": "beamng.cad/UI/",
       "role": "add-in",
       "responsibility": "Native workflows and embedded preview shaders",

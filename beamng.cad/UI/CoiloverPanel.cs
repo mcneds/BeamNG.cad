@@ -40,6 +40,7 @@ namespace BeamNG.Cad.UI
         {
             var width=Math.Max(160,availableWidth-Padding.Horizontal-Margin.Horizontal-8);
             springControls.MaximumSize=new Size(width,0);
+            movingPieces.MaximumSize=new Size(width-movingPieces.Margin.Horizontal,0);
             foreach(var label in Controls.OfType<Label>().Concat(springControls.Controls.OfType<Label>()))
                 label.MaximumSize=new Size(width-6,0);
             springMode.Width=Math.Min(360,width-6);

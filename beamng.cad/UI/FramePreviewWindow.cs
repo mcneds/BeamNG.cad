@@ -7,8 +7,6 @@ using System.Windows.Forms.Integration;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using BeamNG.Cad.Preparation;
-using Wpf=System.Windows;
-using Input=System.Windows.Input;
 
 namespace BeamNG.Cad.UI
 {
@@ -21,9 +19,10 @@ namespace BeamNG.Cad.UI
         private readonly bool componentPreview;
         internal bool ForceCpuPreview=false;
         private bool gpuReady;
-        private readonly System.Windows.Controls.Viewport3D viewport=new System.Windows.Controls.Viewport3D {IsHitTestVisible=false};
-        private readonly ModelVisual3D visual=new ModelVisual3D();
-        private readonly PerspectiveCamera camera=new PerspectiveCamera {FieldOfView=45,NearPlaneDistance=.001,FarPlaneDistance=100};
+        private readonly System.Windows.Controls.Viewport3D viewport = new System.Windows.Controls.Viewport3D();
+        private readonly ModelVisual3D visual = new ModelVisual3D();
+        private readonly PerspectiveCamera camera = new PerspectiveCamera();
+        private readonly OrbitViewport orbit;
         private readonly Label state=new Label {AutoSize=true,Dock=DockStyle.Top,Text="Capture the saved frame to begin."};
         private readonly Label limits=new Label {AutoSize=true,Dock=DockStyle.Top,Text="Live hull estimate: GPU pruning proxy, requested grid, nearest-CAD projection, offset, bisect/mirror and weld. Proxy resolution and topology choices can differ from CGAL/Blender. Prepare actual hull to confirm."};
         private readonly CheckBox showSource=new CheckBox {Text="CAD",AutoSize=true,Checked=true};
@@ -37,8 +36,6 @@ namespace BeamNG.Cad.UI
         private PreviewGeometry.Scene scene;
         private int revision;
         private bool stopped;
-        private double yaw=-.7,pitch=.45,distance=2;
-        private Wpf.Point? drag;
         internal bool HasSnapshot=>source!=null;
         internal event Action RefreshRequested;
         internal event Action SettingsRequested;
@@ -95,25 +92,9 @@ namespace BeamNG.Cad.UI
             state.TextChanged+=(s,e)=>tips.SetToolTip(state,state.Text);
             tips.SetToolTip(showProxy,componentPreview?"Orange: generated component geometry.":"Orange: projected preview grid or actual prepared hull edges. Prepare actual hull to confirm the estimate.");
             tips.SetToolTip(showSource,"Grey: captured CAD. Drag to orbit; scroll to zoom; Home to fit.");
-            var surface=new System.Windows.Controls.Border {Background=new SolidColorBrush(Color.FromRgb(24,29,36)),Focusable=true,Child=viewport};
-            host.Child=surface;viewport.Camera=camera;viewport.Children.Add(visual);
-            RenderOptions.SetEdgeMode(viewport,EdgeMode.Aliased);
-            surface.MouseLeftButtonDown+=(s,e)=>{surface.Focus();drag=e.GetPosition(surface);surface.CaptureMouse();};
-            surface.MouseLeftButtonUp+=(s,e)=>{drag=null;surface.ReleaseMouseCapture();};
-            surface.LostMouseCapture+=(s,e)=>drag=null;
-            surface.MouseMove+=(s,e)=>{
-                if(!drag.HasValue)return;var next=e.GetPosition(surface);
-                yaw-=(next.X-drag.Value.X)*.01;pitch+=(next.Y-drag.Value.Y)*.01;drag=next;UpdateCamera();
-            };
-            surface.MouseWheel+=(s,e)=>{distance*=Math.Exp(-e.Delta/120.0*.12);UpdateCamera();e.Handled=true;};
-            surface.KeyDown+=(s,e)=>{
-                switch(e.Key){case Input.Key.Left:yaw-=.1;break;case Input.Key.Right:yaw+=.1;break;
-                    case Input.Key.Up:pitch+=.1;break;case Input.Key.Down:pitch-=.1;break;
-                    case Input.Key.Add:case Input.Key.OemPlus:distance*=.85;break;
-                    case Input.Key.Subtract:case Input.Key.OemMinus:distance/=.85;break;
-                    case Input.Key.Home:ResetCamera();e.Handled=true;return;default:return;}
-                UpdateCamera();e.Handled=true;
-            };
+            orbit = new OrbitViewport(viewport, camera, visual, false);
+            host.Child = orbit;
+            orbit.Resetting += gpu.ResetView;
             showSource.CheckedChanged+=(s,e)=>Render();showProxy.CheckedChanged+=(s,e)=>Render();showVolume.CheckedChanged+=(s,e)=>Render();
             gpu.Failed+=message=>{if(!stopped&&gpuReady)BeginInvoke(new Action(()=>UseFallback(message)));};
             gpu.Timing+=message=>Measured?.Invoke(message);
@@ -138,13 +119,7 @@ namespace BeamNG.Cad.UI
             limits.Text="CPU fallback: conservative triangle-box proxy and approximate alpha closing, followed by grid pruning, nearest-CAD projection, offset, bisect/mirror and weld. CGAL/Blender topology may differ.";
             if(source!=null)UpdateOptions(options);
         }
-        private void ResetCamera(){yaw=-.7;pitch=.45;distance=2;UpdateCamera();gpu.ResetView();}
-        private void UpdateCamera()
-        {
-            pitch=Math.Max(-1.45,Math.Min(1.45,pitch));distance=Math.Max(.15,Math.Min(20,distance));
-            camera.Position=new Point3D(distance*Math.Cos(pitch)*Math.Cos(yaw),distance*Math.Cos(pitch)*Math.Sin(yaw),distance*Math.Sin(pitch));
-            camera.LookDirection=new Vector3D(-camera.Position.X,-camera.Position.Y,-camera.Position.Z);camera.UpDirection=new Vector3D(0,0,1);
-        }
+        private void ResetCamera() => orbit.Reset();
         private void Render()
         {
             gpu.ShowSource=showSource.Checked;gpu.ShowProxy=showProxy.Checked;gpu.ShowVolume=showVolume.Checked;gpu.Invalidate();
