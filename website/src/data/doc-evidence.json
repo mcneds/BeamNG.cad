@@ -529,7 +529,7 @@
         "beamng.cad/UI/FramePreviewWindow.cs": "e7e471403f4c37b33a148a124481a690efe7831c52497c7094a08bd0104a921a",
         "beamng.cad/UI/FrameWorkflow.cs": "f5e71d0f4f3d3a1a5a0ebcc2a8390d4333270ba18eee7a94b93af6eb8ac28c89",
         "beamng.cad/UI/HullOptionsPanel.cs": "8de4e1533916538611608ea97ffc1e3ebd5cf1da8436daa61b2d5d36ab87e259",
-        "beamng.cad/UI/PreviewOrbitViewport.cs": "c147e0b856dbdebe7c03ac33f8464e7cd4da6f3818cfe573935728a85bece7a4",
+        "beamng.cad/UI/PreviewOrbitViewport.cs": "7a28db2795d6585c84320d6a5576a3c47b14d4ce951f5b92f5b231bb27895dbc",
         "beamng.cad/UI/StaticFramePanel.cs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
@@ -802,7 +802,7 @@
         "beamng.cad/Preparation/PreviewGeometry.cs": "1cd5ced1e1d82f3775c9aefd0b22406d201cb28195158a87103301688866c1f2",
         "beamng.cad/Preparation/PreviewSurface.cs": "8f127ec6a6f1605f12887a5f27fedb2485176ece9d31a1477d4c33f814e368e7",
         "beamng.cad/UI/FramePreviewWindow.cs": "e7e471403f4c37b33a148a124481a690efe7831c52497c7094a08bd0104a921a",
-        "beamng.cad/UI/PreviewOrbitViewport.cs": "c147e0b856dbdebe7c03ac33f8464e7cd4da6f3818cfe573935728a85bece7a4",
+        "beamng.cad/UI/PreviewOrbitViewport.cs": "7a28db2795d6585c84320d6a5576a3c47b14d4ce951f5b92f5b231bb27895dbc",
         "tools/documentation_campaign/Export-HullComparison.ps1": "384685158271762ec078d2214e0544fd28daca60001e407ee05df50f8e3cf00c",
         "tools/generate-docs-hull-comparison.py": "59ecbc3bc3c8e44a9214a5261ac6f46d3ef662db83f0550e6687a32c0a0107de",
         "website/public/assets/hull-comparison/prepared.png": "7703e989d9768b90e46812c11d46168a35d9501541773dc5a7b93d7d3153d45c",
