@@ -191,7 +191,10 @@ def prepare(geometry, materials, output, blender, cgal, project=None, *, validat
     hull=package['Assignment']['Hull'];validate_hull(hull)
     if not package['Meshes']: raise ValueError('The frame selection is empty')
     native=package.get('MaterialSource')=='solidworks'
-    files=('main.materials.json','vehicle_info_settings.json') if native else ('material.json','main.materials.json','vehicle_info_settings.json')
+    neutral=package.get('MaterialSource')=='reviewed_neutral'
+    files=('main.materials.json','vehicle_info_settings.json') if native or neutral else ('material.json','main.materials.json','vehicle_info_settings.json')
+    if neutral and not (geometry.parent/'material-snapshot.json').is_file():
+        raise ValueError('Review frame material assignments before calibration')
     if native and not (geometry.parent/'material-snapshot.json').is_file(): raise ValueError('Missing captured SolidWorks materials; export the selected bodies again')
     for file in files:
         if not (materials/file).is_file(): raise FileNotFoundError('Missing material/settings input: '+str(materials/file))
@@ -223,14 +226,14 @@ def prepare(geometry, materials, output, blender, cgal, project=None, *, validat
     visual_materials=json.loads((output/'main.materials.json').read_text(encoding='utf-8-sig'))
     visual_materials.update(dae_materials((output/'mochi.dae').read_bytes(),'vehicles/mochi'))
     (output/'main.materials.json').write_text(json.dumps(visual_materials,indent=2),encoding='utf-8')
-    if native:
+    if native or neutral:
         if panel_materials:
             snapshot = json.loads((geometry.parent/'material-snapshot.json').read_text(encoding='utf-8-sig'))
             snapshot['bodies'].extend(panel_materials)
             (output/'material-snapshot.json').write_text(json.dumps(snapshot, allow_nan=False), encoding='utf-8')
         else:
             shutil.copy2(geometry.parent/'material-snapshot.json',output/'material-snapshot.json')
-        (output/'material.json').write_text(json.dumps({'source':'solidworks','snapshot':'material-snapshot.json'}),encoding='utf-8')
+        (output/'material.json').write_text(json.dumps({'source':'neutral' if neutral else 'solidworks','snapshot':'material-snapshot.json'}),encoding='utf-8')
     if welds:
         (output/'geometry.json').write_text(json.dumps(package, allow_nan=False), encoding='utf-8')
     else:

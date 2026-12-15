@@ -18,6 +18,14 @@ Apply the same torsional load to the CAD-derived reference and the generated fra
 
 <TuningExplorer />
 
+## Where material properties come from
+
+The add-in records each body’s SolidWorks material assignment. The [standalone generator](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md#calibrated-neutral-generation) uses reviewed measurements and a material record for each named body. An STL alone cannot supply density, elastic moduli or strength. Both workflows keep the material source with the frame calibration.
+
+For a neutral project, inspect the graph, supports, loads and cut before approving a build. The result reports the offline checks, optimizer status and number of local load cases that met their reference targets. A frame can meet the numerical limit while individual mounts remain too flexible. Check local compliance before drawing conclusions about physical behavior.
+
+## Reading the fit
+
 | Check | What must agree |
 | --- | --- |
 | Mass | Positive node masses reproduce the frame’s CAD mass, centre of mass and inertia. |

@@ -25,7 +25,7 @@
     },
     {
       "path": "dependencies/cad-calibration/Test Harness/frame_harness/calibration.py",
-      "sha256": "cfbb7f988608bdaec612d5e659dc269990bc2e6269a70e01dd858ad863a8fc67"
+      "sha256": "f0799c54c1cd828f55ddc389cd36e014876f3f9feb8ffa161bb0ee8997d8dde9"
     },
     {
       "path": "dependencies/cad-calibration/Test Harness/frame_harness/models.py",
