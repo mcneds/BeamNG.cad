@@ -263,8 +263,15 @@ class VerificationScopeTests(unittest.TestCase):
                 with self.subTest(workflow=filename, scope=scope, full=full, build=build):
                     result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", script],
                         env=dict(os.environ, SCOPE_RESULT=scope, MAP_RESULT="success", FULL=full,
-                                 BUILD_RESULT=build, BENCHMARK_RESULT=build, WINDOWS_RESULT=build), capture_output=True)
+                                 BUILD_RESULT=build, BENCHMARK_RESULT=build, WINDOWS_RESULT=build,
+                                 DESKTOP_RESULT=build), capture_output=True)
                     self.assertEqual(expected, result.returncode, result.stderr.decode())
+            if job == "package":
+                for desktop in ("", "skipped", "failure", "cancelled"):
+                    result = subprocess.run(["bash", "-e", "-c", script], capture_output=True,
+                        env=dict(os.environ, SCOPE_RESULT="success", FULL="true",
+                                 BUILD_RESULT="success", DESKTOP_RESULT=desktop))
+                    self.assertNotEqual(0, result.returncode)
             if job == "python":
                 # The generic Python suite cannot hide a missing, skipped or
                 # unsuccessful production benchmark behind its own success.
