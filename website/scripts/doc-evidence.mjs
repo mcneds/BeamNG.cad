@@ -25,7 +25,8 @@ export const definitions={
   'hull-comparison': {
     label: 'CPU fallback and saved prepared frame hull',
     sources: ['beamng.cad/Preparation/PreviewGeometry.cs','beamng.cad/Preparation/PreviewSurface.cs',
-      'beamng.cad/UI/FramePreviewWindow.cs','tools/documentation_campaign/Export-HullComparison.ps1',
+      'beamng.cad/UI/FramePreviewWindow.cs','beamng.cad/UI/PreviewOrbitViewport.cs',
+      'tools/documentation_campaign/Export-HullComparison.ps1',
       'tools/generate-docs-hull-comparison.py','website/public/assets/hull-comparison/scene.json',
       'website/public/assets/hull-comparison/proxy.png','website/public/assets/hull-comparison/prepared.png',
       'website/src/components/HullComparison.astro','website/src/lib/hull-comparison.ts','website/src/lib/cad-viewport.ts'],
