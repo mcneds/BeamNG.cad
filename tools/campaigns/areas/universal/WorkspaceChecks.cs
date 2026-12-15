@@ -37,6 +37,38 @@ internal static class WorkspaceChecks
             System.Reflection.BindingFlags.NonPublic).Invoke(button, new object[] { EventArgs.Empty });
     }
 
+    private static void CheckNeutral(VehicleScene data)
+    {
+        using (var form = new Workspace(data))
+        {
+            var view = form.View;
+            view.Measure(new System.Windows.Size(800, 600));
+            view.Arrange(new System.Windows.Rect(0, 0, 800, 600));
+            view.UpdateLayout();
+            var components = form.Components;
+            var markers = form.PointTree;
+            Check(components.Handle != IntPtr.Zero && markers.Handle != IntPtr.Zero, "Neutral tree handles");
+            Check(form.ShowPoints.Checked && markers.Nodes.Count == 70, "Neutral inventory");
+            Check(form.Controls.Find("EditSeatCamera", true).Length == 0, "Neutral session exposed capture editing");
+            var floor = components.Nodes["panel_floor"];
+            components.SelectedNode = floor;
+            var hub = markers.Nodes["FL.hub"];
+            var shaft = markers.Nodes["fl_halfshaft.outer_joint"];
+            var reference = (NamedPoint)hub.Tag;
+            markers.SelectedNode = hub;
+            Check(reference.Owner == null && components.SelectedNode == floor, "Raw point inferred an owner");
+            Check(view.Project(reference.Location, out var pixel), "Missing raw marker");
+            view.Pick(pixel);
+            Check(markers.SelectedNode == null && form.Candidates.Items.Contains(hub.Tag)
+                && form.Candidates.Items.Contains(shaft.Tag), "Raw coincident IDs were merged");
+            form.Candidates.SelectedItem = shaft.Tag;
+            Check(markers.SelectedNode == shaft && components.SelectedNode == floor, "Explicit raw choice");
+            CheckMarker(view, (NamedPoint)shaft.Tag);
+            components.Nodes["fl_halfshaft"].Checked = false;
+            Check(markers.Nodes[shaft.Name] == shaft, "Hiding a group hid an unassigned reference");
+        }
+    }
+
     [STAThread]
     private static int Main()
     {
@@ -48,6 +80,70 @@ internal static class WorkspaceChecks
                 a.Name.StartsWith("Xarial", StringComparison.OrdinalIgnoreCase) ||
                 a.Name.Equals("beamng.cad", StringComparison.OrdinalIgnoreCase)), "Unexpected native dependency");
             var data = VehicleScene.Read();
+            if (data.Requests != null)
+            {
+                using (var form = new Workspace(data))
+                {
+                    Check(form.Components.Handle != IntPtr.Zero && form.PointTree.Handle != IntPtr.Zero, "Tree handles");
+                    var requests = (ListBox)form.Controls.Find("Requests", true).Single();
+                    Check(requests.Items.Count == 70, "Missing guided requests");
+                    var finish = form.Controls.Find("SaveAssignments", true).Single();
+                    Check(!finish.Enabled, "Unresolved save");
+                    int actions = 0;
+                    if (data.Requests.Any(r => r.Repair != null))
+                    {
+                        string held = data.Points.Length == 47 ? "FR.upper_ball" : "FL.hub";
+                        Check(requests.SelectedItem.ToString().StartsWith(held + "  |  "), "First held pickup");
+                        Check(!form.Controls.Find("MatchNames", true).Single().Enabled, "Stale direct match");
+                        form.PointTree.SelectedNode = form.PointTree.Nodes[held];
+                        Click(form, "PickPoint");
+                        actions++;
+                    }
+                    foreach (var (name, mode) in new[] { ("MatchNames", "point"), ("MirrorPoints", "mirror"), ("ReuseHubs", "reuse") })
+                    {
+                        var button = form.Controls.Find(name, true).Single();
+                        if (!button.Enabled) continue;
+                        int count = requests.Items.Cast<string>().Count(row => row.Contains("  |  proposed " + mode + " "));
+                        Check(count > 0 && button.Text.EndsWith("(" + count + ")"),
+                            "Every proposal needs a visible owner and source before accepting " + mode);
+                        Click(form, name);
+                        actions++;
+                        if (mode == "point" && form.PointTree.Nodes.ContainsKey("measurement 42"))
+                        {
+                            Check(requests.SelectedItem.ToString().StartsWith("FL.upper_ball  |  "), "Arbitrary point request");
+                            form.PointTree.SelectedNode = form.PointTree.Nodes["measurement 42"];
+                            Click(form, "PickPoint");
+                            actions++;
+                        }
+                        if (!finish.Enabled)
+                        {
+                            string current = requests.SelectedItem.ToString().Split(' ')[0];
+                            Check(form.Components.SelectedNode.Name == data.Requests.Single(r => r.Id == current).Owner,
+                                "Missing active owner for " + current);
+                        }
+                    }
+                    Check(finish.Enabled, "Incomplete assignments");
+                    Console.Error.WriteLine("Review actions " + actions);
+                    if (data.Points.Length == 46 && !data.Requests.Any(r => r.Repair != null))
+                    {
+                        requests.SelectedIndex = Array.FindIndex(data.Requests, r => r.Id == "FL.hub");
+                        Click(form, "ClearPoint");
+                        Check(!finish.Enabled, "Clearing a source must block save");
+                        Check(requests.Items.Cast<string>().Count(item => item.Contains("unresolved")) == 3,
+                            "A hub must release the opposite hub and both dependent shaft ends");
+                        foreach (string action in new[] { "MatchNames", "MirrorPoints", "ReuseHubs" })
+                            Click(form, action);
+                        Check(finish.Enabled, "Could not replace cleared assignments");
+                    }
+                    Click(form, "SaveAssignments");
+                }
+                return 0;
+            }
+            if (data.Neutral)
+            {
+                CheckNeutral(data);
+                return 0;
+            }
             var first = data.Components.Single(c => c.Id == "frame");
             var other = data.Components.Single(c => c.Id == "panel_floor");
             first.Name = other.Name = "Duplicate";

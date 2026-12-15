@@ -15,6 +15,7 @@
     <Reference Include="PresentationFramework" />
     <Reference Include="WindowsFormsIntegration" />
     <Compile Include="../UI/PreviewOrbitViewport.cs" />
-    <Compile Include="../UI/SeatCameraEditor.cs" />
+    <ProjectReference Include="../Shared/Controls/BeamNG.Cad.Controls.csproj" />
   </ItemGroup>
+  <Import Project="../Shared/Independent.targets" />
 </Project>
