@@ -83,9 +83,8 @@ namespace BeamNG.Cad.Preparation
 
         private static void CheckSeat(VehicleProject project, string componentId, double heightM)
         {
-            Group(project,componentId);
-            if (double.IsNaN(heightM) || heightM<0 || heightM>3)
-                throw new ArgumentOutOfRangeException(nameof(heightM),"Seat height must be between zero and three metres.");
+            Engineering.SeatCameraRules.RequireOwner(project.Components.Select(c => c.Id), componentId);
+            Engineering.SeatCameraRules.ValidateHeight(heightM);
         }
 
         private static void CheckBrake(string type, string mount, string station)

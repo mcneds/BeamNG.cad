@@ -336,6 +336,28 @@
       "direction": {"requestFrom": ["Offline automation", "Joint and driveline editors"], "handledBy": "headless", "reply": "Check the saved binding and revision, or review the identified owner and retry."}
     },
     {
+      "id": "driveline.editDatum",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.DrivelineDatums.Apply",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Saved assembly and active configuration on the owning STA", "Select one CAD point or circular edge, two points for a midpoint, or no geometry for clearAxis"],
+      "inputs": ["Version 1, saved project path, identity and SHA-256, assembly path, configuration and update stamp, endpoint ID, component ID, centre, midpoint, axis or clearAxis and a cancellation token"],
+      "acceptedProvenance": ["Applied graph and physical owner in the active CAD assembly", "A saved centre or approved joint for a separate axis point"],
+      "outputs": ["Project and graph SHA-256 digests, component, member and port identity, saved points in metres, explicit axis direction when defined, removed anchors and pending cleanup"],
+      "direction": {"requestFrom": ["Driveline editor", "native automation"], "handledBy": "solidworks", "reply": "Inspect the saved port or review the reported ownership or datum conflict."}
+    },
+    {
+      "id": "driveline.measureShaft",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.ShaftMeasurementEdit.Begin",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Active saved assembly and configuration on the owning STA", "Pick the cylinder and the two caps in torque order"],
+      "inputs": ["Version 1, saved project path, identity and SHA-256, assembly path, configuration, update stamp, shaft and component IDs and cancellation token"],
+      "acceptedProvenance": ["Saved driveline with a unique torque direction and assigned physical shaft", "Curved cylinder face and two circular caps on the assigned group or member"],
+      "outputs": ["Review the input and output ports. Preview returns the point in metres without advancing Next. Capture accepts that step. Inspect PositionsMetres before Commit or Cancel.", "Saved project and graph SHA-256 digests, section ID, ordered anchor IDs, positions in metres, unit direction and pending cleanup"],
+      "direction": {"requestFrom": ["Driveline editor", "native automation"], "handledBy": "solidworks", "reply": "Inspect the saved axis and caps or repeat the measurement after repairing the input."}
+    },
+    {
       "id": "driveline.bindJoint",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",

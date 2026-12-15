@@ -646,6 +646,20 @@
       "acceptance": "Compare 4WD, nested and standalone imports, named device and shaft edits through the editor and independent client. Reject incompatible selections, stale projects and unsupported versions. Preserve saved bytes through cancellation."
     },
     {
+      "id": "driveline-datums",
+      "title": "Capture port datums and measure a shaft in torque order",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Driveline panel and native automation",
+      "direction": "Live CAD selections to saved graph and project anchors",
+      "decision": "Which point and axis define this endpoint or measured section?",
+      "input": "Version, project identity and revision, document, configuration, stamp, port or shaft, physical group, live geometry and cancellation token",
+      "output": "Project and graph hashes, anchor identities, metre positions, direction and cleanup status",
+      "source": "beamng.cad/Preparation/DrivelineDatums.cs",
+      "milestone": "driveline-datums",
+      "acceptance": "Compare editor saves and a separate automation client. Check the physical highlight, ordered geometry and both files. Refuse stale or foreign inputs, incompatible caps, optional-axis conflicts and late write failures."
+    },
+    {
       "id": "driveline-check-graph",
       "title": "Check the saved driveline torque paths",
       "state": "available",

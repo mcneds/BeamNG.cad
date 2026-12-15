@@ -46,7 +46,7 @@ powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $mani
 
 | Boundary | Offline | SolidWorks add-in |
 | --- | --- | --- |
-| Controls | [SeatCameraEditor](../../../../beamng.cad/UI/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
+| Controls | [SeatCameraEditor](../../../../beamng.cad/Shared/Controls/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
 | Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
 | Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
 
@@ -122,3 +122,52 @@ rows = list(points.values()) + mounts + ends
 print(len(points), len(left), len(mounts), len(ends), len(rows), len(set(map(tuple, rows))))
 print(sum(v["outer"] == points[v["corner"] + ".hub"] for v in d["halfshafts"].values()))
 ```
+
+## Neutral import
+
+Build the [standalone workspace](#standalone-viewport) and use the Roadster Python environment. Export one binary STL per body in a common assembly coordinate system. The [importer](../../../../beamng.cad/Standalone/neutral.py) accepts a single-body occurrence as a top-level STL or a multibody occurrence as a directory of STLs. Use stable names for occurrences and bodies. Names must be unique ignoring case within their scope.
+
+Put a UTF-8 `points.csv` with header `name,x,y,z` alongside the occurrences. Use the same units and coordinate system as the STLs. Distinct names retain coincident locations separately. Choose m, mm, cm or in, the vehicle origin in source units, and right-handed unit directions for vehicle +X, +Y and +Z expressed in source coordinates. The example maps the usual SolidWorks assembly axes. An optional `--axis "Front axle" "FR.hub" "FL.hub"` records a direction from the first named point to the second.
+
+Run the [neutral check](check_neutral.py) to create an example. It compares all vertices and points to the sealed Roadster, opens the controls, tests rotated millimetres, and exercises replacement and rejection. The example uses a fresh destination outside the source folder on a filesystem supporting hard links.
+
+```powershell
+python -B "$area/check_neutral.py" "$run/neutral" "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Neutral check failed' }
+$source = Join-Path $run 'neutral/source-relocated'
+$project = Join-Path $run 'inspection.json'
+$cli = 'beamng.cad/Standalone/neutral.py'
+$receipt = python -B $cli import $source $project --units m --origin 0 0 0 --vehicle-x 1 0 0 --vehicle-y 0 0 -1 --vehicle-z 0 1 0 --axis 'Front axle' FR.hub FL.hub | ConvertFrom-Json
+python -B $cli open $project --snapshot $receipt.snapshot --executable "$bin/VehicleWorkspace.exe"
+```
+
+The saved project contains the meshes, point list and coordinate choices. A raw marker shows **Unassigned** until an engineering role is reviewed. Choose an ID when markers overlap. The viewer supports up to 200,000 triangles and a 16 MiB serialized scene. The CSV limit is 1 MiB.
+
+To compare another export, keep the coordinate basis and stable names. The receipt lists added, removed and changed bodies and points. A successful reimport writes a new snapshot under the same project identity.
+
+```powershell
+$replacement = $source  # Substitute the directory of the new export.
+$nextProject = Join-Path $run 'replacement.json'
+python -B $cli reimport $project $replacement $nextProject --snapshot $receipt.snapshot
+```
+
+## Guided point assignments
+
+Give each nonrepeatable role to a single occurrence, including visual parts in this check. If a replacement CSV introduces an exact-name measurement for a mirrored or reused request, select and confirm the new point. To keep a mirror, omit the conflicting row from the CSV and review the mirror again.
+
+Build the Windows checker as in [Standalone viewport](#standalone-viewport). The [assignment check](check_assignments.py) produces sample setup files, projects and the measured counts in a fresh folder. Use the same Python environment as for the neutral check.
+
+```powershell
+$example = Join-Path $run 'assignments'
+python -B "$area/check_assignments.py" $example "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Assignment check failed' }
+$inputProject = Join-Path $example 'reduced.json'
+$pin = (Get-FileHash $inputProject).Hash.ToLowerInvariant()
+python -B $cli assign $inputProject "$example/reduced-setup.json" "$example/reviewed.json" --snapshot $pin --executable "$bin/VehicleWorkspace.exe"
+```
+
+Choose each template category and give every occurrence a group with a catalog role and a physical or visual-only representation. Use `componentOrder` to specify the order of all occurrences if worker numbering matters. Otherwise the worker uses sorted IDs. Each fixed mount needs an ID and two physical owners, parent and child. The worker supplies suspension requests and the tagged shafts supply their ends. The example [setup](check_assignments.py) declares these decisions without storing any coordinates.
+
+Review the proposed sources in the list. Accept exact names or select a request and pick a point by name or in the viewport. The next unresolved request highlights its owner. With `mirrorPlane` set to `vehicle-x=0`, review the matching opposite references before accepting reflection. Supply a separate row for any asymmetric point. For an outer halfshaft end at a hub, review the hub reuse proposal. For another shared position, select the resolved request in the reuse list. Identical coordinates alone never create a binding.
+
+Clearing or replacing a source also clears dependent choices. Save becomes available once every request has a choice. The worker validates the full set before writing a new project. Close without saving to cancel. After reimport, inspect `changes.assignmentReview` and reopen with the same setup to review affected requests. Update the group list if the set of occurrences changed. No mass properties or calibration are granted by this step.

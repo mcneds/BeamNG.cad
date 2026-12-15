@@ -50,7 +50,7 @@
     },
     {
       "controls": ["clear-axis-point", "capture-input", "capture-output", "capture-reaction-axis-point", "capture-port-centre", "capture-port-centre-as-midpoint", "capture-port-axis-point"],
-      "sites": ["UI/ComponentWorkflow.Driveline:CaptureDrivelineDatum", "UI/ComponentWorkflow.Driveline:ClearDrivelineAxis", "UI/DrivelinePanel.Inspector:Clear axis point"],
+      "sites": ["UI/ComponentWorkflow.Driveline:SaveDrivelineDatum", "Preparation/DrivelineDatums:DrivelineEdit.RequireDatumOwner", "UI/DrivelinePanel.Inspector:ClearEndpointAxis"],
       "effect": "Resolve input, output, port centre or axis from live CAD, or clear an axis on the saved endpoint.",
       "check": "Compare ordered points, midpoint, endpoint owner and reaction direction. Reject a changed configuration before saving."
     },
@@ -200,7 +200,7 @@
     },
     {
       "controls": ["measure-shaft", "capture-shaft-axis", "capture-input-cap", "capture-output-cap", "save-shaft-measurement", "cancel-measurement"],
-      "sites": ["UI/ComponentWorkflow.Driveline:MeasureDrivelineShaft", "UI/DrivelinePanel.Inspector:Measure shaft"],
+      "sites": ["UI/ComponentWorkflow.Driveline:MeasureDrivelineShaft", "UI/DrivelinePanel.Inspector:BeginMeasurement", "Preparation/DrivelineDatums:DriveShaftMeasurement.Direction"],
       "effect": "Start a measurement, pick the cylinder and ordered caps, then save or cancel.",
       "check": "Compare input-to-output direction, anchor identities and millimetre display against saved units. Reject incompatible caps and cancel without writing."
     },
@@ -416,8 +416,8 @@
     },
     {
       "controls": ["show-cad"],
-      "sites": ["UI/ComponentWorkflow.Driveline:HighlightRequested", "UI/DrivelinePanel.Inspector:Show CAD"],
-      "effect": "Highlight a driveline reference in the active CAD document.",
+      "sites": ["UI/ComponentWorkflow.Driveline:ComponentAssignmentApi.Show", "UI/DrivelinePanel.Inspector:ShowEndpointOwner"],
+      "effect": "Highlight the physical CAD assignment of the selected endpoint owner and zoom to it.",
       "check": "Compare selected reference IDs. Preserve selection on wrong-document refusal."
     },
     {

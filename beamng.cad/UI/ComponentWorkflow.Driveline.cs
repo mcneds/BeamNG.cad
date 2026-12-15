@@ -14,11 +14,7 @@ namespace BeamNG.Cad.UI
     internal sealed partial class ComponentWorkflow
     {
         private readonly DrivelinePanel drivelinePanel=new DrivelinePanel();
-        private string measuringShaftId,measuringShaftOwner,measuringShaftConfiguration;
-        private (string input,string output) measuringShaftEnds;
-        private MountAnchor[] measuringShaftPicks;
-        private int measuringShaftStamp;
-        private MountAnchors shaftPicker;
+        private ShaftMeasurementEdit shaftEdit;
         private MountAnchors portPicker;
         private int portPickerStamp;
         private string portPickerConfiguration;
@@ -41,23 +37,18 @@ namespace BeamNG.Cad.UI
             tabs.TabPages.Add(page);
             drivelinePanel.ApplyRequested += ApplyDrivelineGraph;
             drivelinePanel.CheckRequested += CheckDrivelineGraph;
-            drivelinePanel.CaptureRequested+=(id,axis)=>Run(()=>CaptureDrivelineDatum(id,axis,true));
-            drivelinePanel.PortMidpointRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,false));
-            drivelinePanel.ShaftCentreRequested+=id=>Run(()=>CaptureDrivelineDatum(id,false,true));
+            drivelinePanel.CaptureRequested+=(id,axis)=>Run(()=>SaveDrivelineDatum(id,axis?"axis":"centre"));
+            drivelinePanel.PortMidpointRequested+=id=>Run(()=>SaveDrivelineDatum(id,"midpoint"));
+            drivelinePanel.ShaftCentreRequested+=id=>Run(()=>SaveDrivelineDatum(id,"centre"));
             drivelinePanel.ShaftMeasurementRequested+=(id,step)=>Run(()=>MeasureDrivelineShaft(id,step));
             ObserveShaftSelection();
             drivelinePanel.SuspensionDatumRequested+=()=>{
                 if(SuspensionSetupRequested!=null)SuspensionSetupRequested(null);
                 else {ShowStage("Joints");SelectSuspensionSetup(null);}
             };
-            drivelinePanel.ClearAxisRequested+=id=>Run(()=>ClearDrivelineAxis(id));
+            drivelinePanel.ClearAxisRequested+=id=>Run(()=>SaveDrivelineDatum(id,"clearAxis"));
             drivelinePanel.BindRequested += BindReviewedEndpoint;
-            drivelinePanel.HighlightRequested+=id=>Run(()=>
-            {
-                var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
-                var component=project.Components.Single(c=>c.Id==endpoint.Component);selection.Show(Assignment(component));model.ViewZoomToSelection();
-                status.Text="Showing endpoint owner: "+component.Name;return Task.CompletedTask;
-            });
+            drivelinePanel.HighlightRequested+=id=>Run(()=>ShowDrivelineOwner(id));
         }
 
         internal DrivelineCheckReceipt LastDrivelineCheck { get; private set; }
@@ -115,20 +106,9 @@ namespace BeamNG.Cad.UI
                 shaftProbeQueued=false;
                 if(IsDisposed)return;
                 ProbeDrivelinePorts();
-                if(!drivelinePanel.ProbingShaftSelection||measuringShaftPicks==null)return;
-                string issue=null;
-                try
-                {
-                    selection.ValidateDocument();
-                    if(selection.Configuration!=measuringShaftConfiguration||model.GetUpdateStamp()!=measuringShaftStamp)
-                        throw new InvalidOperationException("The CAD changed. Start the measurement again.");
-                    var owner=project.Components.Single(c=>c.Id==measuringShaftOwner);
-                    var step=Array.FindIndex(measuringShaftPicks,p=>p==null);
-                    if(step<0)return;
-                    var candidate=shaftPicker.CaptureShaftDatum(owner,"Preview",step==0);
-                    if(step>0)DriveShaftMeasurement.CheckCap(measuringShaftPicks[0],candidate);
-                    if(step==2)DriveShaftMeasurement.Direction(measuringShaftPicks[0],measuringShaftPicks[1],candidate);
-                }
+                if (!drivelinePanel.ProbingShaftSelection || shaftEdit == null) return;
+                string issue = null;
+                try { RequireCurrentMeasurement().Preview(shaftEdit.Next); }
                 catch(Exception e){issue=e.Message;}
                 drivelinePanel.SetShaftSelectionStatus(issue);
             }));
@@ -161,152 +141,108 @@ namespace BeamNG.Cad.UI
                 try
                 {
                     if(endpoint==null)throw new InvalidOperationException("Apply this port's route before capturing its CAD datum.");
-                    RequirePortSelection(probe.Count,count,endpoint,probe.Axis);
-                    ReadDrivelinePortDatum(endpoint,probe.Axis,portPicker);
+                    DrivelineDatums.Read(project, configuration: selection.Configuration, endpoint, portPicker,
+                        probe.Count, count, probe.Axis, out _);
                 }
                 catch(Exception error){issue=error.Message;}
                 probe.Show(issue);
             }
         }
 
-        private Task MeasureDrivelineShaft(string id,int step)
+        internal DrivelineDatumReceipt LastDrivelineDatum { get; private set; }
+        internal AssignmentInspectionReceipt LastEndpointInspection { get; private set; }
+
+        private Task ShowDrivelineOwner(string id)
         {
-            if(step==-2)
-            {
-                measuringShaftPicks=null;
-                shaftPicker=null;
-                drivelinePanel.ShowShaftMeasurement(null,null);
-                return Task.CompletedTask;
-            }
-            var shaft=project.Driveline?.Shafts.SingleOrDefault(s=>s.Id==id);
-            var owner=project.Components.FirstOrDefault(c=>c.Id==shaft?.Component);
-            var ends=shaft==null ? default : DrivelineEditing.ShaftEnds(project.Driveline,shaft);
-            if(owner==null||owner.Configuration!=selection.Configuration||ComponentAssignments.State(project,owner,false)!="saved"||ends.input==null)
-                throw new InvalidOperationException("Assign this shaft to its CAD group in the active configuration and apply its route before measuring it.");
-            if(step==-1)
-            {
-                measuringShaftId=id;
-                measuringShaftOwner=owner.Id;
-                measuringShaftConfiguration=selection.Configuration;
-                measuringShaftEnds=ends;
-                measuringShaftStamp=model.GetUpdateStamp();
-                measuringShaftPicks=new MountAnchor[3];
-                shaftPicker=new MountAnchors(app,model,true);
-                drivelinePanel.ShowShaftMeasurement(id,measuringShaftPicks);
-                return Task.CompletedTask;
-            }
-            if(measuringShaftPicks==null||measuringShaftId!=id||measuringShaftOwner!=owner.Id||measuringShaftEnds!=ends||
-                measuringShaftConfiguration!=selection.Configuration||measuringShaftStamp!=model.GetUpdateStamp())
-            {
-                measuringShaftPicks=null;
-                shaftPicker=null;
-                drivelinePanel.ShowShaftMeasurement(null,null);
-                throw new InvalidOperationException("The shaft route or CAD changed. Start the shaft measurement again.");
-            }
-            var service=new MountAnchors(app,model);
-            if(step<3)
-            {
-                var labels=new[]{"shaft axis","input cap","output cap"};
-                var pick=service.CaptureShaftDatum(owner,shaft.Name+" "+labels[step],step==0);
-                if(step>0)
-                {
-                    var axis=measuringShaftPicks[0];
-                    DriveShaftMeasurement.CheckCap(axis,pick);
-                    if(step==2)DriveShaftMeasurement.Direction(axis,measuringShaftPicks[1],pick);
-                }
-                measuringShaftPicks[step]=pick;
-                drivelinePanel.ShowShaftMeasurement(id,measuringShaftPicks);
-                return Task.CompletedTask;
-            }
-            if(measuringShaftPicks.Any(p=>p==null))throw new InvalidOperationException("Capture the shaft axis and both caps first.");
-            foreach(var datum in measuringShaftPicks)service.Update(datum);
-            DriveShaftMeasurement.Direction(measuringShaftPicks[0],measuringShaftPicks[1],measuringShaftPicks[2]);
-            var prior=shaft.Measurement;
-            var savedAnchors=project.Anchors.ToList();
-            project.Anchors.AddRange(measuringShaftPicks);
-            shaft.Measurement=new DriveShaftMeasurement {
-                ShaftAxis=measuringShaftPicks[0].Id,InputCap=measuringShaftPicks[1].Id,OutputCap=measuringShaftPicks[2].Id
-            };
-            foreach(var previous in prior?.References??Enumerable.Empty<string>())RemoveUnusedDrivelineAnchor(previous);
-            try {Save();}
-            catch {shaft.Measurement=prior;project.Anchors=savedAnchors;throw;}
-            measuringShaftPicks=null;
-            shaftPicker=null;
+            LastEndpointInspection = null;
+            var endpoint = project.Driveline.Endpoints.Single(e=>e.Id==id);
+            var owner = project.Components.Single(c=>c.Id==endpoint.Component);
+            LastEndpointInspection = ComponentAssignmentApi.Show(app, project.FilePath, project.OpenedRevision,
+                selection.Document, selection.Configuration, owner.Id, "physical", true, cancel.Token);
+            status.Text = "Showing endpoint owner: " + owner.Name;
+            return Task.CompletedTask;
+        }
+
+        private void AcceptDrivelineDatum(DrivelineDatumReceipt saved)
+        {
+            LastDrivelineDatum = saved;
+            project = saved.SavedProject;
+            log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(saved) + Environment.NewLine);
+            RefreshLists();
+        }
+
+        private void ResetShaftMeasurement()
+        {
+            shaftEdit?.Cancel();
+            shaftEdit = null;
             drivelinePanel.ShowShaftMeasurement(null,null);
-            RefreshLists();
-            status.Text=shaft.Name+": shaft cylinder and ordered caps saved.";
+        }
+
+        private bool MeasurementMatchesProject() =>
+            shaftEdit != null && project != null &&
+            string.Equals(project.FilePath, shaftEdit.ProjectPath, StringComparison.OrdinalIgnoreCase) &&
+            project.Identity?.Id == shaftEdit.ProjectId && project.Identity.Namespace == shaftEdit.VehicleNamespace &&
+            project.OpenedRevision == shaftEdit.InputProjectSha256;
+
+        private ShaftMeasurementEdit RequireCurrentMeasurement()
+        {
+            if (MeasurementMatchesProject()) return shaftEdit;
+            ResetShaftMeasurement();
+            throw new InvalidOperationException("stale_project: restart shaft measurement in the current saved project.");
+        }
+
+        private Task MeasureDrivelineShaft(string id, int step)
+        {
+            LastDrivelineDatum = null;
+            if (step == -2)
+            {
+                ResetShaftMeasurement();
+                status.Text = "Shaft measurement cancelled. Saved geometry is unchanged.";
+                return Task.CompletedTask;
+            }
+            var shaft = project.Driveline.Shafts.Single(s=>s.Id==id);
+            if (step == -1)
+            {
+                var edit = ShaftMeasurementEdit.Begin(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
+                    selection.Document, selection.Configuration, model.GetUpdateStamp(), id, shaft.Component, cancel.Token);
+                shaftEdit?.Cancel();
+                shaftEdit = edit;
+            }
+            else if (RequireCurrentMeasurement().ShaftId != id)
+                throw new InvalidOperationException("wrong_shaft: restart measurement on the selected section.");
+            else if (step >= 0 && step < 3)
+                shaftEdit.Capture(new[]{"axis","input","output"}[step]);
+            else if (step == 3)
+            {
+                DrivelineDatumReceipt saved;
+                try { saved = shaftEdit.Commit(); }
+                finally
+                {
+                    shaftEdit = null;
+                    drivelinePanel.ShowShaftMeasurement(null,null);
+                }
+                AcceptDrivelineDatum(saved);
+                status.Text = shaft.Name+": shaft cylinder and ordered caps saved.";
+                return Task.CompletedTask;
+            }
+            else throw new InvalidOperationException("wrong_step: restart shaft measurement.");
+            status.Text = shaftEdit.Next == "commit" ? "Review the shaft direction before saving." :
+                "Shaft measurement in progress. Follow the selection instructions in Driveline.";
+            drivelinePanel.ShowShaftMeasurement(id, shaftEdit.Picks);
             return Task.CompletedTask;
         }
 
-        private Task CaptureDrivelineDatum(string id,bool axis,bool singleSelection)
+        private Task SaveDrivelineDatum(string id, string action)
         {
-            var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
-            var count=((SelectionMgr)model.SelectionManager).GetSelectedObjectCount2(-1);
-            RequirePortSelection(singleSelection?1:2,count,endpoint,axis);
-            var captured=ReadDrivelinePortDatum(endpoint,axis,new MountAnchors(app,model));
-            var previous=axis?endpoint.AxisAnchor:endpoint.Anchor;
-            var previousJoint=endpoint.Joint;
-            var previousAnchors=project.Anchors.ToList();
-            project.Anchors.Add(captured);
-            if(axis)endpoint.AxisAnchor=captured.Id;
-            else {endpoint.Anchor=captured.Id;endpoint.Joint=null;}
-            RemoveUnusedDrivelineAnchor(previous);
-            try { Save(); }
-            catch
-            {
-                if(axis)endpoint.AxisAnchor=previous;
-                else {endpoint.Anchor=previous;endpoint.Joint=previousJoint;}
-                project.Anchors=previousAnchors;
-                throw;
-            }
-            RefreshLists();
-            var datum = axis ? "axis point" : project.Driveline.UsesCircularReactionAxis(project, endpoint) ? "centre and reaction axis" : "centre";
-            status.Text=endpoint.Name+": CAD "+datum+" saved.";
-            return Task.CompletedTask;
-        }
-
-        private static void RequirePortSelection(int expected,int actual,DriveEndpoint endpoint,bool axis)
-        {
-            if(actual!=expected)
-                throw new InvalidOperationException((expected==1?"Select one CAD point or circular edge for ":"Select two CAD points on the same occurrence for the midpoint of ")+endpoint.Name+(axis?" axis point.":" centre."));
-        }
-
-        private MountAnchor ReadDrivelinePortDatum(DriveEndpoint endpoint,bool axis,MountAnchors picker)
-        {
-            var owner=project.Components.Single(c=>c.Id==endpoint.Component);
-            if(owner.Configuration!=selection.Configuration)
-                throw new InvalidOperationException("Activate the CAD configuration assigned to "+owner.Name+" before picking its port datum.");
-            var captured=picker.Capture(owner,endpoint.Name+(axis?" axis point":" centre"));
-            if(axis)
-            {
-                var centre=endpoint.Joint!=null?project.JointWorkspace.Joints.FirstOrDefault(j=>j.Id==endpoint.Joint&&j.Status=="approved")?.Center
-                    :project.Anchors.FirstOrDefault(a=>a.Id==endpoint.Anchor&&a.Status=="resolved")?.Position;
-                centre=centre??endpoint.Position;
-                if(centre?.Length!=3||centre.Zip(captured.Position,(a,b)=>(a-b)*(a-b)).Sum()<1e-16)
-                    throw new InvalidOperationException("Capture the port centre first, then select a distinct point along its axis.");
-            }
-            if(!string.IsNullOrEmpty(endpoint.Member))
-            {
-                var member=project.JointWorkspace.Members.Single(m=>m.Id==endpoint.Member&&m.ComponentId==owner.Id);
-                using(var hash=System.Security.Cryptography.SHA256.Create())
-                    foreach(var body in captured.BodyReferences.Where(b=>b!=null))
-                    {
-                        var bodyId="body_"+BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(captured.ComponentReference+"|"+body))).Replace("-","").ToLowerInvariant().Substring(0,24);
-                        if(!member.BodyIds.Contains(bodyId))throw new InvalidOperationException("Select geometry belonging to this endpoint's moving member, or an explicit assembly datum.");
-                    }
-            }
-            return captured;
-        }
-
-        private Task ClearDrivelineAxis(string id)
-        {
-            var endpoint=project.Driveline.Endpoints.Single(e=>e.Id==id);
-            if(project.Driveline.DatumRequirements().TryGetValue(id,out var required)&&required==2)
-                throw new InvalidOperationException("This endpoint requires an explicit axis.");
-            var previous=endpoint.AxisAnchor;
-            endpoint.AxisAnchor=null;endpoint.Axis=null;
-            RemoveUnusedDrivelineAnchor(previous);
-            Save();RefreshLists();status.Text=endpoint.Name+": optional axis point cleared.";
+            LastDrivelineDatum = null;
+            var endpoint = project.Driveline.Endpoints.Single(e=>e.Id==id);
+            var saved = DrivelineDatums.Apply(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
+                selection.Document, selection.Configuration, model.GetUpdateStamp(), id, endpoint.Component, action, cancel.Token);
+            AcceptDrivelineDatum(saved);
+            var current = project.Driveline.Endpoints.Single(e=>e.Id==id);
+            string datum = action=="axis" ? "axis point" : project.Driveline.UsesCircularReactionAxis(project,current)
+                ? "centre and reaction axis" : "centre";
+            status.Text = endpoint.Name + (action=="clearAxis" ? ": optional axis point cleared." : ": CAD "+datum+" saved.");
             return Task.CompletedTask;
         }
 
@@ -322,12 +258,6 @@ namespace BeamNG.Cad.UI
             log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(result) + Environment.NewLine);
             ProjectChanged?.Invoke();
             RefreshLists();
-        }
-
-        private void RemoveUnusedDrivelineAnchor(string id)
-        {
-            if(string.IsNullOrEmpty(id)||project.ReferencedMountAnchorIds().Contains(id))return;
-            project.Anchors.RemoveAll(a=>a.Id==id);
         }
 
         private void BindReviewedEndpoint(string id) => Run(() =>

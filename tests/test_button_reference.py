@@ -440,6 +440,27 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
             self.assertNotIn(bypass, page)
 
+    def test_driveline_datum_commands_use_the_pinned_assembly(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["show-cad"]["operations"], ["component.showAssignment"])
+        for operation, controls in {
+            "driveline.editDatum": {"clear-axis-point", "capture-input", "capture-output", "capture-reaction-axis-point",
+                                   "capture-port-centre", "capture-port-centre-as-midpoint", "capture-port-axis-point"},
+            "driveline.measureShaft": {"measure-shaft", "capture-shaft-axis", "capture-input-cap", "capture-output-cap",
+                                      "save-shaft-measurement", "cancel-measurement"},
+        }.items():
+            self.assertEqual({key for key, row in buttons.items() if operation in row.get("operations", [])}, controls)
+        editor = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
+        for route in ("ComponentAssignmentApi.Show(", "DrivelineDatums.Apply(", "ShaftMeasurementEdit.Begin(",
+                      "RequireCurrentMeasurement().Preview(", "RequireCurrentMeasurement().ShaftId",
+                      "shaftEdit.ProjectPath", "shaftEdit.ProjectId", "shaftEdit.VehicleNamespace",
+                      "project.OpenedRevision == shaftEdit.InputProjectSha256",
+                      "shaftEdit.Capture(", "shaftEdit.Commit()", "shaftEdit?.Cancel()"):
+            self.assertIn(route, editor)
+        for bypass in ("selection.Show(", ".CaptureShaftDatum(", "project.Anchors.Add", ".Measurement=",
+                       ".AxisAnchor=", "Save();", "PersistProject(", "File.Write"):
+            self.assertNotIn(bypass, editor)
+
     def test_workstation_edits_use_one_reviewed_writer(self):
         self.assertEqual({b["id"] for b in self.buttons if "settings.apply" in b.get("operations", [])},
                          {"apply-settings", "choose-build-directory"})

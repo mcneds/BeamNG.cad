@@ -4,7 +4,7 @@ The audit identifies the owner of a fact when a caller begins to rely on it: a s
 
 ## Current scope
 
-The source inventory covers 29 routes in `ARCHITECTURE.md`, 28 scenario families, 99 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 14 factory methods across twelve session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
+The source inventory covers 29 routes in `ARCHITECTURE.md`, 28 scenario families, 101 public operations and 22 executable Python workers. The Windows build checks 83 saved CLR types and 15 factory methods across thirteen session and inspection types. The two additional methods are the existing `SavedProjectOpening.Resume` and `PackageDeliveryInspection.Latest` variants used by ProjectWorkspace and ModManager.
 
 The draft controls call `driveline.prepareDraft` and `driveline.editDraft` for in-memory edits. The panel and client comparison preserves input files, scoped identities and connection direction.
 
@@ -100,7 +100,7 @@ The Windows CI fixture compiles independently authored saved records, helpers an
 
 ## Adding a contract
 
-In [scenarios.json](scenarios.json), map each operation ID to its reviewed `entryPoint` under `operations`. Use `managed` for an additional managed target. Under `factories`, map the namespace-relative factory name to its consuming instance method or `null` for a read-only result. Keep any alternate selector with the same owner. Run the commands above and test an invalid caller through the real boundary. A new public overload needs explicit review of both its caller and its admission checks.
+In [scenarios.json](scenarios.json), map each operation ID to its reviewed `entryPoint` under `operations`. Use `managed` for an additional managed target. Under `factories`, map the namespace-relative factory name to its consuming instance method or `null` for a read-only result. For a session with several actions, list every instance method by name. The compiled check requires each method exactly once, including preview and cancellation. Keep any alternate selector with the same owner. Run the commands above and test an invalid caller through the real boundary. A new public overload needs explicit review of both its caller and its admission checks.
 
 An ordinary helper or editable draft can be constructed normally. Register a new serialized record with the scenario that owns its consumer. Register a public operation or executable worker before introducing a caller that relies on it. If creating a value requires reading CAD state, verifying bytes or acquiring a resource, let that owner issue it and retain the consuming operation's external-state checks.
 

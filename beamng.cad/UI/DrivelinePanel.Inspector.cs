@@ -255,10 +255,10 @@ namespace BeamNG.Cad.UI
             var canCaptureOutput = !outputFromSuspension && HasEndpointCad(outputEnd) && shaft.Measurement==null;
             if (canCaptureInput || canCaptureOutput) {
                 var actions = InspectorActions(table);
-                if (canCaptureInput) PortCaptureButton(table,actions,"DrivelineCaptureInput","Capture Input",input,false,1,()=>CaptureShaftCentre(input,true));
-                if (canCaptureOutput) PortCaptureButton(table,actions,"DrivelineCaptureOutput","Capture Output",output,false,1,()=>CaptureShaftCentre(output,false));
+                if (canCaptureInput) PortCaptureButton(table,actions,RegisteredButton.CaptureDriveInput(this),input,false,1);
+                if (canCaptureOutput) PortCaptureButton(table,actions,RegisteredButton.CaptureDriveOutput(this),output,false,1);
                 if (canCaptureInput && halfshaftReaction)
-                    PortCaptureButton(table,actions,"DrivelineCaptureReactionAxis","Capture reaction axis point",input,true,1,()=>CaptureHalfshaftAxis(input));
+                    PortCaptureButton(table,actions,RegisteredButton.CaptureReactionAxis(this),input,true,1);
             }
         }
 
@@ -278,9 +278,38 @@ namespace BeamNG.Cad.UI
 
         private readonly List<PortSelectionProbe> portSelectionProbes=new List<PortSelectionProbe>();
         internal IEnumerable<PortSelectionProbe> PortSelectionProbes=>Visible&&inspectorBody.Visible?portSelectionProbes:Enumerable.Empty<PortSelectionProbe>();
-        private void PortCaptureButton(TableLayoutPanel table,Control actions,string name,string caption,string endpoint,bool axis,int count,Action capture)
+        private DriveEndpoint SelectedPort() => draft.Endpoints.Single(e=>SelectedRecord("endpoint", e.Id));
+        private DriveShaft SelectedShaft() => draft.Shafts.Single(s=>SelectedRecord("shaft", s.Id));
+        private (string input, string output) SelectedEnds() => DrivelineEditing.ShaftEnds(draft, SelectedShaft());
+        private void ShowEndpointOwner() => HighlightEndpoint(SelectedPort().Id);
+        private void ClearOptionalAxis() => ClearEndpointAxis(SelectedPort().Id);
+        private void CaptureInputCentre() => CaptureShaftCentre(SelectedEnds().input, true);
+        private void CaptureOutputCentre() => CaptureShaftCentre(SelectedEnds().output, false);
+        private void CaptureReactionPoint() => CaptureHalfshaftAxis(SelectedEnds().input);
+        private void CaptureSelectedCentre() => CaptureEndpoint(SelectedPort().Id, false);
+        private void CaptureSelectedAxis() => CaptureEndpoint(SelectedPort().Id, true);
+        private void CaptureSelectedMidpoint()
         {
-            var button=InspectorButton(actions,name,caption,capture);
+            var id = SelectedPort().Id;
+            if (SavedEndpoint(id,true)) PortMidpointRequested?.Invoke(id);
+        }
+
+        private void BeginMeasurement()
+        {
+            var id = SelectedShaft().Id;
+            if ((!graphDirty || ResolveChanges()) && project.Driveline?.Shafts.Any(s=>s.Id==id)==true)
+                ShaftMeasurementRequested?.Invoke(id, -1);
+        }
+        private void CaptureCylinder() => ShaftMeasurementRequested?.Invoke(SelectedShaft().Id, 0);
+        private void CaptureInputCap() => ShaftMeasurementRequested?.Invoke(SelectedShaft().Id, 1);
+        private void CaptureOutputCap() => ShaftMeasurementRequested?.Invoke(SelectedShaft().Id, 2);
+        private void CommitMeasurement() => ShaftMeasurementRequested?.Invoke(SelectedShaft().Id, 3);
+        private void CancelMeasurement() => ShaftMeasurementRequested?.Invoke(SelectedShaft().Id, -2);
+
+        private void PortCaptureButton(TableLayoutPanel table,Control actions,Button button,string endpoint,bool axis,int count)
+        {
+            var caption = button.Text;
+            actions.Controls.Add(button);
             if(ShaftSelectionProbeRequested==null)return;
             var feedback=InspectorLabel("Select CAD for "+caption.ToLowerInvariant()+".");
             InspectorRow(table,feedback);
@@ -324,10 +353,7 @@ namespace BeamNG.Cad.UI
             var actions=InspectorActions(table);
             if(measuringShaft!=shaft.Id||shaftPicks==null)
             {
-                InspectorButton(actions,"DrivelineMeasureShaft","Measure shaft",()=>{
-                    if((!graphDirty||ResolveChanges())&&project.Driveline?.Shafts.Any(s=>s.Id==shaft.Id)==true)
-                        ShaftMeasurementRequested?.Invoke(shaft.Id,-1);
-                });
+                actions.Controls.Add(RegisteredButton.MeasureDrivelineShaft(this));
                 return;
             }
             var labels=new[]{"Shaft axis","Input cap","Output cap"};
@@ -338,8 +364,9 @@ namespace BeamNG.Cad.UI
                 if(shaftPicks[i]!=null)InspectorRow(table,InspectorLabel(FormatVector(shaftPicks[i].Position,1000)+" mm"),labels[i]);
                 else {
                     InspectorRow(table,InspectorLabel(hints[i]),labels[i]);
-                    shaftPickButton=InspectorButton(actions,"DrivelineMeasureShaftPick"+i,"Capture "+labels[i].ToLowerInvariant(),
-                        ()=>ShaftMeasurementRequested?.Invoke(shaft.Id,step));
+                    shaftPickButton = step == 0 ? RegisteredButton.CaptureShaftAxis(this)
+                        : step == 1 ? RegisteredButton.CaptureShaftInputCap(this) : RegisteredButton.CaptureShaftOutputCap(this);
+                    actions.Controls.Add(shaftPickButton);
                     shaftPickStatus=InspectorLabel("Pick the requested shaft geometry.");
                     InspectorRow(table,shaftPickStatus);
                     shaftPickButton.Enabled=false;
@@ -353,9 +380,9 @@ namespace BeamNG.Cad.UI
                 InspectorRow(table,InspectorLabel(FormatVector(direction,1)),"Input → output");
                 ReportJoin(table,shaft,ends.input,shaftPicks[1].Position,direction,true);
                 ReportJoin(table,shaft,ends.output,shaftPicks[2].Position,direction,false);
-                InspectorButton(actions,"DrivelineSaveShaftMeasurement","Save shaft measurement",()=>ShaftMeasurementRequested?.Invoke(shaft.Id,3));
+                actions.Controls.Add(RegisteredButton.SaveShaftMeasurement(this));
             }
-            InspectorButton(actions,"DrivelineCancelShaftMeasurement","Cancel measurement",()=>ShaftMeasurementRequested?.Invoke(shaft.Id,-2));
+            actions.Controls.Add(RegisteredButton.CancelShaftMeasurement(this));
         }
 
         private void ReportJoin(TableLayoutPanel table,DriveShaft shaft,string endpointId,double[] cap,double[] direction,bool input)
@@ -506,7 +533,7 @@ namespace BeamNG.Cad.UI
             if (ownerDevice != null)
                 InspectorButton(actions, "DrivelineInspectOwner", "Inspect device", () => SelectItem(RecordKey("device", ownerDevice.Id)));
             bool hasCad = HasEndpointCad(end);
-            if (hasCad) InspectorButton(actions, "DrivelineShowCad", "Show CAD", () => HighlightEndpoint(end.Id));
+            if (hasCad) actions.Controls.Add(RegisteredButton.ShowDrivelineCad(this));
             if (EditableDriveline && draft.UsesSuspensionDatum(end.Id)) {
                 InspectorRow(table, InspectorLabel("The suspension template supplies the wheel hub datum."));
                 InspectorButton(actions,"DrivelineOpenWheelSuspension","Open Suspension Setup",()=>SuspensionDatumRequested?.Invoke());
@@ -529,17 +556,15 @@ namespace BeamNG.Cad.UI
                     ? "Pick the circular CAD edge at this differential output to capture the centre and inboard reaction axis. A CAD point supplies the centre alone."
                     : "Pick one CAD point or circular edge on the named owner for the port centre.";
                 InspectorRow(table,InspectorLabel(tip));
-                PortCaptureButton(table,actions,"DrivelineCaptureCentre","Capture port centre",end.Id,false,1,()=>CaptureEndpoint(end.Id,false));
-                PortCaptureButton(table,actions,"DrivelineCaptureMidpoint","Capture port centre as midpoint",end.Id,false,2,()=>{
-                    if(SavedEndpoint(end.Id,true))PortMidpointRequested?.Invoke(end.Id);
-                });
+                PortCaptureButton(table,actions,RegisteredButton.CapturePortCentre(this),end.Id,false,1);
+                PortCaptureButton(table,actions,RegisteredButton.CapturePortMidpoint(this),end.Id,false,2);
                 if (showAxis && (end.Anchor!=null||end.Joint!=null||end.Position!=null))
-                    PortCaptureButton(table,actions,"DrivelineCaptureAxis","Capture port axis point",end.Id,true,1,()=>CaptureEndpoint(end.Id,true));
+                    PortCaptureButton(table,actions,RegisteredButton.CapturePortAxis(this),end.Id,true,1);
                 if(draft.CompatiblePortJoints(project,end).Any(JointBindings.CanBind))
                     actions.Controls.Add(RegisteredButton.BindPortJoint(this));
             } else InspectorRow(table, InspectorLabel("Assign physical CAD to capture or repair this datum."));
             if (optionalAlignment && hasAxisPoint)
-                InspectorButton(actions, "DrivelineClearAxis", "Clear axis point", () => ClearEndpointAxis(end.Id));
+                actions.Controls.Add(RegisteredButton.ClearDrivelineAxis(this));
         }
     }
 }
