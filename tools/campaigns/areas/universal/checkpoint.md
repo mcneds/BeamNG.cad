@@ -2,13 +2,17 @@
 
 ## Current decision
 
-A neutral project stores the original binary STL bodies, CSV and coordinate system together. An occurrence and its body name identify each mesh. A point name identifies a location independently of physical ownership. Retain the project ID across reimports and publish each valid revision at a fresh path.
+Keep raw locations independent of the references assigned to them. Review exact matches, reflection and reuse separately. Retain an explicit component order across serialization. Replacing a source releases every choice that depends on it.
 
 ## Next outcome
 
-Derive the required locations from selected templates, component roles, shafts and explicit mounts. Show each source and owner before accepting name matches, reuse or mirroring. Measure CSV rows and review actions on the Roadster, verify an asymmetric exception, and repair assignments after moving or replacing their sources. Mass review, calibration, generation and native checks remain open.
+Require reviewed, mesh-bound mass properties for each body. Compare component mass, center and inertia and the frame mount plan with the sealed example. Verify that reordered sources retain calibration while a mass change or pickup move invalidates it. Calibrated production generation, cross-host comparisons and native checks remain open.
 
 ## Evidence and resumption
+
+Neutral import landed in [#164](https://github.com/mcneds/BeamNG.cad/pull/164) at `8795d27a4182432e82cfa11c97d8a95dec28a549`. The [guided Windows check](procedure.md#guided-point-assignments) matched all 70 Roadster locations and physical owners in the pinned capture below. The complete list took one name-match action. The shorter list took three batch actions for 46 supplied points, 20 mirrors and four hub reuses. This removed 24 of 70 CSV rows (34.3%). The count excludes opening, inspecting and saving. An asymmetric right upper ball joint needed a 47th row and retained its 2 mm offset. A point named “measurement 42” required a manual pick.
+
+Reversing the CSV kept 70 assignments. Moving the left front hub by 2 mm kept 66. Replacing the accessory mesh while those four choices were on hold kept 63. The controls blocked save until the hub and its dependents were reviewed. Clearing the same source also released its dependents. Missing selections, a foreign owner and mirroring without a declared plane were refused. No native applications were used.
 
 Named-point picking landed in [#161](https://github.com/mcneds/BeamNG.cad/pull/161) at `7a6c2f5e2839c95bb583be2c39017ba2da803d40`. On that base the Windows [neutral check](procedure.md#neutral-import) rebuilt the synthetic Roadster from the recipe and compared it with capture SHA-256 `9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759`. All vertices in 62 bodies across 33 occurrences and all 70 named locations matched exactly in vehicle coordinates. The ordered front axle resolved to [1, 0, 0]. Moving the source directory preserved inspection. The controls kept coincident IDs distinct and raw points independent of component visibility. The existing prepared workspace check reproduced the seat edit and all four coincident pairs.
 

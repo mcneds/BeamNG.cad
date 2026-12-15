@@ -80,6 +80,64 @@ internal static class WorkspaceChecks
                 a.Name.StartsWith("Xarial", StringComparison.OrdinalIgnoreCase) ||
                 a.Name.Equals("beamng.cad", StringComparison.OrdinalIgnoreCase)), "Unexpected native dependency");
             var data = VehicleScene.Read();
+            if (data.Requests != null)
+            {
+                using (var form = new Workspace(data))
+                {
+                    Check(form.Components.Handle != IntPtr.Zero && form.PointTree.Handle != IntPtr.Zero, "Tree handles");
+                    var requests = (ListBox)form.Controls.Find("Requests", true).Single();
+                    Check(requests.Items.Count == 70, "Missing guided requests");
+                    var finish = form.Controls.Find("SaveAssignments", true).Single();
+                    Check(!finish.Enabled, "Unresolved save");
+                    int actions = 0;
+                    if (data.Requests.Any(r => r.Repair != null))
+                    {
+                        Check(requests.SelectedItem.ToString().StartsWith("FL.hub  |  "), "First held pickup");
+                        Check(!form.Controls.Find("MatchNames", true).Single().Enabled, "Stale direct match");
+                        form.PointTree.SelectedNode = form.PointTree.Nodes["FL.hub"];
+                        Click(form, "PickPoint");
+                        actions++;
+                    }
+                    foreach (var (name, mode) in new[] { ("MatchNames", "point"), ("MirrorPoints", "mirror"), ("ReuseHubs", "reuse") })
+                    {
+                        var button = form.Controls.Find(name, true).Single();
+                        if (!button.Enabled) continue;
+                        int count = requests.Items.Cast<string>().Count(row => row.Contains("  |  proposed " + mode + " "));
+                        Check(count > 0 && button.Text.EndsWith("(" + count + ")"),
+                            "Every proposal needs a visible owner and source before accepting " + mode);
+                        Click(form, name);
+                        actions++;
+                        if (mode == "point" && form.PointTree.Nodes.ContainsKey("measurement 42"))
+                        {
+                            Check(requests.SelectedItem.ToString().StartsWith("FL.upper_ball  |  "), "Arbitrary point request");
+                            form.PointTree.SelectedNode = form.PointTree.Nodes["measurement 42"];
+                            Click(form, "PickPoint");
+                            actions++;
+                        }
+                        if (!finish.Enabled)
+                        {
+                            string current = requests.SelectedItem.ToString().Split(' ')[0];
+                            Check(form.Components.SelectedNode.Name == data.Requests.Single(r => r.Id == current).Owner,
+                                "Missing active owner for " + current);
+                        }
+                    }
+                    Check(finish.Enabled, "Incomplete assignments");
+                    Console.Error.WriteLine("Review actions " + actions);
+                    if (data.Points.Length == 46 && !data.Requests.Any(r => r.Repair != null))
+                    {
+                        requests.SelectedIndex = Array.FindIndex(data.Requests, r => r.Id == "FL.hub");
+                        Click(form, "ClearPoint");
+                        Check(!finish.Enabled, "Clearing a source must block save");
+                        Check(requests.Items.Cast<string>().Count(item => item.Contains("unresolved")) == 3,
+                            "A hub must release the opposite hub and both dependent shaft ends");
+                        foreach (string action in new[] { "MatchNames", "MirrorPoints", "ReuseHubs" })
+                            Click(form, action);
+                        Check(finish.Enabled, "Could not replace cleared assignments");
+                    }
+                    Click(form, "SaveAssignments");
+                }
+                return 0;
+            }
             if (data.Neutral)
             {
                 CheckNeutral(data);

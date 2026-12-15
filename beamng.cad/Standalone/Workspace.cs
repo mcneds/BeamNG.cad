@@ -23,6 +23,7 @@ namespace BeamNG.Cad.Standalone
         public CameraSettings Camera { get; set; }
         public string Configuration { get; set; }
         public bool Neutral { get; set; }
+        public PointRequest[] Requests { get; set; }
 
         internal sealed class Component
         {
@@ -168,6 +169,26 @@ namespace BeamNG.Cad.Standalone
             else
                 AddPointBrowser(data.Points, browser, tools);
             ShowPoints.Checked = data.Neutral && data.Points?.Length > 0;
+            if (data.Neutral && data.Requests?.Length > 0)
+            {
+                var guide = new PointAssignmentPanel(data.Requests, data.Points,
+                    () => PointTree.SelectedNode?.Tag as NamedPoint,
+                    owner =>
+                    {
+                        var target = Components.Nodes[owner];
+                        target.Checked = true;
+                        Components.SelectedNode = target;
+                        target.EnsureVisible();
+                    });
+                guide.Finished += choices =>
+                {
+                    using (var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
+                        output.Write(new JavaScriptSerializer().Serialize(choices));
+                    Close();
+                };
+                properties.Controls.Add(guide);
+                properties.Visible = true;
+            }
         }
 
         private static MeshGeometry3D Mesh(VehicleScene.Body body)

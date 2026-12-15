@@ -150,3 +150,22 @@ $replacement = $source  # Substitute the directory of the new export.
 $nextProject = Join-Path $run 'replacement.json'
 python -B $cli reimport $project $replacement $nextProject --snapshot $receipt.snapshot
 ```
+
+## Guided point assignments
+
+Build the Windows checker as in [Standalone viewport](#standalone-viewport). The [assignment check](check_assignments.py) produces sample setup files, projects and the measured counts in a fresh folder. Use the same Python environment as for the neutral check.
+
+```powershell
+$example = Join-Path $run 'assignments'
+python -B "$area/check_assignments.py" $example "$bin/WorkspaceChecks.exe"
+if ($LASTEXITCODE) { throw 'Assignment check failed' }
+$inputProject = Join-Path $example 'reduced.json'
+$pin = (Get-FileHash $inputProject).Hash.ToLowerInvariant()
+python -B $cli assign $inputProject "$example/reduced-setup.json" "$example/reviewed.json" --snapshot $pin --executable "$bin/VehicleWorkspace.exe"
+```
+
+Choose each template category and give every occurrence a group with a catalog role and a physical or visual-only representation. Use `componentOrder` to specify the order of all occurrences if worker numbering matters. Otherwise the worker uses sorted IDs. Each fixed mount needs an ID and two physical owners, parent and child. The worker supplies suspension requests and the tagged shafts supply their ends. The example [setup](check_assignments.py) declares these decisions without storing any coordinates.
+
+Review the proposed sources in the list. Accept exact names or select a request and pick a point by name or in the viewport. The next unresolved request highlights its owner. With `mirrorPlane` set to `vehicle-x=0`, review the matching opposite references before accepting reflection. Supply a separate row for any asymmetric point. For an outer halfshaft end at a hub, review the hub reuse proposal. For another shared position, select the resolved request in the reuse list. Identical coordinates alone never create a binding.
+
+Clearing or replacing a source also clears dependent choices. Save becomes available once every request has a choice. The worker validates the full set before writing a new project. Close without saving to cancel. After reimport, inspect `changes.assignmentReview` and reopen with the same setup to review affected requests. Update the group list if the set of occurrences changed. No mass properties or calibration are granted by this step.
