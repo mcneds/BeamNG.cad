@@ -48,6 +48,8 @@
       "member.assignDraft": "BeamNG.Cad.Preparation.MovingMembers.Assign",
       "member.show": "BeamNG.Cad.Preparation.MovingMembers.Show",
       "member.save": "BeamNG.Cad.Preparation.MovingMembers.Save",
+      "frame.inspectAttachments": "BeamNG.Cad.Preparation.AttachmentModes.Inspect",
+      "frame.saveAttachments": "BeamNG.Cad.Preparation.AttachmentModes.Save",
       "joint.bindReviewed": "BeamNG.Cad.Preparation.JointBindings.Bind",
       "driveline.bindJoint": "BeamNG.Cad.Preparation.JointBindings.BindEndpoint",
       "joint.mirrorPoints": "BeamNG.Cad.Preparation.JointBindings.Mirror",

@@ -123,7 +123,7 @@ namespace BeamNG.Cad.UI
             var owner=Selected;
             if(owner==null||!string.IsNullOrEmpty(owner.Configuration)&&owner.Configuration!=configuration)
                 return Array.Empty<double[]>();
-            return anchors.SelectedItems.Cast<MountAnchor>().Where(SavedFastenerPosition)
+            return anchors.SelectedItems.Cast<MountAnchor>().Where(AttachmentModes.SavedFastenerPosition)
                 .Select(point=>AxisMapping.ToCad(point.Position,AxisMapping.Standard)).ToArray();
         }
 
@@ -146,7 +146,7 @@ namespace BeamNG.Cad.UI
         private void AddSavedFastenerPoint(MountAnchor anchor,string end,string configuration,List<double[]> points,List<string> hints)
         {
             if(anchor==null){hints.Add(end+" point is missing.");return;}
-            if(!SavedFastenerPosition(anchor))
+            if(!AttachmentModes.SavedFastenerPosition(anchor))
             {hints.Add(end+" point needs repair.");return;}
             var owner=project.Components.FirstOrDefault(c=>c.Id==anchor.ComponentId);
             if(owner==null){hints.Add(end+" point has no saved component.");return;}
@@ -248,43 +248,13 @@ namespace BeamNG.Cad.UI
             return Task.CompletedTask;
         }
 
-        private static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&
-            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
-                Driveline.IsHousingRole(c.MvpRole));
+        private static bool FrameAttachmentCandidate(ComponentDefinition component) =>
+            AttachmentModes.FrameAttachmentCandidate(component);
 
-        private void ValidateFrameAttachment(ComponentDefinition component,string mode)
-        {
-            if(mode==null)return;
-            var housing=Driveline.IsHousingRole(component.MvpRole);
-            if(!FrameAttachmentCandidate(component)||mode!="fixed"&&(mode!="welded"||housing||!AutoConnectPanel(component)))
-                throw new InvalidOperationException("Choose an attachment mode available for this group.");
-            if(project.Components.Count(c=>c.Template=="calibrated_frame"&&c.Representation!="visual_only")!=1)
-                throw new InvalidOperationException("Assign one physical calibrated frame first.");
-            if(mode=="welded"&&!string.IsNullOrEmpty(component.MassPolicy)&&component.MassPolicy!="cad")
-                throw new InvalidOperationException("Use CAD material mass for welded panels.");
-            if(mode=="fixed"&&(component.MassPolicy=="exclude"||!housing&&component.SurfaceMassMode=="ignore"&&component.MassPolicy!="custom"))
-                throw new InvalidOperationException("Fixed frame attachments require CAD mass or a positive custom mass.");
-            if(project.JointWorkspace.Members.Any(m=>m.ComponentId==component.Id)||project.JointWorkspace.Joints.Any(j=>
-                (j.Parent==component.Id||j.Child==component.Id)&&j.Status=="approved"&&j.Kind!="rigid"))
-                throw new InvalidOperationException("Remove moving members or approved motion joints for this component first.");
-        }
+        private void ValidateFrameAttachment(ComponentDefinition component, string mode) =>
+            AttachmentModes.ValidateFrameAttachment(project, component, mode);
 
-        private void ValidateAttachmentSupports(IReadOnlyDictionary<string,string> modes)
-        {
-            var attached = project.Components.Where(c =>
-                modes.TryGetValue(c.Id,out var mode) ? mode=="welded"||mode=="fixed" : c.WeldedToFrame||c.FixedToFrame)
-                .ToDictionary(c=>c.Id);
-            var owners = project.Anchors.ToLookup(a=>a.Id);
-            foreach(var connection in project.Connections)
-            {
-                var parent = owners[connection.AnchorA].FirstOrDefault()?.ComponentId;
-                var child = owners[connection.AnchorB].FirstOrDefault()?.ComponentId;
-                if(parent==null||!attached.TryGetValue(parent,out var support))continue;
-                if(child!=null&&attached.ContainsKey(child))continue;
-                if(!modes.ContainsKey(parent)&&(child==null||!modes.ContainsKey(child)))continue;
-                throw new InvalidOperationException(support.Name+" — Reassign "+connection.Name+
-                    " to a point on the frame or keep its child fixed or welded.");
-            }
-        }
+        private void ValidateAttachmentSupports(IReadOnlyDictionary<string,string> modes) =>
+            AttachmentModes.ValidateAttachmentSupports(project, modes);
     }
 }

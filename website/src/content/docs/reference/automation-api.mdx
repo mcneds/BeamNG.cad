@@ -582,6 +582,31 @@ A companion split requires a complete classification and at least two pieces.
 Creating that revision, checking the separated CAD instances and verifying
 mate motion are separate steps.
 
+## Review and save frame attachments
+
+On the owning SolidWorks thread, use the saved project and active assembly
+configuration. The checklist reports saved fastener paths and issues,
+including missing children. It does not inspect live weld contact.
+
+```csharp
+var review = AttachmentModes.Inspect(app, projectPath, projectId, sha256,
+    assemblyPath, configuration, updateStamp, cancellationToken, version: 1);
+// Review Rows. Choose IDs from this revision, even when labels repeat.
+var choices = new Dictionary<string,string> {
+    [accessoryId] = "fixed", [panelId] = "welded"
+};
+var saved = AttachmentModes.Save(review, choices, version: 1);
+```
+
+Pass `null` for a separate component. Omit groups that should stay as
+they are. Check `HasFixedOwner` and `CanWeld` on the reviewed rows.
+Fixed attachments also require CAD mass or a positive custom mass.
+Check `ChangedIds`, `SavedSha256` and `Rows` on the receipt. `WeldReviewIds`
+includes every reviewed panel still awaiting approval, even after a save
+with no changes. A rejected choice leaves the batch unsaved. If the model
+or project changes, inspect the new revision before submitting again.
+See [Review frame attachments](/guides/joints/#review-frame-attachments).
+
 ## Bind reviewed joints and mirror hardpoints
 
 Use the saved project identity and SHA-256 you inspected. Select the hardpoint

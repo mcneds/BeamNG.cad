@@ -590,6 +590,20 @@
       "acceptance": "Compare inspection, zoom, assignment and saved classifications through the component, spring and rack entry points and a public client. Preserve IDs and unchanged scans. Refuse invalid ownership and stale revisions without changing the project or backup."
     },
     {
+      "id": "frame-attachment-batch",
+      "title": "Review and save frame attachment decisions together",
+      "state": "available",
+      "ownerLayer": "solidworks",
+      "consumer": "Components checklist and CAD automation",
+      "direction": "Saved physical assignments to reviewed frame support decisions and a single project revision",
+      "decision": "Which groups stay separate, attach to the frame or require weld review?",
+      "input": "Version, document, active configuration and stamp, project ID, path and revision, and proposed modes by group ID",
+      "output": "Eligible groups, connection issues, saved modes, changed IDs, remaining weld review, missing fastener children and revision hashes",
+      "source": "beamng.cad/Preparation/AttachmentModes.cs",
+      "milestone": "frame-attachment-batch",
+      "acceptance": "Compare all saved modes through Save all and a public client, including duplicate labels and hidden rows. Refuse unsupported modes, stale owners or conflicting supports without changing the project or backup."
+    },
+    {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
       "state": "available",

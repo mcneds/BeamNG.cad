@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T13:13:35Z",
-  "next": "Compare frame attachment decisions by group and check saved support paths. Trace the 83 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T13:34:55Z",
+  "next": "Compare the saved workstation settings and build directory across entry points. Trace the 80 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -440,6 +440,13 @@
       "acceptance": "Compare inspection, zoom, assignment and saved classifications through the component, spring and rack entry points and a public client. Preserve IDs and unchanged scans. Refuse invalid ownership and stale revisions without changing the project or backup.",
       "evidence": "evidence/member-classification.json",
       "evidenceSha256": "afb6a11389df65051a9b16a337bf05beb7a302f597f6856ed12f3515c6ffd8e9"
+    },
+    {
+      "id": "frame-attachment-batch",
+      "label": "Review and save frame attachment decisions together",
+      "acceptance": "Compare all saved modes through Save all and a public client, including duplicate labels and hidden rows. Refuse unsupported modes, stale owners or conflicting supports without changing the project or backup.",
+      "evidence": "evidence/frame-attachment-batch.json",
+      "evidenceSha256": "340a12406cd61c547d6dfc2e0164541a3ac9cf0c3a159637ad045c829cd612ea"
     },
     {
       "id": "driveline-datums",

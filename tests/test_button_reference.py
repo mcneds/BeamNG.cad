@@ -457,6 +457,23 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("ComponentAssignments.Physical(", ".Save(", "File.Replace(", "File.Write", "JsonFile.Write("):
             self.assertNotIn(bypass, handler)
 
+    def test_frame_attachment_drafts_and_fastener_parameters_have_separate_owners(self):
+        buttons = {row["id"]: row for row in self.buttons}
+        self.assertEqual(buttons["frame-attachments"]["operations"], ["frame.inspectAttachments"])
+        self.assertEqual(buttons["save-all"]["operations"], ["frame.saveAttachments"])
+        self.assertEqual(buttons["fastener-settings"]["coverage"], "interface")
+        editor = (UI / "ComponentWorkflow.AttachmentChecklist.cs").read_text(encoding="utf-8-sig")
+        self.assertIn("AttachmentModes.Inspect(app,", editor)
+        self.assertIn("LastAttachmentSave = AttachmentModes.Save(review, choices)", editor)
+        self.assertIn("project.AcceptFrameAttachments(LastAttachmentSave)", editor)
+        for bypass in ("PersistProject(", ".Save()", ".FrameAttachment =", ".WeldReviewFingerprint =", "File.Write"):
+            self.assertNotIn(bypass, editor)
+        fasteners = (UI / "FastenerEditor.cs").read_text(encoding="utf-8-sig")
+        toggle = fasteners.split("settings.Click +=", 1)[1].split("};", 1)[0]
+        self.assertIn("advanced.Visible = !advanced.Visible;", toggle)
+        self.assertNotIn("SaveRequested", toggle)
+        self.assertIn("save.Click += (sender, args) => SaveRequested?.Invoke()", fasteners)
+
     def test_moving_body_commands_share_the_inspection_and_member_save(self):
         for operation, ids in {
             "member.inspect": {"moving-pieces-split-for-mates", "set-up-coilover-parts-and-springs",
