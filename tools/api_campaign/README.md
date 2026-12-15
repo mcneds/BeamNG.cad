@@ -111,7 +111,12 @@ Offline vehicle inputs, native capture and the headless variant sweep combine mu
 
 Run `Test-ProjectRemoval.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` on
 a private Windows PowerShell STA desktop with a registration-disabled build.
-Check the three receipts, selected IDs, saved and backup bytes. Verify a
+Check the three receipts, selected IDs, saved and backup bytes. Compare
+the surviving group's physical and appearance references, body ID, source
+documents and configurations with the original after each caller. Filter to
+two groups and rename the second out of the filter. Click Remove component
+and accept the pending edit. Require only the rename to persist, with both
+groups, their points and their fasteners intact. Verify a
 bound automatic point survives removing its fastener and that removing
 the point itself is refused. The same fixture opens both copied-body
 confirmations and accepts and cancels each. This exercises the decision

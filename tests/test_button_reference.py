@@ -483,6 +483,10 @@ class ButtonReferenceTests(unittest.TestCase):
         workflow = (UI / "ComponentWorkflow.cs").read_text(encoding="utf-8-sig")
         mounts = (UI / "ComponentWorkflow.Attachments.cs").read_text(encoding="utf-8-sig")
         self.assertIn("ProjectRemoval.Apply(review,kind,selected,cancel.Token)", workflow)
+        dispatch = workflow.split("private void RunRemoval(", 1)[1].split("private string[] ConnectionTarget", 1)[0]
+        self.assertLess(dispatch.index("var requested=targets()"), dispatch.index("Run(()=>"))
+        self.assertLess(dispatch.index("!requested.SequenceEqual(targets())"), dispatch.index("return action()"))
+        self.assertEqual(ADAPTERS.count("=> RunRemoval("), 3)
         self.assertIn('RemoveSaved("component",', workflow)
         self.assertIn('RemoveSaved("connection",', workflow)
         self.assertIn('RemoveSaved("anchors",', mounts)

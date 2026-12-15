@@ -67,13 +67,57 @@ public static class RemovalCheck
         return new {Id=id,Name="Same fastener",Template="breakable_fastener",AnchorA=a,AnchorB=b};
     }
 
+    static object Pick(string reference)
+    {
+        return new {Kind="body",Name="Component-1",Reference=reference,ComponentReference="AA=="};
+    }
+    static string BodyId(string reference)
+    {
+        return "body_"+Hash(Encoding.UTF8.GetBytes("AA==|"+reference)).Substring(0,24);
+    }
+    static Dictionary<string,object> Group(byte[] bytes,string id)
+    {
+        var saved=Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(bytes).TrimStart((char)0xfeff));
+        return ((System.Collections.IEnumerable)saved["Components"]).Cast<Dictionary<string,object>>()
+            .Single(c=>(string)c["Id"]==id);
+    }
+    static string References(byte[] bytes)
+    {
+        var project=Json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(bytes).TrimStart((char)0xfeff));
+        var points=((System.Collections.IEnumerable)project["Anchors"]).Cast<Dictionary<string,object>>()
+            .Select(p=>new[]{p["Id"],p["ComponentId"]}).ToArray();
+        var fasteners=((System.Collections.IEnumerable)project["Connections"]).Cast<Dictionary<string,object>>()
+            .Select(c=>new[]{c["Id"],c["AnchorA"],c["AnchorB"]}).ToArray();
+        return Json.Serialize(new{points,fasteners});
+    }
+    static string Assignment(byte[] bytes,string id)
+    {
+        var group=Group(bytes,id);
+        string[] fields={"Id","Configuration","CadSourceDocument","AppearanceConfiguration","AppearanceSourceDocument"};
+        var rows=fields.Select(k=>(string)group[k]).ToList();
+        foreach(var key in new[]{"Selections","AppearanceSelections"})
+        {
+            var pick=((System.Collections.IEnumerable)group[key]).Cast<Dictionary<string,object>>().Single();
+            foreach(var field in new[]{"Kind","Name","Reference","ComponentReference"})rows.Add((string)pick[field]);
+        }
+        var body=((System.Collections.IEnumerable)group["BodyIds"]).Cast<string>().Single();
+        Require(rows.All(r=>!string.IsNullOrEmpty(r)) && rows[7]!=rows[11] && body==BodyId(rows[7]),
+            "missing physical or appearance ownership "+id);
+        rows.Add(body);
+        return Json.Serialize(rows);
+    }
+
     static string Prepare(MaterialAssemblyFixture cad)
     {
         var path=cad.Document+".beamng-project.json";
         File.WriteAllText(path,Json.Serialize(new{
             SourceDocument=cad.Document,Version=4,Identity=new{id=ProjectId,@namespace="removal_11223344"},
             Components=new[]{"group","other"}.Select(id=>new{Id=id,Name="Accessory",Template="bulk",
-                MvpRole="accessory",Configuration="Default",CadSourceDocument=cad.Document,MassPolicy="cad"}).ToArray(),
+                MvpRole="accessory",Configuration="Default",CadSourceDocument=cad.Document,MassPolicy="cad",
+                Selections=new[]{Pick(id=="group"?"AQ==":"Ag==")},
+                BodyIds=new[]{BodyId(id=="group"?"AQ==":"Ag==")},
+                AppearanceConfiguration="Appearance",AppearanceSourceDocument=cad.Document,
+                AppearanceSelections=new[]{Pick(id=="group"?"Aw==":"BA==")}}).ToArray(),
             Anchors=new[]{Anchor("a","group",true),Anchor("b","group",false),Anchor("c","group",false),
                 Anchor("shared","other",true),Anchor("manual","other",false)},
             Connections=new[]{Connection("one","shared","a"),Connection("two","shared","b"),
@@ -116,6 +160,8 @@ public static class RemovalCheck
         var ids=kind=="component"?new[]{"group"}:kind=="connection"?new[]{"one"}:new[]{"a","c"};
         var result=ProjectRemoval.Apply(review,kind,ids,CancellationToken.None);
         var expected=File.ReadAllBytes(path);
+        var originalAssignment=Assignment(original,"other");
+        Require(Assignment(expected,"other")==originalAssignment,"client changed retained assignment "+kind);
         Require(result.Version==1 && result.Operation=="project.removeSelection" && result.SavedProjectSha256==Digest(path) &&
             result.InputProjectSha256==Digest(path+".bak") && result.ProjectId==ProjectId && result.CleanupPending.Length==0 &&
             string.Join(",",result.ComponentIds)==(kind=="component"?"group":"") &&
@@ -159,10 +205,63 @@ public static class RemovalCheck
             Require(actual!=null,((Control)Field(editor,"status")).Text);
             Require(Json.Serialize(result)==Json.Serialize(actual) && expected.SequenceEqual(File.ReadAllBytes(path)) &&
                 original.SequenceEqual(File.ReadAllBytes(path+".bak")),"project, backup or receipt differs "+kind);
+            Require(Assignment(File.ReadAllBytes(path),"other")==originalAssignment,
+                "editor changed surviving physical or appearance ownership "+kind);
             File.WriteAllText(Path.Combine(folder,kind+".receipt.json"),Json.Serialize(result));
         }
         Console.WriteLine("PASS "+kind+" production button, public client, reopened project and backup");
     }
+    [DllImport("user32.dll")] static extern IntPtr GetActiveWindow();
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr window,StringBuilder text,int size);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window,uint message,IntPtr w,IntPtr l);
+
+    static void FilteredRename(MaterialAssemblyFixture cad,string folder)
+    {
+        var path=Prepare(cad);
+        File.WriteAllText(path,File.ReadAllText(path).Replace("Accessory","Spotlight"));
+        var before=File.ReadAllBytes(path);
+        var settings=New("UI.ExporterSettings",Path.Combine(folder,"rename.xml"));
+        using(var editor=(Form)New("UI.ComponentWorkflow",cad.App,cad.App.ActiveDoc,settings))
+        {
+            editor.Show();Application.DoEvents();
+            Call(editor,"ShowStage","Components");
+            var list=(ListBox)Field(editor,"components");
+            ((TextBox)Field(editor,"componentSearch")).Text="Spotlight";
+            Require(list.Items.Count==2,"filtered fixture needs two matches");
+            list.SelectedIndex=1;
+            Application.DoEvents();
+            Require((string)Field(list.SelectedItem,"Id")=="other","wrong original target");
+            ((TextBox)Field(editor,"componentName")).Text="Renamed";
+            bool accepted=false;
+            using(var timer=new System.Windows.Forms.Timer{Interval=40})
+            {
+                timer.Tick+=(s,e)=>{
+                    var window=GetActiveWindow();
+                    var title=new StringBuilder(100);
+                    GetWindowText(window,title,100);
+                    if(title.ToString()!="Pending component changes")return;
+                    timer.Stop();
+                    accepted=PostMessage(window,0x111,new IntPtr(6),IntPtr.Zero);
+                };
+                timer.Start();
+                Click(editor,Children(editor).OfType<Button>().Single(b=>b.Text=="Remove component"));
+            }
+            Application.DoEvents();
+            var after=File.ReadAllBytes(path);
+            Require(accepted && list.Items.Count==1 && (string)Field(list.SelectedItem,"Id")=="group" &&
+                Get(editor,"LastRemoval")==null && ((Control)Field(editor,"status")).Text.Contains("changed_selection"),
+                "filtered rename changed target: "+((Control)Field(editor,"status")).Text);
+            Require((string)Group(after,"other")["Name"]=="Renamed" &&
+                (string)Group(after,"group")["Name"]=="Spotlight" &&
+                References(before)==References(after) &&
+                Assignment(before,"group")==Assignment(after,"group") &&
+                Assignment(before,"other")==Assignment(after,"other") &&
+                File.ReadAllBytes(path+".bak").SequenceEqual(before) && cad.Writes==0,
+                "expected only the accepted rename");
+        }
+        Console.WriteLine("PASS filtered rename refused fallback removal and preserved both assignments");
+    }
+
     static void StaleEditor(MaterialAssemblyFixture cad,string folder)
     {
         var path=Prepare(cad);
@@ -231,6 +330,7 @@ public static class RemovalCheck
             var cad=new MaterialAssemblyFixture(folder,sta.Handle);
             File.WriteAllText(cad.Document,"assembly");
             foreach(var kind in new[]{"component","connection","anchors"})Compare(cad,folder,kind);
+            FilteredRename(cad,folder);
             StaleEditor(cad,folder);
             Refusals(cad,folder);
         }

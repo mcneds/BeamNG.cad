@@ -685,6 +685,41 @@ namespace BeamNG.Cad.UI
         }
         internal ProjectRemovalReceipt LastRemoval { get; private set; }
 
+        // Saving a draft can refilter the lists and select a different row.
+        // Bind the click to the original project, group and selected owners.
+        private void RunRemoval(Func<Task> action,Func<string[]> targets)
+        {
+            if(cancel!=null)return;
+            LastRemoval=null;
+            if(project?.Identity==null)
+            {
+                status.Text="Open a saved project before removing an item.";
+                return;
+            }
+            var path=project.FilePath;
+            var identity=project.Identity.Id;
+            var vehicle=project.Identity.Namespace;
+            var owner=Selected?.Id;
+            var requested=targets();
+            if(requested.Length==0 || string.IsNullOrEmpty(requested[0]))
+            {
+                status.Text="Select the saved item to remove.";
+                return;
+            }
+            Run(()=>{
+                if(project.FilePath!=path || project.Identity.Id!=identity || project.Identity.Namespace!=vehicle ||
+                    Selected?.Id!=owner || !requested.SequenceEqual(targets()))
+                    throw new InvalidOperationException("changed_selection: the draft changed the selection. Select the intended item and remove it again.");
+                return action();
+            });
+        }
+
+        private string[] ConnectionTarget() => connections.SelectedItem is MountConnection connection
+            ? new[]{connection.Id,connection.AnchorA,connection.AnchorB} : Array.Empty<string>();
+
+        private string[] MountTargets() => anchors.SelectedItems.Cast<MountAnchor>()
+            .SelectMany(point=>new[]{point.Id,point.ComponentId}).ToArray();
+
         private Task RemoveComponent()
         {
             LastRemoval=null;

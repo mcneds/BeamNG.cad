@@ -845,7 +845,10 @@ The one-group thickness shortcut opens the physical editor separately.
 ## Remove a group, CAD points or a fastener
 
 Review the project with `SavedProjectOpening.Open`. Use the stable IDs in the
-reviewed project even when several rows show the same label.
+reviewed project even when several rows show the same label. The editor
+records the selected IDs before resolving pending edits. If a saved rename
+changes the filtered selection, `changed_selection` leaves the rename in
+place and stops the removal. Select the intended item again.
 
 ```csharp
 var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
