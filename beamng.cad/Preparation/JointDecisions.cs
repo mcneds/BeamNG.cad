@@ -113,7 +113,7 @@ namespace BeamNG.Cad.Preparation
                 {
                     if (joint.Kind != "prismatic" && joint.Kind != "revolute" ||
                         !(joint.Minimum < joint.Maximum) || double.IsInfinity(joint.Minimum) || double.IsInfinity(joint.Maximum))
-                        throw new InvalidOperationException("invalid_limits: rescan a single translation or rotation with ordered, finite limits.");
+                        throw InvalidLimits();
                     receipt.MinimumSI = joint.Minimum;
                     receipt.MaximumSI = joint.Maximum;
                 }
@@ -136,6 +136,9 @@ namespace BeamNG.Cad.Preparation
             });
         }
 
+        private static InvalidOperationException InvalidLimits() =>
+            new InvalidOperationException("invalid_limits: rescan one matching distance limit in metres or angle limit in radians with finite, ordered bounds.");
+
         private static void ReviewOwners(VehicleProject project, JointWorkspace workspace, JointDefinition joint,
             string document, string configuration, int stamp, bool scanned, bool approving)
         {
@@ -157,6 +160,10 @@ namespace BeamNG.Cad.Preparation
                     string.IsNullOrWhiteSpace(workspace.ScanHash) || string.IsNullOrWhiteSpace(joint.SourceHash) ||
                     joint.MateIds.Count == 0 || joint.MateIds.Distinct().Count() != joint.MateIds.Count)
                     throw new InvalidOperationException("stale_scan: scan native mates again in the active assembly and configuration.");
+                bool Parent(NativeMateEntity e) => e.ComponentId == parent.Id && e.MemberId == parentMember;
+                bool Child(NativeMateEntity e) => e.ComponentId == child.Id && e.MemberId == childMember;
+                bool Limit(NativeMateRecord m) => m.HasLimits || m.Type == "LIMITANGLE" || m.Type == "LIMITDISTANCE";
+                int limits = 0;
                 foreach (var id in joint.MateIds)
                 {
                     var mate = Unique(workspace.Mates, m => m.Id, id, "mate");
@@ -172,14 +179,28 @@ namespace BeamNG.Cad.Preparation
                             s.Kind == "component" && s.Reference == entity.ComponentReference)).Take(2).ToArray();
                         if (string.IsNullOrEmpty(entity.ComponentReference) || owners.Length != 1 || owners[0] != owner)
                             throw WrongOwner();
-                        if (entity.MemberId != null && !workspace.Members.Any(m => m.Id == entity.MemberId &&
-                            m.ComponentId == owner.Id && m.ComponentReference == entity.ComponentReference)) throw WrongOwner();
+                        var members = workspace.Members.Where(m => m.ComponentReference == entity.ComponentReference).ToArray();
+                        if (members.Length > 1 || members.SingleOrDefault()?.Id != entity.MemberId ||
+                            members.Length == 1 && (string.IsNullOrWhiteSpace(entity.MemberId) || members[0].ComponentId != owner.Id))
+                            throw WrongOwner();
                     }
-                    bool Parent(NativeMateEntity e) => e.ComponentId == parent.Id && e.MemberId == parentMember;
-                    bool Child(NativeMateEntity e) => e.ComponentId == child.Id && e.MemberId == childMember;
                     if (!mate.Entities.Any(Parent) || !mate.Entities.Any(Child) ||
                         mate.Entities.Any(e => !Parent(e) && !Child(e))) throw WrongOwner();
+                    if (approving && Limit(mate))
+                    {
+                        ++limits;
+                        if (!mate.HasLimits || !joint.HasLimits ||
+                            !(joint.Kind == "prismatic" && mate.Type == "LIMITDISTANCE" ||
+                              joint.Kind == "revolute" && mate.Type == "LIMITANGLE") ||
+                            mate.Minimum != joint.Minimum || mate.Maximum != joint.Maximum)
+                            throw InvalidLimits();
+                    }
                 }
+                // The worker groups every active constraint on the same pair of moving owners.
+                if (approving && (limits != (joint.HasLimits ? 1 : 0) ||
+                    workspace.Mates.Any(m => !m.Suppressed && !m.PositioningOnly && !joint.MateIds.Contains(m.Id) &&
+                        Limit(m) && m.Entities.Any(Parent) && m.Entities.Any(Child))))
+                    throw InvalidLimits();
             }
         }
 
@@ -314,10 +335,10 @@ namespace BeamNG.Cad.Preparation
                     foreach (var mate in workspace.Mates.Where(m => receipt.MateIds.Contains(m.Id)))
                         foreach (var entity in mate.Entities)
                         {
-                            if (string.IsNullOrEmpty(entity.Reference) ||
-                                refs.TryGetValue(entity.Reference, out var existing) && existing != entity.ComponentReference)
+                            if (string.IsNullOrEmpty(entity.RootReference) ||
+                                refs.TryGetValue(entity.RootReference, out var existing) && existing != entity.SelectionComponentReference)
                                 throw new InvalidOperationException("missing_geometry: rescan the joint references in the active assembly.");
-                            refs[entity.Reference] = entity.ComponentReference;
+                            refs[entity.RootReference] = entity.SelectionComponentReference;
                         }
                     if (Finite(joint.Center)) receipt.CenterMetres = joint.Center;
                 }
@@ -352,7 +373,8 @@ namespace BeamNG.Cad.Preparation
                     remaining.Remove(Convert.ToBase64String(key));
                     var component = manager.GetSelectedObjectsComponent4(index, -1);
                     var actual = component == null ? null : model.Extension.GetPersistReference3(component) as byte[];
-                    if ((actual == null ? null : Convert.ToBase64String(actual)) != occurrence) throw WrongOwner();
+                    if (component != null && (actual == null || actual.Length == 0) ||
+                        (actual == null ? null : Convert.ToBase64String(actual)) != occurrence) throw WrongOwner();
                 }
                 context.VerifyContext();
                 context.VerifyPin();

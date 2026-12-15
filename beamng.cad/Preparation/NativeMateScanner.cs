@@ -24,6 +24,19 @@ namespace BeamNG.Cad.Preparation
             var bytes=doc.Extension.GetPersistReference3(entity) as byte[];
             return bytes?.Length>0?Convert.ToBase64String(bytes):null;
         }
+        internal static void CaptureSelection(NativeMateEntity target, ModelDoc2 root, Component2 placement,
+            Component2 occurrence, object geometry)
+        {
+            // Map before tracing the physical owner. An assembly datum can belong to
+            // ground while its selected geometry has no component in that assembly.
+            var selected = occurrence ?? placement;
+            var occurrenceKey = Reference(root,selected);
+            if (selected != null && occurrenceKey == null) return;
+            var mapped = placement == null ? geometry : placement.GetCorresponding(geometry);
+            target.RootReference = Reference(root,mapped);
+            target.SelectionComponentReference = occurrenceKey;
+        }
+
         private static string Hash(string value)
         {using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-","").ToLowerInvariant();}
         private static string GeometryKind(object value)
@@ -184,9 +197,11 @@ namespace BeamNG.Cad.Preparation
                             for(var index=0;index<mate.GetMateEntityCount();index++)
                             {
                                 var entity=mate.MateEntity(index);var component=entity.ReferenceComponent as Component2;
-                                if(placement!=null && component!=null)byName.TryGetValue(placement.Name2+"/"+component.Name2,out component);
+                                if(placement!=null && component!=null && !byName.TryGetValue(placement.Name2+"/"+component.Name2,out component))
+                                    throw new InvalidOperationException("Resolve the nested occurrence and scan its mates again.");
+                                var geometricOccurrence=component;
                                 var componentRef=Reference(model,component);
-                                var owners=project.Components.Where(c=>c.Selections.Any(s=>s.ComponentReference==componentRef||s.Kind=="component"&&s.Reference==componentRef)).ToArray();
+                                var owners=project.Components.Where(c=>componentRef!=null && c.Selections.Any(s=>s.ComponentReference==componentRef||s.Kind=="component"&&s.Reference==componentRef)).ToArray();
                                 if(owners.Length==0)
                                 {
                                     var traced=TraceOwner(entity.Reference);
@@ -201,10 +216,12 @@ namespace BeamNG.Cad.Preparation
                                 var member=project.JointWorkspace.Members.SingleOrDefault(m=>m.ComponentReference==componentRef);
                                 var mappedPoint=Map(parameters,placement?.Transform2,false);
                                 var mappedAxis=parameters.Length>=6?Map(parameters.Skip(3).ToArray(),placement?.Transform2,true):null;
-                                record.Entities.Add(new NativeMateEntity {ComponentId=owners[0].Id,MemberId=member?.Id,
+                                var captured=new NativeMateEntity {ComponentId=owners[0].Id,MemberId=member?.Id,
                                     ComponentReference=componentRef,Reference=Reference(scope,entity.Reference),Kind=kind,
                                     Point=mappedPoint,Axis=mappedAxis,AxisSites=AxisSites(entity.Reference,component,placement?.Transform2,mappedPoint,mappedAxis),
-                                    Radius=parameters.Length>6?parameters[6]:0});
+                                    Radius=parameters.Length>6?parameters[6]:0};
+                                CaptureSelection(captured,model,placement,geometricOccurrence,entity.Reference);
+                                record.Entities.Add(captured);
                             }
                         }
                         catch(Exception e){record.Issue=e.Message;}

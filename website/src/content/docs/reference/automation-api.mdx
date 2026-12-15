@@ -696,12 +696,17 @@ Recapturing replaces the binding with a direct point. A private mount retains
 its ID. Release other references before replacing a shared mount. Approval
 checks the joint owners and active mate scan. Compare the centre in metres,
 axis, member IDs and limits in metres for translation or radians for rotation.
+For a limited scan the bounds must match exactly one active limit mate
+of that kind. Rescan if an occurrence now belongs to a different moving member.
 Approval leaves the choice of hardpoint binding to you.
 
 To highlight a saved request, joint or panel, pass its ID to
 `JointBindings.Show(app, review, document, configuration, stamp, entry, token)`.
 Use `panel:` followed by the group ID for a physical assignment. Inspect
 `SelectedCount`, the metre position if available, and `Assignment` for a group.
+Nested mate geometry uses the root assembly reference for that occurrence.
+A grounded assembly datum has no selected component even when its constraint
+belongs to the frame. Rescan records without root references.
 A failed second selection restores the original items and selection marks.
 
 For **Save parameters**, pass the reopened project and the complete table of

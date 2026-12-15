@@ -264,8 +264,15 @@ persistent references. Capture the same two points, approve the scanned
 joint and replace the non-rack table by each route, reopening after each save.
 Compare point and motion in SI units, component, member, mate and binding IDs,
 effective parameters, saved and backup hashes, and receipts. Highlight a
-captured point, a mate pair and a physical group. Verify exact occurrences,
-zoom, and restoration of a marked selection after one entity fails. Rebuild the model
+captured point, a mate pair and a physical group. Repeat with two placements
+of the same subassembly and a grounded assembly datum. Confirm each nested
+selection resolves in the intended instance and the datum selects assembly
+geometry while its physical owner remains the fixed frame. Rescan older
+records that lack root references. Verify zoom and restoration of a marked
+selection after one entity fails. Test one scanned angular limit in radians
+on a hinge and one distance limit in metres on a slider. Swap the limit types,
+change the bounds, add a second limit and reassign one occurrence to a moving
+member without rescanning. Both routes must refuse each edit. Rebuild the model
 between scan and approval, then try a shared mount and a foreign selection.
 Require actionable refusals and unchanged project, backup and CAD. Exercise
 hover and F1 on each control and verify the operation and reverse links.

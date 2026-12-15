@@ -74,6 +74,44 @@ public static class JointDecisionCheck
     static string Prepare(MaterialAssemblyFixture cad,string mode)
     {
         var path=cad.Document+".beamng-project.json";
+        cad.GroundedHighlight=mode=="ground";
+        bool nested=mode=="nested";
+        var members=new List<object>();
+        if(mode=="member" || mode=="unrecorded" || mode=="duplicateMember")
+            members.Add(new {Id="housing",ComponentId="left",ComponentReference="AA==",BodyIds=new[]{Body("AQ==")}});
+        if(mode=="duplicateMember")
+            members.Add(new {Id="carrier",ComponentId="left",ComponentReference="AA==",BodyIds=new[]{Body("AQ==")}});
+        var entities=new List<object>();
+        for(int slot=0;slot<2;slot++)
+        {
+            var mapped=New("Preparation.NativeMateEntity");
+            // Two placements of the same local datum have different root references.
+            var method=TypeOf("Preparation.NativeMateScanner").GetMethod("CaptureSelection",BindingFlags.NonPublic|BindingFlags.Static);
+            var geometry=cad.Datums[slot*3];
+            method.Invoke(null,new object[]{mapped,cad.App.ActiveDoc,nested?cad.Placement(geometry):null,
+                slot==0 && cad.GroundedHighlight?null:cad.Occurrences[slot],nested?cad.Datums[2]:geometry});
+            Require((string)Field(mapped,"RootReference")== (slot==0?"CQ==":"DA=="),"occurrence mapping");
+            entities.Add(new { ComponentId=slot==0 || mode=="mispaired"?"left":"right",
+                Reference=nested?"Cw==":(slot==0?"CQ==":"DA=="),
+                RootReference=mode=="oldScan"?null:Field(mapped,"RootReference"),
+                SelectionComponentReference=Field(mapped,"SelectionComponentReference"),
+                ComponentReference=slot==0 || mode=="ambiguous"?"AA==":"BQ==",
+                MemberId=slot==0 && mode=="member"?"housing":null });
+        }
+        var mates=new List<object>{new {Id="pin",Name="Pin",PositioningOnly=mode=="ignored",
+            Type=mode=="wrongAngle"?"CONCENTRIC":"HINGE",LockRotation=mode=="wrongAngle",Entities=entities}};
+        var ids=new List<string>{"pin"};
+        if(mode!="missingLimit")
+        {
+            mates.Add(new {Id="stop",Name="Stop",Type=mode=="wrongDistance"?"LIMITDISTANCE":"LIMITANGLE",
+                HasLimits=mode!="flag",Minimum=-.5,Maximum=mode=="mismatch"?.5:.75,Entities=entities});
+            ids.Add("stop");
+        }
+        if(mode=="extra" || mode=="unlisted")
+        {
+            mates.Add(new {Id="extra",Name="Extra",Type="LIMITANGLE",HasLimits=true,Minimum=-.5,Maximum=.75,Entities=entities});
+            if(mode=="extra")ids.Add("extra");
+        }
         File.WriteAllText(path,Json.Serialize(new {
             Version=4, SourceDocument=cad.Document, Identity=new {id=Owner,@namespace="joint_11223344"},
             Components=new[]{Group(cad.Document,"left","fl_spring_damper","AQ=="),
@@ -86,14 +124,11 @@ public static class JointDecisionCheck
                 ScanDocument=cad.Document,ScanHash="managed",
                 Parameters=new[]{new {Key="rack_half_travel_m",Value=.04},new {Key="previous",Value=4.0}},
                 Bindings=new[]{new {ComponentId="left",Request=Target,AnchorId="mount",Status="resolved",Point="anchor"}},
-                Members=new[]{new {Id="housing",ComponentId="left",ComponentReference="AA==",BodyIds=new[]{Body("AQ==")}}},
-                Mates=new[]{new {Id="pin",Name="Pin",PositioningOnly=mode=="ignored",
-                    Entities=new[]{new {ComponentId="left",Reference="CQ==",ComponentReference="AA==",MemberId=mode=="member"?"housing":null},
-                        new {ComponentId=mode=="mispaired"?"left":"right",Reference="DA==",ComponentReference=mode=="ambiguous"?"AA==":"BQ==",MemberId=(string)null}}}},
+                Members=members,Mates=mates,
                 Joints=new[]{new {Id="pivot",Name="Fixture pivot",Parent="left",Child="right",Status=mode=="member"?"needs_repair":"review",
                     ParentMember=mode=="member"?"housing":"left",ChildMember="right",
-                    HasLimits=true,Minimum=-.5,Maximum=mode=="limits"?-.5:.75,
-                    Kind="revolute",Source="mates",SourceHash="source",MateIds=new[]{"pin"},
+                    HasLimits=mode!="omitted",Minimum=-.5,Maximum=mode=="limits"?-.5:.75,
+                    Kind=mode=="wrongAngle"?"prismatic":"revolute",Source="mates",SourceHash="source",MateIds=ids,
                     Center=new[]{.02,.05,.1},Axis=new[]{0,mode=="zero"?0:1,0}}}
             }
         }));
@@ -154,7 +189,7 @@ public static class JointDecisionCheck
                 receipt.PreviousStatus==(mode=="member"?"needs_repair":"review") &&
                 receipt.ParentMember==(mode=="member"?"housing":"left") && receipt.ChildMember=="right" &&
                 receipt.Kind=="revolute" && receipt.MinimumSI==-.5 && receipt.MaximumSI==.75 &&
-                receipt.CenterMetres.SequenceEqual(new[]{.02,.05,.1}) && receipt.MateIds.Single()=="pin","approval metadata");
+                receipt.CenterMetres.SequenceEqual(new[]{.02,.05,.1}) && receipt.MateIds.SequenceEqual(new[]{"pin","stop"}),"approval metadata");
             else Require(receipt.ParametersSI.Count==2 && receipt.ParametersSI["rack_half_travel_m"]==.04 &&
                 receipt.ParametersSI["shaft.left.plunge_m"]==.015,"accepted SI parameters");
         }
@@ -183,6 +218,29 @@ public static class JointDecisionCheck
             File.WriteAllText(Path.Combine(folder,mode+".receipt.json"),Json.Serialize(actual));
         }
         Console.WriteLine("PASS "+mode+" production and public client, input, saved project and backup");
+    }
+
+    static void RefuseApproval(MaterialAssemblyFixture cad,string folder,string mode,string code)
+    {
+        var path=Prepare(cad,mode);
+        var pin=Digest(path)+Digest(path+".bak");
+        Reject(()=>Client(cad,SavedProjectOpening.Open(path),mode),code);
+        Require(pin==Digest(path)+Digest(path+".bak"),"client refusal changed "+mode);
+        using(var editor=(Form)New("UI.ComponentWorkflow",cad.App,cad.App.ActiveDoc,New("UI.ExporterSettings",Path.Combine(folder,mode+".xml"))))
+        {
+            editor.Show();Application.DoEvents();
+            Call(editor,"ShowStage","Joints");
+            var panel=(Control)Field(editor,"jointsPanel");
+            var list=(ListBox)panel.Controls.Find("JointRequests",true).Single();
+            list.SelectedItem=list.Items.Cast<object>().Single(r=>Equals(Field(r,"Id"),"pivot"));
+            Application.DoEvents();
+            Click(editor,(Button)Field(panel,"approveAction"));
+            Pump(()=>Field(editor,"cancel")==null);
+            var message=((Control)Field(editor,"status")).Text;
+            Require(Get(editor,"LastJointDecision")==null && message.Contains(code),mode+" editor: "+message);
+        }
+        Require(pin==Digest(path)+Digest(path+".bak"),"editor refusal changed "+mode);
+        Console.WriteLine("PASS editor and client refused "+mode);
     }
 
     static void Selection(MaterialAssemblyFixture cad,string folder,string entry,string name)
@@ -252,7 +310,15 @@ public static class JointDecisionCheck
                 Reject(()=>Client(cad,review,code),(code=="mispaired"||code=="ambiguous")?"wrong_owner":code=="limits"?"invalid_limits":code=="ignored"?"inactive_mate":code=="stale"?"stale_scan":code=="zero"?"invalid_geometry":"shared_datum");
                 Require(before==Digest(path)+Digest(path+".bak"),"refusal changed "+code);
             }
+            foreach(var mode in new[]{"wrongDistance","wrongAngle","missingLimit","extra","unlisted","mismatch","omitted","flag"})
+                RefuseApproval(cad,folder,mode,"invalid_limits");
+            foreach(var mode in new[]{"unrecorded","duplicateMember"})
+                RefuseApproval(cad,folder,mode,"wrong_owner");
+            var oldScan=SavedProjectOpening.Open(Prepare(cad,"oldScan"));
+            Reject(()=>JointBindings.Show(cad.App,oldScan,cad.Document,"Default",12,"pivot",CancellationToken.None),"missing_geometry");
             Selection(cad,folder,"pivot","mate");
+            Selection(cad,folder,"pivot","nested");
+            Selection(cad,folder,"pivot","ground");
             Selection(cad,folder,Target,"anchor");
             Selection(cad,folder,"panel:left","panel");
             cad.PointSelection=new[]{0,1};

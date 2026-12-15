@@ -62,7 +62,9 @@ the behavior of an arbitrary mechanism.
 
 [`joint_contract.validate`](https://github.com/mcneds/BeamNG.cad/blob/main/beamng.cad/FramePipeline/joint_contract.py)
 requires reviewed hardpoint bindings and compatible native axes. Generic native
-travel and angle limits are not converted into physical stops. Use the template's
+travel and angle limits are not converted into physical stops. Approval checks
+that a proposed translation uses the recorded distance bounds in metres and a
+rotation uses the recorded angle bounds in radians. Use the template's
 explicit travel and coilover stops; mark a CAD-only limit positioning-only only
 after review. Unused physical constraints and changed mate signatures stop the
 build. The [mate regression fixtures](https://github.com/mcneds/BeamNG.cad/blob/main/tests/test_joint_authoring.py)

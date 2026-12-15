@@ -70,8 +70,13 @@ rejected.
 
 Use **Highlight CAD** to check the contributing geometry before approving a
 joint. Each occurrence must belong to one physical group. If two groups
-claim it, correct the assignments and rescan. After a rebuild, scan again
-before choosing **Approve joint**.
+claim it, correct the assignments and rescan. Rescan after a rebuild or a
+moving-member change. For a repeated subassembly, check the highlighted
+instance. A grounded assembly datum can select assembly geometry while the
+fixed frame owns the motion constraint. If an older scan lacks root assembly
+references, rescan before highlighting. **Approve joint** checks a scanned
+limit against one contributing mate. Use an angle for rotation and a distance
+for translation.
 
 **Capture selected CAD point** accepts one point or the midpoint of two
 points on the requested group. Replacing a point retains its ID. If another

@@ -2970,7 +2970,7 @@
           "Version 1, saved project opening, active document, configuration, stamp, request ID, joint ID or panel:GROUP and cancellation token"
         ],
         "acceptedProvenance": [
-          "Current captured mount, scanned mate references or physical component assignment"
+          "Current captured mount, scanned root assembly references for the exact occurrences or physical component assignment"
         ],
         "outputs": [
           "Selected geometry and zoom, request or joint identity, mount, mate IDs, selected count and centre in metres when applicable",
@@ -3030,7 +3030,7 @@
         ],
         "acceptedProvenance": [
           "Supported joint with a finite centre, usable axis where applicable and no unresolved issue",
-          "For scanned joints the current scan must contain the contributing mates on the reviewed groups and members."
+          "For scanned joints verify current occurrence and moving member ownership. Each limited motion requires exactly one matching active angle or distance limit with identical bounds."
         ],
         "outputs": [
           "Status transition, component and member IDs, mate IDs and source hashes, joint kind, centre in metres, axis and applicable limits in metres or radians, project SHA-256 digests and pending cleanup"
