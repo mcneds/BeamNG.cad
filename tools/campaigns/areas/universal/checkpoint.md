@@ -2,13 +2,17 @@
 
 ## Current decision
 
-The shared seat-camera fields work on the sealed Roadster without SolidWorks. Saving and reopening at 400 mm and 650 mm moved the packaged camera up exactly 250 mm with no lateral displacement. Keep the shared control and move on to component selection in the standalone 3D workspace.
+Use the standalone Windows workspace for prepared captures. The tree and 3D view select the same physical group. The shared camera panel accepts the highlighted component only after **Use selected component**. A side panel keeps picking available during edits and avoids the background desktop's modal dialog restriction.
 
 ## Next outcome
 
-Load the prepared Roadster in an interop-free Windows executable. Select, hide and highlight components by stable ID in both the tree and viewport, then open the same seat editor. Verify all 33 components and 62 STL files, a duplicate display name and a missing owner. Preserve the native add-in selection path. Raw import remains a later check.
+Pick named points in this workspace. Exercise both directions between the request tree and real 3D markers on the 36 Roadster suspension positions. Include coincident hub and shaft-end markers, a hidden owner and an unknown ID. Require explicit disambiguation and preserve each identity across view changes. Reject a design that silently binds by proximity or label. Follow with neutral STL and CSV intake. Live SolidWorks selection and associative refresh still need native checks.
 
 ## Evidence and resumption
+
+The seat editor landed in [#157](https://github.com/mcneds/BeamNG.cad/pull/157) at `06d9ae80daa95ec5866862826757a7375c710a33`. Against that base the [standalone check](procedure.md#standalone-viewport) loaded 33 components, 62 bodies and 28,224 triangles. The frame highlighted all 16 bodies. The center hit `panel_floor`, disappeared on hide and returned on restore despite duplicate labels. A stale snapshot and a missing geometry binding were refused. Reopening the 400 mm accessory edit from child `01eff4c3028a62b10d4f60b6f20964c3ebe5d7da49acd4adab29c9b57554f762` and cancelling preserved the source. A separate background run drove the executable entry point through the camera panel and saved 650 mm. The packaged camera check again measured [0, 0, 0.25] m.
+
+The add-in built with COM registration disabled. The [hull exporter](../../../documentation_campaign/Export-HullComparison.ps1) produced byte-identical PNGs and scene data on the base and candidate using the Roadster frame and a synthetic triangular OFF. The [software preview check](../../../Test-FramePreview.ps1) stopped at keyboard focus on both revisions. The background desktop denied focus even before the edit. A diagnostic run excluding that assertion passed the remaining checks. Verify input focus on an interactive desktop during native review. Offline results cover display and capture edits only.
 
 At 09f6944385f4a5b5aa675446747f2664a7c85ac0, the [Roadster capture](../../../../tests/fixtures/benchmarks/analytic-roadster-v1/capture.zip) has SHA-256 `9500d0badab949890dc737992dffeaa6ce518df50b180d2bed67e532b907b759`. The [inventory check](procedure.md#roadster-inventory) matches all 36 suspension requests to the selected templates. All 18 left-side coordinates reflect across X = 0. The full definition contains 70 coordinate entries at 66 distinct positions. Four outer halfshaft ends coincide with hubs. These observations justify testing explicit reuse and mirroring. They grant no binding or calibration authority.
 
