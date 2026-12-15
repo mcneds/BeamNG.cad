@@ -73,5 +73,46 @@
       "Cancelled picker without changing the project. Refused wrong owners and identities, wrong version, stale project, unsupported or unreviewed joints, issues, unresolved points, missing opposite and removal of a non-mirror without changing fixture files."
     ],
     "limits": "Saved project bindings only. Native capture, mate resolution and the physical effect in Drive require separate evidence. No live CAD or Drive session ran."
+  },
+  "reviewRegressions": {
+    "applicationRevision": "b5e35615f354ce46d3c1936330ea322fb1bba20e",
+    "base": "a9ae074c6786bd693c49e4824e2073db81772f82",
+    "fixture": "tools/api_campaign/Test-JointBindings.ps1",
+    "run": "api-linked-20261215-002518-609c2408",
+    "assemblySha256": "1bf32edc9a25249ffe2e8a5de77b7e7870999bcbe10d27e3065f8c32d376ada9",
+    "operations": [
+      "joint.bindReviewed",
+      "driveline.bindJoint",
+      "joint.mirrorPoints"
+    ],
+    "controls": [
+      "bind-reviewed-joint",
+      "bind-selected-joint",
+      "bind-joint-centre-and-axis",
+      "mirror-from-opposite-side",
+      "remove-mirrored-point",
+      "mirror-left-to-right",
+      "mirror-right-to-left"
+    ],
+    "receiptSha256": {
+      "add.receipt.json": "42c853b54238a1d95ef1320d74f2e2c12b1dd8041a8eead6a2bd62a142f95408",
+      "rightToLeft.receipt.json": "42c853b54238a1d95ef1320d74f2e2c12b1dd8041a8eead6a2bd62a142f95408",
+      "leftToRight.receipt.json": "4ebd21d013dbe788b1f13f9a0cf43c9ea5a75d92beb4d0483e0d778aaf323bb7",
+      "anchor.receipt.json": "f32c22fda02c04eebab4059446fa4c849a3f67116122504ce42d205482f50b2d",
+      "mirror.receipt.json": "992f5a7ed1317ba88e9f04dbafa5a8f23109c3318a1467938b9b4e8aa8566963",
+      "endpoint.receipt.json": "a1f042ca08e165e1a962c90e10fd6b6f388936523e03282e874f040cb9155323",
+      "center.receipt.json": "3ffdcf0b88f543ff62853cea64a5db7c8e4e8bd1c7435d4bc5845436ec6c2f2b",
+      "remove.receipt.json": "083c84f55fbd33f4715ac890780ded0e8414ec6f539948ce725320ee28c1576e"
+    },
+    "checks": [
+      "Managed assembly fixture on an isolated Windows desktop. Restored the same saved project before the production picker or mirror command and a separate public client. Compared all eight complete serialized receipts, saved bytes and backup hashes. Reopened the project JSON and checked workspace mode and binding IDs.",
+      "Verified the centre in metres [0.002, 0.003, 0.004] and axis [0, 1, 0] for joint centre, retained anchor, retained mirror and driveline endpoint. Checked opposite request, addition, removal and both batch directions. Retained source anchors.",
+      "Cancelled picker without changing the project. Refused wrong owners and identities, wrong version, stale project, unsupported or unreviewed joints, issues, unresolved points, missing opposite and removal of a non-mirror without changing fixture files.",
+      "Reopened all eight submitted snapshots with joint_authoring.resolve_bindings. Checked the reflected X, the new joint centre and the retained sites [0.002, 1, 0.004] m. Resolved the saved endpoint in a complete RWD graph with driveline.resolve and compared the effective member axis [1, 0, 0] with the receipt.",
+      "Rejected off-axis retained and reflected sites, a rigid joint retaining an anchor, an invalidating source rebind, stale members, foreign axis owners and coincident axis points before saving."
+    ],
+    "limits": "Saved project bindings only. Native capture, mate resolution and the physical effect in Drive require separate evidence. No live CAD or Drive session ran.",
+    "supersedes": "The earlier editor and client matched but the original retained anchor and mirror were 0.667248 m off the hinge and failed worker resolution. Use this comparison for the corrected inputs and receipts.",
+    "workerCheckSha256": "b68192f432a89e239d658b868d9e924b50b3c46466591d2adf9eaa46a0a1b3db"
   }
 }
