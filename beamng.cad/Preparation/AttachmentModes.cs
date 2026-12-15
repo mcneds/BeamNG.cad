@@ -189,7 +189,7 @@ namespace BeamNG.Cad.Preparation
                 if(parent==null||!attached.TryGetValue(parent,out var support))continue;
                 if(child!=null&&attached.ContainsKey(child))continue;
                 if(!modes.ContainsKey(parent)&&(child==null||!modes.ContainsKey(child)))continue;
-                throw new InvalidOperationException(support.Name+" � Reassign "+connection.Name+
+                throw new InvalidOperationException(support.Name+" — Reassign "+connection.Name+
                     " to a point on the frame or keep its child fixed or welded.");
             }
         }
