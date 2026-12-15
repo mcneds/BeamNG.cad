@@ -433,7 +433,9 @@ class ButtonReferenceTests(unittest.TestCase):
         frame = (UI / "FrameWorkflow.cs").read_text(encoding="utf-8-sig")
         choose = frame.split("private void ChooseBuildDirectory()", 1)[1].split("private Button AddButton(", 1)[0]
         self.assertIn("WorkstationPreferences.Apply(review, edits)", panel)
-        self.assertIn("WorkstationPreferences.Apply(outputReview,", choose)
+        self.assertIn("var reviewed = outputReview;", choose)
+        self.assertIn("ReferenceEquals(settings, reviewed.Owner)", choose)
+        self.assertIn("WorkstationPreferences.Apply(reviewed,", choose)
         self.assertIn("checkBuildDirectory:true", choose)
         for bypass in (".Save()", "BuildStorage.EnsureDirectory", "File.Write", "settings.FrameOutput="):
             self.assertNotIn(bypass, panel)
