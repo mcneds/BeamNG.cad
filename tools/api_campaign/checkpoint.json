@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T00:11:30Z",
+  "observed": "2026-12-15T00:13:07Z",
   "next": "Compare saved frame registration and selection through the editors and a client. Trace the 114 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -411,7 +411,7 @@
       "label": "Bind a hardpoint to a reviewed joint",
       "acceptance": "Compare reopened binding identities for all three point modes. Reject unsupported joints, incompatible ownership, unresolved references and stale projects. Exercise the separate driveline binding independently.",
       "evidence": "evidence/joint-bind-reviewed.json",
-      "evidenceSha256": "9dfd866d88270632b170ea005ec6cee41e0c455fa9b07b782d1ca38fa7763601"
+      "evidenceSha256": "8b0d2910ad31ea43ed7844765eca985d7bb3e96f3c26905bec71d7ced5d74830"
     },
     {
       "id": "offline-experiments",
