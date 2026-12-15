@@ -554,7 +554,7 @@
         "beamng.cad/Preparation/MountAnchors.cs": "49b1adf8d122055c58a82c94bd786635f8d899c160ccd3f1a3a73bf6f102da96",
         "beamng.cad/Preparation/NativeMateScanner.cs": "f1038ea027c1e6d4a52af6b5f5b1a0587d6fc64c999edabf450ba6999d6fdb6e",
         "beamng.cad/Preparation/TemplateProjectReset.cs": "ee332dd6e24189a8e64d9254359cc05829766d1d20b4d37d450713a96d3c52b5",
-        "beamng.cad/UI/CoiloverPanel.cs": "5e34a52e4a2c6534ad2352b2b08ff4d8b761b5d3fcbc7e7dbd30bacbfaccf32d",
+        "beamng.cad/UI/CoiloverPanel.cs": "528353c2f843e348a881127f97b12306d36b42333f4fd8a4496b3658cfe3e7be",
         "beamng.cad/UI/ComponentWorkflow.AutoConnect.cs": "41bf7c5717cfbef4f9ab22311e243d57815bdab739227812728b7fcbc21f336b",
         "beamng.cad/UI/ComponentWorkflow.Joints.cs": "9cf23051d8daa26a367c38b6bf28f2322214be31e5164ed0305756c3532bddaa",
         "beamng.cad/UI/JointParametersPanel.cs": "02f8d64f8f9a9eb6ef97c9978cf980aea426ab838cda95b5cd0cb849803c5e26",
@@ -688,7 +688,7 @@
       "hashes": {
         "beamng.cad/Preparation/CoiloverAppearance.cs": "e2dceb7267d04b642dee13d03ffa367a67fed5a05e8f8bc17440e85879dd3856",
         "beamng.cad/UI/CoiloverAppearancePanel.cs": "87c9923e9dcd130fad7c285e517ab09458c742c65fb1bf6057706f9312840596",
-        "beamng.cad/UI/CoiloverPanel.cs": "5e34a52e4a2c6534ad2352b2b08ff4d8b761b5d3fcbc7e7dbd30bacbfaccf32d",
+        "beamng.cad/UI/CoiloverPanel.cs": "528353c2f843e348a881127f97b12306d36b42333f4fd8a4496b3658cfe3e7be",
         "beamng.cad/UI/CoiloverProcedurePanel.cs": "a0bea5da59bf1947e3177d6cc70909f619bf66c4016c9dcda4d731765b2e649c",
         "beamng.cad/UI/CoiloverReferenceGuide.cs": "c4a58043e2eece77ecdd465e95526ba634f2766e7d6f1159185c1512dc84fe60",
         "beamng.cad/UI/ComponentWorkflow.Joints.cs": "9cf23051d8daa26a367c38b6bf28f2322214be31e5164ed0305756c3532bddaa",
