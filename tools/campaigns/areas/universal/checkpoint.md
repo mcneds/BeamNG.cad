@@ -10,6 +10,8 @@ Prepare and calibrate from reviewed neutral materials, keep the graph and fixtur
 
 ## Evidence and resumption
 
+Review of [#167](https://github.com/mcneds/BeamNG.cad/pull/167) exposed a false pass with only 37 sites after removing the rack mounts. Intake now refuses missing rack or engine supports, a moving shaft also mounted to the frame, a coincident joint pair, excessive plunge, an unknown generation method and positive visual mass on an endpoint-only host. The same visual parent passed with zero excluded sheet mass. The complete example still produced 40 sites.
+
 Guided assignment landed in [#165](https://github.com/mcneds/BeamNG.cad/pull/165) at `35439d4d8e3d3e3d7e8fd3c71ab40010622cad78`. The [offline checks](procedure.md#reviewed-body-properties-and-vehicle-intake) used the same Roadster capture and pinned Windows environment below. The 62 bodies yielded 227.31502601686358 kg. Across all 33 components the maximum absolute errors were 0 kg in mass, 0 m in center and 4.34 × 10⁻¹⁹ kg·m² in inertia, within 2 × 10⁻¹¹ absolute and 10⁻¹² relative. Replacing the accessory STL left 61 measurements valid. Ten invalid property cases and a stale engineering snapshot were refused.
 
 All 70 reference locations and the 40-site mount plan agreed with the sealed template. Reordering preserved the calibration input checks. Changing accessory density and mass by 1% invalidated that component. Moving a pickup by 2 mm invalidated the resolved definition. Removing an owner twice and restoring it kept its three choices on hold.

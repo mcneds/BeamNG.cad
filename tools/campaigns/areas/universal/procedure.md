@@ -214,4 +214,6 @@ $pin = (Get-FileHash "$intake/reviewed.json").Hash.ToLowerInvariant()
 python -B $cli check-intake "$intake/reviewed.json" "$intake/engineering.json" --snapshot $pin
 ```
 
+Review at least three separated, non-collinear frame mounts for each fixed physical component, including the rack and engine. Keep moving shafts and suspension parts out of the fixed mount list. The supported shafts need at least 1 mm between endpoints and positive plunge below half that span. Intermediate carriers and separate brake mounting contracts are outside this adapter. Use a rigid parent for positive visual mass. An endpoint-only approximation cannot carry the additional inertia tensor.
+
 The [static reference check](check_frame_reference.py) uses the benchmark's synthetic material, the recorded load cases and the original frame node positions. It extracts member sections from the new neutral geometry. The relative limit of one part per million allows exporter and solver rounding for the same discretization. This comparison measures compliance and first-yield force. It cannot establish in-game failure behavior.

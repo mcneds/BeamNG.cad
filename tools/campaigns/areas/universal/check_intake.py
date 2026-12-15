@@ -63,10 +63,44 @@ def run(parent, output):
     wrong_parent["components"]["panel_nose"]["VisualParentId"] = "panel_nose"
     (output / "invalid-parent").mkdir()
     refusal(lambda: assemble(raw, wrong_parent, output / "invalid-parent"), "physical parent")
-    def staged(model, folder):
+    def staged(model, folder, settings=config):
         target = output / folder
         target.mkdir()
-        return assemble(model, config, target)
+        return assemble(model, settings, target)
+
+    for owner in ("steering_rack", "engine"):
+        model = copy.deepcopy(raw)
+        sites = model["setup"]["mounts"]
+        missing_ids = {site["id"] for site in sites if site["child"] == owner}
+        model["setup"]["mounts"] = [site for site in sites if site["id"] not in missing_ids]
+        model["selections"] = [row for row in model["selections"] if row["id"] not in missing_ids]
+        refusal(lambda: staged(model, "missing-" + owner), "mounting sites for " + owner)
+
+    model = copy.deepcopy(raw)
+    for site in model["setup"]["mounts"]:
+        if site["child"] == "accessory":
+            site["child"] = "fl_halfshaft"
+    for row in model["selections"]:
+        if row["owner"] == "accessory":
+            row["owner"] = "fl_halfshaft"
+    refusal(lambda: staged(model, "overlap"), "Moving component fl_halfshaft")
+
+    model = copy.deepcopy(raw)
+    outer = next(row for row in model["selections"] if row["id"] == "fl_halfshaft.outer_joint")
+    outer.update(mode="reuse", source="fl_halfshaft.inner_joint")
+    refusal(lambda: staged(model, "coincident"), "invalid shaft length")
+    excessive = copy.deepcopy(config)
+    excessive["shafts"]["front_propshaft"]["plunge_m"] = 3.
+    refusal(lambda: staged(raw, "plunge", excessive), "invalid shaft length")
+    visual = copy.deepcopy(config)
+    visual["components"]["panel_nose"]["VisualParentId"] = "fl_halfshaft"
+    staged(raw, "zero-mass", visual)
+    model = copy.deepcopy(raw)
+    model["properties"]["sheet_policy"]["panel_nose"] = dict(mode="thickness", thickness_m=.002)
+    refusal(lambda: staged(model, "visual", visual), "endpoint mass approximation")
+    invalid_method = copy.deepcopy(config)
+    invalid_method["components"]["steering_rack"]["Method"] = "invalid"
+    refusal(lambda: staged(raw, "method", invalid_method), "generation method")
 
     project, intake = staged(raw, "first")
     definition = intake.as_tuple()[0]
