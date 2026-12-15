@@ -183,6 +183,46 @@ namespace BeamNG.Cad.UI
             };
         }
 
+        private static XElement ProjectChoices(Dictionary<string,Choice> projects) =>
+            new XElement("BeamNGCadProjects",new XAttribute("version","1"),
+                new XElement("SelectedProjects",projects.OrderBy(p=>p.Key,StringComparer.OrdinalIgnoreCase)
+                    .Select(p=>new XElement("Project",new XAttribute("document",p.Key),new XAttribute("path",p.Value.Path),p.Value.Id==null?null:new XAttribute("id",p.Value.Id),p.Value.Namespace==null?null:new XAttribute("namespace",p.Value.Namespace)))));
+
+        internal Action PlanCopySelection(SavedFileBatch files, VehicleProject source, VehicleProject copy)
+        {
+            var document = Path.GetFullPath(source.SourceDocument);
+            var pin = SavedFileBatch.Pin(ProjectsPath);
+            var choices = ReadProjects();
+            if (changedProjects.ContainsKey(document) ||
+                (choices.TryGetValue(document, out var selected)
+                    ? !ComponentAssignments.SameDocument(selected.Path, source.FilePath) ||
+                      (selected.Id != null && selected.Id != source.Identity.Id) ||
+                      (selected.Namespace != null && selected.Namespace != source.Identity.Namespace)
+                    : !ComponentAssignments.SameDocument(ResumeSaved(document).ProjectPath, source.FilePath)))
+                throw new InvalidDataException("stale_selection: select the source project for this assembly before copying.");
+            var accept = PlanBuildSelection(files, "", copy.FilePath, SelectionModsDirectory(Reload()));
+            choices[document] = new Choice {Path=copy.FilePath, Id=copy.Identity.Id, Namespace=copy.Identity.Namespace};
+            files.Plan(ProjectsPath, pin, SerializeSettings(ProjectChoices(choices)));
+            return accept;
+        }
+
+        // Per-window validation runs after the mandatory readback, while the batch can
+        // still restore every file. It may refuse the selection but cannot waive a check.
+        internal Action<SavedProjectOpening> ValidatePublishedCopy { get; set; }
+
+        internal void VerifyCopySelection(SavedProjectOpening copy, FramePipeline.PackageCopyReceipt result)
+        {
+            var current = Reload();
+            var choice = current.Remembered(Path.GetFullPath(copy.SourceDocument));
+            if (current.LoadError != null || current.LastProjectPath != copy.ProjectPath ||
+                current.LastBuildReceipt != "" || choice?.Path != copy.ProjectPath ||
+                choice.Id != copy.ProjectId || choice.Namespace != copy.VehicleNamespace)
+                throw new InvalidDataException("stale_selection: reopen the project and review the latest assembly selection.");
+            result.SettingsSha256 = SavedFileBatch.Pin(m_Path);
+            result.ChoicesSha256 = SavedFileBatch.Pin(ProjectsPath);
+            ValidatePublishedCopy?.Invoke(copy);
+        }
+
         private static byte[] SerializeSettings(XElement root)
         {
             using var bytes = new MemoryStream();
@@ -348,9 +388,7 @@ namespace BeamNG.Cad.UI
                 var projectsPin = SavedFileBatch.Pin(ProjectsPath);
                 var projects=ReadProjects();
                 foreach(var choice in changedProjects)projects[choice.Key]=choice.Value;
-                var selection=new XElement("BeamNGCadProjects",new XAttribute("version","1"),
-                    new XElement("SelectedProjects",projects.OrderBy(p=>p.Key,StringComparer.OrdinalIgnoreCase)
-                        .Select(p=>new XElement("Project",new XAttribute("document",p.Key),new XAttribute("path",p.Value.Path),p.Value.Id==null?null:new XAttribute("id",p.Value.Id),p.Value.Namespace==null?null:new XAttribute("namespace",p.Value.Namespace)))));
+                var selection=ProjectChoices(projects);
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(m_Path)));
                 var files = new SavedFileBatch(
                     () => new InvalidDataException("stale_settings: reopen the project and check the latest selection."),

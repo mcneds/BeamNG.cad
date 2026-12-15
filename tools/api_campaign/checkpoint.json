@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T16:04:40Z",
-  "next": "Compare viewport capture and independent package copies through the manager and client. Trace the 78 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T17:01:04Z",
+  "next": "Compare saved selection removals and companion confirmation through the editor and client. Trace the 76 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -461,6 +461,13 @@
       "acceptance": "Compare editor saves and a separate automation client. Check the physical highlight, ordered geometry and both files. Refuse stale or foreign inputs, incompatible caps, optional-axis conflicts and late write failures.",
       "evidence": "evidence/driveline-datums.json",
       "evidenceSha256": "f26934565c6f06cd7e576ba8fb59d39b4a71e1ca770971f0d5c9a54c80511fe3"
+    },
+    {
+      "id": "package-copy-viewport",
+      "label": "Prepare the viewport image and select an independent vehicle project",
+      "acceptance": "Check the pending preview on the owning STA, then compare both callers on the same input. Reopen the copied project. Reject a changed view, occupied target and conflicting or locked selection without unintended writes.",
+      "evidence": "evidence/package-copy-viewport.json",
+      "evidenceSha256": "57e319cc681467a370c189e2f8a67cf3ffe7aa9188ae7d060e9d5d9360d42a37"
     },
     {
       "id": "offline-experiments",

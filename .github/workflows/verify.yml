@@ -376,6 +376,16 @@ jobs:
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_neutral.py" "$env:RUNNER_TEMP/roadster-neutral" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B "$area/check_assignments.py" "$env:RUNNER_TEMP/roadster-assignments" "$env:RUNNER_TEMP/workspace/WorkspaceChecks.exe"
+      - name: Compare neutral body properties, vehicle inputs and frame reference
+        run: |
+          $area = 'tools/campaigns/areas/universal'
+          $python = "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe"
+          $properties = "$env:RUNNER_TEMP/roadster-properties"
+          & $python -B "$area/check_properties.py" $properties
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -B "$area/check_intake.py" $properties "$env:RUNNER_TEMP/roadster-intake"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $python -B "$area/check_frame_reference.py" $properties "$env:RUNNER_TEMP/roadster-frame-reference"
       - name: Reject native dependencies in shared and standalone builds
         shell: powershell
         run: ./tools/campaigns/areas/standalone/Test-IndependentBuild.ps1 -WorkDirectory (Join-Path $env:RUNNER_TEMP 'independent-build')
@@ -388,6 +398,9 @@ jobs:
             ${{ runner.temp }}/roadster-workspace/result.json
             ${{ runner.temp }}/roadster-neutral/result.json
             ${{ runner.temp }}/roadster-assignments/result.json
+            ${{ runner.temp }}/roadster-properties/result.json
+            ${{ runner.temp }}/roadster-intake/result.json
+            ${{ runner.temp }}/roadster-frame-reference/result.json
             ${{ runner.temp }}/analytic-roadster/result.json
             ${{ runner.temp }}/analytic-roadster/receipts
             ${{ runner.temp }}/analytic-roadster/logs
