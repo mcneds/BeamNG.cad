@@ -97,7 +97,12 @@ namespace BeamNG.Cad.UI
             OperationFeedback("Failed: "+error.Message,true);
             MessageBox.Show(this,error.Message,"Moving members — action failed",MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
-        private void Try(Action action){try{action();}catch(Exception error){MessageBox.Show(this,error.Message,"Moving members",MessageBoxButtons.OK,MessageBoxIcon.Information);}}
+        private void Try(Action action)
+        {
+            try { action(); }
+            catch (InvalidOperationException error) { OperationFeedback("Failed: " + error.Message, true); }
+            catch (Exception error) { OperationFailed(error); }
+        }
         private MovingMemberReview Inspect()
         {
             new FrameSelection(app, model, true).ValidateDocument();

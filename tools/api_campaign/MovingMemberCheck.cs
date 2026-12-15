@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using BeamNG.Cad.Preparation;
+using Row = System.Collections.Generic.Dictionary<string,object>;
 
 public static class MovingMemberCheck
 {
@@ -86,7 +87,10 @@ public static class MovingMemberCheck
                     Selections=new[]{Pick("Aw==")},PlacementFixed=false}
             },Joints=new[]{new {Id="axis",Name="Axis",Parent="assembly",Child="frame",Status="approved",Kind="prismatic",
                 ParentMember="sliding",AnchorIds=new string[0],MateIds=new string[0],Center=new[]{0.1,0.2,0.3},Axis=new[]{0,1,0}}},
-              Bindings=new[]{new {Request="support",ComponentId="assembly",JointId="axis",Point="center",Status="resolved"}}}
+              Bindings=new[]{
+                new {Request="support",ComponentId="assembly",JointId="axis",Point="center",Status="resolved"},
+                new {Request="opposite",ComponentId="frame",JointId="axis",Point="center",Status="resolved"},
+                new {Request="unrelated",ComponentId="frame",JointId="",Point="center",Status="resolved"}}}
         }));
         return path;
     }
@@ -103,8 +107,11 @@ public static class MovingMemberCheck
             Json.Serialize(new[]{BodyId("AQ==")}),"Reopened group members");
         Require(ws["ScanHash"]==null && Json.Serialize(ws["Joints"]).Contains("needs_repair") &&
             Json.Serialize(ws["Bindings"]).Contains("needs_repair") && saved.ScanInvalidated && saved.MembershipChanged &&
-            saved.JointIdsForRepair.Single()=="axis" && saved.BindingsForRepair.Single()=="support" &&
+            saved.JointIdsForRepair.Single()=="axis" && saved.BindingsForRepair.SequenceEqual(new[]{"opposite","support"}) &&
             saved.Bodies.Single(b=>b.BodyId==BodyId("Ag==")).MemberId=="sliding","Missing repair markers");
+        var bindings=((System.Collections.IEnumerable)ws["Bindings"]).Cast<Row>().ToDictionary(b=>(string)b["Request"],b=>(string)b["Status"]);
+        Require(bindings["opposite"]=="needs_repair" && bindings["support"]=="needs_repair" &&
+            bindings["unrelated"]=="resolved","Wrong opposite-endpoint repair");
         Require(Digest(path)==saved.SavedSha256 && Digest(path+".bak")==saved.InputSha256,"Revisions");
     }
 
@@ -263,11 +270,106 @@ public static class MovingMemberCheck
         Console.WriteLine("PASS new member IDs retained after reopening and saving again");
     }
 
+    static void DependentOwners(MaterialAssemblyFixture cad)
+    {
+        var path=Prepare(cad,false);
+        var clean=File.ReadAllBytes(path);
+        File.WriteAllText(path+".bak","previous saved project");
+        var backup=Digest(path+".bak");
+        var issues=new System.Collections.Generic.List<string>();
+        foreach(var test in new[]{"swapped","visual","endpoint","shaft","port-body","cap-body","coilover"})
+        {
+            File.WriteAllBytes(path,clean);
+            var project=Json.Deserialize<Row>(File.ReadAllText(path));
+            var workspace=(Row)project["JointWorkspace"];
+            var components=((System.Collections.IEnumerable)project["Components"]).Cast<Row>().ToList();
+            if(test=="swapped")
+            {
+                var members=((System.Collections.IEnumerable)workspace["Members"]).Cast<Row>().ToArray();
+                var selected=members[0]["Selections"];
+                members[0]["Selections"]=members[1]["Selections"];
+                members[1]["Selections"]=selected;
+            }
+            if(test=="visual")
+                project["Components"]=new object[]{components[0],new {Id="trim",Name="Trim",Representation="visual_only",
+                    VisualParentId="assembly",VisualParentMemberId="case"}};
+            if(test=="coilover")
+                components[0]["AppearanceCoilover"]=new {Pieces=new[]{new {Kind="housing",SourceDocument=cad.Document,
+                    Configuration="Default",Selections=new[]{Pick("Ag==")},BodyIds=new[]{BodyId("Ag==")}}}};
+            if(test=="endpoint"||test=="shaft"||test.EndsWith("-body"))
+            {
+                project["Anchors"]=new[]{new {Id="port",Kind="shaft_axis",Status="resolved",ComponentId="assembly",
+                    ComponentReference="AA==",BodyReferences=new[]{"Ag=="},Position=new[]{0,0,0}}};
+                var graph=new Row{{"version",3}};
+                if(test=="endpoint"||test=="port-body")
+                    graph["endpoints"]=new[]{new {id="out",component="assembly",member="case",anchor="port"}};
+                else
+                    graph["shafts"]=new[]{new {id="tube",component="assembly",member="case",measurement=new {shaft_axis="port"}}};
+                project["Driveline"]=graph;
+            }
+            File.WriteAllText(path,Json.Serialize(project));
+            string before=Digest(path);
+            try
+            {
+                var review=Inspect(cad,path);
+                if(test=="swapped")issues.Add("inspection accepted swapped selections");
+                var draft=review.Bodies.ToDictionary(b=>b.BodyId,b=>b.Kind);
+                if(test=="coilover")
+                {
+                    draft[BodyId("Ag==")]="";
+                    var clear=MovingMembers.Save(review,draft);
+                    var opened=Inspect(cad,path);
+                    var again=MovingMembers.Save(opened,opened.Bodies.ToDictionary(b=>b.BodyId,b=>b.Kind));
+                    Require(!again.MembershipChanged && opened.Bodies.Single(b=>b.BodyId==BodyId("Ag==")).Kind=="" &&
+                        Json.Serialize(clear.Bodies)==Json.Serialize(opened.Bodies),"appearance restored physical assignment");
+                    Console.WriteLine("PASS explicit unassignment survived coilover appearance and reopen");
+                    continue;
+                }
+                if(test!="swapped")
+                {
+                    draft[BodyId("Ag==")]="shaft";
+                    if(!test.EndsWith("-body"))draft[BodyId("AQ==")]="shaft";
+                }
+                if(test=="port-body")
+                {
+                    var owner=Field(review,"Owner");
+                    using(var panel=(Form)New("UI.MovingMembersPanel",cad.App,cad.App.ActiveDoc,
+                        Field(Field(review,"Context"),"Project"),owner))
+                    {
+                        panel.Show();
+                        Application.DoEvents();
+                        var grid=(DataGridView)panel.Controls.Find("MovingBodyRows",true).Single();
+                        var index=review.Bodies.Select(b=>b.BodyId).ToList().IndexOf(BodyId("Ag=="));
+                        grid.Rows[index].Cells[1].Value="shaft";
+                        Click(panel,Children(panel).OfType<Button>().Single(b=>b.Text=="Save classifications"));
+                        Require(Get(panel,"LastMemberSave")==null && (string)grid.Rows[index].Cells[1].Value=="shaft" &&
+                            panel.Controls.Find("MovingOperationFeedback",true).Single().Text.StartsWith("Failed: invalid_graph:") &&
+                            Digest(path)==before && Digest(path+".bak")==backup,"editor saved a transferred port datum");
+                    }
+                    cad.Selected.Clear();
+                    Console.WriteLine("PASS editor refused the transferred port datum and kept the draft");
+                }
+                MovingMembers.Save(review,draft);
+                issues.Add(test+" accepted");
+            }
+            catch(Exception error)
+            {
+                var prefix=test=="swapped"?"stale_member:":test=="visual"?"member_in_use:":"invalid_graph:";
+                if(!error.Message.StartsWith(prefix))issues.Add(test+" "+error.Message);
+                else Console.WriteLine("PASS refused "+test+" "+prefix);
+            }
+            if(Digest(path)!=before || Digest(path+".bak")!=backup)issues.Add(test+" altered files");
+            File.WriteAllText(path+".bak","previous saved project");
+        }
+        Require(issues.Count==0,string.Join(", ",issues));
+    }
+
     public static void Run(string folder)
     {
         using(var host=new Form())
         {
             var cad=new MaterialAssemblyFixture(folder,host.Handle);
+            DependentOwners(cad);
             foreach(var route in new[]{"component","coilover","rack"}) Compare(cad,folder,route);
             Refusals(cad);
             Ownership(cad);

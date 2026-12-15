@@ -524,7 +524,13 @@ corresponding occurrence. Zoom is optional. **Assign to selected bodies**
 updates the draft. **Save classifications** requires an entry for every body.
 Use an empty kind for a body still awaiting classification. Check
 `SavedSha256`, each member ID and the lists of joints and bindings for repair.
-A membership change invalidates the mate scan. Inspect again after saving.
+A membership change invalidates the mate scan and marks both ends of each
+affected joint for binding repair. Inspect again after saving. Clearing a
+classification keeps that body unassigned even when a coilover appearance
+uses it. Repair mismatched saved selections in the owning CAD occurrence.
+Reassign visual children, fixed rack housings and driveline references before
+removing a member. Move a measured datum to a retained body before transferring
+the body that supports it.
 
 A companion split requires a complete classification and at least two pieces.
 Creating that revision, checking the separated CAD instances and verifying

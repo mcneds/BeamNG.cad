@@ -760,7 +760,7 @@
       "id": "save-classifications",
       "group": "Components",
       "label": "Save classifications",
-      "description": "Save the moving pieces. Changed membership requires a fresh mate scan and review of affected bindings.",
+      "description": "Save physical moving pieces. Reassign dependent datums and visual children first. Changed membership requires a fresh mate scan and review of bindings at both ends.",
       "coverage": "public",
       "operations": [
         "member.save"
@@ -2779,7 +2779,7 @@
           "Current inspection and complete body-to-kind draft. Empty kinds leave bodies unassigned"
         ],
         "acceptedProvenance": [
-          "Physical group and persistent body occurrences from the inspected project revision"
+          "Saved member selections must resolve to the reviewed bodies and occurrences. Preserve referenced visual parents, rack housings and driveline datum owners."
         ],
         "outputs": [
           "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"

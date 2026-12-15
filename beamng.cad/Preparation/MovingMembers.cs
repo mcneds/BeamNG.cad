@@ -102,15 +102,13 @@ namespace BeamNG.Cad.Preparation
                 project.JointWorkspace.Members.Any(m => m.ComponentId != componentId && m.BodyIds.Intersect(ids).Any()) ||
                 project.Components.Any(c => c != owner && (c.BodyIds ?? new List<string>()).Intersect(ids).Any()))
                 throw new InvalidOperationException("stale_assignment: refresh the physical assignment and repair mismatched member body owners.");
+            CheckMemberSelections(context, configuration, members);
             var rows = new List<MovingBodyRow>();
             foreach (var pair in references)
             {
                 var member = members.SingleOrDefault(m => m.BodyIds.Contains(pair.Key));
-                var kind = member?.Kind;
-                if (kind == null && CoiloverAppearance.Supported(owner))
-                    kind = owner.AppearanceCoilover?.Pieces?.Where(p => available.Contains(p.Kind) && p.BodyIds?.Contains(pair.Key) == true)
-                        .OrderBy(p => p.Kind == "spring").FirstOrDefault()?.Kind;
-                rows.Add(new MovingBodyRow(pair.Key, pair.Value.Name, kind ?? "", member?.Id));
+                // A coilover appearance can use the same CAD body without assigning physical membership.
+                rows.Add(new MovingBodyRow(pair.Key, pair.Value.Name, member?.Kind ?? "", member?.Id));
             }
             context.VerifyContext();
             context.VerifyPin();
@@ -171,12 +169,71 @@ namespace BeamNG.Cad.Preparation
             Verify(review, version);
             var result = Receipt(review, "member.assignDraft");
             result.SelectedBodyIds = Selected(review, selectedBodyIds);
-            if (!review.Choices.Contains(kind))
+            if (kind != "" && !review.Choices.Contains(kind))
                 throw new ArgumentException("unknown_kind: choose a moving piece offered for this component.");
             var assignments = Rows(review, draft).ToDictionary(row => row.BodyId, row => row.Kind);
             foreach (var id in result.SelectedBodyIds) assignments[id] = kind;
             result.Bodies = Rows(review, assignments);
             return result;
+        }
+
+        private static void CheckMemberSelections(PinnedCadProject context, string configuration,
+            IEnumerable<MovingMember> members)
+        {
+            var selector = context.Selection;
+            foreach (var member in members)
+            {
+                try
+                {
+                    var bodies = selector.SnapshotBodies(new FrameAssignment {
+                        Id=member.Id, Configuration=configuration, Selections=member.Selections
+                    });
+                    selector.RequireBodyOwners(bodies);
+                    var resolved = bodies.Select(pair => selector.BodyId(pair.Item1, pair.Item2));
+                    if (!Sorted(resolved).SequenceEqual(Sorted(member.BodyIds)))
+                        throw new InvalidDataException("The resolved body IDs differ from the saved member.");
+                }
+                catch (Exception error) when (!(error is OperationCanceledException))
+                {
+                    throw new InvalidOperationException("stale_member: repair the saved selections for " +
+                        member.Name + " in this occurrence before classifying bodies. " + error.Message, error);
+                }
+            }
+        }
+
+        private static void CheckDependencies(VehicleProject project, ComponentDefinition owner, MovingMember[] previous)
+        {
+            var workspace = project.JointWorkspace;
+            var removed = new HashSet<string>(previous.Select(m => m.Id));
+            removed.ExceptWith(workspace.Members.Select(m => m.Id));
+            if (project.Components.Any(c => removed.Contains(c.VisualParentMemberId)))
+                throw new InvalidOperationException("member_in_use: reassign the visual parent before removing its moving member.");
+            if (removed.Contains(workspace.RackMotion?.FixedHousingMemberId))
+                throw new InvalidOperationException("member_in_use: release the fixed rack housing before removing its moving member.");
+
+            if (project.Driveline == null) return;
+            void Check(string id, string component, string member, IEnumerable<string> references, bool shaft)
+            {
+                if (member == null) return;
+                if (component != owner.Id)
+                {
+                    if (removed.Contains(member))
+                        throw new InvalidOperationException("invalid_graph: fix the moving member owner on " + id + ".");
+                    return;
+                }
+                DrivelineEdit.RequireMember(project, id, owner, member);
+                foreach (var key in references.Where(k => k != null))
+                {
+                    var matches = project.Anchors.Where(a => a.Id == key).ToArray();
+                    if (matches.Length != 1 || matches[0].ComponentId != owner.Id)
+                        throw new InvalidOperationException("invalid_graph: recapture the datum for " + id + " on its owning group.");
+                    DrivelineEdit.RequireDatumOwner(project, id, owner, member, matches[0], shaft);
+                }
+            }
+            foreach (var port in project.Driveline.Endpoints)
+                Check(port.Id, port.Component, port.Member, new[] {port.Anchor, port.AxisAnchor}, false);
+            foreach (var shaft in project.Driveline.Shafts)
+                Check(shaft.Id, shaft.Component, shaft.Member, shaft.Measurement?.References ?? Array.Empty<string>(), true);
         }
 
         private static void CheckCurrentOwnership(MovingMemberReview review)
@@ -185,6 +242,8 @@ namespace BeamNG.Cad.Preparation
             var assignment = AssignmentInspection.Capture(review.Owner, false);
             var ids = ComponentAssignments.PhysicalBodyIds(review.Context.Project, selector, assignment);
             selector.RequireBodyOwners(selector.SnapshotBodies(assignment));
+            CheckMemberSelections(review.Context, review.Configuration,
+                review.Context.Project.JointWorkspace.Members.Where(m => m.ComponentId == review.ComponentId));
             if (!Sorted(ids).SequenceEqual(Sorted(review.References.Keys)))
                 throw new InvalidOperationException("stale_assignment: inspect the updated physical assignment again.");
         }
@@ -241,16 +300,15 @@ namespace BeamNG.Cad.Preparation
                 !next.Any(n => n.Id == m.Id && Sorted(n.BodyIds).SequenceEqual(Sorted(m.BodyIds))));
             if (receipt.MembershipChanged)
             {
-                workspace.Invalidate(new[] { owner.Id },
+                workspace.Members.RemoveAll(m => m.ComponentId == owner.Id);
+                workspace.Members.AddRange(next);
+                CheckDependencies(project, owner, old);
+                var repair = workspace.Invalidate(new[] { owner.Id },
                     "Moving member ownership changed. Split or update the companion and rescan native mates.");
                 if (CoiloverAppearance.IsProcedural(owner)) CoiloverAppearance.Pending(owner);
                 receipt.ScanInvalidated = true;
-                receipt.JointIdsForRepair = Sorted(workspace.Joints.Where(j =>
-                    j.Parent == owner.Id || j.Child == owner.Id).Select(j => j.Id));
-                receipt.BindingsForRepair = Sorted(workspace.Bindings.Where(b =>
-                    b.ComponentId == owner.Id).Select(b => b.Request));
-                workspace.Members.RemoveAll(m => m.ComponentId == owner.Id);
-                workspace.Members.AddRange(next);
+                receipt.JointIdsForRepair = Sorted(repair.JointIds);
+                receipt.BindingsForRepair = Sorted(repair.Requests);
             }
 
             return VehicleProject.WithProjectLock(project.FilePath, () => {
@@ -266,6 +324,8 @@ namespace BeamNG.Cad.Preparation
                         next.Any(n => !members.Any(m => m.Id == n.Id && m.Kind == n.Kind &&
                             Sorted(m.BodyIds).SequenceEqual(Sorted(n.BodyIds)))))
                         throw new InvalidDataException("member_save_failed: reopen the project and inspect the moving bodies.");
+                    CheckMemberSelections(review.Context, review.Configuration, members);
+                    review.Context.VerifyContext();
                     receipt.Bodies = draft.Select(row => new MovingBodyRow(row.BodyId, row.Label, row.Kind,
                         members.SingleOrDefault(m => m.Kind == row.Kind)?.Id)).ToArray();
                     receipt.AppearancePending = saved.Components.Single(c => c.Id == owner.Id).AppearancePackageState == "pending";

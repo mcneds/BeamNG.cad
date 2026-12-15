@@ -292,7 +292,7 @@
       "dependencies": ["SolidWorks and installed add-in"],
       "liveContext": ["The saved physical group in the active assembly and configuration on the owning STA"],
       "inputs": ["Version 1", "Current inspection and complete body-to-kind draft. Empty kinds leave bodies unassigned"],
-      "acceptedProvenance": ["Physical group and persistent body occurrences from the inspected project revision"],
+      "acceptedProvenance": ["Saved member selections must resolve to the reviewed bodies and occurrences. Preserve referenced visual parents, rack housings and driveline datum owners."],
       "outputs": ["Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"],
       "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Reopen the saved member IDs, revision and affected joint and binding identities. Review pending appearance work"}
     },
