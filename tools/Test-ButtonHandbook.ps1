@@ -108,6 +108,12 @@ $hints = @{
     'show-saved-selection'='Reopen Frame'
     'load-frame-data'='Resolve lightweight components'
     'remove-selected'='copied bodies'
+    'moving-pieces-split-for-mates'='assigned CAD body'
+    'zoom-to-selected-bodies'='owning occurrences'
+    'save-classifications'='fresh mate scan'
+    'assign-to-selected-bodies'='selected rows'
+    'classify-steering-rack-parts'='active configuration'
+    'set-up-coilover-parts-and-springs'='generated spring geometry'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))

@@ -171,11 +171,18 @@ namespace BeamNG.Cad.UI
         {
             var editor=new MovingMembersPanel(app,model,project,component);
             ConfigureCoiloverAppearance(editor,component.Id);
-            editor.Saved+=()=>{Save();RefreshLists();};
+            var opened = project;
+            editor.CurrentOwner = () => ReferenceEquals(opened, project) && project.Components.Contains(component);
+            editor.Saved += () => {
+                log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(editor.LastMemberSave)
+                    + System.Environment.NewLine);
+                ProjectChanged?.Invoke();
+                RefreshLists();
+            };
             editor.AppearanceRefreshRequested+=()=>RunMovingOperation(editor,()=>RefreshCompanionAppearances(component));
             editor.SplitRequested+=()=>RunMovingOperation(editor,async()=>
             {
-                Save();var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(),component.Id,
+                var result=await new AssociationAssembly(app,model).SplitMembers(project,CompanionReceipt(),component.Id,
                     (value,message)=>{progress.Style=ProgressBarStyle.Continuous;progress.Value=value;status.Text=message;editor.OperationFeedback(message);},cancel.Token);
                 ShowCompanion(result,"Moving members created in a new companion revision. Rebind affected mates and inspect their motion.");
                 editor.Close();

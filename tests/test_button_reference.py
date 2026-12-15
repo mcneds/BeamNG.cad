@@ -411,6 +411,22 @@ class ButtonReferenceTests(unittest.TestCase):
         for bypass in ("CompanionAssemblyLink.Attach(", "CompanionAssemblyLink.Register(", "JsonFile.Write("):
             self.assertNotIn(bypass, page)
 
+    def test_moving_body_commands_share_the_inspection_and_member_save(self):
+        for operation, ids in {
+            "member.inspect": {"moving-pieces-split-for-mates", "set-up-coilover-parts-and-springs",
+                               "classify-steering-rack-parts"},
+            "member.assignDraft": {"assign-to-selected-bodies"},
+            "member.show": {"zoom-to-selected-bodies"},
+            "member.save": {"save-classifications"},
+        }.items():
+            self.assertEqual({b["id"] for b in self.buttons if operation in b.get("operations", [])}, ids)
+        panel = (UI / "MovingMembersPanel.cs").read_text(encoding="utf-8-sig")
+        for call in ("MovingMembers.Inspect(", "MovingMembers.Assign(Reviewed()", "MovingMembers.Show(Reviewed()",
+                     "MovingMembers.Save(Reviewed()", "Save();SplitRequested?.Invoke()"):
+            self.assertIn(call, panel)
+        for bypass in ("JointWorkspace.Members.RemoveAll", "project.Save(", ".ViewZoomToSelection(", ".SnapshotBodies("):
+            self.assertNotIn(bypass, panel)
+
     def test_physical_assignment_clients_use_the_shared_commit(self):
         entries = {item["id"]: item for item in self.buttons}
         for button in ("set-to-selected", "assign-whole-components", "add-to-component", "clear-bodies"):

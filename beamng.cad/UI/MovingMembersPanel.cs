@@ -7,49 +7,40 @@ using SolidWorks.Interop.sldworks;
 
 namespace BeamNG.Cad.UI
 {
-    internal sealed class MovingMembersPanel : HandbookForm
+    internal sealed partial class MovingMembersPanel : HandbookForm
     {
         private readonly DataGridView grid=new DataGridView {Name="MovingBodyRows",Dock=DockStyle.Fill,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=true};
         private readonly VehicleProject project;
         private readonly ComponentDefinition component;
         private readonly Label operationFeedback=new Label {Name="MovingOperationFeedback",AutoSize=true,MaximumSize=new System.Drawing.Size(680,0)};
-        private readonly List<Tuple<string,SelectionReference>> bodies=new List<Tuple<string,SelectionReference>>();
+        private readonly ISldWorks app;
+        private readonly ModelDoc2 model;
+        private readonly ComboBox assignKind = new ComboBox {
+            Name="MovingPieceChoice", DropDownStyle=ComboBoxStyle.DropDownList, Width=130
+        };
+        private MovingMemberReview review;
+        internal Func<bool> CurrentOwner { get; set; }
+        internal MovingMemberReview LastMemberReview => review;
+        internal MovingMemberReceipt LastMemberAssignment { get; private set; }
+        internal MovingMemberReceipt LastMemberSave { get; private set; }
+        internal MovingMemberReceipt LastMemberHighlight { get; private set; }
         internal CoiloverAppearancePanel CoiloverAppearanceEditor {get;}
         public event Action Saved,SplitRequested,AppearanceRefreshRequested;
-        private static string Ref(ModelDoc2 doc,object value)=>Convert.ToBase64String((byte[])doc.Extension.GetPersistReference3(value));
         public MovingMembersPanel(ISldWorks app,ModelDoc2 model,VehicleProject project,ComponentDefinition component)
         {
-            this.project=project;this.component=component;Text=component.Name+" - moving members";Width=740;Height=580;
+            this.app=app;this.model=model;this.project=project;this.component=component;Text=component.Name+" - moving members";Width=740;Height=580;
             var help=new Label {Dock=DockStyle.Top,Height=80,Padding=new Padding(8),Text="Click a body row to highlight it in the assembly. Ctrl or Shift selects several. Give every body a moving-piece name. Use housing, shaft, spring and separator for coilovers. Use housing and rack for steering. Splitting creates a new companion revision."};
             grid.Columns.Add(new DataGridViewTextBoxColumn {Name="Body",ReadOnly=true,HeaderText="CAD body",SortMode=DataGridViewColumnSortMode.NotSortable});
             var coilover=CoiloverAppearance.Supported(component);
-            var kinds=coilover?new[]{"housing","shaft","spring","separator"}:
-                component.MvpRole=="steering_rack"?new[]{"housing","rack"}:new[]{"rigid","housing","shaft","slider","rotor","spring"};
-            var choices=new[]{""}.Concat(kinds).Concat(project.JointWorkspace.Members.Where(m=>m.ComponentId==component.Id).Select(m=>m.Kind)).Where(k=>k!=null).Distinct().ToArray();
+            review = Inspect();
+            var choices = new[]{""}.Concat(review.Choices).ToArray();
             var memberColumn=new DataGridViewComboBoxColumn {Name="Member",HeaderText="Moving piece",SortMode=DataGridViewColumnSortMode.NotSortable,FlatStyle=FlatStyle.Flat,
                 DisplayStyle=DataGridViewComboBoxDisplayStyle.DropDownButton};
             memberColumn.Items.AddRange(choices);memberColumn.DefaultCellStyle.NullValue="Choose moving piece";grid.Columns.Add(memberColumn);
             grid.EditMode=DataGridViewEditMode.EditOnEnter;
             grid.CurrentCellDirtyStateChanged+=(s,e)=>{if(grid.IsCurrentCellDirty)grid.CommitEdit(DataGridViewDataErrorContexts.Commit);};
-            var selector=new FrameSelection(app,model,true);
-            foreach(var pair in selector.SnapshotBodies(new FrameAssignment {Configuration=component.Configuration,Selections=component.Selections}))
-            {
-                var selection=new SelectionReference {Kind="body",Name=pair.Item1.Name2+" / "+pair.Item2.Name,Reference=Ref(model,pair.Item2),ComponentReference=Ref(model,pair.Item1)};
-                var id=selector.BodyIds(new FrameAssignment {Configuration=component.Configuration,Selections=new List<SelectionReference>{selection}}).Single();
-                var member=project.JointWorkspace.Members.FirstOrDefault(m=>m.ComponentId==component.Id&&(m.BodyIds??new List<string>()).Contains(id))?.Kind;
-                if(member==null&&coilover)
-                    member=component.AppearanceCoilover?.Pieces?.Where(p=>kinds.Contains(p.Kind)&&p.BodyIds?.Contains(id)==true)
-                        .OrderBy(p=>p.Kind=="spring").FirstOrDefault()?.Kind;
-                bodies.Add(Tuple.Create(id,selection));grid.Rows.Add(selection.Name,member??"");
-            }
+            foreach (var row in review.Bodies) grid.Rows.Add(row.Label, row.Kind);
             var feedback=new Label {Name="MovingBodyFeedback",AutoSize=true,MaximumSize=new System.Drawing.Size(680,0)};
-            Action<bool> show=zoom=>{
-                var rows=grid.SelectedRows.Cast<DataGridViewRow>().ToArray();
-                if(rows.Length==0&&grid.CurrentRow!=null)rows=new[]{grid.CurrentRow};
-                if(rows.Length==0)return;
-                selector.Show(new FrameAssignment {Configuration=component.Configuration,Selections=rows.Select(r=>bodies[r.Index].Item2).ToList()});
-                if(zoom)model.ViewZoomToSelection();model.GraphicsRedraw2();feedback.Text=rows.Length+" bodies highlighted in CAD.";
-            };
             // SelectionChanged fires repeatedly during Ctrl/Shift selection and
             // validation. Coalesce it into one CAD call after the event finishes.
             var highlightPending=false;
@@ -57,23 +48,22 @@ namespace BeamNG.Cad.UI
                 if(highlightPending||!IsHandleCreated||IsDisposed||!grid.Visible)return;
                 highlightPending=true;BeginInvoke(new Action(()=>{
                     highlightPending=false;if(IsDisposed||Disposing||!grid.Visible)return;
-                    try{show(false);}catch(Exception error){feedback.Text="Could not highlight: "+error.Message;}
+                    try{ShowBodies(false);}catch(Exception error){feedback.Text="Could not highlight: "+error.Message;}
                 }));
             };
             grid.CellValueChanged+=(s,e)=>{if(e.RowIndex>=0)grid.Rows[e.RowIndex].Cells[1].Style.BackColor=System.Drawing.Color.Empty;};
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Bottom,AutoSize=true};
-            var assignKind=new ComboBox {Name="MovingPieceChoice",DropDownStyle=ComboBoxStyle.DropDownList,Width=130};assignKind.Items.AddRange(choices.Where(k=>k.Length>0).ToArray());assignKind.SelectedIndex=0;
-            var assign=new Button {Name="AssignPhysicalMovingPieces",Text="Assign to selected bodies",AutoSize=true};assign.Click+=(s,e)=>Try(()=>{
-                grid.EndEdit();foreach(var row in grid.SelectedRows.Cast<DataGridViewRow>())row.Cells[1].Value=assignKind.SelectedItem;
-            });
+            assignKind.Items.AddRange(review.Choices.ToArray());
+            assignKind.SelectedIndex=0;
+            var assign=RegisteredButton.AssignMovingBodies(this);
             buttons.Controls.Add(assignKind);buttons.Controls.Add(assign);buttons.SetFlowBreak(assign,true);
-            var save=new Button {Text="Save classifications",AutoSize=true};save.Click+=(s,e)=>Try(()=>Save());
+            var save=RegisteredButton.SaveMovingMembers(this);
             var split=new Button {Text="Create moving companion revision",AutoSize=true};split.Click+=(s,e)=>Try(()=>{
                 grid.EndEdit();var missing=grid.Rows.Cast<DataGridViewRow>().Where(r=>string.IsNullOrWhiteSpace(Convert.ToString(r.Cells[1].Value))).ToArray();
                 if(missing.Length>0){grid.ClearSelection();foreach(var row in missing){row.Selected=true;row.Cells[1].Style.BackColor=System.Drawing.Color.MistyRose;}
                     throw new InvalidOperationException(missing.Length+" bodies have no moving-piece assignment. The selected rows identify them. Choose their piece from the dropdown before splitting.");}
                 Save();SplitRequested?.Invoke();});
-            var zoomButton=new Button {Text="Zoom to selected bodies",AutoSize=true};zoomButton.Click+=(s,e)=>Try(()=>show(true));
+            var zoomButton=RegisteredButton.ZoomMovingBodies(this);
             var refresh=new Button {Name="RefreshMovingAppearances",Text="Refresh colours from original CAD",AutoSize=true};
             refresh.Click+=(s,e)=>AppearanceRefreshRequested?.Invoke();
             new ToolTip().SetToolTip(refresh,"Restore original finishes without splitting again or replacing parts. Keeps folders and mates. Save companion CAD first.");
@@ -108,23 +98,64 @@ namespace BeamNG.Cad.UI
             MessageBox.Show(this,error.Message,"Moving members — action failed",MessageBoxButtons.OK,MessageBoxIcon.Warning);
         }
         private void Try(Action action){try{action();}catch(Exception error){MessageBox.Show(this,error.Message,"Moving members",MessageBoxButtons.OK,MessageBoxIcon.Information);}}
+        private MovingMemberReview Inspect()
+        {
+            new FrameSelection(app, model, true).ValidateDocument();
+            return MovingMembers.Inspect(app, project.FilePath, project.Identity.Id, project.OpenedRevision,
+                model.GetPathName(), component.Configuration, model.GetUpdateStamp(), component.Id,
+                System.Threading.CancellationToken.None);
+        }
+
+        private MovingMemberReview Reviewed()
+        {
+            if (CurrentOwner?.Invoke() == false || project.OpenedRevision != review.ProjectSha256)
+                throw new InvalidOperationException("stale_project: reopen Moving pieces in the current project.");
+            return review;
+        }
+
+        private Dictionary<string,string> Draft()
+        {
+            if (!grid.EndEdit()) throw new InvalidOperationException("Finish editing the moving-piece cell.");
+            return review.Bodies.Select((row,i) => new {row.BodyId, Kind=Convert.ToString(grid.Rows[i].Cells[1].Value)})
+                .ToDictionary(row => row.BodyId, row => row.Kind);
+        }
+
+        private string[] SelectedBodies(bool allowCurrent)
+        {
+            var rows = grid.SelectedRows.Cast<DataGridViewRow>().ToArray();
+            if (allowCurrent && rows.Length == 0 && grid.CurrentRow != null) rows = new[] {grid.CurrentRow};
+            return rows.Select(row => review.Bodies[row.Index].BodyId).ToArray();
+        }
+
+        private void ShowBodies(bool zoom)
+        {
+            LastMemberHighlight = null;
+            var ids = SelectedBodies(true);
+            if (!zoom && ids.Length == 0) return;
+            LastMemberHighlight = MovingMembers.Show(Reviewed(), ids, zoom);
+            Controls.Find("MovingBodyFeedback", true).Single().Text = ids.Length + " bodies highlighted in CAD.";
+        }
+
+        private void AssignBodies()
+        {
+            LastMemberAssignment = null;
+            LastMemberAssignment = MovingMembers.Assign(Reviewed(), Draft(), SelectedBodies(false),
+                Convert.ToString(assignKind.SelectedItem));
+            for (var i=0; i<LastMemberAssignment.Bodies.Length; i++)
+                grid.Rows[i].Cells[1].Value = LastMemberAssignment.Bodies[i].Kind;
+        }
+
         private void Save()
         {
-            grid.EndEdit();var result=new List<MovingMember>();
-            foreach(var values in bodies.Select((b,i)=>new{Body=b,Kind=Convert.ToString(grid.Rows[i].Cells[1].Value).Trim().ToLowerInvariant()}).GroupBy(v=>v.Kind))
-            {
-                if(values.Key.Length==0)continue;
-                var old=project.JointWorkspace.Members.FirstOrDefault(m=>m.ComponentId==component.Id&&m.Kind==values.Key);
-                result.Add(new MovingMember {Id=old?.Id??Guid.NewGuid().ToString("N"),ComponentId=component.Id,Kind=values.Key,Name=component.Name+" / "+values.Key,
-                    BodyIds=values.Select(v=>v.Body.Item1).ToList(),Selections=values.Select(v=>v.Body.Item2).ToList(),Part=old?.Part,ComponentReference=old?.ComponentReference,GeometryDirectory=old?.GeometryDirectory,PlacementFixed=old?.PlacementFixed??true});
-            }
-            var previous=project.JointWorkspace.Members.Where(m=>m.ComponentId==component.Id).ToArray();
-            if(previous.Length!=result.Count||previous.Any(m=>!result.Any(r=>r.Id==m.Id&&r.BodyIds.OrderBy(v=>v).SequenceEqual(m.BodyIds.OrderBy(v=>v)))))
-            {
-                project.JointWorkspace.Invalidate(new[]{component.Id},"Moving member ownership changed. Split or update the companion and rescan native mates.");
-                if(CoiloverAppearance.IsProcedural(component))CoiloverAppearance.Pending(component);
-            }
-            project.JointWorkspace.Members.RemoveAll(m=>m.ComponentId==component.Id);project.JointWorkspace.Members.AddRange(result);Saved?.Invoke();
+            LastMemberSave = null;
+            LastMemberSave = MovingMembers.Save(Reviewed(), Draft());
+            project.AcceptMovingMembers(LastMemberSave);
+            OperationFeedback(LastMemberSave.MembershipChanged ? "Classifications saved. Review affected joints and rescan mates." : "Classifications saved. Membership unchanged.");
+            Saved?.Invoke();
+            var updated = Inspect();
+            if (!review.Bodies.Select(row => row.BodyId).SequenceEqual(updated.Bodies.Select(row => row.BodyId)))
+                throw new InvalidOperationException("Classifications saved. Body order changed. Reopen Moving pieces.");
+            review = updated;
         }
     }
 }

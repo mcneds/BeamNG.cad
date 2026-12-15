@@ -59,6 +59,7 @@ public sealed class MaterialAssemblyFixture
     public readonly string Database;
     public string Configuration = "Default";
     public int Stamp = 12;
+    public int Zooms;
     public bool Sheet, MissingOwner;
     public bool RejectSelection, ForeignOccurrence, FailRestore;
     public bool Lightweight, FailHighlight, WrongHighlightOwner;
@@ -189,6 +190,7 @@ public sealed class MaterialAssemblyFixture
                 case "get_FeatureManager": return features;
                 case "GetType": return 2;
                 case "GetUpdateStamp": return Stamp;
+                case "ViewZoomToSelection": Zooms++; return null;
                 case "get_ConfigurationManager": return manager;
                 case "get_Extension": return extension;
                 case "get_SelectionManager": return selection;

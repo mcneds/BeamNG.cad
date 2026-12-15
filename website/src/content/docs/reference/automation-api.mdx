@@ -502,6 +502,34 @@ the indicated endpoint and apply the graph again. If recovery is required,
 retain the reported files for inspection before retrying. A successful
 connectivity check leaves physical generation and in-game validation open.
 
+## Classify moving bodies
+
+Use the owning SolidWorks thread and the active assembly configuration. Open
+**Moving pieces / split for mates** for a physical group. The coilover and
+steering editors use the same inspection with the selected suspension owner.
+
+```csharp
+var review = MovingMembers.Inspect(app, projectPath, projectId, projectSha256,
+    assemblyPath, configuration, stamp, componentId, token, version: 1);
+var draft = review.Bodies.ToDictionary(body => body.BodyId, body => body.Kind);
+var selected = new[] { reviewedBodyId };
+var highlight = MovingMembers.Show(review, selected, zoom: true);
+var changed = MovingMembers.Assign(review, draft, selected, "housing");
+var saved = MovingMembers.Save(review,
+    changed.Bodies.ToDictionary(body => body.BodyId, body => body.Kind));
+```
+
+Use the returned body IDs and `Choices`. Selecting a row highlights the
+corresponding occurrence. Zoom is optional. **Assign to selected bodies**
+updates the draft. **Save classifications** requires an entry for every body.
+Use an empty kind for a body still awaiting classification. Check
+`SavedSha256`, each member ID and the lists of joints and bindings for repair.
+A membership change invalidates the mate scan. Inspect again after saving.
+
+A companion split requires a complete classification and at least two pieces.
+Creating that revision, checking the separated CAD instances and verifying
+mate motion are separate steps.
+
 ## Bind reviewed joints and mirror hardpoints
 
 Use the saved project identity and SHA-256 you inspected. Select the hardpoint

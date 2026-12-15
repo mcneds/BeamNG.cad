@@ -212,7 +212,7 @@
     },
     {
       "controls": ["moving-pieces-split-for-mates", "assign-to-selected-bodies", "save-classifications", "create-moving-companion-revision"],
-      "sites": ["UI/ComponentWorkflow.Joints:EditMovingMembers", "UI/MovingMembersPanel:AssignPhysicalMovingPieces", "UI/MovingMembersPanel:SplitRequested", "UI/ComponentWorkflow:Moving pieces / split for mates"],
+      "sites": ["UI/ComponentWorkflow.Joints:EditMovingMembers", "UI/MovingMembersPanel:MovingMembers.Assign","UI/MovingMembersPanel:MovingMembers.Save", "UI/MovingMembersPanel:SplitRequested", "UI/ComponentWorkflow:RegisteredButton.OpenMovingMembers"],
       "effect": "Open the moving body editor, edit classifications in the grid, save them or split a companion revision.",
       "check": "Compare persisted body IDs and new revision. Refuse incomplete classification before splitting."
     },
@@ -320,7 +320,7 @@
     },
     {
       "controls": ["set-up-coilover-parts-and-springs", "classify-steering-rack-parts"],
-      "sites": ["UI/ComponentWorkflow.SuspensionSetup:EditMovingMembers", "UI/ComponentWorkflow.RackSetup:EditMovingMembers", "UI/RackSetupPanel:Classify steering rack parts"],
+      "sites": ["UI/ComponentWorkflow.SuspensionSetup:EditMovingMembers", "UI/ComponentWorkflow.RackSetup:EditMovingMembers", "UI/RackSetupPanel:RegisteredButton.OpenRackMembers","UI/CoiloverPanel:RegisteredButton.OpenSpringMembers"],
       "effect": "Open the moving body editor for spring or rack owners.",
       "check": "Verify the selected owner before classification and split. Reject stale or missing groups."
     },
@@ -476,7 +476,7 @@
     },
     {
       "controls": ["zoom-to-selected-bodies"],
-      "sites": ["UI/MovingMembersPanel:show(true)"],
+      "sites": ["UI/MovingMembersPanel:MovingMembers.Show"],
       "effect": "Focus selected moving bodies in CAD.",
       "check": "Verify native selection and viewport without saving classification changes."
     },
