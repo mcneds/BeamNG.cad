@@ -122,5 +122,36 @@
       "run": "api-linked-20261215-174309-961f08c7",
       "observed": "The wrong group was removed before the fix."
     }
+  },
+  "integratedSeat": {
+    "applicationRevision": "f487640d8b72e4c4cce23cdf76dfdf7eda10daf8",
+    "base": "b1544840ebc0f202990c5a0966a485ebb7a884d0",
+    "run": "api-linked-20261215-180311-7ec9d291",
+    "assemblySha256": "4efd58a4a08babd2c8b591c0ea47cb00a61da3c2342397f8da78ff471f740d06",
+    "fixture": "tools/api_campaign/Test-ProjectRemoval.ps1",
+    "receiptSha256": {
+      "anchors.receipt.json": "63e9ba4a8273cf46e11ff0d8d9f0c72923614b0d5ad1ceb0496d3662dd0623b3",
+      "connection.receipt.json": "4d4e8d0ef8cd78c5545f4ad2ea1fb1eb5a52b7872d26addaed226b2522a23c52",
+      "component.receipt.json": "a9538958a4d952829e0bfbc8f13762509b990984ea5d13c7c3c49bbb2408e504"
+    },
+    "operations": {
+      "project.removeSelection": [
+        "remove",
+        "remove-component"
+      ],
+      "component.excludeCopiedBodies": [
+        "remove-and-hide",
+        "recover-and-hide"
+      ]
+    },
+    "checks": [
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
+      "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
+      "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes.",
+      "With a search matching two independent groups, clicked Remove component on the second and accepted its pending rename out of the filter. The prior build deleted the first group. The fixed editor refused changed_selection. Only the accepted edit was saved. Both groups, their point IDs, connection endpoints and physical and appearance assignments survived. The backup matched the original bytes.",
+      "Seeded distinct nonempty CAD and appearance selections on each group. Compared the surviving group's persistent body and component references, physical body ID, source documents, configurations and group ID to the original after each of the three independent client calls and production clicks."
+    ],
+    "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
   }
 }
