@@ -10,6 +10,8 @@
       "project.createFresh": "BeamNG.Cad.Preparation.FreshProjectCreation.Review",
       "project.importPhysicsTemplate": "BeamNG.Cad.Preparation.PhysicsTemplateImport.ApplyAsync",
       "project.resetImportedTemplate": "BeamNG.Cad.Preparation.ImportedTemplateReset.ApplyAsync",
+      "settings.inspect": "BeamNG.Cad.Preparation.WorkstationPreferences.Inspect",
+      "settings.apply": "BeamNG.Cad.Preparation.WorkstationPreferences.Apply",
       "project.openSaved": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
       "companion.attach": "BeamNG.Cad.Preparation.CompanionAttachment.Review",
       "companion.openLinked": "BeamNG.Cad.Preparation.CompanionOpening.Open",

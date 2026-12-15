@@ -18,6 +18,8 @@ namespace BeamNG.Cad.Standalone
     internal sealed class VehicleScene
     {
         public Component[] Components { get; set; }
+        public NamedPoint[] Points { get; set; }
+        public string PointError { get; set; }
         public CameraSettings Camera { get; set; }
         public string Configuration { get; set; }
 
@@ -48,7 +50,7 @@ namespace BeamNG.Cad.Standalone
         }
     }
 
-    internal sealed class Workspace : Form
+    internal sealed partial class Workspace : Form
     {
         internal readonly TreeView Components = new TreeView
         {
@@ -85,7 +87,12 @@ namespace BeamNG.Cad.Standalone
             var fit = new Button { Text = "Fit view", AutoSize = true };
             var show = new Button { Text = "Show all", AutoSize = true };
             tools.Controls.AddRange(new Control[] { fit, visibility, show, edit });
-            Controls.AddRange(new Control[] { host, properties, Components, status, tools });
+            var browser = new SplitContainer { Dock = DockStyle.Left, Width = 260,
+                Orientation = Orientation.Horizontal, Size = new System.Drawing.Size(260, 620),
+                SplitterDistance = 350, Panel2Collapsed = true };
+            Components.Dock = DockStyle.Fill;
+            browser.Panel1.Controls.Add(Components);
+            Controls.AddRange(new Control[] { host, properties, browser, status, tools });
 
             var repeated = new HashSet<string>(names.Values.GroupBy(name => name)
                 .Where(group => group.Count() > 1).Select(group => group.Key));
@@ -151,8 +158,13 @@ namespace BeamNG.Cad.Standalone
             };
             fit.Click += (sender, e) => View.Reset();
             edit.Click += (sender, e) => EditCamera();
-            Resize += (sender, e) => Components.Width = Math.Min(260, Math.Max(140, ClientSize.Width - 600));
+            Resize += (sender, e) => browser.Width = Math.Min(260, Math.Max(140, ClientSize.Width - 600));
             Components.SelectedNode = Components.Nodes[0];
+            if (data.PointError != null)
+                tools.Controls.Add(new Label { Text = data.PointError, AutoSize = true,
+                    MaximumSize = new System.Drawing.Size(480, 0) });
+            else
+                AddPointBrowser(data.Points, browser, tools);
         }
 
         private static MeshGeometry3D Mesh(VehicleScene.Body body)

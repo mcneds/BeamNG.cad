@@ -1,0 +1,14 @@
+{
+  "title": "Standalone BeamNG.cad",
+  "summary": "Track independent installation, vehicle authoring, automation and simulation with SolidWorks available as an optional integration.",
+  "sections": [
+    {
+      "heading": "What counts as independent?",
+      "text": "A clean Windows machine can build a prepared vehicle and author one from neutral inputs. Desktop and automation clients agree on the engineering result. Native CAD capabilities have separate checks."
+    },
+    {
+      "heading": "Milestone goals",
+      "text": "The checkpoint links to the goal prompts for application ownership, desktop, automation, neutral authoring, native integration, simulation and distribution."
+    }
+  ]
+}

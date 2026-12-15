@@ -405,6 +405,12 @@ configuration. Restore the first view and create independent copies on reset
 fixture profiles. Reopen each selected project. Check new IDs, empty build
 references, matching component IDs, retained source build and unchanged ZIPs.
 
+### Compare workstation settings
+
+Run `tools/api_campaign/Test-WorkstationPreferences.ps1 -BuildDirectory <registration-disabled-build> -Destination <unused-folder>` on an inactive Windows desktop under development storage. Use Windows PowerShell STA. The fixture replaces diagnostic controls and uses an isolated XML file, managed document and injected folder choice.
+
+Compare Apply settings and Choose build directory with a separate client. Match complete receipts, effective values, settings, previous bytes and per-assembly selection. Check the unrelated build receipt survives. Reload preferences in Frame and choose two different build directories in sequence. Have another editor change that field and verify the original Frame choice is refused. In both apply modes, reject build destinations at and below the settings and selection XML or their backups, including through directory junctions. Compare the panel and client for a mods junction inside the resolved game folder. Accept a junction named destination that points to an external mods folder. Reject a junction named mods that points to packages. Compare both receipts on success and all file hashes on refusal. Verify invalid version, damaged store, locked file, failed directory probe and cancellation with no partial saves. On a disposable Windows profile separately check the real picker, legacy fallback, detected defaults and actual folder permissions before claiming interactive acceptance.
+
 ### Compare project mass edits
 
 Run `tools/api_campaign/Test-MaterialMass.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` in Windows PowerShell STA with the unregistered add-in. The offscreen production workspace uses a managed assembly and supplied audit rows. The test clicks the bulk thickness dialog and each menu action, changes the active row while the menu is open, and compares saved project and receipt bytes with a public client. Separate cases inspect stale stamps, ownership, cancellation, unit conversion and the earlier draft save. For native acceptance, refresh the actual material audit, compare body references and CAD material readback before and after each project-only edit, then invalidate the CAD stamp and verify refusal. Keep CAD material assignment and mass export checks separate.

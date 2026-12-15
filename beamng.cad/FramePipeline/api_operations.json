@@ -813,6 +813,28 @@
       "direction": {"requestFrom": ["SolidWorks Project workspace", "native automation"], "handledBy": "solidworks", "reply": "Activate the reviewed project assembly or identify the link or saved revision to review again."}
     },
     {
+      "id": "settings.inspect",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.WorkstationPreferences.Inspect",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1 and an absolute settings XML path, or null with currentUser true for the current Windows profile"],
+      "acceptedProvenance": ["A settings file, a new store or the current user's compatible legacy preferences"],
+      "outputs": ["Version 1 review with destination path, SHA-256 if present and effective values keyed by field name"],
+      "direction": {"requestFrom": ["Settings", "Frame", "offline automation"], "handledBy": "headless", "reply": "Inspect this review and supply it unchanged to Apply."}
+    },
+    {
+      "id": "settings.apply",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.WorkstationPreferences.Apply",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, settings.inspect review, dictionary of changed field names and string values, optional checkBuildDirectory flag for FrameOutput"],
+      "acceptedProvenance": ["The same settings destination and reviewed values for every edited field. Use absolute paths and true or false for SaveBuildReports."],
+      "outputs": ["Version 1 receipt with reviewed, pre-save and saved SHA-256, changed fields, effective paths, directory check and any retained originals"],
+      "direction": {"requestFrom": ["Settings", "Frame", "offline automation"], "handledBy": "headless", "reply": "Read the saved values or reopen Settings to resolve conflicting edits."}
+    },
+    {
       "id": "project.openSaved",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.SavedProjectOpening.Open",
