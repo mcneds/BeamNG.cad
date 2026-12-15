@@ -1,0 +1,32 @@
+{
+  "gate": "saved-project-removals",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "6ce41bd0c45489e6a7472d2cb243cf3bb7476fe8",
+  "base": "abb5baa9b0b727f6832d309486db18c4fb97b0d7",
+  "run": "api-linked-20261215-151709-82b5b40b",
+  "assemblySha256": "412e12792662aa85138e3263d4e5cf2f8cee56ac36ee9d5f36b714b07d72857b",
+  "fixture": "tools/api_campaign/Test-ProjectRemoval.ps1",
+  "receiptSha256": {
+    "anchors.receipt.json": "5ae3c7f20179ee92c2297264b653784c09cad995a3a08b3291a4af6d5dc6b870",
+    "connection.receipt.json": "26763846237d7aea0b4dd55ac07cb91c68f3cf190d6a5c4688dd21a311e4be08",
+    "component.receipt.json": "52db04b4694cba552f1bb1967329cc38b1e246ecb17c8b02b30621f26ab7e087"
+  },
+  "operations": {
+    "project.removeSelection": [
+      "remove",
+      "remove-component"
+    ],
+    "component.excludeCopiedBodies": [
+      "remove-and-hide",
+      "recover-and-hide"
+    ]
+  },
+  "checks": [
+    "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+    "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
+    "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
+    "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
+  ],
+  "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
+}

@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Remove project items by reviewed IDs. Keep shared and bound points when disconnecting fasteners and recheck the project revision before accepting a stale list selection. [Decision](evidence/saved-project-removals.json)
 - Compare changed preference fields against the reviewed values. Resolve game and mods directory aliases after merging concurrent edits. Reserve preferences, project choices and both backups when choosing a build directory. Refresh the Frame picker review whenever preferences reload. [Decision](evidence/settings-apply-paths.json)
 - Frame attachment choices are keyed by group ID. Save hidden drafts together and keep the fastener for a return to separate mode. Refresh the merge baseline after a save and report pending welds even when a later batch changes another group. [Decision](evidence/frame-attachment-batch.json)
 - Resolve each moving member’s saved CAD selections before regrouping. Keep referenced datums on their owning bodies and review both ends of affected joints. Coilover appearance leaves physical membership unchanged. [Decision](evidence/member-classification.json)

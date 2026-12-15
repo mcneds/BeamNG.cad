@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-15T14:56:11Z",
-  "next": "Compare shaft measurements and driveline port edits through the editor and client. Trace the 92 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
+  "observed": "2026-12-15T15:19:25Z",
+  "next": "Compare shaft measurements and driveline port edits through the editor and client. Trace the 88 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -454,6 +454,13 @@
       "acceptance": "Compare Apply with a client on isolated XML. Preserve unrelated edits. Reject conflicting edits and effective mods folders inside the installation without writing settings or backups. Browse and Discard remain local.",
       "evidence": "evidence/settings-apply-paths.json",
       "evidenceSha256": "b36208e8ac806b2ea03be1a9b4b5aa19f23824b7a67dfdf3bfda474cec1d4872"
+    },
+    {
+      "id": "saved-project-removals",
+      "label": "Remove a component, mount points or a connection by saved ID",
+      "acceptance": "Compare three production commands with an independent caller on duplicate labels and noncontiguous selections. Refuse conflicting ownership, invalid IDs, stale projects and write failures with unchanged project and backup. Confirm companion exclusion remains a separate reviewed native action.",
+      "evidence": "evidence/saved-project-removals.json",
+      "evidenceSha256": "e716e102920202a9238b6cd82893f26bbc9851aecef40965e9068e07e9f725e0"
     },
     {
       "id": "offline-experiments",
