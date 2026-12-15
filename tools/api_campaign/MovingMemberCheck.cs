@@ -27,7 +27,7 @@ public static class MovingMemberCheck
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (!done())
         {
-            if (DateTime.UtcNow > deadline) throw new Exception("Frame operation timed out");
+            if (DateTime.UtcNow > deadline) throw new Exception("Moving member operation timed out");
             Application.DoEvents();
             Thread.Sleep(5);
         }
@@ -226,6 +226,43 @@ public static class MovingMemberCheck
         Console.WriteLine("PASS refusals and unchanged membership");
     }
 
+    static void Ownership(MaterialAssemblyFixture cad)
+    {
+        var path = Prepare(cad,true);
+        var data = Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(path));
+        var workspace = (System.Collections.Generic.Dictionary<string,object>)data["JointWorkspace"];
+        var backup = Digest(path+".bak");
+        foreach (var owner in new[]{"assembly","different"})
+        {
+            workspace["Members"] = new[]{new {Id="bad",Kind="rack",ComponentId=owner,
+                BodyIds=new[]{owner=="assembly"?"unknown":BodyId("Ag==")}}};
+            File.WriteAllText(path,Json.Serialize(data));
+            var pin = Digest(path);
+            Reject(()=>Inspect(cad,path),"stale_assignment");
+            Require(pin==Digest(path) && backup==Digest(path+".bak"),"Ownership rejection changed the project or backup");
+        }
+
+        workspace["Members"] = new object[0];
+        workspace["Joints"] = new object[0];
+        workspace["Bindings"] = new object[0];
+        File.WriteAllText(path,Json.Serialize(data));
+        var first = Inspect(cad,path);
+        Require(first.Bodies.All(row=>row.MemberId==null),"Expected unclassified bodies");
+        var draft = first.Bodies.ToDictionary(row=>row.BodyId,row=>row.BodyId==BodyId("Aw==")?"rack":"housing");
+        var saved = MovingMembers.Save(first,draft);
+        var reopened = Inspect(cad,path);
+        Require(saved.MembershipChanged && saved.Bodies.All(row=>!String.IsNullOrWhiteSpace(row.MemberId)) &&
+            saved.Bodies.Select(row=>row.MemberId).Distinct().Count()==2 &&
+            saved.Bodies.All(row=>row.Kind==draft[row.BodyId]) &&
+            Json.Serialize(saved.Bodies)==Json.Serialize(reopened.Bodies) &&
+            Digest(path+".bak")==first.ProjectSha256 && saved.SavedSha256==reopened.ProjectSha256,
+            "First classification lost a body or identity");
+        var unchanged = MovingMembers.Save(reopened,draft);
+        Require(!unchanged.MembershipChanged && Json.Serialize(saved.Bodies)==Json.Serialize(unchanged.Bodies),
+            "Unchanged classification replaced generated member IDs");
+        Console.WriteLine("PASS new member IDs retained after reopening and saving again");
+    }
+
     public static void Run(string folder)
     {
         using(var host=new Form())
@@ -233,6 +270,7 @@ public static class MovingMemberCheck
             var cad=new MaterialAssemblyFixture(folder,host.Handle);
             foreach(var route in new[]{"component","coilover","rack"}) Compare(cad,folder,route);
             Refusals(cad);
+            Ownership(cad);
         }
     }
 }

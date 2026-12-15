@@ -98,8 +98,10 @@ namespace BeamNG.Cad.Preparation
             selector.RequireBodyOwners(selector.SnapshotBodies(assignment));
             if (owner.BodyIds == null || !Sorted(owner.BodyIds).SequenceEqual(Sorted(ids)) ||
                 !Sorted(references.Keys).SequenceEqual(Sorted(ids)) ||
+                members.Any(m => m.BodyIds.Any(id => string.IsNullOrEmpty(id) || !references.ContainsKey(id))) ||
+                project.JointWorkspace.Members.Any(m => m.ComponentId != componentId && m.BodyIds.Intersect(ids).Any()) ||
                 project.Components.Any(c => c != owner && (c.BodyIds ?? new List<string>()).Intersect(ids).Any()))
-                throw new InvalidOperationException("stale_assignment: refresh the physical assignment and review body owners again.");
+                throw new InvalidOperationException("stale_assignment: refresh the physical assignment and repair mismatched member body owners.");
             var rows = new List<MovingBodyRow>();
             foreach (var pair in references)
             {
