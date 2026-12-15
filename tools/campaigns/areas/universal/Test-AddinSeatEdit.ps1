@@ -5,7 +5,8 @@ $ErrorActionPreference = 'Stop'
 $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path $AssemblyPath).Path)
 $projectType = $assembly.GetType('BeamNG.Cad.Preparation.VehicleProject', $true)
 $configuration = $assembly.GetType('BeamNG.Cad.Preparation.VehicleConfiguration', $true)
-$editorType = $assembly.GetType('BeamNG.Cad.UI.SeatCameraEditor', $true)
+$controls = [Reflection.Assembly]::LoadFrom((Join-Path (Split-Path $AssemblyPath) 'BeamNG.Cad.Controls.dll'))
+$editorType = $controls.GetType('BeamNG.Cad.UI.SeatCameraEditor', $true)
 foreach ($mm in 400, 650) {
     $path = Join-Path $WorkDirectory "addin-$mm.json"
     if (Test-Path $path) { throw "Expected fresh output $path" }
