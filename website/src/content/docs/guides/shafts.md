@@ -30,6 +30,8 @@ a device removes its connected routes too. Review the draft before Apply.
 If another editor saved the project, reopen it and review the latest
 assignments before applying your changes. A shaft measurement belongs to
 the cylinder and the ordered pair of caps on its assigned CAD group.
+Switching to another saved project discards unfinished measurements, even
+when both projects use the same assembly and shaft ID.
 For a moving member, the measured body must still belong to both the member
 and its CAD group. Reclassify a stale member before applying. Switching
 between group and member ownership preserves the recorded cap order.
@@ -42,6 +44,27 @@ saved draft can still have unassigned sockets.
 
 See [saving a driveline graph](../../reference/automation-api/#save-a-driveline-graph)
 for the automation inputs and receipt.
+
+## Measure one section
+
+Apply the graph and select a section. Use **Show CAD** on each endpoint
+to check the highlighted physical group. **Capture Input** and
+**Capture Output** save the upstream and downstream port centres.
+Capturing a new port centre replaces its joint binding. For a midpoint,
+pick two points on the same occurrence or two assembly datums.
+
+Choose **Measure shaft**. Check the endpoint order against the torque
+path, then select the curved cylinder on the assigned shaft body and
+choose **Capture shaft axis**. Select the upstream circular face and
+choose **Capture input cap**. Repeat at the downstream end with
+**Capture output cap**. Both centres must lie on the cylinder axis.
+
+Review the positions in millimetres. **Cancel measurement** discards
+the three picks. **Save shaft measurement** rechecks them and records
+the direction from input to output. If the route, configuration or
+assignment changes, start the measurement again.
+The [automation receipt](../../reference/automation-api/#capture-ports-and-measure-a-shaft)
+reports positions in metres.
 
 ## Check the torque paths
 
