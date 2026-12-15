@@ -290,7 +290,7 @@
       "reviewed": "2026-12-15",
       "hashes": {
         "beamng.cad/Diagnostics/DiagnosticRecord.cs": "78bd9baca721c8bded0d85ea998d6c13f9f9e6d2cb20d0fca648eb525b28d2de",
-        "beamng.cad/Diagnostics/DiagnosticSession.cs": "99423961c9a9c21b69a13a913b97a4538ef9df21ff6162517ae3bb0abf56371c",
+        "beamng.cad/Diagnostics/DiagnosticSession.cs": "25094097b0d651eeb1c2ddd9d36dbd22ff402809cbb349e22225486ede50375b",
         "beamng.cad/Diagnostics/DiagnosticStage.cs": "92e47049eda81ebd426c4471504ad837d8ddd4cfa20b07f0bd5d2a74a9b3e5de",
         "beamng.cad/Diagnostics/DiagnosticStore.cs": "83ac823c80fe2091a58591cd340ec09117a5d58fb304bda9d91fcbff0a0a6cd4",
         "beamng.cad/MainSwAddIn.cs": "63e11d7cdc95015a70c34679a1fa3325b89d43d08fb086c2261f7520781574e4",
