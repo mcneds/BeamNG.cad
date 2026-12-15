@@ -162,6 +162,45 @@
                 "const": "calibration.clear"
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "parameter",
+              "componentId",
+              "heightM"
+            ],
+            "properties": {
+              "parameter": {
+                "const": "seatCamera"
+              },
+              "componentId": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "heightM": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 3
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "parameter",
+              "componentId"
+            ],
+            "properties": {
+              "parameter": {
+                "const": "seatCamera"
+              },
+              "componentId": {
+                "type": "null"
+              }
+            }
           }
         ]
       }
