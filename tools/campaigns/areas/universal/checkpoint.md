@@ -2,13 +2,21 @@
 
 ## Current decision
 
-Keep raw locations independent of the references assigned to them. Review exact matches, reflection and reuse separately. Retain an explicit component order across serialization. Replacing a source releases every choice that depends on it.
+Review physical properties against each body and mesh hash. Keep the source center in the original coordinate system and the specific inertia tensor in square metres. Use the production reviewed-template reader for the frame-fixed steering rack and the worker's calibration input checks for physical changes.
 
 ## Next outcome
 
-Require reviewed, mesh-bound mass properties for each body. Compare component mass, center and inertia and the frame mount plan with the sealed example. Verify that reordered sources retain calibration while a mass change or pickup move invalidates it. Calibrated production generation, cross-host comparisons and native checks remain open.
+Prepare and calibrate from reviewed neutral materials, keep the graph and fixture approval tied to the inputs, and generate with the production worker. Compare a fresh analytic control and the historical package separately. Verify that a shared seat edit preserves the rest of the generated vehicle across hosts. Keep runtime qualification separate.
 
 ## Evidence and resumption
+
+Review of [#167](https://github.com/mcneds/BeamNG.cad/pull/167) exposed a false pass with only 37 sites after removing the rack mounts. Intake now refuses missing rack or engine supports, a moving shaft also mounted to the frame, a coincident joint pair, excessive plunge, an unknown generation method and positive visual mass on an endpoint-only host. The same visual parent passed with zero excluded sheet mass. The complete example still produced 40 sites.
+
+Guided assignment landed in [#165](https://github.com/mcneds/BeamNG.cad/pull/165) at `35439d4d8e3d3e3d7e8fd3c71ab40010622cad78`. The [offline checks](procedure.md#reviewed-body-properties-and-vehicle-intake) used the same Roadster capture and pinned Windows environment below. The 62 bodies yielded 227.31502601686358 kg. Across all 33 components the maximum absolute errors were 0 kg in mass, 0 m in center and 4.34 × 10⁻¹⁹ kg·m² in inertia, within 2 × 10⁻¹¹ absolute and 10⁻¹² relative. Replacing the accessory STL left 61 measurements valid. Ten invalid property cases and a stale engineering snapshot were refused.
+
+All 70 reference locations and the 40-site mount plan agreed with the sealed template. Reordering preserved the calibration input checks. Changing accessory density and mass by 1% invalidated that component. Moving a pickup by 2 mm invalidated the resolved definition. Removing an owner twice and restoring it kept its three choices on hold.
+
+For 16 frame members under 134 static load cases, the largest relative errors in compliance and first-yield force were 1.23 × 10⁻¹⁴ or less, below 10⁻⁶. No first-yield member changed. Halving both elastic moduli doubled flex and torsion compliance within 10⁻¹⁰. These results concern the structural reference alone.
 
 Review of [#165](https://github.com/mcneds/BeamNG.cad/pull/165) found that reimporting a measured exception could leave an old mirror active. The Windows regression now introduces the 47th row after assignment, retains 69 choices and requires confirmation of `FR.upper_ball`. One manual pick changed vehicle X from −0.630 to −0.628 m. A second nonrepeatable role on the visual nose panel was rejected before opening the guide for both a wishbone and a halfshaft.
 

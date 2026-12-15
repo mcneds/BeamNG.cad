@@ -329,6 +329,8 @@
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.copyProject": "BeamNG.Cad.FramePipeline.PackageCopy.Create",
+      "package.captureViewport": "BeamNG.Cad.Preparation.ViewportThumbnail.Capture",
       "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
       "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
       "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
