@@ -135,6 +135,40 @@ class CaptureEditTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(CaptureError):
                 _read_edits(json.dumps(dict(self.request, changes=changes)), self.meta, self.pin)
 
+    def test_seat_camera_is_a_single_replayable_vehicle_setting(self):
+        import jsonschema
+        from capture_query import query
+
+        schema = json.loads((PIPELINE / "capture_edits.schema.json").read_bytes())
+        seat = dict(parameter="seatCamera", componentId="engine", heightM=0)
+        off = dict(parameter="seatCamera", componentId=None)
+        for name, change in (("zero", seat), ("max", dict(seat, heightM=3)), ("off", off)):
+            request = dict(self.request, changes=[change])
+            jsonschema.validate(request, schema)
+            receipt = self.derive(name, request)
+            expected = None if change == off else dict(ComponentId="engine", HeightM=change["heightM"])
+            saved = query(self.root / name / "capture.json", receipt["snapshot"], "seat-camera")
+            self.assertEqual(saved["value"]["settings"], expected)
+        project = dict(self.project, VehicleCalibration={"File": "kept.json"})
+        child, _ = _apply_configuration(project, None, dict(self.request, changes=[seat]))
+        self.assertEqual(child["VehicleCalibration"], project["VehicleCalibration"])
+        disabled, _ = _apply_configuration(child, None, dict(self.request, changes=[off]))
+        self.assertNotIn("SeatCamera", disabled)
+        self.assertEqual(child["SeatCamera"]["HeightM"], 0)
+
+    def test_seat_camera_refuses_invalid_height_owner_and_conflicting_edits(self):
+        seat = dict(parameter="seatCamera", componentId="engine", heightM=0.65)
+        invalid = [[dict(seat, heightM=x)] for x in
+                   (True, None, -0.001, 3.001, "1", float("inf"), float("nan"))]
+        invalid.extend([[dict(seat, componentId=x)] for x in ("foreign", "", None, True)])
+        invalid.extend([[dict(parameter="seatCamera")], [dict(parameter="seatCamera", componentId="engine")],
+                        [seat, dict(seat, componentId="frame")], [seat, dict(parameter="seatCamera", componentId=None)]])
+        for changes in invalid:
+            with self.subTest(changes=changes), self.assertRaises(CaptureError):
+                self.derive("invalid", dict(self.request, changes=changes))
+            self.assertFalse((self.root / "invalid").exists())
+        self.assertEqual(digest(self.manifest), self.pin)
+
     def test_calibration_is_cleared_only_by_explicit_request(self):
         project = copy.deepcopy(self.project)
         project["VehicleCalibration"] = dict(File="reviewed.json", Sha256="a" * 64)
@@ -257,6 +291,8 @@ class CaptureEditTests(unittest.TestCase):
         jsonschema.Draft202012Validator.check_schema(schema)
         jsonschema.validate(self.request, schema)
         catalog = json.loads((PIPELINE / "api_operations.json").read_bytes())
+        camera, = (p for p in catalog["parameters"] if p["id"] == "seatCamera")
+        self.assertEqual(camera["edit"], "capture.derive")
         commands = {op["id"]: op for op in catalog["operations"]}
         for operation in ("capture.inspect", "capture.validate", "capture.relocate", "capture.derive"):
             self.assertEqual(commands[operation]["liveContext"], [])

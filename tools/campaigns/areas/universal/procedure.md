@@ -6,13 +6,49 @@ Resume from the [checkpoint](checkpoint.md). Use the [campaign workflow](../../R
 
 ## Delivery and acceptance
 
-1. **Offline editor.** Trace the production control, saved project, validators, capture reader and worker. List which actions require live selection, retrieval or COM. Use a Windows STA test on a writable Roadster copy to drive the real editor through the cases in the checkpoint. Compare the generated camera displacement with the requested height difference after unit conversion. Check refused edits leave the saved bytes unchanged. Document a clean-checkout command and remaining native checks for contributors.
+1. **Offline editor.** Trace the production control, saved project, validators, capture reader and worker. List which actions require live selection, retrieval or COM. Use a Windows STA test on a writable Roadster copy to drive the real editor through the [offline camera cases](#offline-seat-camera). Compare the generated camera displacement with the requested height difference after unit conversion. Check refused edits leave the saved bytes unchanged. Document a clean-checkout command and remaining native checks for contributors.
 2. **Shared 3D workspace.** Reuse the offline executable for the standalone host. Separate the imported selection provider from SolidWorks selection and associative refresh. Evaluate the frame preview and reference skeleton for rendering and picking. Demonstrate selecting, hiding and highlighting components and picking named points with stable IDs in the tree and viewport. Exercise the same engineering panels and worker calls with both providers. Keep native commands explicitly unavailable when unsupported.
 3. **Neutral import.** Start with one STL per body in assembly coordinates plus a CSV with columns `name,x,y,z`. Require explicit units, origin and oriented vehicle axes. Store the transform and stable occurrence and body identities in the project. Support axes from two ordered points and reject degenerate pairs. Record reviewed body grouping and physical properties with sources, including mass, density and inertia where required. A display mesh supplies neither joint ownership nor missing physical data.
 4. **Point assignment.** Derive a fillable list from the selected templates, component tags, driveline and attachment requirements. Use the catalog and existing binding operations. Keep imported locations separate from engineering assignments. Offer exact-name proposals, arbitrary-name picking, explicit reuse and reviewed mirroring about a declared plane. Show the next unresolved request with its owner highlighted. Test an asymmetric corner, ambiguous names, missing points and foreign owners. Never merge coincident locations automatically.
 5. **Reimport.** Save and reopen, reorder unchanged files, then replace a body and move a referenced point. Retain unambiguous unchanged bindings, flag stale or ambiguous owners for repair and invalidate dependent calibration. Check failed imports preserve the last valid project. Reject generation while required inputs remain unresolved.
 6. **Production equivalence.** Build a redistributable raw example independently from the Roadster recipe. Keep prepared projects, bindings, frame receipts and calibration out of the raw inputs. Prepare and calibrate through the supported operations. Generate with the production worker. Pin producer versions, normalization rules and justified per-field tolerances before comparing resolved owners, reference coordinates, mass properties and generated vehicle physics with the independent benchmark. Report the first difference and its limit. Record native integration and physical qualification separately.
 7. **Two-host regression.** Build shared and standalone code without SolidWorks interop, build the add-in with COM registration disabled and verify one shared engineering change in both hosts. Enforce the dependency boundary in CI. Maintain one handbook workflow with host-specific import, selection and refresh steps. Defer optional CAD exporters until the neutral route works.
+
+## Offline seat camera
+
+Use Windows PowerShell 5.1 (STA) and the [Roadster Python environment](../../../benchmarks/README.md#verify-a-fresh-checkout). The following commands assume the pinned environment is on PATH. In a fresh checkout install its requirements first. Run from the repository root. Choose a fresh output directory on machines without development storage.
+
+```powershell
+if ($env:BEAMNG_CAD_DEV_ROOT) {
+    . .\tools\Enter-DevelopmentStorage.ps1 -RunName roadster-camera
+    $work = Join-Path $env:BEAMNG_CAD_RUN_ROOT 'camera'
+} else {
+    $work = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
+}
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OPENBLAS_CORETYPE = 'Haswell'
+$env:PYTHONHASHSEED = '0'
+$area = 'tools/campaigns/areas/universal'
+python -B "$area/check_seat_camera.py" $work
+if ($LASTEXITCODE) { throw 'Roadster camera check failed' }
+python -B -m unittest discover -s tests -p test_capture_edits.py
+```
+
+The [check](check_seat_camera.py) unpacks a verified copy, runs the [STA test](Test-SeatCamera.ps1) without showing a window and writes two builds and `result.json` under the fresh directory. The synthetic `accessory` component provides a geometry owner for this test. Select it at 400 mm, reopen the derived capture, change to 650 mm and reopen again. Switching **Off** must remove the saved setting. The test requires the generated view to move 0.25 m vertically within 0.000001 m, with no horizontal motion beyond the same tolerance. It checks the packaged camera expression and reference nodes. Actual in-game rendering remains a separate check.
+
+To try an edit interactively after the check, use a fresh destination for each save. Reopen by passing the new manifest and its returned snapshot. Cancel leaves the destination absent.
+
+```powershell
+$manifest = Join-Path $work 'original/capture.json'
+$pin = (Get-Content (Join-Path $work 'result.json') -Raw | ConvertFrom-Json).parent_snapshot
+powershell.exe -NoProfile -STA -File "$area/Edit-SeatCamera.ps1" -Manifest $manifest -Snapshot $pin -Destination (Join-Path $work 'manual')
+```
+
+| Boundary | Offline | SolidWorks add-in |
+| --- | --- | --- |
+| Controls | [SeatCameraEditor](../../../../beamng.cad/UI/SeatCameraEditor.cs) works from saved IDs and display names, disambiguates repeated names and converts millimetres to metres. | [ProjectWorkspace](../../../../beamng.cad/UI/ProjectWorkspace.SeatCamera.cs) hosts the same controls with its registered button and handbook. |
+| Read and save | [The adapter](SeatCamera.ps1) uses pinned `capture.inspect` queries for component types and camera settings. [Derivation](../../../../beamng.cad/FramePipeline/capture_variant.py) publishes an immutable child, rejects a changed parent and replays the edit history. | [VehicleConfiguration.SetSeatCamera](../../../../beamng.cad/Preparation/VehicleConfiguration.cs) rechecks the saved project pin and owner before saving. The workspace refreshes its session. |
+| Geometry and generation | The production [vehicle worker](../../../../beamng.cad/FramePipeline/full_vehicle_worker.py) checks the selected owner, reads exported geometry and emits the camera. No selection, mate scan, companion operation or CAD refresh is available. | Live selection, associative references, export and refresh still require native verification. A camera edit alone needs no new geometry or frame calibration. |
 
 ## Point-entry comparison
 
