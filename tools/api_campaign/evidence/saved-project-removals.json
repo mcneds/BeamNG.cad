@@ -57,5 +57,34 @@
       "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
     ],
     "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
+  },
+  "integratedViewport": {
+    "applicationRevision": "fb427a3458514c35fcd85858bdbf665e00c2a749",
+    "base": "b1843cc4344918bfa8feb6a77d4c7c8981b24169",
+    "run": "api-linked-20261215-171519-3f38af8f",
+    "assemblySha256": "9aa2395cd852bfd88bdf8d7604339f691ef5ce8160a69acfd14bf9457ff6eef8",
+    "fixture": "tools/api_campaign/Test-ProjectRemoval.ps1",
+    "receiptSha256": {
+      "anchors.receipt.json": "6c65b267f469a57ff0de9cfde3a89cab7f0808c27a96afa2d1144f83c56a9566",
+      "connection.receipt.json": "725d31afb950090524f16d8dc0430851d112048dac9ac4c323bea4503f67eb8f",
+      "component.receipt.json": "9793d48f9a46f830e429c9b7ea4dac88f937cd5a8734ca318dd051fb250518ca"
+    },
+    "operations": {
+      "project.removeSelection": [
+        "remove",
+        "remove-component"
+      ],
+      "component.excludeCopiedBodies": [
+        "remove-and-hide",
+        "recover-and-hide"
+      ]
+    },
+    "checks": [
+      "Managed production and public .NET client on an isolated Windows desktop with registration disabled. Reopened the project after each of three removals. Checked duplicate labels, noncontiguous mounts, shared points and automatic and manual end points. Compared project, backup, receipt, retained assignments and removed IDs.",
+      "Refused ambiguous input, unknown and stale IDs, cancelled requests, referenced component and joint point and locked write. Removing the fastener retained the automatic anchor bound to a joint.",
+      "Accepted and cancelled both actual companion confirmation dialogs. Verified review summary, command, result and unchanged state before Commit. Historical native exclusion evidence remains separate.",
+      "Reassigned a CAD point to a different group after selection. The open editor and an independent client both rejected the old revision. Compared all fixture files and checked for CAD writes."
+    ],
+    "nativePending": "Repeat all four cases in Reproduce component assignment and companion exclusion checks in tools/api_campaign/README.md with the release owner on a current build."
   }
 }

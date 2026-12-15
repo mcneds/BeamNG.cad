@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T17:14:43Z",
+  "observed": "2026-12-15T17:18:34Z",
   "next": "Compare joint point capture, approval, highlighting and parameter saves in the editor and client. Trace the 72 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -474,7 +474,7 @@
       "label": "Remove a component, mount points or a connection by saved ID",
       "acceptance": "Compare three production commands with an independent caller on duplicate labels and noncontiguous selections. Refuse conflicting ownership, invalid IDs, stale projects and write failures with unchanged project and backup. Confirm companion exclusion remains a separate reviewed native action.",
       "evidence": "evidence/saved-project-removals.json",
-      "evidenceSha256": "dbe9f379cfde07e1e5987ae9d009e464e7f7cd24f6caaf51d939982766e2a979"
+      "evidenceSha256": "c56c96d114fb57bd70c8bf3b35cd5546d310e9aaab4a94c8a5cc208127ffbe7b"
     },
     {
       "id": "offline-experiments",
