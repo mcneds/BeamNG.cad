@@ -2,13 +2,21 @@
 
 ## Current decision
 
-Review physical properties against each body and mesh hash. Keep the source center in the original coordinate system and the specific inertia tensor in square metres. Use the production reviewed-template reader for the frame-fixed steering rack and the worker's calibration input checks for physical changes.
+Use a reviewed neutral material snapshot for each body. Keep the existing SolidWorks assignment path for CAD exports. Require a pinned preparation and explicit review of the graph and fixtures before fitting. Allow the diagnostic build when the production worker accepts the numerical fit. Preserve its optimizer and physical qualification results.
 
 ## Next outcome
 
-Prepare and calibrate from reviewed neutral materials, keep the graph and fixture approval tied to the inputs, and generate with the production worker. Compare a fresh analytic control and the historical package separately. Verify that a shared seat edit preserves the rest of the generated vehicle across hosts. Keep runtime qualification separate.
+Keep historical equivalence open until a clean independent replay explains the original graph and reproduces the pinned support topology, physical fields and package entries at the declared limits. Reject a candidate that changes a support link. For physical qualification, independently resolve the unqualified local mount responses before relying on runtime measurements. Native CAD refresh and a vehicle recording remain separate checks.
 
 ## Evidence and resumption
+
+Physical intake landed in [#167](https://github.com/mcneds/BeamNG.cad/pull/167) at `4f560399f7e718e861543c8a3651c7d8baebffe0`. The [calibrated comparison](procedure.md#calibrated-neutral-generation) used Windows 10 build 19045, CPython 3.12.16, NumPy 2.3.5, SciPy 1.17.0, Pillow 13.0.0, Matplotlib 3.10.8, Blender 4.3.2, the Haswell OpenBLAS kernel with one thread and Python hash seed zero. It started with 46 CSV rows and 62 body STLs. The material check covered all bodies on 33 components and rejected five invalid records and three incomplete projects. A reordering retained the calibration inputs. Nine stale or invalid requests failed before generating an output.
+
+The synthetic graph and fixture review SHA-256 was `59c4dcb922f1a0d5c0b123aaadb63c88141c1f512426db3e719ab3a6770d2953`. The highest linear mode was 349.9999999999994 Hz against 350 Hz. The offline gate passed, the optimizer did not report success and only 2 of 132 local load cases met their physical reference targets. No recording ran. This vehicle remains diagnostic.
+
+The generated vehicle had 239 explicit nodes, 2,878 beams, 62 joints and four wheels. The body mass sum was 227.31502601686358 kg. Numerical support added 90.82105708969819 kg. Raw physical seals were `e00cf0b4d08da69c3d8e6e6993d40f39ba81b8210027fd7b1c1115f14610abd4` for neutral and `b547848f0cbeb900c85a65f5b0bf94bc601b9995887925bf106348da067744de` for the independent procedural export. Only declaration provenance and category order needed normalization. All 41 package entries matched exactly. The add-in bundle built with registration disabled reproduced the neutral physical seal and all entries after its own preparation, calibration and packaging. The CAD-material path reproduced its previous physical seal. Fourteen material tests, 21 calibration and receipt tests, 17 static packaging tests, 29 frame tests and 25 vendored calibration tests passed. An isolated integration with the [seat comparison](https://github.com/mcneds/BeamNG.cad/pull/168) matched all package entries across hosts at both 400 and 650 mm and measured a 0.25 m vertical displacement. Repeat that check on the integrated revision.
+
+The [historical capture](../../../benchmarks/README.md) comparison failed first at 2,878 explicit beams against 2,876, with zero allowed difference. The main JBeam and COLLADA entries differed. All 58 frame node positions agreed. Six angular rows reversed the direction of the same axis. In the fresh builds the winning minimum lever score exceeded the other direction by one floating-point step. The new support edges joined `sh0003` to `sh0005` and `sh0012`. Both independent fresh paths produced this difference. The historical fixture and its acceptance criteria remain unchanged.
 
 Review of [#167](https://github.com/mcneds/BeamNG.cad/pull/167) exposed a false pass with only 37 sites after removing the rack mounts. Intake now refuses missing rack or engine supports, a moving shaft also mounted to the frame, a coincident joint pair, excessive plunge, an unknown generation method and positive visual mass on an endpoint-only host. The same visual parent passed with zero excluded sheet mass. The complete example still produced 40 sites.
 
