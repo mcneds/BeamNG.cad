@@ -14,7 +14,7 @@ using BeamNG.Cad.FramePipeline;
 using SolidWorks.Interop.sldworks;
 namespace BeamNG.Cad.UI
 {
-    internal sealed class FrameWorkflow : HandbookForm
+    internal sealed partial class FrameWorkflow : HandbookForm
     {
         private FrameSelection selection;
         private ModelDoc2 model;
@@ -24,6 +24,16 @@ namespace BeamNG.Cad.UI
         private ExporterSettings settings;
         private PreparationFile preparation;
         private FrameAssignment frame;
+        internal SavedFrameReceipt LastFrameHighlight { get; private set; }
+
+        private void ShowSavedSelection()
+        {
+            LastFrameHighlight=null;
+            selection.ValidateDocument();
+            LastFrameHighlight=SavedFrame.Show(app,sourceDocument,sourceConfiguration,model.GetUpdateStamp(),
+                frame?.Id,preparation.Revision,CancellationToken.None);
+            log.AppendText(new JavaScriptSerializer().Serialize(LastFrameHighlight)+System.Environment.NewLine);
+        }
         internal bool IsForDocument(string document)=>ComponentAssignments.SameDocument(document,sourceDocument);
         private readonly TextBox summary = new TextBox { Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, Dock=DockStyle.Fill };
         private readonly TextBox log = new TextBox { Multiline=true, ReadOnly=true, ScrollBars=ScrollBars.Vertical, Dock=DockStyle.Fill };
@@ -205,11 +215,13 @@ namespace BeamNG.Cad.UI
             if(frame != null && frame.Configuration != selection.Configuration)
                 throw new InvalidOperationException("Configuration changed. Reopen the frame workflow and prepare again.");
         }
-        public FrameWorkflow(ISldWorks app, ModelDoc2 model)
+        public FrameWorkflow(ISldWorks app, ModelDoc2 model) : this(app, model, new ExporterSettings(null)) { }
+
+        internal FrameWorkflow(ISldWorks app, ModelDoc2 model, ExporterSettings preferences)
         {
             this.app=app;this.model=model;selection=new FrameSelection(app,model);selection.ValidateDocument();
             sourceDocument=selection.Document;sourceConfiguration=selection.Configuration;
-            settings=new ExporterSettings(null);preparation=PreparationFile.Load(selection.Document);frame=preparation.Frame(selection.Configuration);
+            settings=preferences;preparation=PreparationFile.Load(selection.Document);frame=preparation.Frame(selection.Configuration);
             Text="beamng.cad - Frame";Width=780;Height=900;MinimumSize=new Size(680,620);ShowInTaskbar=false;
             var layout=new TableLayoutPanel { Dock=DockStyle.Fill, ColumnCount=1, RowCount=2, Padding=new Padding(4) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
@@ -217,7 +229,7 @@ namespace BeamNG.Cad.UI
             Controls.Add(layout);
             controls.Controls.Add(new Label { AutoSize=true, MaximumSize=new Size(560,0), Text="Select bodies, faces, body/cut-list folders, or components in SolidWorks. Faces select their owning body; folders select their contained bodies. Generated meshes stay external." });
             var actions=new FlowLayoutPanel { AutoSize=true };
-            AddButton(actions,"Use current selection",CaptureSelection);AddButton(actions,"Show saved selection",()=>selection.Show(frame));
+            AddButton(actions,"Use current selection",CaptureSelection);actions.Controls.Add(RegisteredButton.ShowSavedSelection(this));
             AddButton(actions,"Move selection to Tabs",()=>MoveFrameBodies(toTabs:true));
             AddButton(actions,"Move selection to Frame",()=>MoveFrameBodies(toTabs:false));
             AddButton(actions,"Load frame data",()=>{

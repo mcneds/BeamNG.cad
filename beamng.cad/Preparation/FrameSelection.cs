@@ -199,6 +199,38 @@ namespace BeamNG.Cad.Preparation
                 return frame;
             }
         }
+        internal string[] VerifiedFrameBodyIds(FrameAssignment frame)
+        {
+            if (frame.Selections == null || frame.Selections.Any(pick => pick == null ||
+                string.IsNullOrWhiteSpace(pick.Reference) ||
+                (pick.Kind == "body" && string.IsNullOrWhiteSpace(pick.ComponentReference))))
+                throw new InvalidDataException("missing_reference: reselect the frame and save its body owners.");
+            var pairs = Expand(frame);
+            var occurrences = new Dictionary<string,HashSet<string>>();
+            foreach (var pair in pairs)
+            {
+                var owner = Reference(pair.Item1);
+                if (!occurrences.TryGetValue(owner, out var bodies))
+                {
+                    var available = pair.Item1.GetBodies3((int)swBodyType_e.swSolidBody, out _) as object[];
+                    bodies = new HashSet<string>((available ?? Array.Empty<object>()).Select(Reference));
+                    occurrences.Add(owner, bodies);
+                }
+                if (pair.Item2.GetType() != (int)swBodyType_e.swSolidBody || !bodies.Contains(Reference(pair.Item2)))
+                    throw new InvalidOperationException("foreign_body: reselect the solid body in its saved component occurrence.");
+            }
+            if (pairs.Count == 0) throw new InvalidOperationException("empty_frame: select available solid frame bodies.");
+            return pairs.Select(p => BodyId(p.Item1,p.Item2)).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        }
+
+        internal void CheckHighlightedFrame(FrameAssignment frame)
+        {
+            var manager = (SelectionMgr)model.SelectionManager;
+            if (manager.GetSelectedObjectCount2(-1) != frame.Selections.Count ||
+                frame.Selections.Where((item,i) => Reference(manager.GetSelectedObject6(i+1,-1)) != item.Reference).Any())
+                throw new InvalidOperationException("selection_failed: verify the saved frame references and try again.");
+        }
+
         public void Show(FrameAssignment frame)
         {
             Validate(frame);

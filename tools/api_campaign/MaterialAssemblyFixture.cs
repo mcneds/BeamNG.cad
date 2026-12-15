@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Remoting.Messaging;
+using System.Runtime.Remoting.Proxies;
+using System.Runtime.CompilerServices;
+using SolidWorks.Interop.sldworks;
+
+public sealed class MaterialAssemblyFixture
+{
+    public interface FixturePart : ModelDoc2, PartDoc { }
+
+    sealed class WithOutput
+    {
+        public object Value;
+        public object Argument;
+    }
+
+    sealed class Proxy : RealProxy
+    {
+        readonly Func<IMethodCallMessage, object> read;
+        readonly Type contract;
+        public Proxy(Type type, Func<IMethodCallMessage,object> read) : base(type) { this.read = read; contract = type; }
+        public override IMessage Invoke(IMessage message)
+        {
+            var call = (IMethodCallMessage)message;
+            try
+            {
+                Type resultType = ((MethodInfo)call.MethodBase).ReturnType;
+                object value;
+                if (call.MethodName == "GetType" && resultType == typeof(Type)) value = contract;
+                else if (call.MethodName == "GetHashCode") value = RuntimeHelpers.GetHashCode(this);
+                else if (call.MethodName == "Equals") value = ReferenceEquals(call.Args[0], GetTransparentProxy());
+                else value = read(call);
+                var arguments = call.Args;
+                var output = value as WithOutput;
+                if (output != null)
+                {
+                    value = output.Value;
+                    arguments[arguments.Length - 1] = output.Argument;
+                }
+                if (value == null && resultType.IsValueType && resultType != typeof(void))
+                    value = Activator.CreateInstance(resultType);
+                return new ReturnMessage(value, arguments, arguments.Length, call.LogicalCallContext, call);
+            }
+            catch(Exception error) { return new ReturnMessage(error, call); }
+        }
+    }
+
+    static T Stub<T>(Func<IMethodCallMessage,object> read)
+    {
+        return (T)new Proxy(typeof(T), read).GetTransparentProxy();
+    }
+
+    public readonly ISldWorks App;
+    public readonly string Document;
+    public readonly string Database;
+    public string Configuration = "Default";
+    public int Stamp = 12;
+    public bool Sheet, MissingOwner;
+    public bool RejectSelection;
+    public bool HideLastBody, FailHighlight;
+    public int Writes;
+    public bool AllowWrites, FailReadback;
+    public readonly List<Body2> Selected = new List<Body2>();
+    public readonly Body2[] Bodies = new Body2[3];
+    public readonly string[] Materials = { "Steel", null, "Steel" };
+    public string Inherited = "Aluminium";
+
+    public MaterialAssemblyFixture(string folder, IntPtr window)
+    {
+        Document = Path.Combine(folder, "fixture.SLDASM");
+        Database = Path.Combine(folder, "sample.sldmat");
+        var partPath = Path.Combine(folder, "fixture.SLDPRT");
+        var config = Stub<Configuration>(call => call.MethodName == "get_Name" ? Configuration : null);
+        var manager = Stub<ConfigurationManager>(call => call.MethodName == "get_ActiveConfiguration" ? config : null);
+        var features = Stub<FeatureManager>(call => null);
+        Component2 component = null;
+        bool editingPart = false;
+        var partSelection = new List<Body2>();
+        var selection = Stub<SelectionMgr>(call => {
+            switch (call.MethodName)
+            {
+                case "GetSelectedObjectCount2": return Selected.Count;
+                case "GetSelectedObject6": return Selected[(int)call.Args[0] - 1];
+                case "GetSelectedObjectsComponent4": return MissingOwner ? null : component;
+                case "CreateSelectData": return Stub<SelectData>(data => null);
+            }
+            return null;
+        });
+        for (int index = 0; index < Bodies.Length; index++)
+        {
+            int slot = index;
+            Bodies[slot] = Stub<Body2>(call => {
+                switch (call.MethodName)
+                {
+                    case "get_Name": return "Body " + slot;
+                    case "GetType": return Sheet && slot == 1 ? 1 : 0;
+                    case "GetMaterialPropertyName": return new WithOutput {Value=Materials[slot],Argument=Database};
+                    case "Select2":
+                        if (FailHighlight && slot == 2) return false;
+                        if (RejectSelection && !(bool)call.Args[0]) return false;
+                        var list = editingPart ? partSelection : Selected;
+                        if (!(bool)call.Args[0]) list.Clear();
+                        list.Add(Bodies[slot]);
+                        return true;
+                    case "SetMaterialProperty":
+                        if (!AllowWrites || !editingPart || partSelection.Single()!=Bodies[slot] ||
+                            (string)call.Args[0]!="Default" || (string)call.Args[1]!=Path.GetFileName(Database))
+                            throw new Exception("Unexpected material write");
+                        Writes++;
+                        if (!FailReadback) Materials[slot]=(string)call.Args[2];
+                        return 1;
+                }
+                return null;
+            });
+        }
+        ModelDocExtension extension = null;
+        var sourceSelection = Stub<SelectionMgr>(call => {
+            if (call.MethodName=="GetSelectedObjectCount2") return partSelection.Count;
+            if (call.MethodName=="GetSelectedObject6") return partSelection[(int)call.Args[0]-1];
+            if (call.MethodName=="CreateSelectData") return Stub<SelectData>(data => null);
+            return null;
+        });
+        var part = Stub<FixturePart>(call => {
+            switch (call.MethodName)
+            {
+                case "GetTitle": return Path.GetFileName(partPath);
+                case "get_Extension": return extension;
+                case "get_SelectionManager": return sourceSelection;
+                case "ClearSelection2": partSelection.Clear(); return null;
+                case "get_FeatureManager": return features;
+                case "GetPathName": return partPath;
+                case "get_ConfigurationManager": return manager;
+                case "GetBodies2": return Bodies.Cast<object>().ToArray();
+                case "GetMaterialPropertyName2": return new WithOutput {Value=Inherited,Argument=Database};
+                case "SetMaterialPropertyName2":
+                    if (!AllowWrites || !editingPart || (string)call.Args[0]!="Default" ||
+                        (string)call.Args[1]!=Database) throw new Exception("Unexpected part material write");
+                    Writes++;
+                    Inherited=(string)call.Args[2];
+                    return null;
+            }
+            return null;
+        });
+        component = Stub<Component2>(call => {
+            switch (call.MethodName)
+            {
+                case "GetSuppression2": return 3;
+                case "GetBodies3": return new WithOutput {Value=Bodies.Take(HideLastBody ? 2 : 3).Cast<object>().ToArray(),Argument=null};
+                case "get_Name2": return "Component-1";
+                case "GetPathName": return partPath;
+                case "get_ReferencedConfiguration": return "Default";
+                case "GetModelDoc2": return part;
+            }
+            return null;
+        });
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2] };
+        extension = Stub<ModelDocExtension>(call => {
+            switch (call.MethodName)
+            {
+                case "GetObjectByPersistReference3":
+                    return new WithOutput {Value=entities[((byte[])call.Args[0])[0]],Argument=0};
+                case "GetPersistReference3":
+                    int index = Array.FindIndex(entities, item => ReferenceEquals(item, call.Args[0]));
+                    return index < 0 ? null : new byte[]{(byte)index};
+            }
+            return null;
+        });
+        var model = Stub<ModelDoc2>(call => {
+            switch (call.MethodName)
+            {
+                case "GetPathName": return Document;
+                case "GetTitle": return Path.GetFileName(Document);
+                case "get_FeatureManager": return features;
+                case "GetType": return 2;
+                case "GetUpdateStamp": return Stamp;
+                case "get_ConfigurationManager": return manager;
+                case "get_Extension": return extension;
+                case "get_SelectionManager": return selection;
+                case "ClearSelection2": Selected.Clear(); return null;
+            }
+            return null;
+        });
+        App = Stub<ISldWorks>(call => {
+            switch (call.MethodName)
+            {
+                case "Frame": return Stub<Frame>(frame => frame.MethodName == "GetHWndx64" ? (object)window.ToInt64() : null);
+                case "ActivateDoc3":
+                    editingPart=(string)call.Args[0]==Path.GetFileName(partPath);
+                    return new WithOutput {Value=editingPart ? (ModelDoc2)part : model, Argument=0};
+                case "GetOpenDocumentByName": return model;
+                case "get_ActiveDoc":
+                case "get_IActiveDoc2": return editingPart ? (ModelDoc2)part : model;
+                case "GetMaterialDatabases": return new object[]{Database};
+                case "IsSame": return ReferenceEquals(call.Args[0],call.Args[1]) ? 1 : 0;
+            }
+            return null;
+        });
+    }
+}

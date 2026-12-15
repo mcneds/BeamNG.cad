@@ -22,7 +22,7 @@ const workflows = {
   },
   'frame-preparation': {
     label: 'Frame preparation and preview',
-    files: /^(?:Frame|FixtureReview|GpuFrame|Hull|Preview|StaticFrame|PreparationFile|AxisMapping|ComponentWorkflow\.(?:Preview|VehicleCalibration)|VehicleCalibrationApi|preview_search_worker)/,
+    files: /^(?:Frame|SavedFrame|FixtureReview|GpuFrame|Hull|Preview|StaticFrame|PreparationFile|AxisMapping|ComponentWorkflow\.(?:Preview|VehicleCalibration)|VehicleCalibrationApi|preview_search_worker)/,
     pages: ['guides/frame', 'guides/calibration'],
     refresh: 'Review frame selection, hull preview, fixture review and the calibration controls.'
   },

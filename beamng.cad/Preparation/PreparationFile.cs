@@ -12,12 +12,22 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public int Version = 1;
         [DataMember] public string SourceDocument;
         [DataMember] public List<FrameAssignment> Assignments = new List<FrameAssignment>();
+        internal string Revision { get; private set; }
         public static string FileName(string assembly) => assembly + ".truemesh-prep.json";
-        public static PreparationFile Load(string assembly)
+        public static PreparationFile Load(string assembly) => Read(assembly, true);
+
+        internal static PreparationFile Read(string assembly, bool migrate)
         {
             var path = FileName(assembly);
             if (!File.Exists(path)) return new PreparationFile { SourceDocument = assembly };
-            var file = JsonFile.Read<PreparationFile>(path);
+            PreparationFile file;
+            using (var stream = File.OpenRead(path))
+            {
+                file = JsonFile.Read<PreparationFile>(path);
+                if (file == null || file.Assignments == null || file.Assignments.Any(a => a == null || a.Hull == null))
+                    throw new InvalidDataException("missing_frame: repair the saved frame definition and hull settings.");
+                file.Revision = FramePipeline.ModPackage.Hash(stream);
+            }
             if (file.Format != "beamng-cad-preparation" || file.Version != 1) throw new InvalidDataException("Unsupported preparation file.");
             if (!string.Equals(Path.GetFullPath(file.SourceDocument), Path.GetFullPath(assembly), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Preparation file belongs to another assembly. Define the frame selection for this document.");
@@ -25,6 +35,8 @@ namespace BeamNG.Cad.Preparation
             // retain their original mapping and provenance.
             if (file.Assignments.Any(a => a.Hull.Orientation != AxisMapping.Standard || a.Hull.CoordinateConvention != AxisMapping.Convention))
             {
+                if (!migrate)
+                    throw new InvalidDataException("stale_frame: open Frame to review and migrate the saved frame before using the saved selection.");
                 File.Copy(path, path + ".coordinates-" + Guid.NewGuid().ToString("N") + ".bak");
                 foreach (var assignment in file.Assignments)
                 {
@@ -32,6 +44,7 @@ namespace BeamNG.Cad.Preparation
                     assignment.Hull.CoordinateConvention = AxisMapping.Convention;
                 }
                 JsonFile.Write(path, file);
+                file.Revision = FramePipeline.ModPackage.Hash(path);
             }
             return file;
         }
@@ -40,6 +53,7 @@ namespace BeamNG.Cad.Preparation
         {
             Assignments.RemoveAll(a => a.Configuration == frame.Configuration && a.Role == frame.Role);
             Assignments.Add(frame); JsonFile.Write(FileName(SourceDocument), this);
+            Revision = FramePipeline.ModPackage.Hash(FileName(SourceDocument));
         }
     }
     [DataContract] internal sealed class FrameAssignment

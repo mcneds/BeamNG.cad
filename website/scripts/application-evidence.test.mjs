@@ -9,6 +9,7 @@ import { groupFor } from './doc-evidence.mjs';
 
 test('workflow ownership covers shared pages, partial classes and new UI files', () => {
   for (const [file, group] of Object.entries({
+    'Preparation/SavedFrame.cs':'frame-preparation',
     'Preparation/AssociationAssembly.Update.cs':'project-companions',
     'Preparation/AssociationAssembly.Appearances.cs':'materials-appearance',
     'Preparation/ProjectMassEdit.cs':'materials-appearance',

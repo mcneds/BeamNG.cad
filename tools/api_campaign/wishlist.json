@@ -536,15 +536,15 @@
     {
       "id": "frame-use-saved",
       "title": "Assign a prepared frame to its source project",
-      "state": "candidate",
+      "state": "available",
       "ownerLayer": "solidworks",
       "consumer": "Components editor and CAD automation",
       "direction": "Saved preparation and configuration to calibrated frame assignment",
       "decision": "Which saved frame group and hull options belong to this source assembly and configuration?",
       "input": "Versioned project identity and revision, preparation digest, source assembly, configuration and saved frame ID",
       "output": "Calibrated group and physical body identities, hull settings and project receipt",
-      "source": "beamng.cad/UI/ComponentWorkflow.cs",
-      "milestone": null,
+      "source": "beamng.cad/Preparation/SavedFrame.cs",
+      "milestone": "frame-use-saved",
       "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate."
     },
     {

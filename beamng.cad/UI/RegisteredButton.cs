@@ -85,6 +85,16 @@ namespace BeamNG.Cad.UI
         void IDrivelinePanelCommands.ApplyDrivelineChanges() => RunEditor(Apply);
     }
 
+    internal sealed partial class FrameAssignmentPanel
+    {
+        void IFrameAssignmentPanelCommands.UseSavedFrame() => UseSavedRequested?.Invoke();
+    }
+
+    internal sealed partial class FrameWorkflow
+    {
+        void IFrameWorkflowCommands.ShowSavedSelection() => Try(ShowSavedSelection);
+    }
+
     internal sealed partial class MaterialsPage
     {
         void IMaterialsPageCommands.SetSheetThickness() => OpenSheetThickness();

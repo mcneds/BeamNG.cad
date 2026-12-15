@@ -8,6 +8,8 @@
     "component.alignAppearance": ["headless","BeamNG.Cad.Preparation.AppearanceAlignment.Apply"],
     "component.captureMountPoints": ["solidworks","BeamNG.Cad.Preparation.MountPointCapture.Begin"],
     "component.createGroup": ["headless","BeamNG.Cad.Preparation.ComponentGroupCreation.Begin"],
+    "frame.useSaved": ["solidworks","BeamNG.Cad.Preparation.SavedFrame.Assign"],
+    "frame.showSaved": ["solidworks","BeamNG.Cad.Preparation.SavedFrame.Show"],
     "component.editPhysicalAssignment": ["solidworks","BeamNG.Cad.Preparation.PhysicalAssignmentEdit.Begin"],
     "component.estimateFromCad": ["solidworks","BeamNG.Cad.Preparation.ComponentEstimateApi.EstimateAsync"],
     "component.excludeCopiedBodies": ["solidworks","BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin"],
@@ -48,7 +50,10 @@
     "test.run": ["standalone","harness_jobs.py test.run"],
     "variant.build": ["standalone","vehicle_capture.py build"]
   },
+  "barOperations": {"FrameCommands.Show":"frame.showSaved"},
   "routes": {
+    "UseSavedFrame": {"id":"use-saved-frame","operations":["frame.useSaved"],"view":"FrameAssignmentPanel","name":"UseSavedFrame","target":"UseSavedRequested?.Invoke()","listener":["ComponentWorkflow","frameAssignment.UseSavedRequested","()=>Run(AddFrame)"]},
+    "ShowSavedSelection": {"id":"show-saved-selection","operations":["frame.showSaved"],"view":"FrameWorkflow","target":"Try(ShowSavedSelection)"},
     "LoadDrivelineSample": {"id":"load-4wd-sample","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","name":"DrivelineSample","target":"RunEditor(LoadSample)"},
     "NewDrivelineGraph": {"id":"new-empty-graph","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","target":"RunEditor(NewGraph)"},
     "ImportDrivelineGraph": {"id":"import-reviewed-graph","operations":["driveline.prepareDraft"],"view":"DrivelinePanel","target":"RunEditor(ImportReviewed)"},
