@@ -65,7 +65,7 @@ The checker uses the Git index, so stage new files before checking their coverag
 
 ### Windows add-in
 
-Use Windows, the .NET 10 SDK used by CI, and Python 3.11 or newer. The target is .NET Framework 4.7.2. Restore the project from NuGet and install the Python dependencies for the repository tools. The build uses Python for action generation and compiled engineering contract admission.
+Use Windows, the .NET 10 SDK used by CI, and Python 3.11 or newer. The target is .NET Framework 4.7.2. Run `dotnet --version` from the repository root to check which SDK the shell selects. If MSBuild reports `MSB4068` on the `<Solution>` element, check for an older SDK on your path. The build restores packages from NuGet. The build uses Python for action generation and compiled engineering contract admission.
 
 ```powershell
 python -m pip install -r tools/requirements-project-map.txt
