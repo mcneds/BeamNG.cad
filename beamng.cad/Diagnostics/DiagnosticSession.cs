@@ -89,7 +89,10 @@ namespace BeamNG.Cad.Diagnostics
             foreach (var old in paths.Take(Math.Max(0, paths.Length - options.MaxSegmentsPerSession + 1))) File.Delete(old);
             if (++segment > 99999999) throw new IOException();
             var path = Path.Combine(DirectoryPath, "events-" + segment.ToString("D8", CultureInfo.InvariantCulture) + ".jsonl");
-            stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
+            // Flush(true) already commits each critical boundary before work proceeds.
+            // Ordinary returns and progress need visibility to readers without an
+            // additional synchronous disk write for every event.
+            stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
             var header = new DiagnosticRecord {
                 Kind = kind, Stage = "SessionStart", AssemblyVersion = identity.AssemblyVersion, ModuleId = identity.ModuleId,
                 Commit = identity.Commit, OsVersion = identity.OsVersion, RuntimeVersion = identity.RuntimeVersion,
@@ -186,11 +189,11 @@ namespace BeamNG.Cad.Diagnostics
             catch (Exception) { } // Keep instrumentation out of the application's failure path.
         }
 
-        public void Stage(DiagnosticStage stage, int? componentIndex = null, int? bodyIndex = null) =>
-            Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage), ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex) }, false);
-
         public void Checkpoint(DiagnosticStage stage) =>
             Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage) }, true);
+
+        public void Stage(DiagnosticStage stage, int? componentIndex = null, int? bodyIndex = null) =>
+            Emit(new DiagnosticRecord { Kind = "stage", Stage = DiagnosticRecord.StageName(stage), ComponentIndex = Nonnegative(componentIndex), BodyIndex = Nonnegative(bodyIndex) }, false);
 
         public T Native<T>(DiagnosticStage stage, Func<T> action, int? componentIndex = null, int? bodyIndex = null)
         {
