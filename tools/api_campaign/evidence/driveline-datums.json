@@ -179,5 +179,71 @@
       "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes."
     ],
     "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification."
+  },
+  "projectSwitchAndRetainedPoints": {
+    "applicationRevision": "6eed96f5fdb44231ec6d98baee5ef6b8116db11d",
+    "base": "35439d4d8e3d3e3d7e8fd3c71ab40010622cad78",
+    "run": "api-linked-20261215-154213-405988d4",
+    "assemblySha256": "2b8dd04b418aa17cd186524a3b21042db0651b1fa9f7a580c62495743c859c62",
+    "fixture": "tools/api_campaign/Test-DrivelineDatums.ps1",
+    "receiptSha256": {
+      "CaptureInput.receipt.json": "b0a9a2b9bb8068ba30480d07f0de08168e3b9e6334958cdd8f527756c41c464d",
+      "CaptureAxis.receipt.json": "34384dcf7e8acccdd2acfb97aa9e7e2690f80e14f30f6648f86cb2e703d37ff2",
+      "MeasureShaft.receipt.json": "cbd90050ac7b36cd26161e4b458356e9337da43fd4ce7e0bf1bfd1a7fdd695de",
+      "CaptureMidpoint.receipt.json": "d6dbb1a2382d898160356d4525d0307325b4de8801af72a1df6bc0f784b653b5",
+      "ClearAxis.receipt.json": "c8815041a6e612e4b92539f56d7579709395e1fdc571686a756f496a74f28816",
+      "CaptureOutput.receipt.json": "b2fcdcea43fcd0ebc3accd4f44f98c93bed6b6b3e3b1cf0ac63f9fa8ec382ae9",
+      "CaptureCentre.receipt.json": "ee21d0c03bd9b75a2f7a411c6d514e8ef5e5a3a8799f61e8a871f60dece0f4cc",
+      "CaptureReactionAxis.receipt.json": "49143fe3db4e35b3c270a66b55d7e18e78246bdb99c588db3ff3708770bf8c28"
+    },
+    "operations": {
+      "component.showAssignment": [
+        "show-cad"
+      ],
+      "driveline.editDatum": [
+        "clear-axis-point",
+        "capture-input",
+        "capture-output",
+        "capture-reaction-axis-point",
+        "capture-port-centre",
+        "capture-port-centre-as-midpoint",
+        "capture-port-axis-point"
+      ],
+      "driveline.measureShaft": [
+        "measure-shaft",
+        "capture-shaft-axis",
+        "capture-input-cap",
+        "capture-output-cap",
+        "save-shaft-measurement",
+        "cancel-measurement"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, registration disabled, managed assembly. Compared eight saves after resetting project and backup. Matched all fields and receipts after mapping independently assigned anchor IDs and checking the corresponding revisions. Reused assignment inspection to compare the selected body, zoom request and prior selection after wrong-document refusal.",
+      "Measured a cylinder and ordered caps at -0.25 and +0.25 metres on X. Verified 250 mm in the editor and input-to-output direction [1,0,0] despite reversed graph edge storage. Verified draft cancellation and no early save. Compared port centre, midpoint, both torque ends, manual reaction axis and optional clearing.",
+      "Refused changed selections and shifted cap after preview in the editor. Exercised unsupported version, wrong group and configuration, missing centre, required axis, template hub, coincident point, off-axis and coincident caps, ambiguous shaft, expired edit, stale stamps and revisions, blocked replacement and cancellation. Checked project, backup and zero CAD writes.",
+      "After preview, moved or suppressed the retained CAD reference, moved it onto the new point, or resolved it to another occurrence. Both the editor and client refused all four cases for a retained centre and for a retained axis. Compared project and backup bytes and checked for CAD writes.",
+      "Compared the shaft edit's path, project ID, namespace and revision through both callers. After selecting three datums, switched the standalone editor to a fork for the same assembly and shaft ID. Checked the session closed, picks cleared, stale commits failed and neither project nor backup changed."
+    ],
+    "nativePending": "Repeat Compare port and shaft measurements in tools/api_campaign/README.md with the release owner for live persistent CAD geometry. No physical qualification.",
+    "companionRegression": {
+      "fixture": "tools/Test-CompanionState.ps1",
+      "receipts": {
+        "managed-source": {
+          "apiSha256": "52690a12bed6057f8dd66deafbb3d9a8cf8c5397ace00db8690f568281f53706",
+          "buttonSha256": "52690a12bed6057f8dd66deafbb3d9a8cf8c5397ace00db8690f568281f53706"
+        },
+        "managed-previous": {
+          "apiSha256": "e545f76f426919322a0b14b43b49e1f18f07646cce008c458b637c19aeb7a2ca",
+          "buttonSha256": "e545f76f426919322a0b14b43b49e1f18f07646cce008c458b637c19aeb7a2ca"
+        }
+      },
+      "scope": "Managed button and independent client on source and previous revisions. Both matched the working project and configuration, preserved inputs and refused an unrelated link. Actual SolidWorks activation remains separate."
+    },
+    "handbook": {
+      "source": "791526ed3deb80b6fc8948f6fd1a422147bc7767",
+      "run": "api-linked-20261215-154028-e6ddfb83",
+      "result": "Same handbook tree after integration. Passed 69 pages, scoped evidence and 306 browser checks. Two WebGPU checks skipped. Wider historical evidence drift remains separate."
+    }
   }
 }

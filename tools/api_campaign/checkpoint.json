@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T15:29:36Z",
+  "observed": "2026-12-15T15:45:15Z",
   "next": "Compare viewport capture and independent package copies through the manager and client. Trace the 78 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -460,7 +460,7 @@
       "label": "Capture port datums and measure a shaft in torque order",
       "acceptance": "Compare editor saves and a separate automation client. Check the physical highlight, ordered geometry and both files. Refuse stale or foreign inputs, incompatible caps, optional-axis conflicts and late write failures.",
       "evidence": "evidence/driveline-datums.json",
-      "evidenceSha256": "4025dc652f9209bc673cb2fe06c49267c179b3d965df4524cb491d9424245499"
+      "evidenceSha256": "2cf1dddf624a970b2f82dbc1171692542904774625e9733498c675027638e69d"
     },
     {
       "id": "offline-experiments",

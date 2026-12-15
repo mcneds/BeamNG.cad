@@ -438,7 +438,10 @@ class ButtonReferenceTests(unittest.TestCase):
             self.assertEqual({key for key, row in buttons.items() if operation in row.get("operations", [])}, controls)
         editor = (UI / "ComponentWorkflow.Driveline.cs").read_text(encoding="utf-8-sig")
         for route in ("ComponentAssignmentApi.Show(", "DrivelineDatums.Apply(", "ShaftMeasurementEdit.Begin(",
-                      "shaftEdit.Preview(", "shaftEdit.Capture(", "shaftEdit.Commit()", "shaftEdit?.Cancel()"):
+                      "RequireCurrentMeasurement().Preview(", "RequireCurrentMeasurement().ShaftId",
+                      "shaftEdit.ProjectPath", "shaftEdit.ProjectId", "shaftEdit.VehicleNamespace",
+                      "project.OpenedRevision == shaftEdit.InputProjectSha256",
+                      "shaftEdit.Capture(", "shaftEdit.Commit()", "shaftEdit?.Cancel()"):
             self.assertIn(route, editor)
         for bypass in ("selection.Show(", ".CaptureShaftDatum(", "project.Anchors.Add", ".Measurement=",
                        ".AxisAnchor=", "Save();", "PersistProject(", "File.Write"):
