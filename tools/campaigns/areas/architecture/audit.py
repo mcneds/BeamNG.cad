@@ -202,7 +202,8 @@ def check_sources(families, catalog, guide, root):
         for factory, action in row.get("factories", {}).items():
             if factory in factories:
                 raise ValueError(f"{factory}: register a factory in only one scenario")
-            factories[factory] = session_actions(factory, action)
+            session_actions(factory, action)
+            factories[factory] = action
             if PREFIX + VARIANTS.get(factory, factory) not in row["operations"].values():
                 raise ValueError(f"{factory}: register the factory with its owning operation in {row['id']}")
         for key in ("rule", "loophole", "counterexample"):
@@ -264,7 +265,8 @@ def check_assembly(assembly, operations, records, factories):
             raise ValueError(f"{item['entry']}: expected the declaring owner's session, received {owner}")
         if item["unregisteredMembers"]:
             raise ValueError(f"{owner}: unregistered session members {item['unregisteredMembers']}")
-        for action in factories[item["entry"].removeprefix(PREFIX)]:
+        factory = item["entry"].removeprefix(PREFIX)
+        for action in session_actions(factory, factories[factory]):
             expected[f"{owner}.{action}"] = 1
     if observed != expected:
         raise ValueError(f"Public method or overload mismatch: unexpected {dict(observed - expected)}, "

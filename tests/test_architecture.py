@@ -29,7 +29,8 @@ class ArchitectureTests(unittest.TestCase):
         prefix = audit["PREFIX"]
         owner = prefix + entry.rsplit(".", 1)[0]
         actions = ["Preview", "Capture", "Cancel", "Commit"]
-        factories = {entry: parse(entry, actions)}
+        self.assertEqual(parse(entry, actions), tuple(actions))
+        factories = {entry: actions}
         operations = {"driveline.measureShaft": {"entryPoint": prefix + entry}}
         factory = dict(entry=prefix + entry, issued=owner, sealed=True, openConstructors=[],
                        writableFields=[], writableProperties=[], unregisteredMembers=[])

@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Measure a shaft in torque order even when graph edges are stored in reverse order. Recheck the cylinder and both caps on save and compare the editor in millimetres with the receipt in metres. [Decision](evidence/driveline-datums.json)
 - Resolve each moving member’s saved CAD selections before regrouping. Keep referenced datums on their owning bodies and review both ends of affected joints. Coilover appearance leaves physical membership unchanged. [Decision](evidence/member-classification.json)
 - Moving bodies between Frame and Tabs changes two assignments. Recheck the selection after confirmation and verify that late project failure restores the preparation and both backups. [Decision](evidence/frame-move-bodies.json)
 - Frame capture, reset and removal affect the active preparation. Compare the separate project bytes and the other configuration independently. Reject changes during modal confirmation or a delayed save. [Decision](evidence/frame-edit-definition.json)
