@@ -521,6 +521,79 @@ Reopen a changed project and review its owners before resubmitting.
 The operation saves a draft. Check the graph against the current CAD
 references before building. Canvas positions stay local to the editor.
 
+## Inspect materials on saved CAD bodies
+
+Run these calls on the owning SolidWorks STA. Use the SHA-256 of the saved project
+you opened, its identity and the update stamp of the active assembly. Keep its
+configuration active while awaiting the audit.
+
+```csharp
+var audit = await CadMaterialAudit.ReadAsync(app, path, projectId, projectSha256,
+    assemblyPath, configuration, stamp, token, version: 1);
+var component = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "component", componentId, token, path, projectId, projectSha256);
+var frame = CadMaterialAudit.ReadGroup(app, assemblyPath, configuration,
+    stamp, "frame", frameId, token);
+var body = audit.Bodies.Single(b => b.GroupId == componentId && b.BodyId == bodyId);
+var selected = CadMaterialAudit.Show(app, audit, body, token);
+```
+
+**Refresh materials** reads the project audit in Materials and the saved group in
+each editor. Check assignment source, density in kg/m³, modulus and strength in Pa,
+and the database and entry hashes before relying on a value. Missing properties
+can be null. A sheet can still need thickness. A coilover mass override changes
+the project calculation while its CAD material stays in place.
+
+**Show in SolidWorks** changes the selection. Pass a resolved row from the same
+project audit in the same session. The operation checks saved revisions, resolves
+the occurrence again and verifies the selected body. If selection fails it attempts
+to restore the previous selection. Refresh after changes. Open Frame separately
+if a saved assignment needs migration. Inspection never migrates the file or
+assigns a CAD material.
+
+## Assign a reviewed SolidWorks material
+
+On the owning STA, start with an inspection of the saved project. The review
+resolves selected occurrences into unique body overrides or part configurations.
+Compare `BodyIds`, `Targets` and `PartScope` with the intended recipients.
+Select an entry by database, name and digest. Keep the original review and
+option in the same session.
+
+```csharp
+var review = CadMaterialAssignment.Review(app, assemblyPath, configuration,
+    stamp, "audit", token, path, projectId, projectSha256,
+    audit: audit, bodies: new[] { body }, version: 1);
+var option = review.Choices.Single(entry =>
+    entry.Database == library && entry.Name == name && entry.EntrySha256 == entryHash);
+var receipt = await CadMaterialAssignment.ApplyAsync(app, review, option, token);
+```
+
+| Scope | Targets | Additional input |
+| --- | --- | --- |
+| `audit` | Rows from the current project audit | Project path, identity, SHA-256, audit and rows |
+| `selection` | Current CAD selection including eligible surfaces | Project path, identity and SHA-256 |
+| `solidSelection` | Solid bodies selected in Components | Project path, identity and SHA-256 |
+| `component` | Solid bodies of a saved group | Project path, identity, SHA-256 and group ID |
+| `frame` | Solid bodies of the saved frame | Frame ID in `groupId` |
+
+A surface can change other bodies inheriting the same part configuration in
+every occurrence. A body override takes precedence over the part material.
+Review and Apply check that each persistent body belongs to its occurrence.
+A matching name alone cannot establish that link. Apply checks the registered
+entry again and rechecks saved revisions before each write. If a revision
+changes between targets, review the remaining bodies again. If the picker is
+cancelled, discard the review.
+
+Read `Assigned`, `AlreadyAssigned`, `Unconfirmed`, `Cancelled` and `Error`.
+Cancellation during a batch can leave changes. When `MayHaveWritten` is true,
+inspect the parts even after a failed readback. For a project scope, check
+`InvalidatedGroups` for committed changes and use `SavedProjectSha256` on the next request.
+If you see a restoration error, check the active document and selection before
+continuing. If a save failed or a concurrent edit prevented invalidation, reload and re-export the affected
+geometry before building. The frame editor also checks its prepared preview.
+Use **Save All** in SolidWorks to persist the part changes, then refresh the
+audit and tagged CAD.
+
 ## Save project mass inputs
 
 Inspect the saved project and keep its ID, SHA-256 and component IDs. These

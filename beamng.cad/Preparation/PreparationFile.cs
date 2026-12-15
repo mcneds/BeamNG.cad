@@ -13,7 +13,9 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public string SourceDocument;
         [DataMember] public List<FrameAssignment> Assignments = new List<FrameAssignment>();
         public static string FileName(string assembly) => assembly + ".truemesh-prep.json";
-        public static PreparationFile Load(string assembly)
+        public static PreparationFile Load(string assembly) => Read(assembly, true);
+
+        internal static PreparationFile Read(string assembly, bool migrate)
         {
             var path = FileName(assembly);
             if (!File.Exists(path)) return new PreparationFile { SourceDocument = assembly };
@@ -25,6 +27,8 @@ namespace BeamNG.Cad.Preparation
             // retain their original mapping and provenance.
             if (file.Assignments.Any(a => a.Hull.Orientation != AxisMapping.Standard || a.Hull.CoordinateConvention != AxisMapping.Convention))
             {
+                if (!migrate)
+                    throw new InvalidDataException("stale_frame: open Frame to review and migrate the saved frame before checking materials.");
                 File.Copy(path, path + ".coordinates-" + Guid.NewGuid().ToString("N") + ".bak");
                 foreach (var assignment in file.Assignments)
                 {
