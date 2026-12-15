@@ -29,5 +29,43 @@
     "Compared the Components button and the public client on restored input bytes. Reopened the saved JSON for both initial assignment and replacement. The replacement retained the group ID and changed the frame ID and physical body. Matched project and backup digests and complete receipts including grid 5 by 7 by 9, offset 0.012 m, weld 0.17 m, symmetry, orientation, seam 0.0003 m and proxy ratios.",
     "Refused unsupported versions, a working copy, foreign body, conflicting physical owner, changed configuration, document stamp, identity, wrong frame ID, stale preparation and project pins. Checked that legacy input did not migrate and a stale editor could not change the saved project or backup."
   ],
-  "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance."
+  "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance.",
+  "explicitLoad": {
+    "applicationRevision": "17a0cbc363eeda2b8c1295879cc3056543a6a021",
+    "base": "a9ae074c6786bd693c49e4824e2073db81772f82",
+    "run": "api-linked-20261215-001203-e84b3bc7",
+    "assemblySha256": "1de8cb1774a487e860601f859b724d50148a499b59b1e8ca95aa679749761008",
+    "fixture": "tools/api_campaign/Test-SavedFrame.ps1",
+    "receiptSha256": {
+      "show.receipt.json": "cc35854b1d56b539860ad0870da1a7716342426374ac7eb39c1c09da777a3f05",
+      "frame.receipt.json": "ee91cb254d21f549e89cea3ca4e4459d008a77685554e961c64436ac98181a7c",
+      "load.receipt.json": "150f5dffb7623def21717f4aa3ccffde2c1a9fadc98997eb1c4b0c70a38d913e",
+      "replacement.receipt.json": "4db9e20fb3f96af290261c9f81b4cafaca12db01c4ca563b4a4827401f411e60"
+    },
+    "operations": {
+      "frame.showSaved": [
+        "show-saved-selection",
+        "show-frame-selection-command"
+      ],
+      "frame.useSaved": [
+        "use-saved-frame"
+      ],
+      "frame.loadSaved": [
+        "load-frame-data"
+      ],
+      "material.readCadGroup": [
+        "load-frame-data"
+      ]
+    },
+    "interface": {
+      "define-edit-frame": "Opens or activates Frame. Opening the editor can migrate legacy coordinates with a backup. Use saved frame separately to assign the group."
+    },
+    "checks": [
+      "Registration disabled. Managed assembly on an inactive Windows desktop with three solids, one saved group and one frame. Compared the production Frame button, the SolidWorks command handler and an independent client against the same selection. Matched the full serialized receipt and selected body. A failed highlight restored the earlier selection.",
+      "Compared the Components button and the public client on restored input bytes. Reopened the saved JSON for both initial assignment and replacement. The replacement retained the group ID and changed the frame ID and physical body. Matched project and backup digests and complete receipts including grid 5 by 7 by 9, offset 0.012 m, weld 0.17 m, symmetry, orientation, seam 0.0003 m and proxy ratios.",
+      "Refused unsupported versions, a working copy, foreign body, conflicting physical owner, changed configuration, document stamp, identity, wrong frame ID, stale preparation and project pins. Checked that legacy input did not migrate and a stale editor could not change the saved project or backup.",
+      "The Load frame data button and independent client each resolved a lightweight component once. Matched the complete receipt, expanded solid ID, density 7850 kg/m3 and restored selection. Changed preparation refused before loading from both callers."
+    ],
+    "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance."
+  }
 }
