@@ -91,14 +91,17 @@ namespace BeamNG.Cad.Preparation
         public List<MvpRole> ActiveRoles(VehicleProject project)
         {
             var ids=new HashSet<string>(BaseRoles.Concat(TemplateSets.SelectMany(s=>Selected(project,s).Roles)));
+            ids.UnionWith(project.Components.Where(c=>IsLegacyBrakeRole(c.MvpRole)).Select(c=>c.MvpRole));
             var hardpoints=TemplateSets.Select(s=>Selected(project,s)).Where(o=>o.Hardpoints!=null).SelectMany(o=>o.Hardpoints).ToDictionary(p=>p.Key,p=>p.Value);
             var graphShafts=project.Driveline?.Version>=Driveline.FixedAxisVersion;
             return Roles.Where(r=>(ids.Contains(r.Id)||project.Driveline!=null&&Driveline.IsDriveRole(r.Id))&&
                 (!graphShafts||!Driveline.IsLegacyShaftRole(r.Id)||project.Components.Any(c=>c.MvpRole==r.Id))).Select(r=>new MvpRole {Id=r.Id,Label=r.Label,Representation=r.Representation,Generator=r.Generator,
                 Required=r.Required&&!(project.Driveline!=null&&Driveline.IsDriveRole(r.Id)),Repeatable=r.Repeatable||project.Driveline!=null&&Driveline.IsDriveRole(r.Id),Hardpoints=project.Driveline!=null&&Driveline.IsDriveRole(r.Id)?new List<string>():hardpoints.TryGetValue(r.Id,out var points)?points:r.Hardpoints}).ToList();
         }
+        private static bool IsLegacyBrakeRole(string role)=>
+            role=="fl_brake"||role=="fr_brake"||role=="rl_brake"||role=="rr_brake";
         internal IEnumerable<MvpRole> AssignableRoles(VehicleProject project)=>ActiveRoles(project)
-            .Where(r=>!Driveline.IsLegacyShaftRole(r.Id));
+            .Where(r=>!Driveline.IsLegacyShaftRole(r.Id)&&!IsLegacyBrakeRole(r.Id));
         public List<JointRequest> JointRequests(VehicleProject project)
         {
             var result=TemplateSets.SelectMany(s=>Selected(project,s).JointRequests??new List<JointRequest>()).ToList();

@@ -20,7 +20,7 @@ The source of truth for role inventory is `beamng.cad/FramePipeline/template_cat
 
 ## Role ownership
 
-Each physical body belongs to one owner. Independently moving arms, racks, coilover members, carriers and wheels must not be treated as one rigid object. Repeated panels and shaft sections are allowed; unique required roles cannot be duplicated.
+Each physical body belongs to one owner. Independently moving arms, racks, coilover members, carriers and wheels must not be treated as one rigid object. Repeated panels, accessories, brake hardware and shaft sections are allowed; unique required roles cannot be duplicated.
 
 Changing setup preserves saved selections and marks irrelevant tags **OUTSIDE CURRENT SETUP**. Resolve those entries, missing roles and duplicate ownership before packaging.
 

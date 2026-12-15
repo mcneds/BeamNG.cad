@@ -9,6 +9,8 @@ import components as c
 def _configuration(catalog, project):
     choices=project.get('MvpTemplates');choices=[] if choices is None else choices
     selected={};ids=set(catalog['mvp_base_roles']);links=list(catalog['mvp_base_associations'])
+    legacy_brakes={'fl_brake','fr_brake','rl_brake','rr_brake'}
+    ids.update(c.get('MvpRole') for c in project.get('Components',[]) if c.get('MvpRole') in legacy_brakes)
     known={s['id'] for s in catalog['mvp_template_sets']}
     if (not isinstance(choices,list) or any(not isinstance(v,dict) or not isinstance(v.get('Category'),str) or v['Category'] not in known for v in choices)
             or len({v['Category'] for v in choices})!=len(choices)):

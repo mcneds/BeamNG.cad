@@ -277,6 +277,26 @@ public static class FrameAttachmentCheck
         Console.WriteLine("PASS both callers "+(refusal??"saved")+" "+string.Join(",",choices.Keys));
     }
 
+    static void CheckBrakeHardware(MaterialAssemblyFixture cad)
+    {
+        var path=Prepare(cad);
+        var data=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path));
+        var caliper=Group(data,"seat");
+        caliper["MvpRole"]="brake";
+        caliper["Brake"]=new {Type="caliper",Mount="axle",Station="rear"};
+        File.WriteAllText(path,Json.Serialize(data));
+        var review=Inspect(cad,path);
+        var row=review.Rows.Single(r=>r.Id=="seat");
+        Require(row.HasFixedOwner && !row.CanWeld,"Brake hardware must support fixed mounting only");
+        Reject(()=>AttachmentModes.Save(review,new Dictionary<string,string>{{"seat","welded"}}),"invalid_attachment");
+        CompareBatch(cad,path,new Dictionary<string,string>{{"seat","fixed"}});
+        var saved=Group(Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(path)),"seat");
+        var brake=(Dictionary<string,object>)saved["Brake"];
+        Require((string)saved["FrameAttachment"]=="fixed" && (string)saved["MvpRole"]=="brake" &&
+            (string)brake["Type"]=="caliper" && (string)brake["Mount"]=="axle" && (string)brake["Station"]=="rear","Mounting changed the brake configuration");
+        Console.WriteLine("PASS frame-mounted caliper in the checklist and automation");
+    }
+
     static void CheckEligibility(MaterialAssemblyFixture cad)
     {
         foreach(var scenario in new[]{"duplicate visual frame","fixed frame","welded frame"})
@@ -400,6 +420,7 @@ public static class FrameAttachmentCheck
             Refusals(cad,Prepare(cad));
             CheckSupports(cad,Prepare(cad));
             CheckEligibility(cad);
+            CheckBrakeHardware(cad);
             Require(cad.Loads==0 && cad.Writes==0,"Attachment changes modified CAD");
         }
     }

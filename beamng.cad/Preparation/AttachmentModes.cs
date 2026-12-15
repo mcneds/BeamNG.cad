@@ -150,7 +150,7 @@ namespace BeamNG.Cad.Preparation
             component.Template=="panel"||(component.MvpRole??"").StartsWith("panel",StringComparison.Ordinal);
 
         internal static bool FrameAttachmentCandidate(ComponentDefinition c) => c.Template!="calibrated_frame"&&c.Representation!="visual_only"&&
-            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
+            (string.IsNullOrEmpty(c.MvpRole)||c.MvpRole=="accessory"||c.MvpRole=="brake"||c.MvpRole.StartsWith("panel",StringComparison.Ordinal)||
                 Driveline.IsHousingRole(c.MvpRole));
 
         private static ComponentDefinition AssignedFrame(VehicleProject project,string configuration)

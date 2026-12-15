@@ -69,6 +69,34 @@ def fixture(variant, customize=None):
 
 
 class VehicleTemplateGraphTests(unittest.TestCase):
+    def test_generic_brake_groups_keep_independent_generation_and_existing_braking(self):
+        def hardware(spec,components,moments):
+            # Two stationary calipers exercise repeated hardware ownership.
+            # The fixture's declared mounts do not model a rotating brake rotor.
+            for index in range(2):
+                owner='caliper_'+str(index)
+                center=np.array([.04*index,1.4,.4])
+                moments[owner]=(1.+index,center,np.eye(3)*.002)
+                components.append(dict(Id=owner,Name=owner,MvpRole='brake',Template='bulk',
+                    Brake=dict(Type='caliper',Mount='axle',Station='rear')))
+                spec['fixed_mounts'][owner]=[(center+offset).tolist() for offset in ([-.02,-.02,0],[.02,-.02,0],[0,.02,0])]
+        project,frame,spec,cad=fixture('primary',hardware)
+        with patch.object(c,'read_geometry',side_effect=cad):
+            graph,part,wheels,_,_,meshes,bindings=generate(project,frame,spec)
+        for index in range(2):
+            owner='caliper_'+str(index)
+            self.assertIn(owner,meshes);self.assertEqual(bindings[owner],[owner+'_structure'])
+            self.assertAlmostEqual(sum(graph.mass_allocations[owner].values()),1.+index)
+
+        # Reclassification must not create another brake force or move reaction nodes.
+        for component in project['Components']:
+            if component['MvpRole']=='brake':component['MvpRole']='accessory'
+        with patch.object(c,'read_geometry',side_effect=cad):
+            _,control,control_wheels,*_=generate(project,frame,spec)
+        self.assertEqual(part['pressureWheels'],control['pressureWheels'])
+        for corner in wheels:
+            self.assertEqual(wheels[corner]['brake_reaction_node'],control_wheels[corner]['brake_reaction_node'])
+
     def test_coincident_export_on_opposite_trailing_arms_names_both_bodies(self):
         from full_vehicle_worker import check_opposing_body_ownership
         arms=[dict(Id=side,Name=side+' arm',MvpRole=side+'_trailing_arm',GeometryDirectory=side) for side in ('rl','rr')]

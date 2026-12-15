@@ -52,7 +52,7 @@ def validate(project, read_geometry):
         if not visual(c):
             if mass <= 0:raise ValueError(c['Name']+': zero mass. Supply mass or explicitly choose Visual only and acknowledge excluded mass.')
         else:
-            if c.get('MvpRole') not in ('','accessory') and not c.get('MvpRole','').startswith('panel'):
+            if c.get('MvpRole') not in ('','accessory','brake') and not c.get('MvpRole','').startswith('panel'):
                 raise ValueError(c['Name']+': a required mechanical role cannot be visual only')
             parent = owners.get(c.get('VisualParentId'))
             if parent is None or parent is c or visual(parent):
