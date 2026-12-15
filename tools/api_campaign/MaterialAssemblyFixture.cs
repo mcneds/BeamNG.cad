@@ -12,6 +12,10 @@ public sealed class MaterialAssemblyFixture
 {
     public interface FixturePart : ModelDoc2, PartDoc { }
     public interface FixtureEdge : Edge, Entity { }
+    public interface FixtureFace : Face2, Entity { }
+    public readonly object[] Datums = new object[9];
+    public int[] PointSelection;
+    public double ShiftCap;
     public bool SelectEdge, ForeignEdge;
     public bool SecondOccurrence;
 
@@ -99,6 +103,11 @@ public sealed class MaterialAssemblyFixture
             return null;
         });
         var selection = Stub<SelectionMgr>(call => {
+            if (PointSelection!=null)
+            {
+                if (call.MethodName=="GetSelectedObjectCount2") return PointSelection.Length;
+                if (call.MethodName=="GetSelectedObject6") return Datums[PointSelection[(int)call.Args[0]-1]];
+            }
             switch (call.MethodName)
             {
                 case "GetSelectedObjectCount2": return SelectEdge ? 1 : Selected.Count;
@@ -202,7 +211,42 @@ public sealed class MaterialAssemblyFixture
             if (call.MethodName=="GetChildren") return new object[]{component};
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge, parent };
+        for (int i=0;i<Datums.Length;i++)
+        {
+            int slot=i;
+            int body=slot<3 ? 0 : slot<5 ? 1 : 2;
+            Func<double[]> coordinates=()=>new double[]{
+                slot==1 ? .10 : slot==2 ? .05 : slot==6 ? -.25 : slot==7 ? .25+ShiftCap : 0,
+                slot==8 ? .02 : 0, 0, 1, 0, 0, .01
+            };
+            var curve=Stub<Curve>(call=>{
+                if (call.MethodName=="IsCircle") return true;
+                if (call.MethodName=="get_CircleParams") return coordinates();
+                return null;
+            });
+            var surface=Stub<Surface>(call=>{
+                if (call.MethodName=="IsCylinder") return true;
+                if (call.MethodName=="get_CylinderParams") return coordinates();
+                return null;
+            });
+            Func<IMethodCallMessage,object> geometry=call=>{
+                if (call.MethodName=="GetComponent") return ForeignEdge ? otherOccurrence : component;
+                if (call.MethodName=="GetBody") return Bodies[body];
+                if (call.MethodName=="GetCurve") return curve;
+                if (call.MethodName=="GetSurface") return surface;
+                return null;
+            };
+            Datums[i]=slot==5 ? (object)Stub<FixtureFace>(geometry) : Stub<FixtureEdge>(geometry);
+        }
+        var math=Stub<MathUtility>(call=>{
+            var coords=call.Args.Length>0?call.Args[0]:null;
+            if (call.MethodName=="CreatePoint")
+                return Stub<MathPoint>(point=>point.MethodName=="get_ArrayData"?coords:null);
+            if (call.MethodName=="CreateVector")
+                return Stub<MathVector>(vector=>vector.MethodName=="get_ArrayData"?coords:null);
+            return null;
+        });
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge, parent }.Concat(Datums).ToArray();
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {
@@ -240,6 +284,7 @@ public sealed class MaterialAssemblyFixture
                 case "GetOpenDocumentByName": return model;
                 case "get_ActiveDoc":
                 case "get_IActiveDoc2": return editingPart ? (ModelDoc2)part : model;
+                case "GetMathUtility": return math;
                 case "GetMaterialDatabases": return new object[]{Database};
                 case "IsSame": return ReferenceEquals(call.Args[0],call.Args[1]) ? 1 : 0;
             }

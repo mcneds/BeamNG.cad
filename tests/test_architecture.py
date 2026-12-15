@@ -17,6 +17,30 @@ BUNDLED_PYTHON = (
 
 
 class ArchitectureTests(unittest.TestCase):
+    def test_session_actions_require_an_exact_compiled_inventory(self):
+        audit = runpy.run_path(str(ROOT / "tools/campaigns/areas/architecture/audit.py"))
+        entry = "Preparation.ShaftMeasurementEdit.Begin"
+        parse = audit["session_actions"]
+        self.assertEqual(parse(entry, None), ())
+        self.assertEqual(parse(entry, "Commit"), ("Commit",))
+        for invalid in ([], ["Capture", None], ["Capture", "Capture"], ["*"], False, {}):
+            with self.assertRaises(ValueError):
+                parse(entry, invalid)
+        prefix = audit["PREFIX"]
+        owner = prefix + entry.rsplit(".", 1)[0]
+        actions = ["Preview", "Capture", "Cancel", "Commit"]
+        factories = {entry: parse(entry, actions)}
+        operations = {"driveline.measureShaft": {"entryPoint": prefix + entry}}
+        factory = dict(entry=prefix + entry, issued=owner, sealed=True, openConstructors=[],
+                       writableFields=[], writableProperties=[], unregisteredMembers=[])
+        methods = [owner + "." + name for name in actions]
+        assembly = dict(methods=[prefix + entry], instanceMethods=methods, factories=[factory], records=[])
+        check = audit["check_assembly"]
+        check(assembly, operations, [], factories)
+        for changed in (methods[1:], methods + methods[:1], methods + [owner + ".Bypass"]):
+            with self.assertRaisesRegex(ValueError, "Public method or overload mismatch"):
+                check(dict(assembly, instanceMethods=changed), operations, [], factories)
+
     def test_campaign_archive_has_no_new_scripts_or_logs(self):
         guard = runpy.run_path(str(ROOT / "tools/mochi_campaign/archive_placement.py"))
         paths = guard["misplaced"](guard["ARCHIVE"])

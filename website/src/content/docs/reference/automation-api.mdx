@@ -471,6 +471,49 @@ Check assignments and pass the reviewed `GraphJson` to `driveline.applyGraph`
 when ready to save. On a stale revision, reopen the project and review the
 new owners before repeating the edit.
 
+## Capture ports and measure a shaft
+
+Apply the graph first. Use the active saved assembly on its owning SolidWorks
+thread. **Show CAD** uses `component.showAssignment` with the endpoint's
+physical component and zoom enabled.
+
+```csharp
+var saved = DrivelineDatums.Apply(app, projectPath, projectId, projectSha256,
+    assemblyPath, configuration, stamp, endpointId, componentId,
+    "centre", token, version: 1);
+```
+
+Choose `centre` for one point or circular edge. **Capture Input** and
+**Capture Output** use the upstream and downstream ports in torque order.
+Choose `midpoint` for two points on one occurrence or two assembly datums.
+Saving a centre replaces the joint binding. For `axis`, select a distinct
+point after capturing a centre or binding an approved joint. A stored
+coordinate alone cannot supply the centre of a live axis binding.
+Use `clearAxis` for optional alignment. A suspension-supplied hub comes
+from its template.
+
+```csharp
+var edit = ShaftMeasurementEdit.Begin(app, projectPath, projectId,
+    saved.SavedProjectSha256, assemblyPath, configuration, stamp,
+    shaftId, shaftComponentId, token, version: 1);
+// Review edit.InputEndpoint and edit.OutputEndpoint.
+// Select the curved face on the physical shaft.
+var previewMetres = edit.Preview("axis"); // Leaves edit.Next unchanged.
+edit.Capture("axis");
+// Select the input cap, then the output cap before its own call.
+edit.Capture("input");
+edit.Capture("output");
+// Compare edit.PositionsMetres with the editor in millimetres.
+var receipt = edit.Commit();
+```
+
+Use `edit.Next` to check which selection comes next. Call `Cancel()`
+to discard a draft. Commit resolves the cylinder and caps again.
+Check the ordered anchor IDs and the input-to-output unit direction,
+the saved project and graph digests and any retained cleanup paths.
+Repeat the measurement after changing the CAD, project or shaft route.
+Run the graph check before generating physics.
+
 ## Check the saved torque paths
 
 Call `driveline.checkGraph` from the owning SolidWorks STA with a running

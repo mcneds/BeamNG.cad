@@ -234,6 +234,12 @@ Reassign the member and suppress a mate in separate trials. Refresh the scan
 and confirm the stale binding cannot be saved. Retain generation and runtime
 acceptance separately.
 
+### Compare port and shaft measurements
+
+Run `tools/api_campaign/Test-DrivelineDatums.ps1 -BuildDirectory <registration-disabled-build> -Destination <unused-folder>` with Windows PowerShell STA on an inactive desktop in development storage. Compare endpoint owner highlights, both torque ends, centres, midpoint, axis, reaction point and optional clearing. Capture the cylinder and caps in torque order. Compare metres against the editor in millimetres, inspect new IDs on reload and match all other project fields. Reject changed selections, stale geometry, coincident points, foreign bodies, ambiguous shaft ownership and locked saves. Compare project and backup bytes.
+
+For native acceptance use a disposable assembly with two assigned housings and a separate physical shaft. Pin the document, configuration, project, graph and torque direction and record the update stamp. Restore the same files and selections before each caller. Verify persistent references after reopening, including the positions of both caps transformed from the CAD placement. Suppress the shaft, exchange owners, change configuration and move a cap after capture. Require refusal without a write. Repeat on the halfshaft with a template hub. Recheck torque connectivity separately before claiming a generated or running result.
+
 ### Compare driveline Apply
 
 Run `tools/api_campaign/Test-DrivelineGraph.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` under Windows PowerShell STA with a registration-disabled build. The client submits JSON to `DrivelineEdit.Apply`. The fixture restores the same project bytes, opens the production Components workflow against a managed assembly and clicks the editor's Apply button. Compare the saved project, both receipts, port directions, connection and endpoint IDs, ratio, shaft travel, reference ownership, migration backups and retry after a blocked canvas write. Run `tools/Test-Driveline.ps1` separately for editor interactions.
