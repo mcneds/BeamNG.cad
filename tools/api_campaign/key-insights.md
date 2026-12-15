@@ -1,5 +1,6 @@
 # API Campaign insights
 
+- Moving bodies between Frame and Tabs changes two assignments. Recheck the selection after confirmation and verify that late project failure restores the preparation and both backups. [Decision](evidence/frame-move-bodies.json)
 - The first editor/client comparison retained points 0.667248 m off the hinge. The production resolver refused both. Check the reflected or captured site against the 0.0001 m limit and verify the effective endpoint axis with the worker. [Regression procedure](README.md#compare-reviewed-joint-bindings)
 - Check the saved hardpoint and the driveline endpoint independently. Both pickers offer reviewed joints, but only the hardpoint can retain a captured or reflected point. Removing a mirror must preserve its source anchor. [Decision](evidence/joint-bind-reviewed.json)
 - A material write can succeed before readback or project invalidation fails. Preserve unconfirmed targets, compare the resulting project and backup bytes, and report the recovery action. [Decision](evidence/material-assignment-managed.json)

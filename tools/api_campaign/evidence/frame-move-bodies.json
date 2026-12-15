@@ -1,0 +1,25 @@
+{
+  "gate": "frame-move-bodies",
+  "decision": "passed",
+  "version": 1,
+  "base": "fc063a40fc23d6f2b855393ed6acde2de0a96d53",
+  "run": "api-linked-20261215-004703-48f7d621",
+  "assemblySha256": "c1e777a6066895b1d4ec2d3fb806dcc8500615b23feba50b7a4ad19c704b2ee7",
+  "fixture": "tools/api_campaign/Test-FrameBodyMove.ps1",
+  "receiptSha256": {
+    "tabs.receipt.json": "0da8ee5c0a33597c99aaddc1c0e6093186d33dc5d2ee158c3f448c1f50410124",
+    "frame.receipt.json": "6b6f6caed47755b3d55e0a92537c328224081a44336bdb569c8be75522f18277"
+  },
+  "operations": {
+    "frame.moveBodies": [
+      "move-selection-to-tabs",
+      "move-selection-to-frame"
+    ]
+  },
+  "checks": [
+    "Managed assembly on an inactive Windows desktop, registration disabled. Compared each production confirmation with the independent public client after restoring the same files. Matched both complete receipts, saved revisions and backups, moved and remaining body identities, the active frame and group IDs. Reopened both assignments. Checked the weld value in metres and retained alternate configuration.",
+    "Checked initial creation and final removal of fixed Tabs, with refusal while the group owned appearance. Refused stale selection during confirmation, either changed file, changed CAD stamp, wrong owner or occurrence, protected joint member, empty frame, unsupported version and repeated commit. Verified cancellation and zero CAD writes.",
+    "Exercised the shared file batch with the same preparation and project paths. Locked the project after staging. Replacement failed and both original files and both backups matched their initial hashes."
+  ],
+  "nativePending": "Repeat Compare frame body moves in tools/api_campaign/README.md on a disposable source assembly with the release owner. Verify live suppression, persistent references, selection restoration and weld dependencies separately. No calibration or physical result is implied."
+}
