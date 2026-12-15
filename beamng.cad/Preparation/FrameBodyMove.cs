@@ -192,15 +192,24 @@ namespace BeamNG.Cad.Preparation
             var movedOccurrences = new HashSet<string>(selected.Values.Select(row => row.ComponentReference));
             var retained = new HashSet<string>(from.Where(row => !selected.ContainsKey(row.Key))
                 .Select(row => row.Value.ComponentReference));
-            if (project.Anchors.Any(point => point.ComponentId == source.Id && movedOccurrences.Contains(point.ComponentReference) &&
-                !retained.Contains(point.ComponentReference) && (used.Contains(point.Id) || point.GeneratedSource != "auto_connect")))
-                throw new InvalidOperationException("point_in_use: reassign the mounting point before moving the last body of its occurrence.");
+            var destination = toTabs ? tabsGroup : frameGroup;
+            var received = new HashSet<string>(to.Values.Select(row => row.ComponentReference));
+            received.UnionWith(movedOccurrences);
+            // Both assignments become leaf body selections and lose cached geometry.
+            // A whole subassembly can disappear even on the receiving side.
+            foreach (var point in project.Anchors)
+            {
+                if (point.ComponentReference == null || (point.GeneratedSource == "auto_connect" && !used.Contains(point.Id)))
+                    continue;
+                if ((point.ComponentId == source.Id && !retained.Contains(point.ComponentReference)) ||
+                    (point.ComponentId == destination.Id && !received.Contains(point.ComponentReference)))
+                    throw new InvalidOperationException("point_in_use: reassign the mounting point to a retained part occurrence before moving bodies.");
+            }
 
             // Splitting an occurrence changes the scanner's unique owner even
             // when the original group still contains some of the same part.
             var occurrences = ChangedOwners(source, retained);
-            occurrences.UnionWith(ChangedOwners(toTabs ? tabsGroup : frameGroup,
-                to.Values.Select(row => row.ComponentReference).Concat(movedOccurrences)));
+            occurrences.UnionWith(ChangedOwners(destination, received));
             var removeTabs = !toTabs && moved.Length == tabsBodies.Count;
             bool Obsolete(string owner, string reference) =>
                 (removeTabs && owner == tabsGroup.Id) || occurrences.Contains(reference) ||

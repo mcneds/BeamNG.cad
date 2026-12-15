@@ -248,6 +248,32 @@ public static class FrameBodyMoveCheck
             File.WriteAllText(project,split(Json.Serialize(data)));
             refused("scan_in_use");
         }
+        if(!toTabs)
+        {
+            // Returning an unrelated Tabs body flattens the destination's
+            // whole subassembly into two body selections on its child.
+            data.Remove("JointWorkspace");
+            var groups=(System.Collections.IList)data["Components"];
+            var frame=(System.Collections.Generic.Dictionary<string,object>)groups[0];
+            var tabs=(System.Collections.Generic.Dictionary<string,object>)groups[1];
+            var parent=new[]{new {Kind="component",Reference="CA==",Name="Subassembly-1"}};
+            frame["Selections"]=parent;
+            frame["BodyIds"]=new[]{BodyId("AQ=="),BodyId("Aw==")};
+            tabs["Selections"]=new[]{Pick("Ag==")};
+            tabs["BodyIds"]=new[]{BodyId("Ag==")};
+            var preparation=Json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(File.ReadAllText(prep));
+            var rows=(System.Collections.IList)preparation["Assignments"];
+            ((System.Collections.Generic.Dictionary<string,object>)rows[0])["Selections"]=parent;
+            File.WriteAllText(prep,Json.Serialize(preparation));
+            owner="structure";
+            data["Anchors"]=anchors("AA==");
+            File.WriteAllText(project,split(Json.Serialize(data)));
+            Require(begin().MovedBodyIds.Length==1,"Child occurrence datum should survive flattening");
+            data["Anchors"]=anchors("CA==");
+            File.WriteAllText(project,split(Json.Serialize(data)));
+            refused("point_in_use");
+            Console.WriteLine("PASS nested destination datum and retained leaf");
+        }
         cad.SecondOccurrence=false;
         File.WriteAllBytes(project,bytes);
         File.WriteAllBytes(prep,input);

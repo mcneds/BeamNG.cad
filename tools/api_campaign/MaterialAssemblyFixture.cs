@@ -195,7 +195,13 @@ public sealed class MaterialAssemblyFixture
             }
             return null;
         });
-        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge };
+        var parent = Stub<Component2>(call => {
+            if (call.MethodName=="GetSuppression2") return 3;
+            if (call.MethodName=="get_Name2") return "Subassembly-1";
+            if (call.MethodName=="GetChildren") return new object[]{component};
+            return null;
+        });
+        object[] entities = new object[] { component, Bodies[0], Bodies[1], Bodies[2], other, otherOccurrence, partBody, edge, parent };
         extension = Stub<ModelDocExtension>(call => {
             switch (call.MethodName)
             {

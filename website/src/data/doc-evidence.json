@@ -512,7 +512,7 @@
       "reviewed": "2026-10-12",
       "hashes": {
         "beamng.cad/Preparation/AxisMapping.cs": "2eaf4ace98574b6362e0900711d32613a4164a804f8214d9f45e0b1065440366",
-        "beamng.cad/Preparation/FrameBodyMove.cs": "3d0ce7d3d7bf20d57d71c02cf137ca8ccdbccd7a996a430e163b5a9d5e51a3ec",
+        "beamng.cad/Preparation/FrameBodyMove.cs": "9270508e915667a3f7ceeba114e9929c006a56439015779e2409eabd87aa16b8",
         "beamng.cad/Preparation/FrameDefinitionEdit.cs": "60d337a95c017fc2249958ea38063466c4b58022218d57bbaf19e50ebed0e45f",
         "beamng.cad/Preparation/FrameSelection.cs": "d75b92f7e59aaeb7fdbce26083597072835e94b1146032859917a33390bca451",
         "beamng.cad/Preparation/HullPreview.cs": "6cb05c7ed10717eb391d0b9e65efdbc9cda2d6c1ea1dc88aba26264c12bbc1a3",
@@ -749,7 +749,7 @@
         "beamng.cad/Preparation/DrivelineCheck.cs": "1fed1657fa2c24120cf8ed9ad51a0c95ad0e1ac008423b32ace3ec12a41013ad",
         "beamng.cad/Preparation/DrivelineDraft.cs": "26bd975647ba43dfb966793285808819f4278eac6879d7e0579d543cb011a832",
         "beamng.cad/Preparation/DrivelineEdit.cs": "917d67ee6d2ccfa0352fccaae617772d07134b0f682ba41888dde438af9e303f",
-        "beamng.cad/Preparation/FrameBodyMove.cs": "3d0ce7d3d7bf20d57d71c02cf137ca8ccdbccd7a996a430e163b5a9d5e51a3ec",
+        "beamng.cad/Preparation/FrameBodyMove.cs": "9270508e915667a3f7ceeba114e9929c006a56439015779e2409eabd87aa16b8",
         "beamng.cad/Preparation/FrameDefinitionEdit.cs": "60d337a95c017fc2249958ea38063466c4b58022218d57bbaf19e50ebed0e45f",
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
         "beamng.cad/Preparation/ProjectMassEdit.cs": "83f458db38290eabb035cfe44751ed9066dd07e5428a305b0ca8cbbb6b16d853",
