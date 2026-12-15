@@ -19,6 +19,27 @@ namespace BeamNG.Cad.UI
         internal ModelVisual3D Visual { get; }
         internal event Action<Model3D> Picked;
         internal event Action Resetting;
+        internal event Action ViewChanged;
+        internal Func<Point, bool> PickOverlay { get; set; }
+
+        internal void AttachOverlay(FrameworkElement overlay)
+        {
+            Child = null;
+            overlay.IsHitTestVisible = false;
+            Child = new Grid { Children = { view, overlay } };
+            SizeChanged += (sender, e) => ViewChanged?.Invoke();
+        }
+
+        internal bool Project(Point3D location, out Point pixel)
+        {
+            pixel = default;
+            if (view.ActualWidth <= 0 || view.ActualHeight <= 0) return false;
+            var position = Visual.Content.Transform.Transform(location);
+            if (Vector3D.DotProduct(position - camera.Position, camera.LookDirection)
+                <= camera.NearPlaneDistance * camera.LookDirection.Length) return false;
+            return Visual.TransformToAncestor(view).TryTransform(position, out pixel)
+                && pixel.X >= 0 && pixel.X <= view.ActualWidth && pixel.Y >= 0 && pixel.Y <= view.ActualHeight;
+        }
 
         internal OrbitViewport(bool allowPicking)
             : this(new Viewport3D(), new PerspectiveCamera(), new ModelVisual3D(), allowPicking) { }
@@ -72,19 +93,20 @@ namespace BeamNG.Cad.UI
                 UpdateCamera();
                 e.Handled = true;
             };
-            KeyDown += Navigate;
+            KeyDown += (sender, e) => e.Handled = Navigate(e.Key);
             Reset();
         }
 
         internal void Pick(Point point)
         {
+            if (PickOverlay?.Invoke(point) == true) return;
             var hit = VisualTreeHelper.HitTest(view, point) as RayMeshGeometry3DHitTestResult;
             if (hit != null) Picked?.Invoke(hit.ModelHit);
         }
 
-        private void Navigate(object sender, KeyEventArgs e)
+        internal bool Navigate(Key key)
         {
-            switch (e.Key)
+            switch (key)
             {
                 case Key.Left: yaw -= .1; break;
                 case Key.Right: yaw += .1; break;
@@ -94,11 +116,11 @@ namespace BeamNG.Cad.UI
                 case Key.OemPlus: distance *= .85; break;
                 case Key.Subtract:
                 case Key.OemMinus: distance /= .85; break;
-                case Key.Home: Reset(); e.Handled = true; return;
-                default: return;
+                case Key.Home: Reset(); return true;
+                default: return false;
             }
             UpdateCamera();
-            e.Handled = true;
+            return true;
         }
 
         internal void Reset()
@@ -117,6 +139,7 @@ namespace BeamNG.Cad.UI
             camera.Position = new Point3D(distance * Math.Cos(pitch) * Math.Cos(yaw),
                 distance * Math.Cos(pitch) * Math.Sin(yaw), distance * Math.Sin(pitch));
             camera.LookDirection = new Point3D() - camera.Position;
+            ViewChanged?.Invoke();
         }
     }
 }
