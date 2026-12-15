@@ -21,5 +21,29 @@
     "Checked initial creation and final removal of fixed Tabs, with refusal while the group owned appearance. Refused stale selection during confirmation, either changed file, changed CAD stamp, wrong owner or occurrence, protected joint member, empty frame, unsupported version and repeated commit. Verified cancellation and zero CAD writes.",
     "Exercised the shared file batch with the same preparation and project paths. Locked the project after staging. Replacement failed and both original files and both backups matched their initial hashes."
   ],
-  "nativePending": "Repeat Compare frame body moves in tools/api_campaign/README.md on a disposable source assembly with the release owner. Verify live suppression, persistent references, selection restoration and weld dependencies separately. No calibration or physical result is implied."
+  "nativePending": "Repeat Compare frame body moves in tools/api_campaign/README.md on a disposable source assembly with the release owner. Verify live suppression, persistent references, selection restoration and weld dependencies separately. No calibration or physical result is implied.",
+  "integrated": {
+    "applicationRevision": "3627ef37951f60dbf076147903d7c55ec9f6ad6a",
+    "base": "ca2069fbaf172ee5da7060652d73ed270f25d988",
+    "run": "api-linked-20261215-014936-98cbd0dc",
+    "assemblySha256": "43736ed85403c41c600f327b3ebbd332a6475853f2041f456ea070544df662be",
+    "fixture": "tools/api_campaign/Test-FrameBodyMove.ps1",
+    "receiptSha256": {
+      "tabs.receipt.json": "21614191d7d4044fb16ecb2c59be0c4eca164ecf8a99c18420795d787e389cae",
+      "frame.receipt.json": "84a8a1678fc4974b40035879772f9a43bcc60488040f318e05481ea23ac1fa06"
+    },
+    "operations": {
+      "frame.moveBodies": [
+        "move-selection-to-tabs",
+        "move-selection-to-frame"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Compared each production confirmation with the independent public client after restoring the same files. Matched both complete receipts, saved revisions and backups, moved and remaining body identities, the active frame and group IDs. Reopened both assignments. Checked the weld value in metres and retained alternate configuration.",
+      "Checked initial creation and final removal of fixed Tabs, with refusal while the group owned appearance. Refused stale selection during confirmation, either changed file, changed CAD stamp, wrong owner or occurrence, protected joint member, empty frame, unsupported version and repeated commit. Verified cancellation and zero CAD writes.",
+      "Exercised the shared file batch with the same preparation and project paths. Locked the project after staging. Replacement failed and both original files and both backups matched their initial hashes.",
+      "Refused a pending hull draft introduced during either confirmation. Reused the direct solid occurrence validator and cleared prior editor receipts on successful ownership change. Passed frame read and write, document context, workspace, handbook and compiled command audit after merging the saved frame definition."
+    ],
+    "nativePending": "Repeat Compare frame body moves in tools/api_campaign/README.md on a disposable source assembly with the release owner. Verify live suppression, persistent references, selection restoration and weld dependencies separately. No calibration or physical result is implied."
+  }
 }
