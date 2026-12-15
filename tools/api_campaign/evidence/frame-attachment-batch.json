@@ -141,5 +141,35 @@
       "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
     },
     "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
+  },
+  "reviewedOwnership": {
+    "applicationRevision": "8047986363fa846ff54b7973b29f640cc547d16f",
+    "base": "06d9ae80daa95ec5866862826757a7375c710a33",
+    "run": "api-linked-20261215-132637-935249d8",
+    "assemblySha256": "9766a30c6c04869bbb0dd98b51031dc30830284be9d9cfe84a71386193525c9a",
+    "fixture": "tools/api_campaign/Test-FrameAttachments.ps1",
+    "receiptSha256": "ffb512c571b7a911198cf7a0c186ebe366fc26dfdf137dc0a198886d953fbf59",
+    "operations": {
+      "frame.inspectAttachments": [
+        "frame-attachments"
+      ],
+      "frame.saveAttachments": [
+        "save-all"
+      ]
+    },
+    "checks": [
+      "Inactive Windows desktop, managed assembly and registration disabled. Compared inspection, edited states, new project revision, backups and reopened rows through the production checklist and separate public client. Identical names, hidden choices, a fixed accessory and welded panel with pending review. Unchanged choices retained both file hashes.",
+      "Rejected an invalid batch, unknown mode, version, group and project, stale assembly before saving a filtered batch, changed project and configuration, cancellation and locked file. Compared both files and checked no CAD writes or loads.",
+      "Refused to attach a parent without its separate child and refused to release the child alone. Retained the saved fastener when attaching both. Returned one independent group to separate mode without changing the panel.",
+      "Replayed both clients for return to separate mode, dependent parent and child refusals, both simultaneous modes and fastener reactivation. Compared reopened rows, receipts, project and backup hashes, and retained rejected drafts. Preserved the second client's release through an unrelated editor save and kept a pending weld on repeated and unrelated saves.",
+      "Refused mixed batches for a multi-body panel or excluded mass, including obsolete drafts passed to Save all after verifying the unavailable picker item. Rejected missing frame, parent or child configuration and missing, legacy, old-version, wheel-only and foreign driveline ownership. Saved a valid authored fixed-axis housing through both callers."
+    ],
+    "navigation": {
+      "control": "fastener-settings",
+      "coverage": "interface",
+      "fixture": "tools/Test-ProjectWorkspace.ps1",
+      "check": "Toggled twice and checked the pending parent and child IDs, release extension and zero SaveRequested calls. Save handles the separate connection edit."
+    },
+    "nativePending": "Follow Compare frame attachment batches in tools/api_campaign/README.md with the release owner. Native fastener positions, visibility, contact and weld approval remain separate."
   }
 }
