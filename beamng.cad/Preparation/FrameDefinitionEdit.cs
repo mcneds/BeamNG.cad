@@ -166,9 +166,9 @@ namespace BeamNG.Cad.Preparation
             consumed = true;
             if (mode == "capture")
             {
-                selection.VerifyCurrentSelection(replacement, bodies);
                 if (!bodies.SequenceEqual(selection.VerifiedFrameBodyIds(replacement)))
                     throw new InvalidOperationException("stale_selection: review the resolved solids again before saving.");
+                selection.VerifyCurrentSelection(replacement, bodies);
             }
             var receipt = new FrameDefinitionReceipt {
                 Mode = mode, Document = document, Configuration = configuration, UpdateStamp = stamp,
