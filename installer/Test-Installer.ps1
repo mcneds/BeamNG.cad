@@ -886,7 +886,6 @@ Assert-WizardAuthoring $candidate
 $current = if ($previous) { $previous } else { $candidate }
 $downgradeMessage = 'A newer version of BeamNG.cad is already installed.'
 $sameVersionMessage = 'This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build.'
-$channelMessage = 'Uninstall the other BeamNG.cad channel before switching between development and release builds.'
 $legacyRegistrationMessage = 'An unmanaged BeamNG.cad add-in is already registered. Unregister that build before installing this package.'
 $registrationFailureMessage = 'Injected registration transaction failure.'
 $migrationConsentMessage = 'Developer registration requires explicit migration consent (MIGRATE_DEV_REGISTRATION=1).'
@@ -903,19 +902,16 @@ try {
         Assert-Installed $legacy $true
         Write-Output 'PASS original v0.1.0 install, handbook maintenance and missing-file repair without build-info.json'
         if ($legacyDevelopment) {
-            Assert-Rejected 'legacy-reject-development' $legacyDevelopment $legacy $true $channelMessage
-            Invoke-Msi 'legacy-uninstall-for-development' "/x $($legacy.ProductCode)"
-            Assert-CleanMachine
             Invoke-Msi 'legacy-switch-to-development' "/i `"$($legacyDevelopment.Path)`""
-            Assert-Installed $legacyDevelopment $false
-            Assert-Rejected 'legacy-reject-original' $legacy $legacyDevelopment $false $legacyRegistrationMessage
+            Assert-Installed $legacyDevelopment $true
+            Assert-Rejected 'legacy-reject-original' $legacy $legacyDevelopment $true $legacyRegistrationMessage
             Invoke-Msi 'legacy-uninstall-development' "/x $($legacyDevelopment.ProductCode)"
             Assert-CleanMachine
             Invoke-Msi 'legacy-switch-back' "/i `"$($legacy.Path)`""
             Assert-Installed $legacy $false
             Invoke-Msi 'legacy-restore-handbook' "/i `"$($legacy.Path)`" ADDLOCAL=Handbook"
             Assert-Installed $legacy $true
-            Write-Output 'PASS original v0.1.0 and development reject coexistence and switch in both directions after uninstall'
+            Write-Output 'PASS development replaced v0.1.0 with the handbook retained. The original installer still rejects coexistence.'
         } else {
             Write-Output 'SKIP original v0.1.0 development transition: no development package was supplied'
         }
@@ -947,23 +943,21 @@ try {
     Assert-Installed $current $true
     if ($previous) { Assert-Rejected 'reject-downgrade' $previous $current $true $downgradeMessage }
     if ($sameVersion) { Assert-Rejected 'reject-same-version' $sameVersion $current $true $sameVersionMessage }
-    if ($otherChannel) { Assert-Rejected 'reject-other-channel' $otherChannel $current $true $channelMessage }
+    if ($otherChannel) {
+        Invoke-Msi 'switch-channel' "/i `"$($otherChannel.Path)`""
+        Assert-Installed $otherChannel $true
+        if ($registrationFailure) {
+            Invoke-Msi 'switch-channel-rollback' "/i `"$($registrationFailure.Path)`" BEAMNG_REGISTRATION_TEST_FAIL=1" $registrationFailureMessage
+            Assert-Installed $otherChannel $true
+        }
+        Invoke-Msi 'switch-channel-back' "/i `"$($candidate.Path)`""
+        Assert-Installed $candidate $true
+        Write-Output 'PASS direct channel switches in both directions retained the handbook and one registered product'
+    }
     Invoke-Msi 'remove-handbook' "/i `"$($current.Path)`" REMOVE=Handbook"
     Assert-Installed $current $false
     Invoke-Msi 'uninstall' "/x $($current.ProductCode)"
     Assert-CleanMachine
-    if ($otherChannel) {
-        Invoke-Msi 'switch-channel' "/i `"$($otherChannel.Path)`""
-        Assert-Installed $otherChannel $false
-        Assert-Rejected 'reject-original-channel' $candidate $otherChannel $false $channelMessage
-        Invoke-Msi 'uninstall-other-channel' "/x $($otherChannel.ProductCode)"
-        Assert-CleanMachine
-        Invoke-Msi 'switch-channel-back' "/i `"$($candidate.Path)`""
-        Assert-Installed $candidate $false
-        Invoke-Msi 'uninstall-switched-channel' "/x $($candidate.ProductCode)"
-        Assert-CleanMachine
-        Write-Output 'PASS channel switching in both directions after uninstall'
-    }
     if ($rerun) {
         Invoke-Msi 'install-rerun-previous' "/i `"$($rerunPrevious.Path)`""
         Assert-Installed $rerunPrevious $false
@@ -1003,6 +997,12 @@ try {
         $registrationCurrent = $candidate
         Assert-Installed $registrationCurrent $false
         Assert-RegistrationArchives $originalArchives 'registration-upgrade'
+    }
+    if ($otherChannel) {
+        Invoke-Msi 'registration-switch-no-restore' "/i `"$($otherChannel.Path)`" RESTORE_DEV_REGISTRATION=1"
+        $registrationCurrent = $otherChannel
+        Assert-Installed $registrationCurrent $false
+        Assert-RegistrationArchives $originalArchives 'registration-switch'
     }
     Invoke-Msi 'registration-uninstall-default' "/x $($registrationCurrent.ProductCode)"
     Assert-CleanMachine
