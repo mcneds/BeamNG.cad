@@ -2,9 +2,70 @@
 
 Enforce engineering invariants in production boundaries, verify them independently and route contributors to their owners.
 
+## Drive publication and cross-checks for [#58](https://github.com/mcneds/BeamNG.cad/issues/58) - December 14, 2026
+
+**Full frame publication passed after the packaging repair.** The two original vehicle revisions remain unqualified. The native architecture checks concern admission, recording identity, recovery and truthful reporting of the failed scores. This decision grants no credit for a passing acceleration or settling result. The no-UI shutdown fault remains reproducible after recording. Keep the issue open through reviewed integration and independent campaign audit.
+
+| Issue criterion | Evidence and scope |
+| --- | --- |
+| Reconcile shared main and remaining bypasses | [#145](https://github.com/mcneds/BeamNG.cad/pull/145) landed at `5ed2f4e` and [#151](https://github.com/mcneds/BeamNG.cad/pull/151) at `8edd713`. See the [five families](#production-boundaries), [current owners](audit.md) and [scenario inventory](scenarios.json). The live failure below revealed a missing report dependency despite matching worker code. |
+| Require validation at use | The [compiled audit](audit.md#running-the-checks) on `7d5ec6c` includes the frame body transfer added by #150. It checked 28 routes, 28 scenarios, 89 operations, 22 workers, 83 saved types and 14 factories. See `arch58-integratebuild-20261215-031547-a2f313d9/{audit,map,build}.log`. Original recordings, artifact pins, image hashes and package bytes are rechecked at publication. |
+| Demonstrate production callers and refusals | The [boundary table](#production-boundaries) records callers, independent fixtures and saved-state checks. [Job recovery](#live-drive-recovery-on-ratio-7) retained the committed repeat. The [frame study](#retained-full-frame-study) exercised real qualification, a stale review and an existing output. |
+| Verify native, offline, add-in and compatibility gates | [SolidWorks authoring](#solidworks-authoring-passed-drive-held--december-14-2026), [current mount and offline checks](#issue-criteria-and-evidence), [Drive jobs](#acceleration-recording-and-score-admission) and the [built worker](#fixture-caller-and-report-delivery) identify the actual revisions. The add-in build on `7d5ec6c` differed from the repaired 183-file pipeline only in `api_operations.json`. The local SQLite store and cooperative Python callers remain trusted. Stored historical receipts retain their original scope. |
+| Integrate and document | The [architecture map](../../../../ARCHITECTURE.md) and [contributor checks](audit.md#running-the-checks) identify the reporting dependency and how to verify a built bundle. Confirm the reviewed change on shared main and audit that revision against the full issue before closure. |
+
+Private run names are relative to the development runs directory. On the integrated DLL, 31 revision checks and 11 brake assertions passed in `arch58-managedfinal-20261215-032223-bb69db05/{ProjectRevision,SavedBrakeContact}.log`. The 335 companion assertions passed in `arch58-companionreceipt-20261215-032259-4de9ca52/check.log`. On `4943cc1` the expanded 33-module Windows suite ran 399 tests with 394 passes and the same five symlink skips. See `arch58-integratechecks-20261215-032132-c7e814b7/{head.txt,modules.txt,check.log}`.
+
+### Acceleration recording and score admission
+
+These checks used Drive 0.40.6.0.312033 and the registration-disabled `ca2069f` bundle identified below. The runs used a fresh hidden desktop on WinSta0, the same production caller and the original `vehicle.acceleration/v1` plans. No vehicle or limit changed. Each recording lasted 25 seconds.
+
+| Revision and private run | Samples | Peak absolute lateral displacement (m) | Peak absolute yaw (degrees) |
+| --- | --- | --- | --- |
+| Ratio 7, `arch58-render7-20261215-022902-484ede35` | 889, 837 | 69.144, 70.179 | 37.053, 37.241 |
+| Ratio 9, `arch58-render9-20261215-023234-f2f9f3d1` | 776, 829 | 47.479, 48.578 | 24.232, 24.534 |
+
+Both `test.result` reads covering four repeats agreed with the original receipts, dispatch UUID, session, spawned instance, observed device and ratio, revision, package and telemetry digest. All four rendered receipts passed the capture and mesh checks. In both views per repeat the vehicle, wheels and suspension were visible. All four failed only straight drift (0.5 m maximum) and heading (5 degrees maximum). The job reader preserved every failed, unqualified score. No acceleration run across either mode qualified either vehicle.
+
+Each directory contains `result.json`, `proof.json`, `exit-status.json`, `shutdown-*.log`, `mode-comparison.txt`, `mode-comparison.png` and `jobs/*/repeat-*/` with the original recordings, `final.png`, `final-side.png` and scores. The comparison uses simulation time without shifting the traces. At ratio 9 on the same station, paired lateral RMS differences between modes were 0.275 and 0.215 m. The two rendered traces differed by 0.453 m RMS. Both rendered exits were 0 and both no-UI exits were 1 after saving. The ratio 7 comparison changed both station and mode. All six no-UI recordings across both stations logged a C++ shutdown crash after saving. All four rendered processes exited 0. These observations isolate a startup difference between stations and a shutdown difference between modes. They do not establish a cause for the engine crash or qualify the provisional vehicle physics.
+
+**Additional settling comparison.** The same ratio 9 pin ran the separate `vehicle.settle/v1` plan twice in rendered mode with the repaired bundle. Both recorded 30 seconds and exited 0. The final five seconds had 95th percentile relative node speeds of 0.08135 and 0.08409 m/s (limit 0.15). The vehicle remained upright but moved forward with zero commanded throttle and brake. Speeds reached 1.861 and 1.869 m/s (limit 0.25). Both receipts correctly failed only `low_drift`. The separate [read-only client](../../../api_campaign/review_settle.py) returned exit 1 and both unqualified decisions, consistent with the [prior ratio 7 observation](../../../api_campaign/evidence/settle-client-review.json). This check did not yield a positive settling score.
+
+The integrated `test.result` reader also checked a copy of that native job. Changing the first receipt to a passing drift check and verified scenario returned exit 2 with `Recorded receipt changed`. Restoring the original bytes returned both failed scores. The store and original receipt hashes stayed unchanged. See `arch58-resultrefusal-20261215-033013-966bb674/{check,before,edited,restored}.log`.
+
+See `arch58-settleplan-20261215-023656-116b71c2/settle-9.json`, `arch58-settlecontrol-20261215-031217-8799c6a8/{proof.json,result.json,settle.txt,settle.png,exit-status.json,jobs/}` and `arch58-reviewsettle-20261215-031920-65d3ee5c/review.json`.
+
+### Fixture caller and report delivery
+
+The combined `fixture.run` screen passed all three protocols on `ca2069f` in `arch58-combined-live-20261215-022731-34790541`. One process exited 0. The spring error was 0.0110% (limit 1%). Flex held 0.2482 mm and torsion held 0.1300 mm. Neither broke beams. See `fixture.log`, `screen/recordings/` and `screen/fixture-result.json` (SHA-256 `7b5fcb9c9758e57aa8272885371fa9c226c0e19ae22109add73a518c705d473d`). This historical input pair grants screening credit only.
+
+Full verification with report retention failed at the instrument stage on the same bundle. Drive completed three recordings and exited 0. The bundled report writer could not open `frame_harness/replay.html` for any of them. The worker returned 0 with `instrument_failed`. See `arch58-framefull-20261215-015712-798e315c/verify.log` and `job/tests/*/error.log`. The add-in project copied Python and Lua files and omitted the template. The inventory made the same omission.
+
+Revision `4d3b3b6ccd1e492c5448bd8bc4cdd9450c07eeb5` stages that specific asset and verifies its presence and classification. The clean registration-disabled Debug build in `arch58-reportbuild-20261215-023912-7e410f5f` has DLL SHA-256 `3a182ab0934023cbc2772e48c8b1195087ae53ad808e839a48d5c9d3cd92bcf3` and 183 files in `sidecars.sha256` (index SHA-256 `718597dfea195a73ff4550f1c97e45cc15d8ea8f23e13df1045838cc27287f5e`). The original 182 pipeline files matched byte for byte. The added template matches the vendored original. The new inventory refused the old bundle. Copies of the three recordings reproduced the three failures with the original report writer and yielded complete HTML reports with the repaired bundle. See `arch58-replayab-20261215-024059-343de83f/{before,after}.log` and `arch58-reportchecks-20261215-023912-a3a4e54a/`.
+
+The previous instrument failure also exercised the package caller. The repaired worker produced only a diagnostic ZIP, recording status `instrument_failed`, under `arch58-diagnostic-20261215-025302-2f10aa07/package`. The digest matched `static_frame_build.json`. The repaired build passed 16 project-map, two offline packaging, one portable generation and 25 frame qualification tests. The five Windows symlink skips in the earlier matrix passed on [the corresponding hosted Linux run](https://github.com/mcneds/BeamNG.cad/actions/runs/49447013662/job/152210837334). That job ran 1,414 tests and skipped 11 other cases.
+
+### Retained full frame study
+
+The repaired worker regenerated the same calibration and report digests listed under [Drive inputs](#current-drive-inputs). The isolated study is in `arch58-fixedfull-20261215-023945-68f39ac9`. Drive 0.40.6.0.312033 completed 22 recordings in one rendered session and exited 0. See `offline.log`, `verify.log`, `exit-status.json`, `job/tests/*/attempt-0/`, the adjoining reports and `job/study/calibration-study.json`. No test inputs, runtime workers or thresholds changed.
+
+| Gate | Observation | Decision |
+| --- | --- | --- |
+| Spring, yield and break | 0.0106% spring error, 8.0125 N yield and 12.002 N break | Pass against 1% spring error and 5% around 8 and 12 N. |
+| Three idle recordings | 36.8300 kg, maximum final shape RMS 0.187 mm and maximum tail RMS speed 0.0139 m/s | Pass against 0.1% mass error, 5 mm and 0.05 m/s. |
+| Three flex and three torsion recordings | Worst settled deviations from compliance were 0.574% and 0.997%. No nondestructive run broke a beam. | Pass against 10% and the permanent deformation checks. |
+| Two loading rates and three slow repeats per load | Slow yield was 7,397.92 to 7,398.33 N in flex and 6,450.00 N in torsion. Slow first break was 7,792.50 to 7,792.92 N in flex and 12,403.33 N in torsion. | Pass. Yield was within 15% of the reference. Rate sensitivity and relative repeat ranges stayed below 0.03% against 5%. |
+| Rendered review | Inspected all 72 front, oblique and side captures for damage and controlled cuts. At 35% the small piece later overlaps the frame in projection. The cut side view shows the gap. At 65% the final side view shows two distinct pieces. Neither gap has a stretched mesh. | Pass. Both cuts had two graph components and no visible group spanning the separation. See `job/study/mesh-review.json` and `mesh-review-evidence.json`. |
+
+The unreviewed study correctly withheld acceptance pending image review. The before-review copy and review output are under `arch58-reviewfull-20261215-030706-a0ee3547`. The private index in `arch58-frame-report-20261215-023755-e10d08ae` contains `acceleration.json` for the ten vehicle recordings and `frame-originals.json` for 928 files from 22 distinct frame jobs. The [qualification procedure](audit.md#running-the-checks) requires the original files.
+
+**Full publication passed.** The bundled qualification reader accepted the reviewed study with no outstanding reasons. The exported `job/study/solidworks-assigned/qualified-mod.zip` has SHA-256 `ba263eb005dffb76ea6b1db2793ab4a0974274f4853222d6f8d1009d7729b8b1`. Its JBeam matches the calibrated file. The add-in worker separately replayed the evidence and published `arch58-publishframe-20261215-030843-edf6b8c3/package`. Check `audit.json` beside it and `static_frame_build.json` inside it. The build receipt hashes to `ddbfdc591b7d2d4629bb519393e4b0d88aaeeb1d0e470a7512bd1d39c325ac6d`. Its seven-asset ZIP hashes to `1a3646c542382e10a22c41747bdb116fcefe66bc1bc7696b3401638e4acd53f7`. The review, study, image pins and asset digests matched. Qualification covers only the specified equivalent-model tests. Material condition, ductile rupture, self-contact and vehicle driving performance remain outside it.
+
+The production package command rejected an existing destination. On a separate copy with a fresh destination, changing one image hash in the review caused a stale-review refusal with no new package. All 12 original package files and their prior copies retained their hashes. See `arch58-stalereview-20261215-031100-83768aff/{existing,refusal,assertions}.log`.
+
 ## Acceptance matrix for [#58](https://github.com/mcneds/BeamNG.cad/issues/58) — December 14, 2026
 
-**Open.** The ratio 7 job recovered correctly. Both pinned revisions completed no-UI recording and failed acceleration scoring. The spring screen passed on a hidden desktop. The next checks are rendered acceleration on both pins, flex, torsion and full frame publication. Coordinate with the [#130](https://github.com/mcneds/BeamNG.cad/issues/130) release owner. Recheck slot ownership and desktop availability before each session.
+This historical matrix records the evidence available before the rendered repeats and full study. The [publication results](#retained-full-frame-study) supersede the pending checks here.
 
 ### Production boundaries
 
@@ -37,7 +98,7 @@ This review used shared main `ca2069fbaf172ee5da7060652d73ed270f25d988`. Run nam
 | First lateral exceedance | 9.098 s | 8.859 s | |
 | First yaw exceedance | 12.616 s | 12.530 s | |
 
-The original motion samples show zero applied steering during the scored window. The comparison used the chassis frame at the first sample, with no time shift. Lateral position at 100 m forward was −8.77 m and −9.00 m. From 20 s to the end, lateral means were −43.79 m and −42.73 m, with slopes of −8.93 and −8.87 m/s. Both runs continued drifting through the end. See `comparison.png`, `comparison.txt` and each original `motion_comparison.json`. The difference in sampling (945 versus 753 samples) did not change the verdict. A rendered repeat on the same revision is needed to separate mode dependence from vehicle behavior. The visual checks also failed as no screenshot was requested.
+The original motion samples show zero applied steering during the scored window. The comparison used the chassis frame at the first sample, with no time shift. Lateral position at 100 m forward was −8.77 m and −9.00 m. From 20 s to the end, lateral means were −43.79 m and −42.73 m, with slopes of −8.93 and −8.87 m/s. Both runs continued drifting through the end. See `comparison.png`, `comparison.txt` and each original `motion_comparison.json`. The difference in sampling (945 versus 753 samples) did not change the verdict. See the subsequent [rendered repeats](#acceleration-recording-and-score-admission). The visual checks also failed as no screenshot was requested.
 
 Both processes logged a C++ crash during shutdown after saving the recording and returned exit code 1. This is separate from the planned interruption. Preserve `first-shutdown.log`, `exit.json`, `profile/current/beamng.log` and `exit-status.json`. The December 4 no-UI job also logged a C++ shutdown crash on this Drive build. The new launcher alone cannot explain that earlier failure.
 
@@ -71,7 +132,7 @@ The offline recovery rehearsal in `arch58-offline-recovery-20261215-020144-3dc44
 
 The current bundle reproduced the [six prepared plans](#drive-handoff) unchanged in `arch58-admitplans-20261215-015227-f3b6d52e`. The historical screening study had nine runs, including a failed torsion damage attempt. It cannot establish full publication.
 
-For the full check use the fresh approved input copy in `arch58-framefull-20261215-015712-798e315c/job`. The bundled calibration worker passed offline on `solidworks-assigned` with zero live runs. The calibration SHA-256 is `3a961dff641f9b78e4e8b129ed674911fc4fbd176ef13f03233ff71b0a7ecacb`. The report SHA-256 is `72ef89858d9bda64cfd720007e5a4709a664ed981790db89503fb40bba9c59ab`. Keep this pair separate from the historical screens. Resume full verification with the identical implementation and an isolated profile. Preserve all reports and rendered captures. Review the actual images and verify publication against the original evidence.
+The first full attempt used the fresh approved input copy in `arch58-framefull-20261215-015712-798e315c/job`. The bundled calibration worker passed offline on `solidworks-assigned` with zero live runs. The calibration SHA-256 is `3a961dff641f9b78e4e8b129ed674911fc4fbd176ef13f03233ff71b0a7ecacb`. The report SHA-256 is `72ef89858d9bda64cfd720007e5a4709a664ed981790db89503fb40bba9c59ab`. The [repaired study](#retained-full-frame-study) reproduced this pair independently of the historical screens.
 
 ## SolidWorks authoring passed, Drive held — December 14, 2026
 
@@ -251,7 +312,7 @@ No capture schema change or production validation relaxation was required. The e
 
 ## Remaining native acceptance queue
 
-The [December 14 native decision](#solidworks-authoring-passed-drive-held--december-14-2026) closes item 1 on the tested revision. Item 2 remains open. See the [native recovery results](#live-drive-recovery-on-ratio-7) and the [current inputs](#current-drive-inputs). The original criteria follow.
+The [December 14 native decision](#solidworks-authoring-passed-drive-held--december-14-2026) closes item 1 on the tested revision. For item 2 see [dispatch and recovery](#live-drive-recovery-on-ratio-7), [recordings and scored failures](#acceleration-recording-and-score-admission), [screening](#fixture-caller-and-report-delivery) and [full publication](#retained-full-frame-study). The original criteria follow.
 
 1. **Owned SolidWorks authoring:** verify real COM datum/occurrence ownership and selection restoration; exercise mount offset/repair persistence refusal, companion rebind, coilover replacement and live seat/reference refresh. Preserve the previous project and assignments on refusal and retain the actual loaded DLL/bundle identity with the result.
 2. **Owned Drive recordings:** verify dispatched UUID and instance/revision identity, interruption/recovery, rendered and no-UI modes, and two pinned vehicle revisions. Exercise the current spring/flex/torsion fixture callers and full frame publication with the required rendered review. Retain the complete recording, scorer, review and package receipts before claiming native parity.

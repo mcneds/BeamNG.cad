@@ -51,6 +51,8 @@ class ProjectMapTests(unittest.TestCase):
             checker.PIPELINE + "notes.txt",
             checker.HARNESS + "frame_harness/__init__.py",
             checker.HARNESS + "frame_harness/main.lua",
+            checker.HARNESS + "frame_harness/replay.html",
+            checker.HARNESS + "frame_harness/example.html",
             checker.HARNESS + "frame_harness/README.md",
             checker.WIZARD + "vehicle_wizard/core.py",
             checker.WIZARD + "vehicle_wizard/data.json",
@@ -168,6 +170,7 @@ class ProjectMapTests(unittest.TestCase):
             "FramePipeline/calibration/Test Harness/examples/4130-reference.json",
             "FramePipeline/calibration/Test Harness/frame_harness/__init__.py",
             "FramePipeline/calibration/Test Harness/frame_harness/main.lua",
+            "FramePipeline/calibration/Test Harness/frame_harness/replay.html",
             "FramePipeline/calibration/Vehicle Wizard/vehicle_wizard/core.py",
         }, expected)
 
@@ -193,6 +196,18 @@ class ProjectMapTests(unittest.TestCase):
                     roles[checker.REFERENCE] = "test"
                 _, errors = checker.runtime_inventory(roles, self.root)
                 self.assertEqual(["The packaged reference must be tracked and mapped as add-in: " + checker.REFERENCE], errors)
+
+    def test_replay_template_is_required_even_when_removed_or_reclassified(self):
+        template = checker.HARNESS + "frame_harness/replay.html"
+        roles = project_map.load_project_map(self.root).roles_for(self.paths)
+        for role in (None, "test"):
+            with self.subTest(role=role):
+                if role is None:
+                    del roles[template]
+                else:
+                    roles[template] = role
+                _, errors = checker.runtime_inventory(roles, self.root)
+                self.assertEqual(["The replay template must be tracked and mapped as add-in: " + template], errors)
 
     def test_output_inventory_detects_missing_and_unexpected_files(self):
         _, expected, _ = checker.check_project(self.root, self.paths)
