@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "observed": "2026-12-14T23:34:53Z",
-  "next": "Compare material audit, selection and exact assignment scopes through the editors and the client. Account for 128 planned controls here. Retain native graph, companion and Drive acceptance.",
+  "observed": "2026-12-15T00:06:40Z",
+  "next": "Compare explicit frame loading, saved frame edits and their rejection paths. Trace the 124 remaining planned controls. Retain live CAD, companion and Drive gates.",
   "nativeJob": {
     "status": "verified",
     "session": 78638,
@@ -386,6 +386,13 @@
       "acceptance": "Compare both callers on explicit and refreshed points. Verify every directed path and the saved revision. Reject exchanged routes, stale CAD and blocked persistence without publishing a report.",
       "evidence": "evidence/driveline-check-graph.json",
       "evidenceSha256": "6647720222a998759259a90a0d7d6f5da842ea068ecea408466cb7b9bf72da3b"
+    },
+    {
+      "id": "frame-use-saved",
+      "label": "Assign a prepared frame to its source project",
+      "acceptance": "Compare IDs and hull options after initial assignment and replacement. Reject working copies, another configuration, stale preparation and foreign bodies without changing the saved assignment. Keep calibration separate.",
+      "evidence": "evidence/frame-use-saved.json",
+      "evidenceSha256": "3da1f2c74036ac27dea34a74968c5a5002412498c86e27a712d5362099080df4"
     },
     {
       "id": "offline-experiments",

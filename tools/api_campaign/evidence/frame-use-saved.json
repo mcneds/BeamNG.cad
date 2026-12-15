@@ -1,0 +1,33 @@
+{
+  "gate": "frame-use-saved",
+  "decision": "passed",
+  "version": 1,
+  "applicationRevision": "ee1a8a4bfef871bde5832725524fd649517e3bb6",
+  "base": "a7a7eca5d174669c41a99660f211af8dd49361d7",
+  "run": "api-linked-20261215-000510-e0a6df70",
+  "assemblySha256": "9bbb8225f0b07cb7fd8f4ffc52e4af65bd9bcf354780cdbf719fe73c56f524ab",
+  "fixture": "tools/api_campaign/Test-SavedFrame.ps1",
+  "receiptSha256": {
+    "show.receipt.json": "8400bc5be311eb20441c9c6e930c6f3943599bcb83df2dae6fc2f05a526dab9d",
+    "frame.receipt.json": "6355a0dd93a0a2302c258081effdc69ef592b02faed332b35ade113e0a2a9aba",
+    "replacement.receipt.json": "f187db253e1bbc20b6c2f868c401b1cda0866ec078a4ffafedc1dc76c356957b"
+  },
+  "operations": {
+    "frame.showSaved": [
+      "show-saved-selection",
+      "show-frame-selection-command"
+    ],
+    "frame.useSaved": [
+      "use-saved-frame"
+    ]
+  },
+  "interface": {
+    "define-edit-frame": "Opens or activates Frame. Opening the editor can migrate legacy coordinates with a backup. Use saved frame separately to assign the group."
+  },
+  "checks": [
+    "Registration disabled. Managed assembly on an inactive Windows desktop with three solids, one saved group and one frame. Compared the production Frame button, the SolidWorks command handler and an independent client against the same selection. Matched the full serialized receipt and selected body. A failed highlight restored the earlier selection.",
+    "Compared the Components button and the public client on restored input bytes. Reopened the saved JSON for both initial assignment and replacement. The replacement retained the group ID and changed the frame ID and physical body. Matched project and backup digests and complete receipts including grid 5 by 7 by 9, offset 0.012 m, weld 0.17 m, symmetry, orientation, seam 0.0003 m and proxy ratios.",
+    "Refused unsupported versions, a working copy, foreign body, conflicting physical owner, changed configuration, document stamp, identity, wrong frame ID, stale preparation and project pins. Checked that legacy input did not migrate and a stale editor could not change the saved project or backup."
+  ],
+  "nativePending": "Repeat Compare a saved frame in tools/api_campaign/README.md on disposable copies in a release-owner SolidWorks slot. The managed fixture does not prove live resolution, native restart, calibration or physical acceptance."
+}
