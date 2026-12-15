@@ -10,6 +10,8 @@ Keep historical equivalence open until a clean independent replay explains the o
 
 ## Evidence and resumption
 
+The [bracing comparison](compare_bracing.py) isolated three axis choices in rows 7, 15 and 41 and their mirrored rows 426, 434 and 460. A fused multiply-add per coordinate makes the two lever scores tie in all six pairs. In a separate in-memory diagnostic, remove the angular rows from a copy of the sealed source, retain the beams and run `add_frame_bracing` followed by `complete_mirror_graph` about the saved center. The ordinary calculation added the `sh0005` link and reflection added the `sh0012` link. Substituting `fused_norm` only for single three-vector norms during bracing reproduced all 591 historical ordered endpoint tuples without adding a link. This demonstrates sensitivity to arithmetic. It leaves the original producer unconfirmed and the historical package comparison open.
+
 The [first hosted structural check](https://github.com/mcneds/BeamNG.cad/actions/runs/49592505341/job/152713763909) identified a stale calibration source hash in the teaching fixture. Fresh exports on the same Windows runtime with the base and revised calibration code agreed on all 1,841 numerical values. Retain the published numerical arrays and runtime, update the calibration source hash and its enclosing evidence hash, and require the structural reproduction test to pass.
 
 Review of [#170](https://github.com/mcneds/BeamNG.cad/pull/170) found that an object-valued material name reached the report renderer. The adapter now refuses invalid names before writing a snapshot and the snapshot reader checks them independently. The procedure uses ASCII for the axis mapping and comparison tolerances.

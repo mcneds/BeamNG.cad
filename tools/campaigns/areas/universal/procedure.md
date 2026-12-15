@@ -290,6 +290,8 @@ python -B "$area/check_bundle.py" $build $addin "$run/bundle" $cgal
 
 To isolate a historical graph discrepancy, compare each raw frame with the sealed graph. Run this separately from package comparison. A nonzero exit and a completed report identify differing node positions, beam endpoints or ordered torsion constraints. Reversing an axis leaves the theoretical lever length unchanged. The report includes the two computed minimum lever lengths and their local floating-point spacing.
 
+For a reversed axis with identical points, the report also shows how the two scores change if each three-coordinate squared norm uses a fused multiply-add per coordinate. The diagnostic evaluates each product plus the running sum as an exact fraction before rounding to binary64. The cross products and candidate endpoints stay fixed. This sensitivity check cannot identify the historical processor or relax the topology comparison.
+
 ```powershell
 python -B "$area/compare_bracing.py" "$build/staged/generation/source/mochi_raw.jbeam" "$run/neutral-graph.json"
 python -B "$area/compare_bracing.py" "$run/control-frame/generation/source/mochi_raw.jbeam" "$run/control-graph.json"
