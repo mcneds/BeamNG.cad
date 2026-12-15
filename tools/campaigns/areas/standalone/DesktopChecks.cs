@@ -94,6 +94,12 @@ public static class DesktopChecks
         {
             Wait(app.Run("open", parent));
             Require(app.Scene != null, app.Status);
+            var original = app.Scene;
+            Wait(app.Run("open", Path.Combine(root, "foreign", "capture.json")));
+            Require(app.Status.Contains("missing_component") && app.Scene == original, app.Status);
+            Wait(app.Run("open", Path.Combine(root, "height", "capture.json")));
+            Require(app.Status.Contains("Seat height must be") && app.Scene == original, app.Status);
+            Console.WriteLine("PASS invalid saved owner and height preserve the open capture");
             var change = Edit(app.Scene);
             Console.WriteLine("PASS installed viewer, duplicate labels, picking, visibility and seat editor");
             var pin = app.Scene.Snapshot;

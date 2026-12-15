@@ -18,6 +18,8 @@ function Get-ParentInventory {
         ForEach-Object { $_.FullName + ' ' + (Get-FileHash -LiteralPath $_.FullName).Hash }
 }
 $before = Get-ParentInventory
+& "$app/runtime/python.exe" -I -B "$PSScriptRoot/check_export.py" $root --prepare-invalid
+if ($LASTEXITCODE) { throw 'Desktop negative fixture preparation failed.' }
 foreach ($file in 'BeamNG.Cad.Application.dll','BeamNG.Cad.Controls.dll','VehicleWorkspace.exe') {
     [void][Reflection.Assembly]::LoadFrom("$app/$file")
 }

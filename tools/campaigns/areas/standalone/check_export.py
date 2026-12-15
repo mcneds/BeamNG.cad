@@ -2,12 +2,28 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import sys
 from zipfile import ZipFile
 
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def invalid_inputs(root):
+    # Re-pin each fixture to reach the saved setting check after integrity validation.
+    for name, owner, height in [("foreign", "foreign", .4), ("height", "accessory", 3.5)]:
+        folder = shutil.copytree(root / "parent", root / name)
+        project = folder / "project.json"
+        data = read(project)
+        data["SeatCamera"] = {"ComponentId": owner, "HeightM": height}
+        project.write_text(json.dumps(data), encoding="utf-8")
+        manifest = folder / "capture.json"
+        capture = read(manifest)
+        entry, = (row for row in capture["files"] if row["path"] == project.name)
+        entry["sha256"] = sha256(project.read_bytes()).hexdigest()
+        manifest.write_text(json.dumps(capture), encoding="utf-8")
 
 
 def check(root):
@@ -37,4 +53,7 @@ def check(root):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]))
+    if sys.argv[2:] == ["--prepare-invalid"]:
+        invalid_inputs(Path(sys.argv[1]))
+    else:
+        check(Path(sys.argv[1]))

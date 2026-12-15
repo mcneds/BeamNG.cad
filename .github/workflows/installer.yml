@@ -173,13 +173,13 @@ jobs:
       - name: Install and rebuild the Roadster without a checkout
         shell: powershell
         run: |
-          $kit = "$env:RUNNER_TEMP/desktop-kit"
+          $kit = Join-Path $env:RUNNER_TEMP 'desktop-kit'
           $app = "$env:ProgramFiles\BeamNG.cad Desktop"
           $native = 'HKLM:\SOFTWARE\SolidWorks'
           if ((Test-Path $app) -or (Test-Path $native) -or (Test-Path .git) -or (Test-Path beamng.cad)) {
             throw 'Expected a clean Windows runner without a checkout or SOLIDWORKS.'
           }
-          $msi = "$kit\BeamNG.cad.Desktop.msi"
+          $msi = (Get-Item -LiteralPath "$kit\BeamNG.cad.Desktop.msi").FullName
           $install = Start-Process msiexec.exe -WindowStyle Hidden -Wait -PassThru -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$env:RUNNER_TEMP\desktop-install.log`""
           if ($install.ExitCode) { throw "Desktop installation failed with $($install.ExitCode)" }
           $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'BeamNG.cad Desktop.lnk'

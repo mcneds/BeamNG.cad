@@ -1,3 +1,4 @@
+using BeamNG.Cad.Engineering;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -45,8 +46,16 @@ namespace BeamNG.Cad.Standalone
             view.Click += async (sender, e) =>
             {
                 Dictionary<string, object> edit = null;
-                using (var workspace = new Workspace(Scene, change => edit = change))
-                    workspace.ShowDialog(this);
+                try
+                {
+                    using (var workspace = new Workspace(Scene, change => edit = change))
+                        workspace.ShowDialog(this);
+                }
+                catch (Exception error)
+                {
+                    status.Text = error.Message;
+                    return;
+                }
                 if (edit != null) await ChooseDestination("edit", edit);
             };
             export.Click += async (sender, e) => await ChooseDestination("export", null);
@@ -120,7 +129,13 @@ namespace BeamNG.Cad.Standalone
                     status.Text = "Exported " + json.Deserialize<Dictionary<string, string>>(response)["package"];
                     return;
                 }
-                Scene = json.Deserialize<VehicleScene>(response);
+                var candidate = json.Deserialize<VehicleScene>(response);
+                if (candidate.Camera != null)
+                {
+                    SeatCameraRules.RequireOwner(candidate.Components.Select(c => c.Id), candidate.Camera.ComponentId);
+                    SeatCameraRules.ValidateHeight(candidate.Camera.HeightM);
+                }
+                Scene = candidate;
                 manifest = operation == "open" ? path : Path.Combine(path, "capture.json");
                 source.Text = manifest;
                 Text = "BeamNG.cad | " + Scene.Configuration;
