@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T02:57:59Z",
+  "observed": "2026-12-15T03:11:47Z",
   "next": "Compare the saved workstation settings and build directory across entry points. Trace the 101 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -439,7 +439,7 @@
       "label": "Review and save frame attachment decisions together",
       "acceptance": "Compare all saved modes through Save all and a public client, including duplicate labels and hidden rows. Refuse unsupported modes, stale owners or conflicting supports without changing the project or backup.",
       "evidence": "evidence/frame-attachment-batch.json",
-      "evidenceSha256": "ed467ae3a17702fcaa6213d1a8b615b2097cf4cd015285e2897198b57aa48ae9"
+      "evidenceSha256": "8cc05141c85e8ad541c18f91bde7d42c18735976f4ee735c8b5a766cf645d368"
     },
     {
       "id": "offline-experiments",
