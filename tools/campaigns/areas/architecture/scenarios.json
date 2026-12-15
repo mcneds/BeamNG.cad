@@ -79,6 +79,7 @@
     "counterexample": "Change the bound document or project between selection and commit.",
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
+      "project.removeSelection": "BeamNG.Cad.Preparation.ProjectRemoval.Apply",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
       "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
       "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",

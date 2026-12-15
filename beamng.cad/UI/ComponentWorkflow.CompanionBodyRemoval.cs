@@ -17,7 +17,7 @@ namespace BeamNG.Cad.UI
         private void RemoveCopiedBodies(ComponentDefinition component, string receiptPath)
         {
             selection.ValidateDocument();
-            var edit = CompanionBodyExclusion.Begin(app, project.FilePath, FramePipeline.ModPackage.Hash(project.FilePath),
+            var edit = CompanionBodyExclusion.Begin(app, project.FilePath, project.OpenedRevision,
                 selection.Document, selection.Configuration, component.Id, cancel.Token);
             int count = edit.SelectedSourceBodyIds.Length;
             if (!ConfirmBodyRemoval(component.Name, count, edit.IsRecovery))
@@ -58,7 +58,7 @@ namespace BeamNG.Cad.UI
                     Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6)
                 };
                 var close = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-                var apply = new Button { Text = recovery ? "Recover and hide" : "Remove and hide", DialogResult = DialogResult.OK, AutoSize = true };
+                var apply = recovery ? RegisteredButton.RecoverAndHide() : RegisteredButton.RemoveAndHide();
                 buttons.Controls.Add(close);
                 buttons.Controls.Add(apply);
                 dialog.Controls.Add(summary);

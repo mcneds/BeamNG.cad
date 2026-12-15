@@ -366,6 +366,13 @@ jobs:
       - name: Verify the offline WinForms seat camera through the vehicle worker
         run: |
           & "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe" -B tools/campaigns/areas/universal/check_seat_camera.py "$env:RUNNER_TEMP/roadster-seat-camera"
+      - name: Compare bundled add-in and standalone edits without native applications
+        run: |
+          $python = "$env:RUNNER_TEMP/roadster-python/Scripts/python.exe"
+          $bin = "$env:RUNNER_TEMP/roadster-addin"
+          dotnet build beamng.cad/beamng.cad.csproj -c Debug -p:XCadRegDll=false -p:BeamNGPushOnBuild=false "-p:ActionGeneratorPython=$python" "-p:OutputPath=$bin"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/campaigns/areas/universal/Test-HostCamera.ps1 -AddinDirectory $bin -WorkDirectory "$env:RUNNER_TEMP/roadster-hosts" -Python $python
       - name: Build the standalone workspace and check Roadster picking without CAD
         run: |
           $area = 'tools/campaigns/areas/universal'
@@ -395,6 +402,7 @@ jobs:
           name: analytic-roadster-windows-verification
           path: |
             ${{ runner.temp }}/roadster-seat-camera/result.json
+            ${{ runner.temp }}/roadster-hosts/parity.json
             ${{ runner.temp }}/roadster-workspace/result.json
             ${{ runner.temp }}/roadster-neutral/result.json
             ${{ runner.temp }}/roadster-assignments/result.json
