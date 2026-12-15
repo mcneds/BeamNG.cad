@@ -1407,15 +1407,21 @@
       "id": "move-selection-to-tabs",
       "group": "Frame",
       "label": "Move selection to Tabs",
-      "description": "Reassign the selected frame bodies to mounting tabs.",
-      "coverage": "planned"
+      "description": "Move selected structural bodies into fixed Tabs. Review both saved assignments and leave at least one body in Frame.",
+      "coverage": "public",
+      "operations": [
+        "frame.moveBodies"
+      ]
     },
     {
       "id": "move-selection-to-frame",
       "group": "Frame",
       "label": "Move selection to Frame",
-      "description": "Include the selected bodies in the frame assignment.",
-      "coverage": "planned"
+      "description": "Return selected Tabs bodies to Frame. Review both assignments before removing an empty Tabs group.",
+      "coverage": "public",
+      "operations": [
+        "frame.moveBodies"
+      ]
     },
     {
       "id": "load-frame-data",
@@ -3669,6 +3675,37 @@
           ],
           "handledBy": "solidworks",
           "reply": "Read the saved definition or recover from the named ownership or revision blocker."
+        }
+      },
+      {
+        "id": "frame.moveBodies",
+        "host": "solidworks",
+        "entryPoint": "BeamNG.Cad.Preparation.FrameBodyMove.Begin",
+        "dependencies": [
+          "SolidWorks and installed add-in"
+        ],
+        "liveContext": [
+          "Saved assembly and configuration on the owning STA",
+          "Selected physical bodies owned by one of the two groups"
+        ],
+        "inputs": [
+          "Version 1, document, configuration, stamp, frame and project IDs, project path, preparation and project SHA-256 digests, destination tabs or frame, and cancellation token"
+        ],
+        "acceptedProvenance": [
+          "Saved calibrated frame and matching project assignment in the source assembly",
+          "Fixed physical Tabs group or initial move from Frame"
+        ],
+        "outputs": [
+          "Review Summary, FrameGroupId, TabsGroupId and MovedBodyIds before Commit on the same STA. Discard the review to cancel.",
+          "Both saved revisions, both group IDs, moved and remaining physical body IDs, and pending cleanup"
+        ],
+        "direction": {
+          "requestFrom": [
+            "SolidWorks Frame editor",
+            "native automation"
+          ],
+          "handledBy": "solidworks",
+          "reply": "Inspect both saved assignments or correct the named ownership or revision conflict."
         }
       },
       {
