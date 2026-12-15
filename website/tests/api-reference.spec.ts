@@ -87,6 +87,8 @@ for (const [anchor, id, label] of [
   ['install-selected-build', 'package.install', 'Install selected build'],
   ['apply-to-selected-build', 'package.applyProfile', 'Apply to selected build'],
   ['follow-latest-package', 'package.inspectDelivery', 'Follow latest package'],
+  ['create-independent-mod-copy', 'package.copyProject', 'Create independent mod copy...'],
+  ['capture-solidworks-viewport', 'package.captureViewport', 'Capture SolidWorks viewport'],
   ['choose-image', 'package.createPreview', 'Choose image...'],
   ['use-hull-image', 'package.createPreview', 'Use hull image'],
   ['save-for-future-builds', 'package.saveProfile', 'Save for future builds'],

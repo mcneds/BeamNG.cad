@@ -65,8 +65,28 @@ namespace BeamNG.Cad.FramePipeline
             };
             result.PreviewImage = build == null ? ModPackage.ImportImage(source, profilePath)
                 : ModPackage.RenderHull(source, profilePath);
-            result.PreviewSha256 = ModPackage.Hash(result.PreviewImage);
+            try { result.PreviewSha256 = ModPackage.Hash(result.PreviewImage); }
+            catch (Exception error)
+            {
+                Discard(result.PreviewImage, null, error);
+                throw;
+            }
             return result;
+        }
+        // Rendering allocates a unique path. Never remove an image subsequently replaced by another writer.
+        internal static void Discard(string path, string expected, Exception failure)
+        {
+            try
+            {
+                if (expected != null && File.Exists(path) && SavedFileBatch.Pin(path) != expected)
+                    throw new InvalidDataException("The generated JPEG has changed.");
+                File.Delete(path);
+            }
+            catch (Exception cleanup)
+            {
+                throw new IOException("cleanup_required: inspect the retained JPEG " + path,
+                    new AggregateException(failure, cleanup));
+            }
         }
     }
 

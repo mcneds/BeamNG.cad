@@ -455,8 +455,8 @@ namespace BeamNG.Cad.Preparation
             Version=Driveline==null?Math.Max(3,Version):4;Driveline?.Normalize();JointWorkspace=JointWorkspace??new JointWorkspace();JointWorkspace.Normalize();
             if (files!=null)
             {
-                using var input=new MemoryStream(openedBytes,false);
-                files.Plan(FilePath,ModPackage.Hash(input),StateBytes(this));
+                using var input=openedBytes==null?null:new MemoryStream(openedBytes,false);
+                files.Plan(FilePath,input==null?null:ModPackage.Hash(input),StateBytes(this));
                 return;
             }
             JsonFile.Write(FilePath,this);
@@ -516,10 +516,22 @@ namespace BeamNG.Cad.Preparation
         {
             if(File.Exists(path)||File.Exists(path+".profile.json"))throw new IOException("Choose a new project filename and profile location.");
             var source=ReloadSameProject();
-            var copy=source.Snapshot();copy.FilePath=Path.GetFullPath(path);copy.openedBytes=null;
-            var profile=ModProfile.Load(ProfilePath);copy.Identity=ProjectIdentity.Create(profile.Name);
-            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";return SaveFreshPair(copy,profile,CancellationToken.None,source);
+            var profile=ModProfile.Load(ProfilePath);
+            return SaveFreshPair(source.CreateCopy(path,profile.Name),profile,CancellationToken.None,source);
         }
+
+        internal VehicleProject CreateCopy(string path,string name)
+        {
+            var copy=Snapshot();
+            copy.FilePath=Path.GetFullPath(path);
+            copy.openedBytes=null;
+            copy.Identity=ProjectIdentity.Create(name);
+            copy.LastBuildReceipt="";copy.FrameBuildReceipt="";copy.PhysicsBuildReceipt="";copy.PhysicsTemplateReceipt="";
+            return copy;
+        }
+
+        internal void PlanCopy(SavedFileBatch files, VehicleProject source) => SaveUnderLock(source,files);
+
         private void InitializeNativeLayout()
         {
             JointWorkspace.Mode="authored";
