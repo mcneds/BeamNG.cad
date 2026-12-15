@@ -152,6 +152,25 @@ owner is still an error. Endpoint-only wheel, shaft, locating-rod and coilover
 models currently require a rigid host for positive visual mass rather than
 silently dropping its inertia.
 
+## Review frame attachments
+
+In **Joints** under **Fasteners**, open **Frame attachments**. Check the
+component's role, assigned configuration and path to the calibrated frame.
+A missing mounting point needs repair even if another fastener is valid.
+
+- **Separate component** keeps the group's own fasteners active.
+- **Fixed to frame** makes the group follow the frame. Its saved fasteners
+  become inactive. Use a valid mass source.
+- **Weld to frame** is available for eligible panels that use CAD mass.
+  Open **Welds** to inspect the contact and approve it separately.
+
+**Save all** includes pending rows hidden by the current search or filter.
+If a choice fails, correct it and review the batch again. Closing the
+checklist discards unsaved choices.
+
+In the individual fastener editor, **Fastener settings** shows or hides
+the parameter fields. Use **Save** to validate and store that connection.
+
 ## Capture actual fastener sites
 
 For a first mounting pass, start with one panel. Keep the frame fixed and mate

@@ -186,6 +186,26 @@ The managed assembly fixture supplies the document and generated points. The pro
 
 For native acceptance, the SolidWorks session owner opens a disposable assembly copy with a saved graph and persistent centre and axis references. Record its path, configuration, update stamp and project hash privately. Move a referenced occurrence by a known distance and rebuild. From identical starting bytes run the button and then the client on the owning STA. Compare resolved coordinates in metres, refreshed anchor IDs, route contents and report digests, project bytes and backups. Change configuration during the worker, then repeat with a suppressed reference. Require an actionable refusal, unchanged project and no new report in each case. Check hover, F1 and Ctrl+F1 on the graph command. Record the build and fixture revisions. Retain separate generation and Drive checks.
 
+### Compare frame attachment batches
+
+Run `tools/api_campaign/Test-FrameAttachments.ps1 -BuildDirectory BIN -Destination DIRECTORY`
+on an inactive desktop with a registration-disabled build and an unused
+destination. Compare the managed checklist and public client after restoring
+the fixture. Check the duplicate labels, hidden drafts, project revision,
+backup, changed groups, modes and weld review after reopening. Refuse a
+mixed invalid batch, a stale revision and a locked project without writes.
+
+For native acceptance use a disposable assembly and the release owner's
+SolidWorks session. Record the add-in revision, project ID and digest,
+active configuration and model stamp. Assign a frame, accessory and CAD
+mass panel. Give two groups matching labels, connect a pair of points
+and record their identities and separation in metres. Use the attachment
+checklist and repeat through the public client from restored inputs.
+Verify saved group identities, inactive fasteners in fixed mode and
+reactivation when separate, pending weld review and unchanged geometry.
+Switch configurations and projects while a draft is pending. Check both
+files and backups. Verify contact, approval and downstream behavior separately.
+
 ### Compare reviewed joint bindings
 
 Start an isolated development run. Build the add-in with registration disabled.

@@ -343,7 +343,13 @@
       "check": "Verify the local token is cancelled only outside the picker. Check the close-picker message and retained project files."
     },
     {
-      "controls": ["use-cad-selection", "fastener-settings", "pick-fastener-reference"],
+      "controls": ["fastener-settings"],
+      "sites": ["UI/FastenerEditor:advanced.Visible = !advanced.Visible", "UI/FastenerEditor:SaveRequested", "UI/ComponentWorkflow.FastenerEditor:SaveFastener"],
+      "effect": "Toggle parameter visibility only. Save separately validates endpoints and stores the fastener.",
+      "check": "Toggle twice. Retain the draft and compare project and backup bytes before Save."
+    },
+    {
+      "controls": ["use-cad-selection", "pick-fastener-reference"],
       "sites": ["UI/ComponentWorkflow.FastenerEditor:CaptureFastenerPoint", "UI/ComponentWorkflow.FastenerEditor:SaveFastener", "UI/FastenerEditor:Use CAD selection"],
       "effect": "Choose a side, capture its CAD reference and edit fastener settings before save.",
       "check": "Compare parent and child IDs. Refuse wrong configurations and reversed duplicates without committing the draft."
@@ -452,7 +458,7 @@
     },
     {
       "controls": ["frame-attachments", "save-all"],
-      "sites": ["UI/ComponentWorkflow.AttachmentChecklist:SaveAttachmentModes", "UI/ComponentWorkflow:Frame attachments…"],
+      "sites": ["UI/ComponentWorkflow.AttachmentChecklist:SaveAttachmentModes", "UI/ComponentWorkflow:RegisteredButton.OpenFrameAttachments","UI/ComponentWorkflow.AttachmentChecklist:FrameAttachments.Inspect","UI/ComponentWorkflow.AttachmentChecklist:FrameAttachments.Save"],
       "effect": "Review frame support choices and save the full checklist.",
       "check": "Compare every mode on reload. Reject conflicting supports without partial changes."
     },

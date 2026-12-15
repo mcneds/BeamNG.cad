@@ -26,6 +26,8 @@ test('older button links explain the current action outside the live inventory',
 for (const [anchor, id, label] of [
   ['bind-reviewed-joint', 'joint.bindReviewed', 'Bind reviewed joint'],
   ['bind-reviewed-joint', 'driveline.bindJoint', 'Bind reviewed joint'],
+  ['frame-attachments', 'frame.inspectAttachments', 'Frame attachments…'],
+  ['save-all', 'frame.saveAttachments', 'Save all'],
   ['bind-selected-joint', 'joint.bindReviewed', 'Bind selected joint'],
   ['bind-joint-centre-and-axis', 'driveline.bindJoint', 'Bind joint centre and axis'],
   ['mirror-from-opposite-side', 'joint.mirrorPoints', 'Mirror from opposite side'],

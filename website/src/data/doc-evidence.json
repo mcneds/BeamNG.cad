@@ -182,7 +182,7 @@
         "website/src/components/explainers/SpringExplorer.astro": "31ff53a2cac2a241c900f2123d0943d200806868cc78851310dcd06e1a4de3d2",
         "website/src/lib/explainers.ts": "4eece6584ab782d966da25ac93658bd68998ab3dc8c2d6d7af3b2ac76c7c52d2",
         "website/src/components/explainers/ComponentSections.astro": "dc32cb772671c8a687c34092915740af6ddb001fc4859c81978b9401f0eb7e38",
-        "beamng.cad/FramePipeline/api_operations.json": "71ff9b6c48da31bcfd3559bbf55e7f2768df937833c299f9383d32499ab2774a",
+        "beamng.cad/FramePipeline/api_operations.json": "09a4fe98c00bdfd3f17d9253959565e3535f63f8558cb703a410dc420c1f9477",
         "beamng.cad/FramePipeline/frame_attachments.py": "2948d90137e90cf4de2e0bd959ffce6f8acd9c074a69927da25f5e077c99b063",
         "beamng.cad/FramePipeline/limit_straps.py": "c4cb3161d75c0230996269da640e7cffb89000d873485e4ab127263dfc935b3e",
         "beamng.cad/FramePipeline/seat_camera.py": "2c05bbf7d74aed43ca8dd9fd3089bf369ca09b679678600ef6bacfe3cbf8ab75",
@@ -296,17 +296,17 @@
         "beamng.cad/Preparation/SavedFileBatch.cs": "3f1ac893d15202aa9f0cd88de58fa42347e78571f9b2c03d6cfcb893b50fa25b",
         "beamng.cad/UI/ButtonHandbook.cs": "3e115998691b01a9f54cc5f6780ed7d115d3602c3e233cb0d5a97d9f7348423a",
         "beamng.cad/UI/ComponentWorkflow.VehicleSetup.cs": "aa98b3ea39cd588df46821e3bf4a00a1c7ea762247da4f93325a66e1cbe7ca7a",
-        "beamng.cad/UI/ComponentWorkflow.cs": "9ea23b37b09c7263cb638c31e1a53caad9dee3662d2af6f3bac05415cb003952",
+        "beamng.cad/UI/ComponentWorkflow.cs": "fef54e515e792fa0db9119cb3300b2d28ee0bb65cbda7516fc728e67d49aa055",
         "beamng.cad/UI/DiagnosticActions.cs": "9af15308b1cc46c1aa583d6e40157977971c5caab15d20ef9d7725ca9504c507",
         "beamng.cad/UI/DockedProjectHost.cs": "14d092fe050e73e4aed683eea659ed57a42fc6a05bf1621005ac2c1996e4bec7",
         "beamng.cad/UI/ExporterSettings.cs": "040eb1d8878ec5551eb1ef1ed8d5fb7ca0f7b63ad43c43cc02f6ec6ed1882051",
         "beamng.cad/UI/ProjectWorkspace.cs": "4dd3f0362003c08150c6c3052cb505011d58c47600835656796d84ae6af69579",
-        "beamng.cad/UI/RegisteredButton.cs": "770f332d781c8963c88b3de0902109c0a118447b1feef5aa72dd7eeae7abaac5",
+        "beamng.cad/UI/RegisteredButton.cs": "1c25621a4aeefb4d97ec6247a73307a2595cc4b2e8b7333f8aca6a36ad24cffe",
         "beamng.cad/UI/ResponsiveLayout.cs": "847c853f961516693c1f847d4a4c41b79030a146459eee1e5ddc4c54f3a89d58",
         "beamng.cad/UI/SettingsPanel.cs": "0693446b678a73efd0db889dcafee78594259f2be67e34527bf78a5f8a8deede",
         "beamng.cad/UI/ToolDiscovery.cs": "84e2c4af63af98ed9f610b92ed0b255447aef5ff9923443334ba1ac5e64bd276",
         "beamng.cad/UI/WorkflowNextStep.cs": "50dd60447a043bc8506bd0e43145ff1cbb4a1635229da3227c620a53898b4442",
-        "beamng.cad/UI/button_help.json": "4d774061436953e1ba0d43cb61fa4b597e3f4f409cb0d83477d28d8d39128e58"
+        "beamng.cad/UI/button_help.json": "f5e9a80d1e2c0d9388faa46a67e3efebce3217aa97777eadce92607787e5dc05"
       }
     },
     "website": {
@@ -359,7 +359,7 @@
         "website/scripts/compare-menus.mjs": "dc15ada85a71971366f6f34dae43245115225c12f8f72ef0949528143bd86e1e",
         "website/scripts/deploy-preview.mjs": "1d77b400e53bdd72448a89edc16f2f79df9cc6a29da05963de240e39ecb5503a",
         "website/scripts/deploy.mjs": "fe7b4a8c9a6adc49d52292f85f7d9f545cf8139843073f11e3623adb6b6d2904",
-        "website/scripts/doc-evidence.mjs": "cc3708ca460ea93e5521503be0c0f6f7a4441aca2a03d2702f7b8e37ae71ea6f",
+        "website/scripts/doc-evidence.mjs": "8c2af2afb709ccf02efbe560a0d637c58336b9bc1f17a3c8b115a3a13c3346d0",
         "website/scripts/math-rendering.mjs": "f4961192d489f9221bda24839f564b83b4c8e4e1cc40dba2a3d9d479a8cb2b7c",
         "website/scripts/math-rendering.test.mjs": "1d1fcfd198ce4ae82dffd482878d9edb18c8e71071d5590d1ad030e879cab12d",
         "website/scripts/preview-artifact.mjs": "48055a99c48f642e71c65193e017cd5504d0081aee6dee960d2688d1042d3042",
@@ -412,7 +412,7 @@
         "beamng.cad/Preparation/FreshProjectCreation.cs": "2af53534f5c2620b61c4f49a0264e175ad3b31b54e9f74bc8b5d04c9d454e0fc",
         "beamng.cad/Preparation/PinnedCadProject.cs": "b843b1f303485800f40a156265c0172e1aa7479bbb2204c9084ccd399e991892",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
-        "beamng.cad/Preparation/VehicleProject.cs": "3c07bbda758a0c16b34a16cf8afc3f528631f540348b23618cb5c4282da434a0",
+        "beamng.cad/Preparation/VehicleProject.cs": "46e955e98df74c718eb79e08cf70cc06c2f4c2363144156747cfc959061373f2",
         "beamng.cad/UI/CompanionAssemblyPanel.cs": "0c0684085daf8db42680db32fb99816f15f8be46c6d07f1e03b2124f4b5d8d72",
         "beamng.cad/UI/ComponentWorkflow.CompanionBodyRemoval.cs": "fff46f5a3af73810ae0abd46a0db9b7783f44b1d4709bfeeaeb06e8173487093",
         "beamng.cad/UI/ProjectSession.cs": "cc8b058a80332e0c2b54790f94f3d9192446567ab6cf96d97b9cd29821f002d1",
@@ -553,7 +553,7 @@
         "beamng.cad/Preparation/NativeMateScanner.cs": "f1038ea027c1e6d4a52af6b5f5b1a0587d6fc64c999edabf450ba6999d6fdb6e",
         "beamng.cad/Preparation/TemplateProjectReset.cs": "ee332dd6e24189a8e64d9254359cc05829766d1d20b4d37d450713a96d3c52b5",
         "beamng.cad/UI/CoiloverPanel.cs": "ae58a9b0fe875102e99beb41648f3ad33790583fc1638ca5fe0fe5df2b4412ad",
-        "beamng.cad/UI/ComponentWorkflow.AutoConnect.cs": "fd23bd7d5859938d4071e4fbb29b256439ca67cd4bfbe58765f621c205cb4e3f",
+        "beamng.cad/UI/ComponentWorkflow.AutoConnect.cs": "666d458339e5d1a88f7088516dfdd6112812bd480b3e9939c5b82fc20902cc60",
         "beamng.cad/UI/ComponentWorkflow.Joints.cs": "684ab9046e056dd7983b113f5619d478240cbce76a5b3a0a271d96c6240bed09",
         "beamng.cad/UI/JointParametersPanel.cs": "02f8d64f8f9a9eb6ef97c9978cf980aea426ab838cda95b5cd0cb849803c5e26",
         "beamng.cad/UI/JointWorkspacePanel.cs": "f27581e457c5c46159da05df012deb201c1ae7ab395a30a27895794c16dce0f6",
@@ -563,8 +563,8 @@
         "beamng.cad/Preparation/ImportedTemplateReset.cs": "3a99fcd2639f9b1ec42cac4191ca50cb0f0f674ce184120486fd199b1dea13ca",
         "beamng.cad/Preparation/MountPointCapture.cs": "a957fd0260e4a2d1928efd6b4614f2e22b0004dfcdcc2997fe7ba59e2879fb2b",
         "beamng.cad/UI/CoiloverProcedurePanel.cs": "1745b15b22b4b479a903a93b6275a2092abb3a696048d962bde0e7458a93408d",
-        "beamng.cad/UI/ComponentWorkflow.AttachmentChecklist.cs": "4a83d9289f7a07d8799d4ee5797d242b6ca7fb10262fa4b0c300498612fdded2",
-        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "e3675164e75ded3799e5d5be26f95a76b301d587f1259a73eea4609b2bd53e11",
+        "beamng.cad/UI/ComponentWorkflow.AttachmentChecklist.cs": "2805bd424f7a88f8075d66a8638245e7052d70f2b37a7c61f0adefe08626549f",
+        "beamng.cad/UI/ComponentWorkflow.Attachments.cs": "1f3cb41028827a6724e08cda5e9ba95bb582b0ec4cab4ee8c478532d69da3865",
         "beamng.cad/UI/ComponentWorkflow.Driveline.cs": "b9ffb251b8a22eb3d98ca00924c5b0a7676cf2e3ca87d36621ba7285a4bcc413",
         "beamng.cad/UI/ComponentWorkflow.SteeringWheelSetup.cs": "a909827af2c1edca4ec6f4438be57ab6fb02fd1796a1909421ddd28227d268bb",
         "beamng.cad/UI/ComponentWorkflow.Welds.cs": "b7c16599a9f7e634c048a9fd70fe27e8061ecd88fc97a74e60575f9d34f8415a",
@@ -587,7 +587,8 @@
         "beamng.cad/UI/DrivelinePanel.Drafts.cs": "9eb87c461d92d5b9e66add8becfb785102768e1f9665db6ab60891641167acb9",
         "beamng.cad/UI/DrivelineViewKey.cs": "6d78352fe4777b4f1e738b97785cd16198f02f59ded86100c58e3036ba331662",
         "beamng.cad/Preparation/DrivelineCheck.cs": "1fed1657fa2c24120cf8ed9ad51a0c95ad0e1ac008423b32ace3ec12a41013ad",
-        "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b"
+        "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
+        "beamng.cad/UI/ComponentWorkflow.FastenerEditor.cs": "070cb83a5acc7904cc54109cb5dadad4c3090e8360244ea20baa31803497b8c0"
       }
     },
     "package-delivery": {
@@ -716,6 +717,7 @@
         "beamng.cad/Preparation/CadMaterialAssignment.cs",
         "beamng.cad/Preparation/CadMaterialInvalidation.cs",
         "beamng.cad/Preparation/DrivelineCheck.cs",
+        "beamng.cad/Preparation/FrameAttachments.cs",
         "beamng.cad/Preparation/JointBindings.cs",
         "beamng.cad/Preparation/DrivelineEdit.cs",
         "beamng.cad/Preparation/CompanionOpening.cs",
@@ -737,7 +739,7 @@
         "beamng.cad/FramePipeline/PackageProfile.cs": "803d72d62406e92467ee53783e464bb3a6e4fd71d07f7cd4f9db5de715bf02e3",
         "beamng.cad/FramePipeline/PackageRevision.cs": "968cbbd8f7caaf965e52923538d7c4a8daa33ff5a124fbfc5e16241805e9e4c2",
         "beamng.cad/FramePipeline/StaticFrameBuilder.cs": "8ae187a7baa5ac2fd948314a7bc4dd433bed2b6c53d55392141cc8dc3b31985f",
-        "beamng.cad/FramePipeline/api_operations.json": "71ff9b6c48da31bcfd3559bbf55e7f2768df937833c299f9383d32499ab2774a",
+        "beamng.cad/FramePipeline/api_operations.json": "09a4fe98c00bdfd3f17d9253959565e3535f63f8558cb703a410dc420c1f9477",
         "beamng.cad/Preparation/CadMaterialAssignment.cs": "1efbd127f0bb4d31aba7638d8dde0b3ebae1b50ea012c24552d8220c128b1555",
         "beamng.cad/Preparation/CadMaterialAudit.cs": "77fae84be09d27cb992bd84da5f96cf79c206b32e402ee8c475382dd5dcae3ff",
         "beamng.cad/Preparation/CadMaterialContext.cs": "62af5517795e5118039f2beeb570ec2f55b623bdef762517f4697e932b52fcc5",
@@ -747,6 +749,7 @@
         "beamng.cad/Preparation/DrivelineCheck.cs": "1fed1657fa2c24120cf8ed9ad51a0c95ad0e1ac008423b32ace3ec12a41013ad",
         "beamng.cad/Preparation/DrivelineDraft.cs": "26bd975647ba43dfb966793285808819f4278eac6879d7e0579d543cb011a832",
         "beamng.cad/Preparation/DrivelineEdit.cs": "917d67ee6d2ccfa0352fccaae617772d07134b0f682ba41888dde438af9e303f",
+        "beamng.cad/Preparation/FrameAttachments.cs": "e290aa578038c67ed606556e5468519e3e87367cfac4719218f142ce488c9587",
         "beamng.cad/Preparation/FrameDefinitionEdit.cs": "60d337a95c017fc2249958ea38063466c4b58022218d57bbaf19e50ebed0e45f",
         "beamng.cad/Preparation/JointBindings.cs": "417199da6330eb77ff16a38ef1886d00c46ed4bad0fd1f5ba749fb4599ca259b",
         "beamng.cad/Preparation/ProjectMassEdit.cs": "83f458db38290eabb035cfe44751ed9066dd07e5428a305b0ca8cbbb6b16d853",
@@ -754,9 +757,9 @@
         "beamng.cad/Preparation/SavedFrame.cs": "6a208937e2ec867d3ac726daf44fbe9e762e17f029766c0d28e9366d7d11631c",
         "beamng.cad/Preparation/SavedProjectOpening.cs": "21b280c5b4f88cdb1a2d94f0c590fa0032d4eb658f7105fbf7bb3995c638f2b4",
         "beamng.cad/UI/ButtonHandbook.cs": "3e115998691b01a9f54cc5f6780ed7d115d3602c3e233cb0d5a97d9f7348423a",
-        "beamng.cad/UI/button_help.json": "4d774061436953e1ba0d43cb61fa4b597e3f4f409cb0d83477d28d8d39128e58",
+        "beamng.cad/UI/button_help.json": "f5e9a80d1e2c0d9388faa46a67e3efebce3217aa97777eadce92607787e5dc05",
         "website/scripts/api-reference.mjs": "4653843e383a0217af0bdeeecbd106c512609b212514a554337cae2a8ec360b6",
-        "website/src/data/api-reference.json": "2d19d1173f9f5c2bea9c9b4c18e4b3ef93fe4333f249ef253541e4d0014153cf"
+        "website/src/data/api-reference.json": "488b62c4754a9465574e83ae6c0fde7bfd74e2b09f4056be7690aebfd814979d"
       }
     },
     "hull-comparison": {

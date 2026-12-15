@@ -253,6 +253,28 @@
       "direction": {"requestFrom": ["SolidWorks automation", "Materials editor"], "handledBy": "solidworks", "reply": "Inspect the receipt or correct the identified assignment and refresh."}
     },
     {
+      "id": "frame.inspectAttachments",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.FrameAttachments.Inspect",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Saved project and active source assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Project path, ID, SHA-256, assembly, configuration, update stamp and cancellation token"],
+      "acceptedProvenance": ["Saved physical assignments, role, mass policy, fasteners and moving groups in the reviewed project"],
+      "outputs": ["Group IDs, roles, saved modes, weld eligibility, unresolved fasteners and paths to the calibrated frame"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Group IDs, roles, saved modes, weld eligibility, unresolved fasteners and paths to the calibrated frame"}
+    },
+    {
+      "id": "frame.saveAttachments",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.FrameAttachments.Save",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Saved project and active source assembly and configuration on the owning STA"],
+      "inputs": ["Version 1", "Review from frame.inspectAttachments and a map from reviewed group IDs to fixed, welded or null for a separate component"],
+      "acceptedProvenance": ["Saved physical assignments, role, mass policy, fasteners and moving groups in the reviewed project"],
+      "outputs": ["Changed group IDs, weld reviews, saved modes, support status, input and saved revisions and cleanup details"],
+      "direction": {"requestFrom": ["SolidWorks Components workspace", "native automation"], "handledBy": "solidworks", "reply": "Changed group IDs, weld reviews, saved modes, support status, input and saved revisions and cleanup details"}
+    },
+    {
       "id": "joint.bindReviewed",
       "host": "headless",
       "entryPoint": "BeamNG.Cad.Preparation.JointBindings.Bind",

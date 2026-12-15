@@ -368,6 +368,22 @@ namespace BeamNG.Cad.Preparation
             return disk;
         }
 
+        internal void AcceptFrameAttachments(FrameAttachmentReceipt receipt)
+        {
+            var saved = receipt.Saved;
+            if (receipt.InputSha256 != OpenedRevision || receipt.ProjectId != Identity.Id ||
+                !ComponentAssignments.SameDocument(saved.FilePath, FilePath)) throw Stale();
+            foreach (var id in receipt.ChangedIds)
+            {
+                var component = Components.Single(c=>c.Id==id);
+                var accepted = saved.Components.Single(c=>c.Id==id);
+                component.FrameAttachment = accepted.FrameAttachment;
+                component.WeldReviewFingerprint = accepted.WeldReviewFingerprint;
+            }
+            openedBytes = saved.openedBytes;
+            Version = saved.Version;
+        }
+
         internal VehicleProject ReloadSameProject()
         {
             var current=Load(FilePath);

@@ -6,6 +6,8 @@ namespace BeamNG.Cad.UI
 {
     internal sealed partial class ComponentWorkflow
     {
+        void IComponentWorkflowCommands.OpenFrameAttachments() => ShowAttachmentChecklist();
+        void IComponentWorkflowCommands.SaveFrameAttachments() => SaveAttachmentDrafts();
         void IComponentWorkflowCommands.AssignComponentSelection() => Run(() => SetComponentMaterials(true));
         void IComponentWorkflowCommands.AssignComponentMaterial() => Run(() => SetComponentMaterials(false));
         void IComponentWorkflowCommands.RefreshComponentMaterials() => Run(RefreshComponentMaterials);

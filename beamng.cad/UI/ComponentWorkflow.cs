@@ -225,7 +225,7 @@ namespace BeamNG.Cad.UI
             connectionButtons.Controls.Add(flipAutoNormal);
             componentActions.Add(flipAutoNormal);
             Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
-            Button(connectionButtons,"Frame attachments…",ShowAttachmentChecklist);
+            connectionButtons.Controls.Add(RegisteredButton.OpenFrameAttachments(this));
             connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this));
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
             connections.FormattingEnabled=true;
