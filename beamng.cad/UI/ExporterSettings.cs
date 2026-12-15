@@ -206,6 +206,10 @@ namespace BeamNG.Cad.UI
             return accept;
         }
 
+        // Per-window validation runs after the mandatory readback, while the batch can
+        // still restore every file. It may refuse the selection but cannot waive a check.
+        internal Action<SavedProjectOpening> ValidatePublishedCopy { get; set; }
+
         internal void VerifyCopySelection(SavedProjectOpening copy, FramePipeline.PackageCopyReceipt result)
         {
             var current = Reload();
@@ -216,6 +220,7 @@ namespace BeamNG.Cad.UI
                 throw new InvalidDataException("stale_selection: reopen the project and review the latest assembly selection.");
             result.SettingsSha256 = SavedFileBatch.Pin(m_Path);
             result.ChoicesSha256 = SavedFileBatch.Pin(ProjectsPath);
+            ValidatePublishedCopy?.Invoke(copy);
         }
 
         private static byte[] SerializeSettings(XElement root)

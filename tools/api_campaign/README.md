@@ -405,7 +405,12 @@ Check the complete file inventory and the manager's image path. Use the configur
 development Python environment to reopen both relocated calibration files through
 `vehicle_calibration.load`. Compare their bytes with the source. Replace, hide and
 restore the source record, reserve the destination record, then lock the choices
-file during publication. Require unchanged files and selection after each refusal.
+file during staging. Require unchanged files and selection after each refusal.
+Then let both callers publish the complete copy. Reopen the new selection,
+verify each published file and backup, and reject the copy before commit.
+Compare the before and after inventory digests in `calibrated/rollback.json`.
+Require the original selection and backups, no temporary or destination files
+and an unchanged manager draft, including its image pin and dirty flags.
 
 For native acceptance the SolidWorks owner first runs `tools/Test-ViewportThumbnail.ps1`
 against the release test session and an isolated build. From the connected STA

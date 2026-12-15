@@ -338,6 +338,54 @@ public static class PackageCopyCheck
                 using(var locked=File.Open(choices,FileMode.Open,FileAccess.Read,FileShare.Read))
                     refused("copy_write_failed");
                 Require(before==Inventory(folder),"refusals changed settings");
+                if(calibrated)
+                {
+                    var clientOwner=Field(preferences,"Owner");
+                    var managerOwner=Field(manager,"settings");
+                    foreach(var file in originals.Keys)
+                        if(!File.Exists(file+".bak"))File.WriteAllText(file+".bak","prior "+Path.GetFileName(file));
+                    var prior=Inventory(folder);
+                    var observed=new List<string>();
+                    Action<SavedProjectOpening> refusePublished=provisional=>{
+                        var active=SavedProjectOpening.Resume(cad.Document,settings);
+                        Require(active.ProjectId==provisional.ProjectId && active.ProjectId!=source.ProjectId &&
+                            active.ProjectPath==target && Digest(sidecar)==Hash(data) &&
+                            Digest(source.ProfilePath)==active.ProfileSha256 && active.ProfileSha256!=source.ProfileSha256 &&
+                            Digest(target)==active.ProjectSha256 && Digest(target+".profile.json")==active.ProfileSha256 &&
+                            originals.All(item=>Digest(item.Key+".bak")==Hash(item.Value)) &&
+                            Digest(settings)!=Hash(originals[settings]) && Digest(choices)!=Hash(originals[choices]),
+                            "refusal must follow publication of the complete copy and backups");
+                        observed.Add(active.ProjectId);
+                        throw new InvalidDataException("declined_copy: restore the source selection.");
+                    };
+                    Set(clientOwner,"ValidatePublishedCopy",refusePublished);
+                    Set(managerOwner,"ValidatePublishedCopy",refusePublished);
+                    try
+                    {
+                        Reject(()=>client(CancellationToken.None,1),"declined_copy");
+                        Require(observed.Count==1 && Inventory(folder)==prior &&
+                            SavedProjectOpening.Resume(cad.Document,settings).ProjectId==source.ProjectId,
+                            "client rollback lost prior files or selection");
+                        Click(manager,button);
+                        Require(observed.Count==2 && observed.Distinct().Count()==2 &&
+                            Get(manager,"LastCopy")==null && ((string)Get(manager,"TaskMessage")).StartsWith("declined_copy:") &&
+                            (string)Get(Get(manager,"CurrentProject"),"FilePath")==path && edit.Text=="Trail copy" &&
+                            (bool)Field(manager,"metadataDirty") && (bool)Field(manager,"unappliedEdits") &&
+                            (string)Field(manager,"imagePath")==image && (string)Field(manager,"imagePin")==hash &&
+                            Inventory(folder)==prior && SavedProjectOpening.Resume(cad.Document,settings).ProjectId==source.ProjectId,
+                            "manager rollback lost files, source, draft or image: "+Get(manager,"TaskMessage"));
+                    }
+                    finally
+                    {
+                        Set(clientOwner,"ValidatePublishedCopy",null);
+                        Set(managerOwner,"ValidatePublishedCopy",null);
+                    }
+                    File.WriteAllText(Path.Combine(folder,"rollback.json"),Json.Serialize(new {
+                        ProjectIds=observed,RestoredId=source.ProjectId,BeforeSha256=Hash(Encoding.UTF8.GetBytes(prior)),
+                        AfterSha256=Hash(Encoding.UTF8.GetBytes(Inventory(folder)))
+                    }));
+                    Console.WriteLine("PASS both callers restored published calibration, project, profiles, backups, choices and draft");
+                }
                 Click(manager,button);
                 var result=(PackageCopyReceipt)Get(manager,"LastCopy");
                 Require(result!=null,(string)Get(manager,"TaskMessage"));
