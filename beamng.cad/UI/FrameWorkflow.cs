@@ -232,8 +232,8 @@ namespace BeamNG.Cad.UI
             var actions=new FlowLayoutPanel { AutoSize=true };
             actions.Controls.Add(RegisteredButton.CaptureFrameSelection(this));
             actions.Controls.Add(RegisteredButton.ShowSavedSelection(this));
-            AddButton(actions,"Move selection to Tabs",()=>MoveFrameBodies(toTabs:true));
-            AddButton(actions,"Move selection to Frame",()=>MoveFrameBodies(toTabs:false));
+            actions.Controls.Add(RegisteredButton.MoveBodiesToTabs(this));
+            actions.Controls.Add(RegisteredButton.MoveBodiesToFrame(this));
             actions.Controls.Add(RegisteredButton.LoadFrameData(this));
             actions.Controls.Add(RegisteredButton.RemoveFrameAssignment(this));
             controls.Controls.Add(actions);
@@ -730,6 +730,7 @@ namespace BeamNG.Cad.UI
         private void SaveDefinition(FrameDefinitionEdit edit)
         {
             LastFrameEdit = edit.Commit();
+            LastBodyMove = null;
             LastFrameLoad = null;
             LastFrameHighlight = null;
             saveTimer.Stop();
@@ -778,89 +779,50 @@ namespace BeamNG.Cad.UI
             status.Text = "Removed the saved frame for " + sourceConfiguration + ". Review the separate project assignment.";
         }
 
+        internal FrameBodyMoveReceipt LastBodyMove { get; private set; }
+
         private void MoveFrameBodies(bool toTabs)
         {
-            if(IsBusy||ExternalCadTaskActive?.Invoke()==true)return;
+            LastBodyMove = null;
+            if (IsBusy || ExternalCadTaskActive?.Invoke() == true) return;
             ValidateGeneration();
-            var current=CurrentProject?.Invoke()??settings.ProjectForDocument(selection.Document);
-            var prepPath=PreparationFile.FileName(selection.Document);
-            var prior=File.ReadAllBytes(prepPath);
-            var updates=PreparationFile.Load(selection.Document);
-            var saved=updates.Frame(selection.Configuration)??throw new InvalidOperationException("Define the frame selection first.");
-            var frameGroup=current.Components.SingleOrDefault(c=>c.Template=="calibrated_frame");
-            if(frameGroup==null)throw new InvalidOperationException("Use the saved frame in Components before moving bodies between groups.");
-            var frameBodies=selection.BodyReferences(saved);
-            if(!new HashSet<string>(frameGroup.BodyIds).SetEquals(frameBodies.Keys))
-                throw new InvalidOperationException("Frame and Components have different saved frame bodies. Use the saved frame in Components first.");
-            var tabsGroup=current.Components.SingleOrDefault(c=>string.Equals(c.Name,"Tabs",StringComparison.OrdinalIgnoreCase));
-            if(tabsGroup==null&&!toTabs)throw new InvalidOperationException("There is no Tabs group in this project.");
-            if(tabsGroup!=null&&(!tabsGroup.FixedToFrame||tabsGroup.Representation=="visual_only"))
-                throw new InvalidOperationException("Set Tabs to Fixed to frame in Frame attachments before moving bodies.");
-            var items=new FrameSelection(app,model,true);
-            var tabsBodies=tabsGroup?.Selections?.Count>0
-                ?items.BodyReferences(AssignmentInspection.Capture(tabsGroup,false))
-                :new Dictionary<string,SelectionReference>();
-            if(tabsGroup!=null&&!new HashSet<string>(tabsGroup.BodyIds).SetEquals(tabsBodies.Keys))
-                throw new InvalidOperationException("Tabs body ownership changed. Review its CAD assignment before moving bodies.");
-            var picked=selection.BodyReferences(selection.Capture());
-            var from=toTabs?frameBodies:tabsBodies;
-            var to=toTabs?tabsBodies:frameBodies;
-            if(picked.Count==0||picked.Keys.Any(id=>!from.ContainsKey(id)))
-                throw new InvalidOperationException("Select only bodies assigned to "+(toTabs?"Frame":"Tabs")+".");
-            if(toTabs&&picked.Count==frameBodies.Count)throw new InvalidOperationException("Keep at least one structural body in Frame.");
-            var locked=new HashSet<string>(current.JointWorkspace.Members.SelectMany(m=>m.BodyIds));
-            locked.UnionWith(current.Components.Where(c=>c.WeldedToFrame).SelectMany(c=>c.WeldSeams??new List<WeldSeam>())
-                .Select(s=>s.SupportBodyId));
-            var bodyReferences=new HashSet<string>(picked.Values.Select(p=>p.ComponentReference+"|"+p.Reference));
-            var usedPoints=current.ReferencedMountAnchorIds();
-            if(picked.Keys.Any(locked.Contains)||current.Anchors.Any(a=>usedPoints.Contains(a.Id)&&
-                a.BodyReferences?.Any(r=>bodyReferences.Contains(a.ComponentReference+"|"+r))==true))
-                throw new InvalidOperationException("A selected body supports a saved weld, joint or connection. Reassign that reference before moving the body.");
-            foreach(var row in picked){from.Remove(row.Key);to.Add(row.Key,row.Value);}
-            if(tabsBodies.Count==0&&tabsGroup!=null&&(current.Anchors.Any(a=>a.ComponentId==tabsGroup.Id&&usedPoints.Contains(a.Id))||
-                current.Components.Any(c=>c.VisualParentId==tabsGroup.Id)||tabsGroup.AppearanceSelections?.Count>0))
-                throw new InvalidOperationException("Tabs owns saved points or appearance. Move or clear those references before emptying it.");
-            var target=toTabs?"Tabs":"Frame";
-            var stamp=model.GetUpdateStamp();
-            var projectBytes=File.ReadAllBytes(current.FilePath);
-            var message=string.Join(System.Environment.NewLine,picked.Values.Select(p=>p.Name))+System.Environment.NewLine+System.Environment.NewLine+
-                "Move these bodies to "+target+"?";
-            if(MessageBox.Show(this,message,"Move CAD bodies",MessageBoxButtons.OKCancel,MessageBoxIcon.Question)!=DialogResult.OK)return;
+            if (frame == null) throw new InvalidOperationException("Define the frame selection first.");
+            void RequireSavedHull()
+            {
+                if (saveTimer.Enabled || pendingHullStamp.HasValue)
+                    throw new InvalidOperationException("pending_hull: save the hull settings or reload the frame before moving bodies.");
+            }
+            RequireSavedHull();
+            VehicleProject Current() => CurrentProject?.Invoke() ?? settings.Reload().ResumeSaved(sourceDocument).Project;
+            var current = Current();
+            var move = FrameBodyMove.Begin(app, sourceDocument, sourceConfiguration, model.GetUpdateStamp(),
+                frame.Id, preparation.Revision, current.FilePath, current.Identity.Id, current.OpenedRevision,
+                toTabs ? "tabs" : "frame", CancellationToken.None);
+            var target = toTabs ? "Tabs" : "Frame";
+            var message = move.Summary + "\r\n\r\nMove these bodies to " + target + "?";
+            if (MessageBox.Show(this, message, "Move CAD bodies", MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Question) != DialogResult.OK) return;
             ValidateGeneration();
-            if(model.GetUpdateStamp()!=stamp||!prior.SequenceEqual(File.ReadAllBytes(prepPath))||
-                !projectBytes.SequenceEqual(File.ReadAllBytes(current.FilePath)))
-                throw new InvalidOperationException("CAD or the project changed during review. Select the bodies again.");
-            saved.Selections=frameBodies.Values.ToList();
-            frameGroup.BodyIds.Clear();
-            if(tabsGroup==null)
-            {
-                tabsGroup=new ComponentDefinition {Name="Tabs",MvpRole="accessory",FrameAttachment="fixed"};
-                current.Components.Add(tabsGroup);
-            }
-            else tabsGroup.BodyIds.Clear();
-            ComponentAssignments.Physical(current,frameGroup,saved,frameBodies.Keys.ToList(),selection.Document);
-            if(tabsBodies.Count==0)
-            {
-                current.Anchors.RemoveAll(a=>a.ComponentId==tabsGroup.Id&&a.GeneratedSource=="auto_connect"&&!usedPoints.Contains(a.Id));
-                if(current.Anchors.Any(a=>a.ComponentId==tabsGroup.Id))
-                    throw new InvalidOperationException("Tabs contains saved CAD points. Remove or reassign them before emptying the group.");
-                current.Components.Remove(tabsGroup);
-            }
-            else ComponentAssignments.Physical(current,tabsGroup,new FrameAssignment {Configuration=selection.Configuration,
-                Selections=tabsBodies.Values.ToList()},tabsBodies.Keys.ToList(),selection.Document);
-            updates.Save(saved);
-            try{current.Save();}
-            catch(Exception error)
-            {
-                var rollback=prepPath+".rollback-"+Guid.NewGuid().ToString("N");
-                try{File.WriteAllBytes(rollback,prior);File.Replace(rollback,prepPath,null);}
-                catch(Exception restore){throw new AggregateException("Frame assignment rollback failed. The original is retained in the preparation backup.",error,restore);}
-                throw;
-            }
-            preparation=updates;frame=saved;InvalidatePreview();previewStamp=null;
+            var active = Current();
+            RequireSavedHull();
+            if (!ComponentAssignments.SameDocument(active.FilePath, current.FilePath) || active.Identity.Id != current.Identity.Id ||
+                ExternalCadTaskActive?.Invoke() == true)
+                throw new InvalidOperationException("The current project or task changed. Review the move again.");
+            LastBodyMove = move.Commit();
+            LastFrameLoad = null;
+            LastFrameHighlight = null;
+            LastFrameEdit = null;
+            LastFrameMaterials = null;
+            preparation = LastBodyMove.Saved;
+            frame = preparation.Frame(sourceConfiguration);
+            InvalidatePreview();
+            previewStamp = null;
+            if (previewWindow != null && !previewWindow.IsDisposed) previewWindow.MarkStale("Frame body ownership changed.");
+            log.AppendText(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(LastBodyMove) + System.Environment.NewLine);
             InspectSavedFrame();
-            status.Text="Moved "+picked.Count+" bodies to "+target+". Prepare the updated frame to continue.";
+            status.Text = "Moved " + LastBodyMove.MovedBodyIds.Length + " bodies to " + target + ". Prepare the updated frame to continue.";
         }
+
         private void SaveOptions()
         {
             if(frame==null) return;
