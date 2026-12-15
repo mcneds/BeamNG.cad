@@ -7,6 +7,19 @@ import { fileURLToPath } from 'node:url';
 export const site=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const root=resolve(site,'..'),file=resolve(site,'src/data/doc-evidence.json');
 export const definitions={
+  'vehicle-workspace': {
+    label: 'Offline vehicle workspace and seat editor',
+    sources: ['beamng.cad/Standalone/Workspace.cs', 'beamng.cad/Standalone/workspace.py',
+      'beamng.cad/Standalone/PointBrowser.cs', 'beamng.cad/Standalone/neutral.py',
+      'beamng.cad/Standalone/point_assignments.py', 'beamng.cad/Standalone/PointAssignmentPanel.cs',
+      'beamng.cad/Shared/Application/SeatCameraRules.cs', 'beamng.cad/Shared/Controls/SeatCameraEditor.cs',
+      'beamng.cad/UI/ProjectWorkspace.SeatCamera.cs', 'beamng.cad/Preparation/VehicleConfiguration.cs',
+      'beamng.cad/FramePipeline/capture_variant.py', 'tools/campaigns/areas/universal/check_assignments.py',
+      'tools/campaigns/areas/universal/Test-HostCamera.ps1', 'tools/campaigns/areas/universal/Test-AddinSeatEdit.ps1',
+      'tools/campaigns/areas/universal/stage_host_roadster.py', 'tools/campaigns/areas/universal/check_host_camera.py'],
+    pages: ['contributors/vehicle-workspace'],
+    refresh: 'Review file inputs and ownership, rerun assignment and host checks and compare the camera displacement.'
+  },
   'portable-benchmark': {
     label: 'Portable analytic vehicle benchmark',
     sources: ['tools/benchmarks/vehicle_benchmark.py', 'tools/benchmarks/check_vehicle_workflow.py',
@@ -20,7 +33,7 @@ export const definitions={
       'tests/fixtures/benchmarks/analytic-roadster-v1/LICENSE.txt'],
     refresh: 'Run the capture audit and guarded relocated generation; compare source properties, added numerical mass and payload bytes with the pinned receipt. Preserve physical and simulator qualification limits.'
   },
-  'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/Preparation/WorkstationPreferences.cs','beamng.cad/UI/ExporterSettings.cs','beamng.cad/UI/SettingsPanel.cs','beamng.cad/FramePipeline/ModPackage.cs','beamng.cad/FramePipeline/PackageProfile.cs','beamng.cad/FramePipeline/PackagePreview.cs','beamng.cad/FramePipeline/PackageDeliveryInspection.cs','beamng.cad/FramePipeline/PackageBuildSelection.cs','beamng.cad/FramePipeline/PackageDeliveryInputs.cs','beamng.cad/FramePipeline/PackageInstallation.cs','beamng.cad/FramePipeline/PackageRevision.cs','beamng.cad/FramePipeline/StaticFrameBuilder.cs','beamng.cad/Preparation/SavedFileBatch.cs','beamng.cad/Preparation/SavedFrame.cs','beamng.cad/Preparation/SavedProjectOpening.cs','beamng.cad/Preparation/ProjectMassEdit.cs','beamng.cad/Preparation/FrameBodyMove.cs','beamng.cad/Preparation/FrameDefinitionEdit.cs','beamng.cad/Preparation/DrivelineDraft.cs','beamng.cad/Preparation/CadMaterialAudit.cs','beamng.cad/Preparation/CadMaterialContext.cs','beamng.cad/Preparation/CadMaterialAssignment.cs','beamng.cad/Preparation/CadMaterialInvalidation.cs','beamng.cad/Preparation/DrivelineCheck.cs','beamng.cad/Preparation/DrivelineDatums.cs','beamng.cad/Preparation/MovingMembers.cs','beamng.cad/Preparation/AttachmentModes.cs','beamng.cad/Preparation/JointBindings.cs','beamng.cad/Preparation/JointDecisions.cs','beamng.cad/Preparation/DrivelineEdit.cs','beamng.cad/Preparation/CompanionOpening.cs','beamng.cad/Preparation/CompanionAttachment.cs','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
+  'automation-reference':{label:'Public operations and SolidWorks button help',sources:['beamng.cad/FramePipeline/api_operations.json','beamng.cad/Preparation/WorkstationPreferences.cs','beamng.cad/UI/ExporterSettings.cs','beamng.cad/UI/SettingsPanel.cs','beamng.cad/FramePipeline/ModPackage.cs','beamng.cad/FramePipeline/PackageProfile.cs','beamng.cad/FramePipeline/PackagePreview.cs','beamng.cad/FramePipeline/PackageCopy.cs','beamng.cad/Preparation/ViewportThumbnail.cs','beamng.cad/FramePipeline/PackageDeliveryInspection.cs','beamng.cad/FramePipeline/PackageBuildSelection.cs','beamng.cad/FramePipeline/PackageDeliveryInputs.cs','beamng.cad/FramePipeline/PackageInstallation.cs','beamng.cad/FramePipeline/PackageRevision.cs','beamng.cad/FramePipeline/StaticFrameBuilder.cs','beamng.cad/Preparation/SavedFileBatch.cs','beamng.cad/Preparation/SavedFrame.cs','beamng.cad/Preparation/SavedProjectOpening.cs','beamng.cad/Preparation/ProjectMassEdit.cs','beamng.cad/Preparation/FrameBodyMove.cs','beamng.cad/Preparation/FrameDefinitionEdit.cs','beamng.cad/Preparation/DrivelineDraft.cs','beamng.cad/Preparation/CadMaterialAudit.cs','beamng.cad/Preparation/CadMaterialContext.cs','beamng.cad/Preparation/CadMaterialAssignment.cs','beamng.cad/Preparation/CadMaterialInvalidation.cs','beamng.cad/Preparation/DrivelineCheck.cs','beamng.cad/Preparation/DrivelineDatums.cs','beamng.cad/Preparation/ProjectRemoval.cs','beamng.cad/Preparation/MovingMembers.cs','beamng.cad/Preparation/AttachmentModes.cs','beamng.cad/Preparation/JointBindings.cs','beamng.cad/Preparation/JointDecisions.cs','beamng.cad/Preparation/DrivelineEdit.cs','beamng.cad/Preparation/CompanionOpening.cs','beamng.cad/Preparation/CompanionAttachment.cs','beamng.cad/UI/button_help.json','beamng.cad/UI/ButtonHandbook.cs','website/scripts/api-reference.mjs','website/src/data/api-reference.json'],refresh:'Check the catalog and button coverage tests, refresh the portable handbook extract, and verify rendered links.'},
   'frame-generation':{label:'Frame wrapping and graph generation',sources:['beamng.cad/FramePipeline/generation','beamng.cad/FramePipeline/alpha_worker.py','beamng.cad/FramePipeline/prepare_frame.py','dependencies/cad-calibration/Test Harness/frame_harness/bracing.py'],refresh:'Regenerate the CGAL atlas, graph layers and fallback preview; review parameter names and graph construction.'},
   'hull-comparison': {
     label: 'CPU fallback and saved prepared frame hull',
@@ -129,6 +142,7 @@ definitions['model-reference'] = {
 };
 export function groupFor(slug){
   const page = slug.replace(/\.mdx?$/, '');
+  if (definitions['vehicle-workspace'].pages.includes(page)) return 'vehicle-workspace';
   if(/^math\/methods\/(virtual-work|kinetic-energy|parallel-axis|compact-tire|tabulated-tire)$/.test(page) || /^math\/solvers\/(linkage-constraints|reduced-vehicle)$/.test(page))return 'vehicle-reference';
   if(page==='math' || page.startsWith('math/'))return 'model-reference';
   if(definitions['vehicle-reference'].pages.includes(page))return 'vehicle-reference';

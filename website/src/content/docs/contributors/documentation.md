@@ -235,6 +235,15 @@ geometry or measurements, then record the source-group review. Keep the
 original golden receipt separate from the current integration receipt; an
 updated physics identity requires a reviewed explanation and exact comparisons.
 
+### Vehicle workspace
+
+The `vehicle-workspace` group covers the [offline workflow](/contributors/vehicle-workspace/).
+Run the Windows assignment and host checks in the
+[campaign procedure](https://github.com/mcneds/BeamNG.cad/blob/main/tools/campaigns/areas/universal/procedure.md).
+Review component ownership, the number of supplied rows, the asymmetric exception
+and the camera displacement at both heights. Compare the files inside each package.
+Keep live CAD and simulator results separate when reviewing the recorded hashes.
+
 ### Application
 
 The `application` group covers shared workspace navigation, installation and settings. The groups below cover individual workflows. A guide that relies on several groups links to each review date below its title. Existing source hashes and review dates carry forward when a group is split.

@@ -824,6 +824,17 @@
       "direction": {"requestFrom": ["SolidWorks Components workspace", "automation"], "handledBy": "headless", "reply": "Return the newly saved group identity and its project revision"}
     },
     {
+      "id": "project.removeSelection",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.Preparation.ProjectRemoval.Apply",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved review, kind component, connection or anchors, distinct selected IDs and cancellation token"],
+      "acceptedProvenance": ["A single source component, one connection or one or more saved anchors. Reassign dependent references first."],
+      "outputs": ["Project ID, namespace, previous and saved SHA-256, removed component, anchor and connection IDs, retained cleanup paths"],
+      "direction": {"requestFrom": ["Components", "offline automation"], "handledBy": "headless", "reply": "Reopen the saved revision and review surviving mount references."}
+    },
+    {
       "id": "component.excludeCopiedBodies",
       "host": "solidworks",
       "entryPoint": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
@@ -1119,6 +1130,28 @@
       "acceptedProvenance": ["Completed build receipt and its verified archive. Legacy packages retain their original namespace and report an unattributed build project."],
       "outputs": ["Selection mode, saved project and receipt hashes, build identity and namespace, selector title and preview, archive and installed ZIP hashes, install state, and separate generation, recording and qualification states"],
       "direction": {"requestFrom": ["Delivery manager", "offline automation"], "handledBy": "headless", "reply": "Return the observed build and installation identity"}
+    },
+    {
+      "id": "package.copyProject",
+      "host": "headless",
+      "entryPoint": "BeamNG.Cad.FramePipeline.PackageCopy.Create",
+      "dependencies": ["Shipped .NET assembly"],
+      "liveContext": [],
+      "inputs": ["Version 1, project.openSaved and settings.inspect results, new absolute .beamng-project.json path, edited name, brand, author, description, configuration, JPEG path and SHA-256 or empty path and null hash, cancellation token"],
+      "acceptedProvenance": ["The source is the saved choice for its assembly. Review the source profile, image and destination. A selected calibration must match the source record beside the project."],
+      "outputs": ["Version 1 source profile receipt, copy with independent project ID and package namespace, settings and selection hashes, copied calibration path and SHA-256 when present, retained cleanup paths. Build and physics receipt paths start empty."],
+      "direction": {"requestFrom": ["Delivery", "offline automation"], "handledBy": "headless", "reply": "Reopen the selected project and build the new package separately."}
+    },
+    {
+      "id": "package.captureViewport",
+      "host": "solidworks",
+      "entryPoint": "BeamNG.Cad.Preparation.ViewportThumbnail.Capture",
+      "dependencies": ["SolidWorks and installed add-in"],
+      "liveContext": ["Saved project on the owning SolidWorks STA, or an active model and view on the connected STA for defaults only"],
+      "inputs": ["Version 1, SolidWorks application, model path, configuration, update stamp, cancellation and either project.openSaved or an explicit defaults model, profile path and expected profile SHA-256"],
+      "acceptedProvenance": ["Matching project and document, or the exact active defaults model and isolated profile, with a stable camera, save flag and profile through JPEG publication"],
+      "outputs": ["Version 1 profile path and hash, project pins when supplied, camera, source bitmap SHA-256, 1024 by 576 JPEG path and SHA-256, pending bitmap cleanup if needed"],
+      "direction": {"requestFrom": ["Delivery", "native automation"], "handledBy": "solidworks", "reply": "Save the selector image with package.saveProfile or supply it to package.copyProject."}
     },
     {
       "id": "package.createPreview",

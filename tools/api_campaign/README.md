@@ -107,6 +107,22 @@ The progress bar counts completed milestones. Portable capture, runtime identity
 
 Offline vehicle inputs, native capture and the headless variant sweep combine multiple experiments and engineering review. The dashboard labels those decisions manually reviewed. Missing or contradictory machine evidence displays as failed, and milestones awaiting evidence display as pending.
 
+### Compare saved removals
+
+Run `Test-ProjectRemoval.ps1 -BuildDirectory BIN -Destination NEW_FOLDER` on
+a private Windows PowerShell STA desktop with a registration-disabled build.
+Check the three receipts, selected IDs, saved and backup bytes. Compare
+the surviving group's physical and appearance references, body ID, source
+documents and configurations with the original after each caller. Filter to
+two groups and rename the second out of the filter. Click Remove component
+and accept the pending edit. Require only the rename to persist, with both
+groups, their points and their fasteners intact. Verify a
+bound automatic point survives removing its fastener and that removing
+the point itself is refused. The same fixture opens both copied-body
+confirmations and accepts and cancels each. This exercises the decision
+boundary only. Run the following four native cases for current-build
+evidence of actual visibility, backup and recovery.
+
 ### Reproduce component assignment and companion exclusion checks
 
 For source assignments, prepare the saved hood fixture with `python -B tools/api_campaign/check_physical_assignment.py prepare SOURCE RUN/input.json`. In an isolated development run, call `Test-NativeCapture.ps1 -BuildDirectory BIN -ProjectPath RUN/input.json -Configuration Default -EditAssignmentComponent 26ecfbb6cd714a50a73292a605624bee -PickFixture SOURCE`. Compare the six reopened saves with `check_physical_assignment.py compare RUN RESULT.json`.
@@ -412,6 +428,46 @@ and emptying a Tabs group with saved mate and placement records. Confirm
 each refusal leaves both files and backups intact. From a fresh preferences
 store, cancel a transfer and check for unintended project or profile creation.
 Require refusal without partial changes. Reprepare and calibrate separately.
+
+### Compare viewport capture and independent project copies
+
+Run `Test-PackageCopy.ps1 -BuildDirectory <unregistered-build> -Destination <unused-run-folder>`
+in Windows PowerShell STA on an isolated desktop. Compare the camera, bitmap and
+JPEG digests, source profile, copy, settings and per-document selection after
+normalizing each new identity, destination and verified digest. Keep both
+receipts. Check the prior files and backups on every refusal. Run both callers
+with no selected project and a private defaults path. Confirm a concurrent
+profile creation refuses the stale request and leaves the pending image intact.
+Repeat with a camera change, profile edit and cancellation during JPEG publication.
+Check the complete file inventory and the manager's image path. Use the configured
+development Python environment to reopen both relocated calibration files through
+`vehicle_calibration.load`. Compare their bytes with the source. Replace, hide and
+restore the source record, reserve the destination record, then lock the choices
+file during staging. Require unchanged files and selection after each refusal.
+Then let both callers publish the complete copy. Reopen the new selection,
+verify each published file and backup, and reject the copy before commit.
+Compare the before and after inventory digests in `calibrated/rollback.json`.
+Require the original selection and backups, no temporary or destination files
+and an unchanged manager draft, including its image pin and dirty flags.
+
+For native acceptance the SolidWorks owner first runs `tools/Test-ViewportThumbnail.ps1`
+against the release test session and an isolated build. From the connected STA
+repeat the defaults capture with its active model and isolated profile path.
+Compare the two thumbnails and confirm neither caller saved the profile.
+On a disposable saved assembly,
+record path, configuration, update stamp, scale, translation, orientation, save flag and
+selection. Use Delivery's capture button, then `ViewportThumbnail.Capture` on the
+same STA and unchanged view. Compare both camera receipts, bitmap hashes, visible
+content and 1024 by 576 JPEGs. Confirm manager restoration, intact selection,
+no profile edits and no temporary bitmap. Switch documents and submit the old
+request. Require a document refusal and no new asset. Repeat with changed
+configuration. Restore the first view and create independent copies on reset
+fixture profiles. Reopen each selected project. Check new IDs, empty build
+references, matching component IDs, retained source build and unchanged ZIPs.
+Repeat from a calibrated project to a different directory. Reopen each copy in
+Build and verify the calibration name and digest against its own adjacent record.
+Check the original source record and both profiles. Loading a record leaves
+input validation and physical qualification outstanding.
 
 ### Compare workstation settings
 

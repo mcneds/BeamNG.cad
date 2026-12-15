@@ -125,6 +125,70 @@ build without a project identity can be inspected on its own. Choose a build
 with matching ownership to save it against a project. If `CleanupPending`
 lists retained files, verify the saved selection before removing those files.
 
+## Capture the viewport and create an independent mod copy
+
+**Capture SolidWorks viewport** hides the manager while SolidWorks captures
+the current view. On the owning SolidWorks thread, check the active document,
+configuration and update stamp before requesting the image. Review the returned
+camera and bitmap digest. The generated 1024 × 576 JPEG stays in `mod-images`
+even if you discard the edit. Check `CleanupPending` for a temporary bitmap
+that Windows could not remove.
+
+```csharp
+var source = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash, requiredDocument: assemblyPath);
+var picture = ViewportThumbnail.Capture(app, source, assemblyPath,
+    configuration, stamp, cancellation, version: 1);
+var settings = WorkstationPreferences.Inspect(settingsXml);
+var fork = PackageCopy.Create(source, settings, copyPath, "Trail copy",
+    brand, author, description, selectorConfiguration,
+    picture.PreviewImage, picture.PreviewSha256, cancellation, version: 1);
+```
+
+When Delivery has no selected project, capture for application defaults
+on the STA connected to the active view. Pass the model you reviewed and
+the absolute defaults JSON path. Supply the reviewed file's SHA-256, or
+`null` only when the file was absent. A newly created or changed profile
+requires a fresh review.
+
+```csharp
+var thumbnail = ViewportThumbnail.Capture(app, null, model.GetPathName(),
+    configuration, stamp, cancellation, version: 1,
+    defaultsModel: model, defaultsPath: defaultProfilePath,
+    defaultsSha256: expectedProfileHash);
+```
+
+Compare `thumbnail.ProfilePath` and `thumbnail.ProfileSha256` with the
+reviewed inputs. This capture leaves the profile unchanged and returns
+no project identity. Project capture requires the saved project on its
+owning SolidWorks thread.
+
+**Create independent mod copy** saves the edited profile on **both** the
+source project and its copy. Choose a new `.beamng-project.json` filename
+in an existing directory. The copy keeps the source assembly, component IDs
+and image reference. Its project ID and vehicle namespace are new. The manager
+selects it for this assembly and clears the build selection. Build a package for
+the new identity before installing. Existing ZIPs and the source project's
+build references stay in place.
+
+Keep the model, view, project and profile unchanged until capture returns.
+Closing the manager during capture cancels the request. A rejected capture
+keeps the previous draft. If cleanup fails, inspect the reported path before
+retrying.
+
+When the source has a vehicle calibration, compare `fork.CalibrationSha256`
+with the selected record and verify `fork.CalibrationPath` beside the new
+project. The copy has its own file even in the same directory. Restore a
+missing or changed source record through Build. Choose a new project filename
+if the destination record is occupied. The builder still checks the physical
+inputs against the calibration when you build.
+
+Use `fork.SourceProfile` to check the saved metadata. Compare
+`SavedProjectOpening.Resume(assemblyPath, settingsXml)` with `fork.Copy`.
+If another window switched projects, reopen the intended source before copying.
+If file replacement fails, check the reported files and any retained backups
+before retrying.
+
 ## Prepare a selector JPEG
 
 Use `package.createPreview` to make a new image in the project's
@@ -811,13 +875,39 @@ group and reset that group to clear any stranded override. Its change has
 `RetiredOverride` set to `true`. This leaves the new owner's settings intact.
 The one-group thickness shortcut opens the physical editor separately.
 
+## Remove a group, CAD points or a fastener
+
+Review the project with `SavedProjectOpening.Open`. Use the stable IDs in the
+reviewed project even when several rows show the same label. The editor
+records the selected IDs before resolving pending edits. If a saved rename
+changes the filtered selection, `changed_selection` leaves the rename in
+place and stops the removal. Select the intended item again.
+
+```csharp
+var review = SavedProjectOpening.Open(projectPath, expectedId: projectId,
+    expectedProjectSha256: projectHash);
+var removed = ProjectRemoval.Apply(review, "anchors",
+    new[] { firstMountId, lastMountId }, cancellation, version: 1);
+```
+
+| Control | Kind | What the saved revision removes |
+| --- | --- | --- |
+| **Remove component** | `component` | One source group, its CAD points and their incident fasteners |
+| **Remove** in CAD points | `anchors` | One or more selected points and the fasteners using those points |
+| **Remove** in Fasteners | `connection` | One fastener and only its unused, automatically generated end points |
+
+Check `ComponentIds`, `AnchorIds`, `ConnectionIds` and `SavedProjectSha256`.
+A shared or manually captured point survives fastener removal. Reassign a
+dependent joint, strap, visual child or driveline reference before removing
+its owner. These commands leave source CAD files alone.
+
 ## Edit the physical bodies assigned to a component
 
 In **Components → CAD assignment**, select the group you want to edit. **Set to selected** replaces its bodies. **Add to component** keeps existing bodies and adds the selection. **Assign whole components** expands a picked face or body to every available body of its owning occurrence. **Remove selected** subtracts matching bodies and **Clear bodies** empties the assignment.
 
 Native automation calls `PhysicalAssignmentEdit.Begin` on the owning SolidWorks STA with the saved project path and SHA-256, expected assembly and configuration, component ID, mode and cancellation token. Choose `replace`, `append`, `wholeComponents`, `remove` or `clear`. Review `SelectedBodyIds`, then call `Commit()`. The receipt identifies the project before and after the edit, the group and the previous, selected and resulting bodies. If the selection or project changes before commit, review the updated input and begin again.
 
-For a tracked group in a linked working copy, use **Remove selected** in SolidWorks to review the source change and hide the copied bodies while preserving their CAD references. Native automation calls `CompanionBodyExclusion.Begin` with the working project path and SHA-256, expected assembly, configuration, component ID and cancellation token. Review `SelectedSourceBodyIds`, `IsRecovery` and the source, working and receipt hashes. Call `Commit()` to apply the edit. The returned receipt identifies the removed source bodies, remaining bodies in each project, saved revision hashes and backup directory. If the selection or a pinned revision changes during review, begin again. When recovering a previous copy, select the bodies omitted in the later revision.
+For a tracked group in a linked working copy, use **Remove selected** in SolidWorks to review the source change and hide the copied bodies while preserving their CAD references. Native automation calls `CompanionBodyExclusion.Begin` with the working project path and SHA-256, expected assembly, configuration, component ID and cancellation token. Review `SelectedSourceBodyIds`, `IsRecovery` and the source, working and receipt hashes. Call `Commit()` to apply the edit. The returned receipt identifies the removed source bodies, remaining bodies in each project, saved revision hashes and backup directory. If the selection or a pinned revision changes during review, begin again. **Remove and hide** confirms the linked edit. **Recover and hide** applies the saved removal to the previous working copy. Select the bodies omitted in the later revision. Cancel leaves the assignments and visibility intact.
 
 ## Inspect a component assignment
 

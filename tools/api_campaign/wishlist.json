@@ -338,6 +338,20 @@
       "acceptance": "Route Set to selected, Assign whole components, Add to component, Remove selected and Clear bodies through pinned native assignment edits. Exercise a fresh project group, compare persisted body ownership through the button and automation after reopening, and reject a foreign owner or stale selection without changing project bytes. Preserve the working-copy hide and exclude behavior of Remove selected."
     },
     {
+      "id": "saved-project-removals",
+      "title": "Remove a component, mount points or a connection by saved ID",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Components, CAD points, Fasteners and automation",
+      "direction": "Reviewed saved items to a verified project revision",
+      "decision": "Which dependent points and fasteners disappear and which references must survive?",
+      "input": "Version 1, project.openSaved review, kind, selected IDs and cancellation",
+      "output": "Project identity, previous and saved digests, removed component, anchor and fastener IDs, retained cleanup paths",
+      "source": "beamng.cad/Preparation/ProjectRemoval.cs",
+      "milestone": "saved-project-removals",
+      "acceptance": "Compare three production commands with an independent caller on duplicate labels and noncontiguous selections. Refuse conflicting ownership, invalid IDs, stale projects and write failures with unchanged project and backup. Confirm companion exclusion remains a separate reviewed native action."
+    },
+    {
       "id": "companion-body-exclusion",
       "title": "Exclude bodies in a linked working copy",
       "state": "available",
@@ -742,6 +756,20 @@
       "source": "beamng.cad/FramePipeline/PackageBuildSelection.cs",
       "milestone": "package-select-build",
       "acceptance": "Select B from A through both callers, compare reopened project and receipt identities, and reject missing selectors, changed inputs and foreign projects without changing selection or settings."
+    },
+    {
+      "id": "package-copy-viewport",
+      "title": "Prepare the viewport image and select an independent vehicle project",
+      "state": "available",
+      "ownerLayer": "headless",
+      "consumer": "Delivery and independent project editors",
+      "direction": "CAD view to selector JPEG, reviewed project and metadata to an independent package identity",
+      "decision": "Which image and project should future packages use?",
+      "input": "Assembly, stable camera, project and profile pins, proposed fields, preview hash, selected calibration digest, settings and unused destination",
+      "output": "Image dimensions and hash, saved source profile, new project identity, calibration path and digest, cleared builds and selected project",
+      "source": "beamng.cad/FramePipeline/PackageCopy.cs",
+      "milestone": "package-copy-viewport",
+      "acceptance": "Compare both callers on the same view, including defaults without a project and refusal after an external profile edit. Load the relocated calibration beside both copies. Reject a late camera change, cancellation, missing or changed calibration, occupied output and conflicting or locked selection without unintended writes."
     },
     {
       "id": "package-save-profile",

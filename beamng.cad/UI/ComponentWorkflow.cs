@@ -31,7 +31,7 @@ namespace BeamNG.Cad.UI
         private readonly TextBox activeProject=new TextBox {Name="ActiveProjectPath",Dock=DockStyle.Top,ReadOnly=true};
         private readonly ListBox anchors=new ListBox {Name="MountAnchors",Dock=DockStyle.Fill,DisplayMember="Label",SelectionMode=SelectionMode.MultiExtended};
         private readonly Button editMountPoint=new Button {Name="EditMountPoint",Text="Edit…",AutoSize=true,Enabled=false};
-        private readonly Button removeMountPoints=new Button {Name="RemoveMountPoints",Text="Remove",AutoSize=true,Enabled=false};
+        private readonly RegisteredButton removeMountPoints;
         private readonly MountOwnerPanel mountOwner=new MountOwnerPanel();
         private readonly ListBox connections=new ListBox {Name="MountConnections",Dock=DockStyle.Fill,DisplayMember="Label"};
         private readonly ComboBox template=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Width=130};
@@ -152,7 +152,7 @@ namespace BeamNG.Cad.UI
             var ownership=Section(assignment,"Selected group","Faces select their owning body. For the frame, save the frame selection in the frame workflow before using Use saved frame.");
 
             if(useProjectMaterials)AddReviewMaterialsButton(ownership);
-            Button(ownership,"Remove component",()=>Run(()=>{RemoveComponent();return Task.CompletedTask;}));
+            ownership.Controls.Add(RegisteredButton.RemoveComponent(this));
             var narrowInspection=new Panel {AutoSize=true,Dock=DockStyle.Top,Visible=false};
             assignment.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             assignment.Controls.Add(narrowInspection,0,assignment.RowCount++);
@@ -212,7 +212,8 @@ namespace BeamNG.Cad.UI
             editMountPoint.Click+=(s,e)=>Run(EditMountPoint);
             mountButtons.Controls.Add(editMountPoint);
             Button(mountButtons,"Refresh",()=>Run(()=>{ResolveAnchors();Save();RefreshLists();return Task.CompletedTask;}));
-            removeMountPoints.Click+=(s,e)=>Run(RemoveMountPoints);
+            removeMountPoints=RegisteredButton.RemoveMountPoints(this);
+            removeMountPoints.Enabled=false;
             mountButtons.Controls.Add(removeMountPoints);
             LayoutAttachmentList(mountPage,mountButtons,anchors,"Captured CAD locations for the selected group");
             mountPage.SizeChanged+=(s,e)=>mountOwner.FitWidth(mountPage.ClientSize.Width);
@@ -224,7 +225,7 @@ namespace BeamNG.Cad.UI
             connectionButtons.Controls.Add(autoConnect);
             connectionButtons.Controls.Add(flipAutoNormal);
             componentActions.Add(flipAutoNormal);
-            Button(connectionButtons,"Remove",()=>Run(RemoveConnection));
+            connectionButtons.Controls.Add(RegisteredButton.RemoveConnection(this));
             connectionButtons.Controls.Add(RegisteredButton.OpenFrameAttachments(this));
             connectionButtons.Controls.Add(RegisteredButton.VerifyPackage(this));
             LayoutAttachmentList(connectionPage,connectionButtons,connections,"Saved connections",savedFastenerPreviewStatus);
@@ -682,14 +683,63 @@ namespace BeamNG.Cad.UI
             if(existing!=null){existing.Activate();return Task.CompletedTask;}
             new FrameWorkflow(app,model).Show(this);return Task.CompletedTask;
         }
-        private void RemoveComponent()
+        internal ProjectRemovalReceipt LastRemoval { get; private set; }
+
+        // Saving a draft can refilter the lists and select a different row.
+        // Bind the click to the original project, group and selected owners.
+        private void RunRemoval(Func<Task> action,Func<string[]> targets)
         {
-            var c=Required();var ids=project.Anchors.Where(a=>a.ComponentId==c.Id).Select(a=>a.Id).ToArray();
-            if(project.SeatCamera?.ComponentId==c.Id)throw new InvalidOperationException("Choose another seat camera component or turn off the seat view before removing this group.");
-            if(project.StrapAnchors.Intersect(ids).Any())throw new InvalidOperationException("Remove or edit the limit straps on this component first.");
-            project.Connections.RemoveAll(m=>ids.Contains(m.AnchorA)||ids.Contains(m.AnchorB));project.Anchors.RemoveAll(a=>a.ComponentId==c.Id);project.Components.Remove(c);
-            InvalidateHullPreview(c);Save();RefreshLists();
+            if(cancel!=null)return;
+            LastRemoval=null;
+            if(project?.Identity==null)
+            {
+                status.Text="Open a saved project before removing an item.";
+                return;
+            }
+            var path=project.FilePath;
+            var identity=project.Identity.Id;
+            var vehicle=project.Identity.Namespace;
+            var owner=Selected?.Id;
+            var requested=targets();
+            if(requested.Length==0 || string.IsNullOrEmpty(requested[0]))
+            {
+                status.Text="Select the saved item to remove.";
+                return;
+            }
+            Run(()=>{
+                if(project.FilePath!=path || project.Identity.Id!=identity || project.Identity.Namespace!=vehicle ||
+                    Selected?.Id!=owner || !requested.SequenceEqual(targets()))
+                    throw new InvalidOperationException("changed_selection: the draft changed the selection. Select the intended item and remove it again.");
+                return action();
+            });
         }
+
+        private string[] ConnectionTarget() => connections.SelectedItem is MountConnection connection
+            ? new[]{connection.Id,connection.AnchorA,connection.AnchorB} : Array.Empty<string>();
+
+        private string[] MountTargets() => anchors.SelectedItems.Cast<MountAnchor>()
+            .SelectMany(point=>new[]{point.Id,point.ComponentId}).ToArray();
+
+        private Task RemoveComponent()
+        {
+            LastRemoval=null;
+            var selected=Required();
+            RemoveSaved("component",new[] {selected.Id});
+            InvalidateHullPreview(selected);
+            return Task.CompletedTask;
+        }
+
+        private void RemoveSaved(string kind,string[] selected)
+        {
+            var review=SavedProjectOpening.Open(project.FilePath,project.Identity.Id,project.OpenedRevision,
+                requiredDocument:selection.Document,expectedNamespace:project.Identity.Namespace);
+            LastRemoval=ProjectRemoval.Apply(review,kind,selected,cancel.Token);
+            project=LastRemoval.Saved;
+            RefreshLists();
+            if(LastRemoval.CleanupPending.Length!=0)
+                Report("Check retained files "+string.Join(", ",LastRemoval.CleanupPending));
+        }
+
         private async Task Export(ComponentDefinition c)
         {
             await ExportSnapshot(c,project);
@@ -894,16 +944,9 @@ namespace BeamNG.Cad.UI
 
         private Task RemoveConnection()
         {
-            if(!(connections.SelectedItem is MountConnection connection))return Task.CompletedTask;
-            var oldConnections=project.Connections;
-            var oldAnchors=project.Anchors;
-            project.Connections=oldConnections.Where(c=>c.Id!=connection.Id).ToList();
-            var used=project.ReferencedMountAnchorIds();
-            project.Anchors=oldAnchors.Where(a=>a.GeneratedSource!="auto_connect"||used.Contains(a.Id)||
-                (a.Id!=connection.AnchorA&&a.Id!=connection.AnchorB)).ToList();
-            try{Save();}
-            catch{project.Connections=oldConnections;project.Anchors=oldAnchors;throw;}
-            RefreshLists();
+            LastRemoval=null;
+            if(connections.SelectedItem is MountConnection connection)
+                RemoveSaved("connection",new[]{connection.Id});
             return Task.CompletedTask;
         }
 

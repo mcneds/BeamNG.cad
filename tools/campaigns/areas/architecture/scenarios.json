@@ -83,6 +83,7 @@
     "counterexample": "Change the bound document or project between selection and commit.",
     "operations": {
       "component.createGroup": "BeamNG.Cad.Preparation.ComponentGroupCreation.Begin",
+      "project.removeSelection": "BeamNG.Cad.Preparation.ProjectRemoval.Apply",
       "component.excludeCopiedBodies": "BeamNG.Cad.Preparation.CompanionBodyExclusion.Begin",
       "frame.useSaved": "BeamNG.Cad.Preparation.SavedFrame.Assign",
       "frame.loadSaved": "BeamNG.Cad.Preparation.SavedFrame.Load",
@@ -333,6 +334,8 @@
       "build.result": "harness_jobs.py build.result",
       "variant.build": "vehicle_capture.py build",
       "package.inspectDelivery": "BeamNG.Cad.FramePipeline.PackageDeliveryInspection.Open",
+      "package.copyProject": "BeamNG.Cad.FramePipeline.PackageCopy.Create",
+      "package.captureViewport": "BeamNG.Cad.Preparation.ViewportThumbnail.Capture",
       "package.createPreview": "BeamNG.Cad.FramePipeline.PackagePreview.Create",
       "package.saveProfile": "BeamNG.Cad.FramePipeline.PackageProfile.Save",
       "package.selectBuild": "BeamNG.Cad.FramePipeline.PackageBuildSelection.Commit",
