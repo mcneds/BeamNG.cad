@@ -47,10 +47,10 @@
       <Dialog Id="BeamngRegistrationDlg" Width="370" Height="270" Title="[ProductName] Setup">
         <Control Id="Summary" Type="Text" X="25" Y="55" Width="320" Height="32" NoPrefix="yes"
                  Text="Setup will use the installed SolidWorks add-in. The choice below applies if a developer build is already registered."
-                 HideCondition="WIX_UPGRADE_DETECTED" />
+                 HideCondition="WIX_UPGRADE_DETECTED OR OTHER_CHANNEL_FOUND" />
         <Control Id="UpgradeSummary" Type="Text" X="25" Y="55" Width="320" Height="32" NoPrefix="yes" Hidden="yes"
-                 Text="An earlier [ProductName] version was detected. Setup will upgrade it to [ProductVersion] and keep existing registration backups."
-                 ShowCondition="WIX_UPGRADE_DETECTED" />
+                 Text="Setup will replace the installed add-in with [ProductName] [ProductVersion] and keep existing registration backups."
+                 ShowCondition="WIX_UPGRADE_DETECTED OR OTHER_CHANNEL_FOUND" />
         <Control Id="Question" Type="Text" X="25" Y="90" Width="320" Height="30" NoPrefix="yes"
                  Text="Allow setup to back up the complete registration for this computer and your signed-in account, then register the installed add-in?" />
         <Control Id="MigrationChoice" Type="RadioButtonGroup" X="25" Y="124" Width="320" Height="44" Property="MIGRATE_DEV_REGISTRATION">

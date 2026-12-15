@@ -41,7 +41,9 @@ These packages install as **BeamNG.cad Development**. They can contain changes n
 
 Close SolidWorks and the handbook server before making changes. To update within your current channel, check the new build's tested hosts, dependency changes and project migration notes, then download and run its MSI. Keep a backup of the complete CAD/project pair before opening it with a new host or add-in version. A higher MSI version upgrades the installation; an older package or different rebuild with the same version is blocked. Use the original MSI for **Repair** or **Change**, including adding or removing the offline handbook.
 
-**To switch between release and development:** uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app through **Settings > Apps > Installed apps**, then run the other channel's MSI. The channels share one installation and COM registration and cannot coexist. Uninstall first for an intentional downgrade, too. Older CI installers labelled `0.0.1` belong to the release family and must be uninstalled before installing a development build. Your saved settings, CAD projects, mods and separately installed tools are kept.
+**To switch between release and development**, run the MSI for the channel you want. Setup replaces the installed add-in and keeps your offline handbook selection. The channels use different version numbers, so you can switch even if the new MSI has the same or a lower number. Your saved settings, CAD projects, mods and separately installed tools are kept.
+
+Older installers, including the published v0.2.0 MSI, still require you to uninstall the other channel first. If setup displays that message, use a newer installer or remove the current app in **Settings > Apps > Installed apps**. An intentional downgrade within the same channel also requires removal first.
 
 ### Switch from a developer checkout
 

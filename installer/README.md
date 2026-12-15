@@ -36,7 +36,9 @@ This convenience command builds a **development** MSI with local provenance and 
 
 The channels have separate fixed UpgradeCodes and share one installation directory and COM registration. Only one channel can be installed. Within a channel, a higher MSI version upgrades the installation; older packages and different same-version rebuilds are blocked. Use the original MSI for **Repair** or **Change**.
 
-To switch channels, close SolidWorks and the handbook server, uninstall the current **BeamNG.cad** or **BeamNG.cad Development** app in Windows Settings, then install the other channel. Follow the same uninstall-first procedure for an intentional downgrade. Older CI packages labelled `0.0.1` used the release UpgradeCode; uninstall them before installing a development package. Saved settings, CAD projects, mods and separately installed tools are preserved.
+To switch channels, close SolidWorks and the handbook server, then run the destination MSI. Setup replaces the other channel in the same Windows Installer transaction and carries over the offline handbook selection. The two version sequences are independent, so the destination version can be lower, equal or higher. Early CI packages labelled `0.0.1` used the release UpgradeCode and count as release installs.
+
+Older installers, including the published v0.2.0 MSI, still require a manual uninstall when they are the destination. Uninstall first for a downgrade within the same channel. Saved settings, CAD projects, mods and separately installed tools are preserved.
 
 For unattended installation use `msiexec /i package.msi /qn`. To include the handbook, add `ADDLOCAL=Addin,Handbook`; interactive setup offers a feature tree. The optional handbook shortcut starts a read-only server on an available IPv4 loopback port. Its executable embeds the pages, search index and assets; closing its console stops it. Add-in Settings also exposes the launcher when installed.
 

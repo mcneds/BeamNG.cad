@@ -5,10 +5,11 @@
     <Upgrade Id="$(var.UpgradeCode)">
       <UpgradeVersion Minimum="$(var.Version)" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="yes" OnlyDetect="yes" Property="SAME_VERSION_FOUND" />
     </Upgrade>
+    <!-- Channel versions use unrelated counters. Replace any opposite-channel MSI
+         in the same rollback transaction as a normal major upgrade. -->
     <Upgrade Id="$(var.OtherUpgradeCode)">
-      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" OnlyDetect="yes" Property="OTHER_CHANNEL_FOUND" />
+      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" MigrateFeatures="yes" Property="OTHER_CHANNEL_FOUND" />
     </Upgrade>
-    <Launch Condition="Installed OR NOT OTHER_CHANNEL_FOUND" Message="Uninstall the other BeamNG.cad channel before switching between development and release builds." />
     <Launch Condition="Installed OR NOT SAME_VERSION_FOUND" Message="This BeamNG.cad version is already installed. Use its original installer for maintenance or choose a newer build." />
     <MediaTemplate EmbedCab="yes" />
     <UIRef Id="BeamngWixUI_FeatureTree" />
