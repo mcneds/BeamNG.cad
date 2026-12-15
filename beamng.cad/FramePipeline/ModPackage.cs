@@ -11,6 +11,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using BeamNG.Cad.Preparation;
+using BeamNG.Cad.Diagnostics;
 
 namespace BeamNG.Cad.FramePipeline
 {
@@ -120,8 +121,9 @@ namespace BeamNG.Cad.FramePipeline
             ArchivePath(receipt);
             var output=Path.Combine(outputRoot??Path.Combine(Path.GetDirectoryName(Path.GetFullPath(receipt)),".."),"mod-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8));
             output=Path.GetFullPath(output);
-            return Task.Run(()=>
+            return Task.Run(()=>DiagnosticLog.Observe(DiagnosticOperationKind.WorkerProcess, DiagnosticStage.CustomizePackage, operation =>
             {
+                var report = new WorkerProgress(progress, operation);
                 if(!File.Exists(python))throw new FileNotFoundException("Configure Python in Settings.",python);
                 var script=Path.Combine(Path.GetDirectoryName(typeof(ModPackage).Assembly.Location),"FramePipeline","build_static_frame.py");
                 var start=new ProcessStartInfo(python,"-X utf8 -E -s -u "+StaticFrameBuilder.Quote(script)+" --customize "+StaticFrameBuilder.Quote(receipt)+" --profile "+StaticFrameBuilder.Quote(profile)+" --output "+StaticFrameBuilder.Quote(output)+(project==null?"":" --project "+StaticFrameBuilder.Quote(project)))
@@ -129,18 +131,20 @@ namespace BeamNG.Cad.FramePipeline
                 BuildStorage.ConfigureScratch(start,Path.GetDirectoryName(output));
                 using(var process=new Process {StartInfo=start})
                 {
-                    process.OutputDataReceived+=(s,e)=> {if(e.Data!=null)progress?.Report(e.Data);};
+                    process.OutputDataReceived+=(s,e)=> {if(e.Data!=null)report.Report(e.Data);};
                     string lastError=null;
-                    process.ErrorDataReceived+=(s,e)=> {if(!string.IsNullOrWhiteSpace(e.Data)){lastError=e.Data;progress?.Report(e.Data);}};
+                    process.ErrorDataReceived+=(s,e)=> {if(!string.IsNullOrWhiteSpace(e.Data)){lastError=e.Data;report.Report(e.Data);}};
                     token.ThrowIfCancellationRequested();process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
                     using(token.Register(()=> {try{if(!process.HasExited)process.Kill();}catch(InvalidOperationException){}}))process.WaitForExit();
+                    operation?.ReturnCode(DiagnosticStage.WorkerExit, process.ExitCode);
                     if(token.IsCancellationRequested)
                         throw new OperationCanceledException("Revision cancelled. Check for partial output at "+output,token);
                     if(process.ExitCode!=0)throw new InvalidOperationException("customization_failed: "+
                         (lastError??"Review the worker log.")+" Check for partial output at "+output);
                 }
-                return Path.Combine(output,"static_frame_build.json");
-            },token);
+                operation?.Checkpoint(DiagnosticStage.CheckWorkerOutput);
+                return StaticFrameBuilder.RequireReceipt(output);
+            }),token);
         }
         public static string ImportImage(string source,string profilePath)
         {
