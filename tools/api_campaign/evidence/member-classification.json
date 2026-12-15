@@ -1,0 +1,216 @@
+{
+  "gate": "member-classification",
+  "decision": "passed",
+  "version": 1,
+  "base": "12981aeb4225722f1ba404dd8ef0643f42105426",
+  "run": "api-linked-20261215-011041-8a024dc3",
+  "assemblySha256": "6275a3bda0e6824ec1fc7ac3400b873541d6df6011adcd7fb7f36d8fe9a9a5ff",
+  "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+  "receiptSha256": {
+    "coilover.receipt.json": "8c7d9207e932593b4e69856eeb94fe313ca09f4ef08d307586293dbbc448b3d5",
+    "rack.receipt.json": "f7b2df001d87459ac171bf0eb0d1f1e13b4ad16a1e8641d468f95bec1bf78915",
+    "component.receipt.json": "8c7d9207e932593b4e69856eeb94fe313ca09f4ef08d307586293dbbc448b3d5"
+  },
+  "operations": {
+    "member.inspect": [
+      "moving-pieces-split-for-mates",
+      "set-up-coilover-parts-and-springs",
+      "classify-steering-rack-parts"
+    ],
+    "member.show": [
+      "zoom-to-selected-bodies"
+    ],
+    "member.assignDraft": [
+      "assign-to-selected-bodies"
+    ],
+    "member.save": [
+      "save-classifications"
+    ]
+  },
+  "checks": [
+    "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+    "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+    "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes."
+  ],
+  "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+  "navigationAndOwnership": {
+    "applicationRevision": "ef5c74fe442ae01ec05e73a335d575762e6edd92",
+    "base": "12981aeb4225722f1ba404dd8ef0643f42105426",
+    "run": "api-linked-20261215-014223-7e5ddcbc",
+    "assemblySha256": "5b86c00a3d3af2e858d0be1da0d8d7a13db8bca68cd2139c7ee1c64f514e742d",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "a87347b82c1d413085f35f8446dc988a93c554c2e6087f35779d15cf471d9e40",
+      "rack.receipt.json": "341cd6ba3e2350767a166959fa0358c1e8305ae91dce523b2ffc1c53d7948cf4",
+      "component.receipt.json": "a87347b82c1d413085f35f8446dc988a93c554c2e6087f35779d15cf471d9e40"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "Refused saved ownership of an unknown body and a second member owner outside the physical group. After first classification from an empty member list, checked both generated IDs and their body sets after reopen and after an unchanged save."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "navigation": {
+      "control": "open-suspension-setup",
+      "coverage": "interface",
+      "fixture": "tools/Test-FrameDocumentContext.ps1",
+      "checks": [
+        "Selected the requested spring owner from Components and opened the suspension tab from the wheel endpoint. Both preserved saved project bytes.",
+        "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
+      ]
+    }
+  },
+  "integratedFrameMoves": {
+    "applicationRevision": "b09e47e38793ea3b31251a3e07d0cc8fbb2275a8",
+    "base": "215a86ce461dc2e39e3e4d85698e733a1e4c411c",
+    "run": "api-linked-20261215-025136-97dba0c8",
+    "assemblySha256": "10dad69a77fa553782dab0769e9ff67fcd7a51656402c9830eb49fe1fd3c21ea",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "1e8eb6119b9700c6288af305aeda36e49a2b45d05f78a25860d6150c2682b3bb",
+      "rack.receipt.json": "4e0c55829c0adef082d6d281055346f456ed1aa9a493231ed88924be710bc028",
+      "component.receipt.json": "1e8eb6119b9700c6288af305aeda36e49a2b45d05f78a25860d6150c2682b3bb"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "Compiled command audit, typed dispatch and handbook help, component workspace and frame tests passed with the updated Frame and Tabs fixture."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "navigation": {
+      "control": "open-suspension-setup",
+      "coverage": "interface",
+      "fixture": "tools/Test-FrameDocumentContext.ps1",
+      "checks": [
+        "Selected the requested spring owner from Components and opened the suspension tab from the wheel endpoint. Both preserved saved project bytes.",
+        "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
+      ]
+    }
+  },
+  "memberOwnershipReview": {
+    "applicationRevision": "e2c5ed998bca01ecd88f6be6e59e88dd30716c0e",
+    "base": "8edd71395aee085b3470f7a3ebcd822d66a7a08a",
+    "run": "api-linked-20261215-032502-a4ed052e",
+    "assemblySha256": "92a2a1fa27c844e9b78be2926becabb33b51d1f43b6ed14d3f46765fe78f2956",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "0ed8946ccee32db1929c13e2122ccc35680bfdedc09d0362533bf44f5b3ed94b",
+      "rack.receipt.json": "c52882dcf0b80c1c77edb606976f38f362b67b5dbb2d06ab2f73bc9c09f03b02",
+      "component.receipt.json": "0ed8946ccee32db1929c13e2122ccc35680bfdedc09d0362533bf44f5b3ed94b"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "Required the saved member selections to resolve to the recorded body IDs on their owning occurrences at inspection, before save and at readback. Swapped member selections refused at inspection.",
+      "Compared project and backup bytes after refusing a dangling visual attachment, deleted port and shaft members and a retained member losing the body of its port or shaft datum. The production panel kept the refused draft visible and its saved receipt empty.",
+      "Both endpoint bindings of the affected joint required repair in the project and receipt. The unrelated resolved binding remained intact. Clearing a physical classification survived reload and a second save despite the same body's saved coilover appearance.",
+      "Registration-disabled build, compiled route audit and 115 typed factories passed. Verified Components, Frame and workspace controls on the private desktop."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "navigation": {
+      "control": "open-suspension-setup",
+      "coverage": "interface",
+      "fixture": "tools/Test-FrameDocumentContext.ps1",
+      "checks": [
+        "Selected the requested spring owner from Components and opened the suspension tab from the wheel endpoint. Both preserved saved project bytes.",
+        "The wheel link left the driveline draft clean. Readiness returned to the same unresolved socket. ResolveDraft handles independent save or discard decisions when edits are already pending."
+      ]
+    },
+    "originalReproduction": {
+      "applicationRevision": "b09e47e38793ea3b31251a3e07d0cc8fbb2275a8",
+      "run": "api-linked-20261215-032208-ba39b864",
+      "result": "The earlier managed build accepted swapped member picks, a dangling visual parent, removed endpoint and shaft members and transferred port and shaft bodies. Reloading a cleared body restored the coilover appearance kind."
+    }
+  },
+  "visualParentReview": {
+    "applicationRevision": "cf3292357edeb2982f555c0eb08434fcaa815cc0",
+    "base": "8edd71395aee085b3470f7a3ebcd822d66a7a08a",
+    "run": "api-linked-20261215-033245-513b63b9",
+    "assemblySha256": "f5f116707534faf3b1bd2772d35d7722ecd839a6b4ad9bd8d95b3321794448d9",
+    "fixture": "tools/api_campaign/Test-MovingMembers.ps1",
+    "receiptSha256": {
+      "coilover.receipt.json": "a10463f0ff3b23b740d1a225a3408a2f59c832dbcb1222f0b9a52cfa629cc048",
+      "rack.receipt.json": "945d5a4438b89212d8e8a97bb10f7939f6fd8f8dc976a7dbd228dd941812029a",
+      "component.receipt.json": "a10463f0ff3b23b740d1a225a3408a2f59c832dbcb1222f0b9a52cfa629cc048"
+    },
+    "operations": {
+      "member.inspect": [
+        "moving-pieces-split-for-mates",
+        "set-up-coilover-parts-and-springs",
+        "classify-steering-rack-parts"
+      ],
+      "member.show": [
+        "zoom-to-selected-bodies"
+      ],
+      "member.assignDraft": [
+        "assign-to-selected-bodies"
+      ],
+      "member.save": [
+        "save-classifications"
+      ]
+    },
+    "checks": [
+      "Managed assembly on an inactive Windows desktop, registration disabled. Restored the project before each component, spring and authored steering rack editor comparison. Checked three bodies, two existing member IDs, selected occurrence and zoom count. Compared the inspection, highlight, draft and save receipts from public client and production buttons.",
+      "Reopened each result and checked both body groups, member placement, project and backup digests, invalidated scan and affected binding and joint status. Draft edits did not write. Unchanged classification retained the scan.",
+      "Rejected stale project and changed CAD or configuration, unknown kinds, duplicate or missing body assignments, invalid owners and version, failed highlight, foreign body and a locked project. Retained earlier selection and file bytes.",
+      "The production panel and independent client both refused the first classification with a whole-parent visual child. The editor preserved the complete draft. The source project and backup stayed byte-identical. A separate assigned child kept its correct member ID when a body moved between two retained members."
+    ],
+    "nativePending": "Repeat Compare moving body classifications in tools/api_campaign/README.md on a disposable assembly. Live viewport, native split, mate resolution and physical motion require separate evidence.",
+    "originalReproduction": {
+      "applicationRevision": "e2c5ed998bca01ecd88f6be6e59e88dd30716c0e",
+      "run": "api-linked-20261215-033142-01b5701d",
+      "result": "The first classifications of a physical group left an existing visual-only child attached to the whole group, an unsupported result for component_representation.validate."
+    }
+  }
+}
