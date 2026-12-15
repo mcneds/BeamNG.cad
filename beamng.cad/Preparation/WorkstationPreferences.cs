@@ -54,7 +54,7 @@ namespace BeamNG.Cad.Preparation
         public static PreferenceReview Inspect(string path, bool currentUser = false, int version = 1)
         {
             RequireVersion(version);
-            if (currentUser ? path != null : !Absolute(path) || !path.EndsWith(".xml",StringComparison.OrdinalIgnoreCase) ||
+            if (currentUser ? path != null : !Absolute(path) || Directory.Exists(path) || !path.EndsWith(".xml",StringComparison.OrdinalIgnoreCase) ||
                 path.EndsWith(".projects.xml",StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("invalid_store: supply an absolute settings XML filename or explicitly select the current user with a null path.");
             try
@@ -85,7 +85,7 @@ namespace BeamNG.Cad.Preparation
             bool checkBuildDirectory = false, int version = 1)
         {
             RequireVersion(version);
-            if (review == null || changes == null || review.Owner.PreferencePath != review.Path)
+            if (review?.Owner == null || changes == null || review.Owner.PreferencePath != review.Path)
                 throw new ArgumentException("missing_review: inspect the preferences to edit and supply changed fields.");
             if (review.Owner.LoadError != null)
                 throw new InvalidDataException("invalid_settings: repair the preferences file before applying changes.");
@@ -115,7 +115,8 @@ namespace BeamNG.Cad.Preparation
                         error="Choose an existing executable.";
                     else if ((item.Key=="FrameSource" || item.Key=="HarnessProfile") && !Directory.Exists(value))
                         error="Choose an existing directory.";
-                    else if (item.Key=="FrameOutput" && File.Exists(value))
+                    else if (item.Key=="FrameOutput" && (File.Exists(value) ||
+                        string.Equals(System.IO.Path.GetFullPath(value),review.Path,StringComparison.OrdinalIgnoreCase)))
                         error="Choose a directory instead of a file.";
                     if (error != null) throw new ArgumentException("invalid_path: "+item.Key+". "+error,item.Key);
                     if (item.Key=="FrameOutput") value=System.IO.Path.GetFullPath(value);

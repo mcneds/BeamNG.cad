@@ -857,6 +857,8 @@ Prepare and calibrate the new structure before relying on its physical result.
 ## Apply workstation settings
 
 Use an absolute path to a separate settings XML file for automation tests.
+Choose a file path distinct from the build directory, even before the
+first save. A folder with an `.xml` suffix cannot hold the settings.
 To edit the active Windows profile, explicitly call
 `WorkstationPreferences.Inspect(null, currentUser: true)`.
 

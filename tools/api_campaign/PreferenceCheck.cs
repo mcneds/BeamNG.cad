@@ -179,6 +179,8 @@ public static class PreferenceCheck
         var change=new Dictionary<string,string>{{"GameDirectory",game},{"ModsDirectory",mods}};
         var before=Inventory(folder);
         Reject(()=>WorkstationPreferences.Inspect("relative.xml"),"invalid_store");
+        Require(typeof(PreferenceReview).GetConstructors().Length==0,"Review can be created without an owner");
+        Reject(()=>WorkstationPreferences.Apply(null,change),"missing_review");
         Reject(()=>WorkstationPreferences.Inspect(path+".projects.xml"),"invalid_store");
         Reject(()=>WorkstationPreferences.Inspect(path,true),"invalid_store");
         Reject(()=>WorkstationPreferences.Inspect(path,false,2),"unsupported_version");
@@ -220,7 +222,10 @@ public static class PreferenceCheck
         Reject(()=>WorkstationPreferences.Apply(WorkstationPreferences.Inspect(damaged),change),"invalid_settings");
         Require(before==Inventory(folder),"Replaced unknown preferences");
         var fresh=Path.Combine(folder,"other","settings.xml");
+        var directory=Directory.CreateDirectory(Path.Combine(folder,"directory.xml")).FullName;
+        Reject(()=>WorkstationPreferences.Inspect(directory),"invalid_store");
         var empty=WorkstationPreferences.Inspect(fresh);
+        Reject(()=>WorkstationPreferences.Apply(empty,new Dictionary<string,string>{{"FrameOutput",fresh}}),"invalid_path");
         Require(empty.Sha256==null && !Directory.Exists(Path.GetDirectoryName(fresh)),"Inspect created a store");
         var saved=WorkstationPreferences.Apply(empty,new Dictionary<string,string>{{"SaveBuildReports","true"}});
         Require(saved.PreviousSha256==null && saved.SavedSha256==Digest(fresh) && !File.Exists(fresh+".bak"),
