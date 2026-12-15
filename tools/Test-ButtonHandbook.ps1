@@ -123,6 +123,8 @@ $hints = @{
     'assign-to-selected-bodies'='selected rows'
     'classify-steering-rack-parts'='active configuration'
     'set-up-coilover-parts-and-springs'='generated spring geometry'
+    'apply-settings'='same field'
+    'choose-build-directory'='Check write access'
 }
 function Assert-Help([Windows.Forms.ButtonBase]$button, [string]$anchor) {
     $entry = $type.GetMethod('ForControl',$static).Invoke($null,@($button))
