@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "observed": "2026-12-15T02:05:29Z",
+  "observed": "2026-12-15T02:14:39Z",
   "next": "Compare moving-member inspection and classification across component, rack and spring entry points. Trace the 104 remaining planned controls. Retain live material, companion, CAD and Drive checks.",
   "nativeJob": {
     "status": "verified",
@@ -432,7 +432,7 @@
       "label": "Transfer selected bodies between Frame and fixed Tabs",
       "acceptance": "Compare both directions through Frame and a client. Refuse stale selections and revisions and protected bodies. Verify rollback of both files and backups after a late failure.",
       "evidence": "evidence/frame-move-bodies.json",
-      "evidenceSha256": "803a84e6e8c04d5506112ca2bb4541f7b6edd5cb05c80aed016c3b8ac23020ed"
+      "evidenceSha256": "c116dd2a93c8fa6e4b76718880eda26facad75641260436b4d769c2c3c5a846b"
     },
     {
       "id": "offline-experiments",
