@@ -6,9 +6,15 @@ Review physical properties against each body and mesh hash. Keep the source cent
 
 ## Next outcome
 
-Prepare and calibrate from reviewed neutral materials, keep the graph and fixture approval tied to the inputs, and generate with the production worker. Compare a fresh analytic control and the historical package separately. Verify that a shared seat edit preserves the rest of the generated vehicle across hosts. Keep runtime qualification separate.
+Prepare and calibrate from reviewed neutral materials, keep the graph and fixture approval tied to the inputs, and generate with the production worker. Compare a fresh analytic control and the historical package separately. Repeat the verified seat edit on the freshly generated vehicle in both hosts. Keep runtime qualification separate.
 
 ## Evidence and resumption
+
+After physical intake landed in [#167](https://github.com/mcneds/BeamNG.cad/pull/167) at `4f560399f7e718e861543c8a3651c7d8baebffe0`, both hosts still matched on 41 entries at each height. Only the seat default changed between heights. Keep the reviewed definition bytes unchanged for a camera-only edit. The [handbook walkthrough](../../../../website/src/content/docs/contributors/vehicle-workspace.md) and assignment controls now explain the difference between sharing a position and reflecting it. The Windows test found accessible descriptions on all eight assignment controls and resolved the short list in three batch actions.
+
+Repeated the cross-host check after [#163](https://github.com/mcneds/BeamNG.cad/pull/163) landed at `24a2f86d01b5dd075255907173174bfd39f40cf9`. The add-in loaded the shared controls assembly with COM registration disabled. Package contents still matched at both heights with the same displacement. The shared application, controls and standalone workspace builds each refused an injected SolidWorks interop reference. The guided example still resolved 70 requests from 46 rows.
+
+The [cross-host regression](procedure.md#cross-host-seat-regression) on the [#165](https://github.com/mcneds/BeamNG.cad/pull/165) base exposed a seat-only edit reordering fixed mounts through sorted definition keys. Preserve unchanged definition bytes. After the fix, the compiled add-in editor and standalone adapter produced identical contents across all 41 entries at both 400 and 650 mm on Windows. Between heights only the seat variable default changed. The packaged position moved [0, 0, 0.25] m against [0, 0, 0.25] m with one micrometre absolute tolerance per axis. All 16 capture edit tests passed. This exercises the synthetic Roadster without a native application. Repeat on a newly calibrated neutral vehicle before accepting generation parity.
 
 Review of [#167](https://github.com/mcneds/BeamNG.cad/pull/167) exposed a false pass with only 37 sites after removing the rack mounts. Intake now refuses missing rack or engine supports, a moving shaft also mounted to the frame, a coincident joint pair, excessive plunge, an unknown generation method and positive visual mass on an endpoint-only host. The same visual parent passed with zero excluded sheet mass. The complete example still produced 40 sites.
 
