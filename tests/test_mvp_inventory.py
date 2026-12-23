@@ -75,6 +75,14 @@ class MvpInventoryTests(unittest.TestCase):
         self.assertEqual(result['shaft_chain_review'][0]['sections'],['engine','shaft2'])
         self.assertEqual(result['shaft_chain_review'][0]['status'],'needs_reviewed_chain')
         self.assertTrue(any(r['id']=='shaft_carrier' and not r['required'] for r in result['roles']))
+    def test_generic_driveshaft_is_optional_before_any_shaft_is_bound(self):
+        project=self.project()
+        project['Driveline']=dict(version=3,devices=[],endpoints=[],shafts=[],connections=[])
+        roles={r['id']:r for r in inventory(project)['roles']}
+        self.assertEqual(roles['drive_shaft']['status'],'optional')
+        self.assertTrue(roles['drive_shaft']['repeatable'])
+        self.assertNotIn('front_propshaft',roles)
+        self.assertFalse(any(role.endswith('_halfshaft') for role in roles))
     def test_every_catalog_option_only_requests_defined_groups_and_links(self):
         import itertools
         from mvp_inventory import configuration

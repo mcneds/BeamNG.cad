@@ -256,8 +256,31 @@
       ]
     },
     {
+      "id": "gearbox",
+      "label": "Gearbox",
+      "representation": "bulk",
+      "generator": "Assign this CAD group to the gearbox devices in Driveline.",
+      "required": false,
+      "repeatable": true,
+      "hardpoints": []
+    },
+    {
+      "id": "rear_diff",
+      "label": "Rear differential",
+      "representation": "bulk",
+      "generator": "vehicle template prototype",
+      "required": true,
+      "repeatable": false,
+      "hardpoints": [
+        "mounts",
+        "input_axis",
+        "left_output_axis",
+        "right_output_axis"
+      ]
+    },
+    {
       "id": "rear_final_drive",
-      "label": "Rear differential + geared front output",
+      "label": "Combined rear drive housing (legacy)",
       "representation": "bulk",
       "generator": "vehicle template prototype",
       "required": true,
@@ -269,6 +292,15 @@
         "left_output_axis",
         "right_output_axis"
       ]
+    },
+    {
+      "id": "drive_shaft",
+      "label": "Driveshaft",
+      "representation": "bulk",
+      "generator": "Assign this CAD group to a fixed-axis shaft route or a suspension halfshaft in Driveline.",
+      "required": false,
+      "repeatable": true,
+      "hardpoints": []
     },
     {
       "id": "front_propshaft",
@@ -838,20 +870,6 @@
       ]
     },
     {
-      "id": "rear_diff",
-      "label": "Rear differential (rear drive)",
-      "representation": "bulk",
-      "generator": "vehicle template prototype",
-      "required": true,
-      "repeatable": false,
-      "hardpoints": [
-        "mounts",
-        "input_axis",
-        "left_output_axis",
-        "right_output_axis"
-      ]
-    },
-    {
       "id": "rl_upper_radius_rod",
       "label": "RL upper radius rod",
       "representation": "bulk",
@@ -902,6 +920,7 @@
   ],
   "mvp_base_roles": [
     "frame",
+    "drive_shaft",
     "panel",
     "accessory",
     "fl_wheel",

@@ -2,7 +2,7 @@
 import math
 import numpy as np
 import components as c
-from driveline import validate
+from driveline import FIXED_AXIS_SCOPE, FIXED_AXIS_VERSION, shaft_measurement, validate
 
 
 def owners(spec):
@@ -16,18 +16,74 @@ def ideal_declarations(spec, hub_owners):
     for shaft in spec['shafts']:
         if shaft.get('representation') != 'ideal':
             continue
+        measurement=shaft.get('measurement')
+        ordered=(shaft['a'],shaft['b'])
+        if measurement is not None and ports[ordered[0]]['type']=='wheel':
+            ordered=ordered[::-1]
         positions, parents = [], []
-        for end in (shaft['a'], shaft['b']):
+        for i,end in enumerate(ordered):
             site = end
             if site not in ports:
                 link = next(link for link in spec['connections'] if site in (link['a'], link['b']))
                 site = link['b'] if link['a'] == site else link['a']
             device = ports[site]
             parents.append(hub_owners[device['wheel']] if device['type']=='wheel' else device['component'])
-            positions.append(endpoints[end]['position'])
+            positions.append(measurement[('input','output')[i]] if measurement is not None else endpoints[end]['position'])
         result[shaft['component']] = dict(ideal_id=shaft['id'], parents=parents, inner=positions[0],
             outer=positions[1], plunge_m=shaft.get('half_travel_m',0.))
+        if measurement is not None:
+            result[shaft['component']]['measurement']=measurement
+            result[shaft['component']]['joins']=dict(zip(('input','output'),
+                (_join(positions[i],measurement['axis'],endpoints[end].get('position'),endpoints[end].get('axis')) for i,end in enumerate(ordered))))
     return result
+
+
+def fixed_axis_declarations(spec):
+    """Both centres of every section follow the same mounted upstream housing."""
+    if spec['version'] < FIXED_AXIS_VERSION:
+        return {}
+    data = validate(spec)
+    result = {}
+    for route in data['routes']:
+        source=data['devices'][route['source']]
+        host=source['component']
+        previous=next(p['endpoint'] for p in source['ports'] if p['direction']=='output' and p['index']==route['port'])
+        last=data['endpoints'][previous].get('position')
+        direction=data['endpoints'][previous].get('axis')
+        for key in route['shafts']:
+            shaft = data['shafts'][key]
+            if shaft['representation'] != 'fixed_axis':
+                continue
+            following=shaft['b'] if shaft['a']==previous else shaft['a']
+            measurement=shaft.get('measurement')
+            if measurement is None:
+                a,b=(data['endpoints'][end]['position'] for end in (previous,following))
+                inner_datum,outer_datum=previous,following
+                axis=np.asarray(b)-a
+            else:
+                measurement=shaft_measurement(measurement,key)
+                a,b,axis=(measurement[k] for k in ('input','output','axis'))
+                inner_datum,outer_datum=key+'_input_cap',key+'_output_cap'
+            result[shaft['component']] = dict(fixed_axis_id=key, parents=[host, host], inner=a, outer=b,
+                                              inner_datum=inner_datum, outer_datum=outer_datum, plunge_m=0.,
+                                              joins={'input':_join(a,axis,last,direction)})
+            if measurement is not None:
+                result[shaft['component']]['measurement']=measurement
+            if key==route['shafts'][-1]:
+                target=data['endpoints'][following]
+                result[shaft['component']]['joins']['output']=_join(b,axis,target.get('position'),target.get('axis'))
+            previous,last,direction=following,b,axis
+    return result
+
+
+def _join(centre,axis,other_centre,other_axis):
+    report={}
+    if other_centre is not None:
+        report['gap_m']=float(np.linalg.norm(np.asarray(centre)-other_centre))
+    if other_axis is not None:
+        dot=float(np.asarray(axis)@other_axis)/(np.linalg.norm(axis)*np.linalg.norm(other_axis))
+        report['angle_deg']=math.degrees(math.acos(np.clip(abs(dot),0.,1.)))
+    return report
 
 
 def prepare(spec, graph):
@@ -43,7 +99,7 @@ def prepare(spec, graph):
     node = {e: 'driveline_'+root(e) for e in endpoints}
     rails = []; required = {}
     for s in spec['shafts']:
-        if s.get('representation') == 'ideal': continue
+        if s.get('representation', 'detailed') != 'detailed': continue
         key = s.get('member') or s['component']
         required[key] = {node[e]: np.array(endpoints[e]['position']) for e in (s['a'], s['b'])}
     # Sliding interfaces connect real, separately owned CAD members. Three
@@ -83,7 +139,7 @@ def generate(spec, graph, project, meshes, bindings, supports):
     node = prep['node']; components = {v['Id']: v for v in project['Components']}; partitioned = {}
     section_contracts = []
     for s in sorted(spec['shafts'], key=lambda v: v['id']):
-        if s.get('representation') == 'ideal': continue
+        if s.get('representation', 'detailed') != 'detailed': continue
         key = s.get('member') or s['component']; logical = components[s['component']]
         comp = member_component(project, logical['Id'], s['member']) if s.get('member') else logical
         if key in graph.groups: raise ValueError(s['id']+': shaft body already has a physical representation')
@@ -142,8 +198,11 @@ def generate(spec, graph, project, meshes, bindings, supports):
     for rail in prep['rails']:
         graph.part.setdefault('rails', {})[rail['id']] = {'links:':[rail['a'],rail['b']], 'looped':False, 'capped':True}
         graph.part.setdefault('slidenodes', [['id:','railName']]).append([rail['slider'],rail['id'],dict(attached=True,fixToRail=True,tolerance=0,spring=2e6,strength=1e30,capStrength=1e30)])
+    scope = (FIXED_AXIS_SCOPE+' Spin animation, Cardan phasing and calibrated torsional fracture are outside the model.'
+             if spec['version']==FIXED_AXIS_VERSION else
+             'Positional articulation and explicit axial travel; no spin animation, Cardan phasing or calibrated torsional fracture.')
     graph.driveline_physics = dict(sections=section_contracts, joints=joints, rails=prep['rails'],
-        qualification='diagnostic', limitations=['Positional articulation and explicit axial travel; no spin animation, Cardan phasing or calibrated torsional fracture.'])
+        qualification='diagnostic', limitations=[scope])
     return graph.driveline_physics
 
 
@@ -169,7 +228,7 @@ def housing_points(spec, owner, mounts=()):
     """Required axis sites for moment fitting, never additional frame mounts."""
     points={}
     needed=None
-    if spec.get('version')==2:
+    if spec.get('version',1)>=2:
         needed=set()
         data=validate(spec)
         for d in spec['devices']:
@@ -206,19 +265,37 @@ def configure(part, contract, wheel_inertias, reaction_inertias, parameters):
         if row[2] in children: children[row[2]].append(name)
     for names in children.values(): names.sort()
     cumulative={}; mobility={}; max_ratio={}
+    # The native inertia API visits children in device-name order. Actual torque
+    # and angular velocity use the declared output port, independently of names.
+    clutch_weights={}
     def visit(name):
         row=rows[name]; opts=part.get(name,row[4]); kind=row[0]; ratio=float(opts.get('gearRatio',1))
         for child in children[name]:visit(child)
         wheel=opts.get('connectedWheel')
         if wheel:
             native=wheel_inertias[wheel]; inverse=1/native+1/reaction_inertias[wheel]; maximum=1.
+            output_weights={wheel:1.}
         else:
             native=sum(cumulative[c] for c in children[name]); inverse=sum(mobility[c] for c in children[name]); maximum=max((max_ratio[c] for c in children[name]),default=1.)
+            by_port={rows[c][3]:c for c in children[name]}
+            if kind=='differential':
+                # differential.lua uses the same fractions in inputAV and wheel torque.
+                fraction=float(opts.get('diffTorqueSplit',.5))
+                output_weights={w:share*weight for port,share in ((1,fraction),(2,1.-fraction))
+                                for w,weight in clutch_weights[by_port[port]].items()}
+            elif children[name]:
+                # splitShaft.lua sends incremental parent torque to the primary;
+                # its independently calculated lock torque transfers load across outputs.
+                port=int(opts.get('primaryOutputID',1)) if kind=='splitShaft' else 1
+                output_weights=clutch_weights[by_port[port]]
+            else:
+                output_weights={}
         if kind=='splitShaft':
             if len(children[name])!=2:raise ValueError(name+': locked splitter needs both outputs')
             primary=int(opts.get('primaryOutputID',1))-1;native=cumulative[children[name][primary]]
             contract['devices'][name]['inertiaChildren']=children[name]
         if kind=='cvtGearbox':ratio=float(opts['maxGearRatio'])
+        clutch_weights[name]={w:ratio*weight for w,weight in output_weights.items()}
         cumulative[name]=native/ratio**2;mobility[name]=inverse*ratio**2;max_ratio[name]=maximum*abs(ratio)
     visit('mainEngine')
     budgets={}
@@ -239,7 +316,16 @@ def configure(part, contract, wheel_inertias, reaction_inertias, parameters):
             expected=dict(parkLockSpring=spring,parkLockDamp=damp)
         else:
             omega,z=tuning('clutch' if kind=='centrifugalClutch' else 'carrier')
-            inverse=mobility[name]+(1/engine_inertia if kind=='centrifugalClutch' else 0);effective=1/inverse
+            inverse=mobility[name]
+            if kind=='centrifugalClutch':
+                weights=clutch_weights[name]
+                # Independent wheel rotors store energy individually. Allow complete
+                # correlation between housing reactions as a conservative upper bound,
+                # including wheel ports that act on the same three housing nodes.
+                spin=sum(weight**2/wheel_inertias[w] for w,weight in weights.items())
+                recoil=sum(abs(weight)/math.sqrt(reaction_inertias[w]) for w,weight in weights.items())**2
+                inverse=1/engine_inertia+spin+recoil
+            effective=1/inverse
             tangent=effective*omega**2;damp=2*z*effective*omega
             if kind=='centrifugalClutch':
                 if row[2]!='mainEngine':raise ValueError(name+': native centrifugal clutch must connect directly to the combustion engine')
@@ -250,4 +336,7 @@ def configure(part, contract, wheel_inertias, reaction_inertias, parameters):
             opts.update(lockSpring=spring,lockDampRatio=damp/math.sqrt(spring*native));expected=dict(lockSpring=spring,lockDamp=damp)
         budgets[name]=dict(effective_inertia_kg_m2=effective,native_inertia_kg_m2=native,
             expected=expected,step_seconds=.0005,step_eigenvalue=(.0005**2*effective*omega**2+2*.0005*damp)/effective)
+        if kind=='centrifugalClutch':
+            budgets[name].update(wheel_torque_per_input_torque=weights,
+                wheel_inverse_inertia=spin,housing_inverse_inertia_upper_bound=recoil)
     contract['coupling_budgets']=budgets

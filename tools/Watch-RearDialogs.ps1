@@ -1,5 +1,8 @@
 param([int]$Seconds=180,[int]$SolidWorksProcessId=36872)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 Add-Type @'
 using System;using System.Text;using System.Collections.Generic;using System.Runtime.InteropServices;
 public class RearDialogWatcher {
@@ -16,3 +19,4 @@ public class RearDialogWatcher {
 '@
 $deadline=[DateTime]::UtcNow.AddSeconds($Seconds)
 do { [RearDialogWatcher]::Scan($SolidWorksProcessId); Start-Sleep -Seconds 2 } while([DateTime]::UtcNow -lt $deadline)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

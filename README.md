@@ -29,13 +29,13 @@ npm run dev
 Open the printed local address. For production search, run `npm run build` then `npm run preview`.
 
 - [Start here](website/src/content/docs/start/overview.md)
-- [Install the add-in](website/src/content/docs/start/install.md)
+- [Install the add-in and optional offline handbook](website/src/content/docs/start/install.md) with the x64 MSI from [GitHub Releases](https://github.com/mcneds/BeamNG.cad/releases).
 - [Your first CAD vehicle](website/src/content/docs/start/first-vehicle.md)
 - [How the pipeline works](website/src/content/docs/concepts/pipeline.mdx)
 - [Capabilities and qualification limits](website/src/content/docs/start/capabilities.md)
 - [Deploy to your Cloudflare domain](website/src/content/docs/contributors/deployment.md)
 
-The site is ready for Cloudflare Pages deployment. Only four selected milestone summaries are public. The original documentation archive in `docs/archive/` and full experiment evidence remain local and are excluded from Git.
+The site is ready for Cloudflare Pages deployment. Only selected milestone summaries are public. The original documentation archive in `docs/archive/` and full experiment evidence remain local and are excluded from Git.
 
 ## Preparing a GitHub checkout
 
@@ -62,7 +62,7 @@ From the project root:
 dotnet build beamng.cad.slnx -c Debug -p:XCadRegDll=false
 ```
 
-The application targets .NET Framework 4.7.2, C# 8 and xCAD 0.8.0. First registration requires an administrator build without `XCadRegDll=false`; see the installation guide. Keep dependencies and the copied `FramePipeline` directory beside the DLL and restart SolidWorks after replacing it.
+The application targets .NET Framework 4.7.2, C# 8 and xCAD 0.8.0. The Windows installer handles registration for packaged releases. For a developer checkout, follow the registration steps in the installation guide. Keep dependencies and the copied `FramePipeline` directory beside the DLL and restart SolidWorks after replacing it.
 
 ## Validation
 

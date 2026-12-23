@@ -1,7 +1,19 @@
 # Working in BeamNG.cad
 
+## Concurrent work
+
+- For development, reviews and goal continuations, check the shared project board when available, even if the task never mentions other agents. Use the `agent-board` skill to declare scope, read relevant handoffs and recheck ownership before changing shared contracts, using native resources or integrating changes. Keep working on independent tasks during a conflict. Leave necessary handoffs and release presence when done.
+- The portable board lives in `agent-board/` under the Git common directory (`git rev-parse --path-format=absolute --git-common-dir`). An independent clone can link to that same board. On a PC without the skill, the board folder contains the portable client `agent_board.py` and the optional per-user setup `install.py`. Review local tools before use. Keep chat data and local links outside the index. If the board is unavailable, avoid creating another copy.
+
+## Environment recovery
+
+- When a shell, tool, drive or shared service fails, diagnose it and coordinate recovery on the board before stopping. Check `status` and read the relevant `env-<component>` topic on startup, resume and failure. Open it if needed. Post the sanitized symptom, affected scope, checks tried, next action and any specific help needed. A working peer who sees an unresolved incident should offer a concrete check or take the lead if nobody is handling it.
+- Start safe checks immediately, even when alone. Count only a current acknowledgement with an action and next update as a commitment. Presence can linger for 15 minutes. Never wait for an absent peer, a stale claim or an unanswered request. If a peer drops out or misses an update, recheck status and actual resource use, announce the takeover and continue authorized recovery. Respect live jobs, ownership and permission boundaries.
+- If the shell cannot reach the board, try another permitted route to the same board. Continue independent work, retry on recovery and post the missing handoff then. Never create a second board. Verify the original operation in the affected environment, report the result and resume the task. If all authorized routes fail, report the exact blocker and the smallest intervention needed.
+
 ## File references in Rider chat
 
+- Link a local video directly to its file in Rider, including recordings in external run directories. Use the local-path fallback below if Rider cannot open it. Start a preview server only when the user asks for web playback or hosting.
 - For a file in the open project, use its exact filename as the Markdown link label and its verified absolute path as the destination. Use forward slashes and enclose paths containing spaces in angle brackets, for example `[report.md](<H:/Example Project/docs/report.md>)`. Put line numbers in the surrounding text. Keep the actual link outside backticks.
 - Before linking a generated file, check whether Rider can find that specific path. For a missing repository file, add the exact solution-relative path to `UserContentModel/explicitIncludes` in Rider's local `.idea/.idea.beamng.cad/.idea/indexLayout.xml` and recheck. For external evidence, attach the smallest relevant output folder when practical. Preserve existing index settings and avoid indexing entire development, cache or profile trees for one link. Use shared Solution Items only for maintained files that belong in the solution.
 - Open local HTML deliverables (`.html` and `.htm`) in the default browser. Open HTML source in Rider when requested. For other requested local files and images, open a Rider editor tab. If a Rider link fails, use `open_file_in_editor` and verify the selected tab.
@@ -13,6 +25,7 @@
 - Before ending a turn, check the requested outcome against the available evidence. If another authorized step can advance it, take that step. Ask only when a required decision, permission, or missing input prevents progress, and finish independent work first. Report the specific blocker and what would resolve it.
 - For the Mochi verification campaign, resume from the latest recorded evidence and use the acceptance criteria in [the campaign protocol](tools/mochi_campaign/protocol.json) and the applicable [verification procedure](tools/mochi_campaign/README.md). Carry a result through recording, reduction, and scoring before closing that check. Keep the campaign baseline and existing evidence intact, and record any unresolved check with the evidence needed to close it.
 - At the start of each Mochi campaign turn, including automatic goal continuations, apply [mochi-campaign-realignment](.agents/skills/mochi-campaign-realignment/SKILL.md). Maintain the campaign’s [one-line key insights](tools/mochi_campaign/key-insights.md) as evidence changes.
+- Use [transient-error-analysis](.agents/skills/transient-error-analysis/SKILL.md) to explain vehicle or component motion over time, compare a response with footage or a reference, or investigate an unexplained dynamic gate failure, near miss or regression. Apply it when the discrepancy first appears, even mid-task or on a passing run. Skip routine status reports, static checks and recording failures without usable samples.
 
 ## Routing campaign work
 
@@ -54,6 +67,7 @@
 
 ## Documentation and visual explanations
 
+- For engineering videos, use the [content creation skill](.agents/skills/content-creation/SKILL.md) and its [production tools](tools/content_creation/README.md) for CAD animations, synchronized footage, paced recording and narrated exports.
 - Keep Astro Starlight and its standard content structure. Prefer Markdown for prose, MDX for embedded components, and small customizations that remain straightforward to maintain.
 - Explain concrete inputs, transformations, outputs and limitations. Avoid filler and elaborate interactions for simple facts such as coordinate conversion.
 - Prioritize useful visuals of alpha wrapping, graph construction, calibration and mate compilation. Use actual assembly geometry and solver/compiler outputs when available. Label schematics, illustrative calculations and hypothetical edits explicitly.
@@ -77,6 +91,7 @@
 - BeamNG.tech and BeamNGpy are optional, development-only verification tools. Keep their licenses, paths, imports, dependencies, and launch options in isolated development tooling and profiles. The SolidWorks add-in, generators, generated JBeam and mods, and supported BeamNG.drive runtime must work without either tool. A headless or no-GPU Tech recording can satisfy a Drive physics check at Drive's standard rate using Drive-supported behavior once the tested mode and scored channels have demonstrated parity. Record the actual runtime and cite the matching comparison. See [native test execution](tools/mochi_campaign/native-testing.md) for reuse, parallel jobs and qualification.
 
 - On Windows machines with `BEAMNG_CAD_DEV_ROOT` configured, start each build, dependency install, or native experiment in the same PowerShell invocation as `. .\tools\Enter-DevelopmentStorage.ps1 -RunName <task>`. Use `$env:BEAMNG_CAD_RUN_ROOT` for generated packages, test output and an explicit BeamNG profile (`profile` under the run). The launcher sets tool caches and temporary paths and checks free space. Pass `-ScratchRoot $env:TEMP` to `tools/Test-All.ps1` when running the combined suite.
+- Keep automated test windows off the interactive Windows desktop across checkouts. When using a pinned harness that predates the background desktop launcher, or a custom runner that starts BeamNG directly, wrap the whole test command with [the background desktop launcher](dependencies/cad-calibration/Test%20Harness/frame_harness/background_desktop.py) from a current checkout. Keep the original working directory and test inputs. Use the interactive desktop for requested manual review. See [the pinned checkout example](tools/mochi_campaign/native-testing.md#running-from-a-pinned-checkout).
 - Keep one run directory per experiment, and keep source CAD, saved projects, installed vehicles, and historical evidence in their existing locations. Put new disposable work inside the configured development root. If the drive is unavailable or full, stop the write-heavy job and report the path. Reuse the repository toolchain and fixture inputs before provisioning another environment or staging another copy.
 
 For routine add-in compilation, disable COM registration:

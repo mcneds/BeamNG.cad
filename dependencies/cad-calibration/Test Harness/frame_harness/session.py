@@ -1,4 +1,5 @@
 """Exclusive, process-owned Drive session shared by a batch of test jobs."""
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import shutil
@@ -12,10 +13,11 @@ from .progress import emit
 from .capture import usable_capture
 from .storage import check_development_paths
 from .profile_artifacts import ProfileArtifacts
+from .background_desktop import BackgroundDesktop
 
 
 class DriveSession:
-    def __init__(self, project, kind='frame', cancel=None, *, no_ui=False):
+    def __init__(self, project, kind='frame', cancel=None, *, no_ui=False, show_window=False):
         self.project=project; self.kind=kind; self.cancel=cancel
         self.no_ui=no_ui
         self.id=uuid.uuid4().hex; self.process=None; self.log=None; self.lock=None; self.log_offsets={}
@@ -25,6 +27,9 @@ class DriveSession:
         self.artifacts=None
         self.last_timings={}
         self.visible_for_evidence=kind=='vehicle'
+        self.show_window = show_window
+        self.desktop = None
+        self.launch_resources = ExitStack()
 
     def __enter__(self):
         from .runner import exclusive_userpath, prepare_userpath
@@ -96,8 +101,13 @@ class DriveSession:
         self.close_process()
         raise RuntimeError('Previous vehicle did not retire; owned session closed')
 
+    @property
+    def use_background_desktop(self):
+        return os.name == 'nt' and not self.show_window and os.environ.get('BEAMNG_CAD_SHOW_TEST_WINDOWS') != '1'
+
     def launch_options(self):
-        return ['-noui'] if self.no_ui else []
+        # The web UI does not become ready on a noninteractive window station.
+        return ['-noui'] if self.no_ui or self.use_background_desktop else []
 
     def start(self, run):
         if self.process is not None: return
@@ -108,14 +118,24 @@ class DriveSession:
               "extensions.addModulePath('/mods/unpacked/"+self.namespace+"/lua/ge/extensions/');extensions.load('"+self.kind+"harness/bridge')"]
         temporary=self.project.userpath.resolve()/'temp'; temporary.mkdir(exist_ok=True)
         options={'env':os.environ|{'TEMP':str(temporary),'TMP':str(temporary),'TMPDIR':str(temporary)}}
-        if os.name=='nt':
-            startup=subprocess.STARTUPINFO(); startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
-            # Rendered evidence needs a visible, non-activating window.
-            startup.wShowWindow=4 if self.visible_for_evidence else 0
-            options['startupinfo']=startup
         self.log=(run/('session-'+self.id+'.log')).open('w',encoding='utf-8')
-        self.process=subprocess.Popen(argv,cwd=self.project.game,stdout=self.log,stderr=subprocess.STDOUT,**options)
+        use_background_desktop = self.use_background_desktop
+        if use_background_desktop:
+            if self.desktop is None:
+                self.desktop = self.launch_resources.enter_context(BackgroundDesktop())
+            self.process = self.desktop.launch(argv, cwd=self.project.game, stdout=self.log, **options)
+        else:
+            if os.name == 'nt':
+                startup = subprocess.STARTUPINFO()
+                startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startup.wShowWindow = 4 if self.show_window or self.visible_for_evidence else 0
+                options['startupinfo'] = startup
+            self.process = subprocess.Popen(
+                argv, cwd=self.project.game, stdout=self.log, stderr=subprocess.STDOUT, **options,
+            )
         self.launch={'argv':argv,'pid':self.process.pid,'session_id':self.id}
+        if use_background_desktop:
+            self.launch['windows_desktop'] = self.desktop.name
 
     def execute(self, job, run, output, capture=True):
         from .runner import read_json
@@ -250,4 +270,8 @@ class DriveSession:
                     raise
                 warnings.warn(f'Profile cleanup pending for {self.project.userpath}: {error}')
         finally:
-            if self.lock: self.lock.__exit__(*exc); self.lock=None
+            try:
+                self.launch_resources.close()
+                self.desktop = None
+            finally:
+                if self.lock: self.lock.__exit__(*exc); self.lock=None

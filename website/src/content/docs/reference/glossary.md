@@ -8,7 +8,9 @@ sidebar:
 | Term | Meaning here |
 | --- | --- |
 | Body | One native solid or surface body within a CAD part instance |
-| Component / owner | The project group responsible for geometry and physical mass |
+| SolidWorks component | An instance of a part or subassembly in the CAD assembly |
+| CAD group | A named entry in the beamng.cad project. A physical group owns the bodies assigned to it and accounts for their mass. |
+| Role | The job a CAD group has in the vehicle, such as a left front upright or a body panel. The CAD checklist shows which roles the selected layout requires. |
 | Persistent reference | Native identity used to resolve saved CAD selections after reopening |
 | Companion assembly | Separate working assembly for reference/mate authoring |
 | Hardpoint | Explicit location required by a mechanism or mounting definition |

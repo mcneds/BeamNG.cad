@@ -59,11 +59,16 @@ def tangent(compiled, snapshot=None):
         direction /= length
         damp = 0 if beam.get('damp_cutoff_hz', 0) else beam['damp']
         add([a, b], [-direction, direction], beam['spring'], damp)
-    # Broken consecutive support beams also disable native angular constraints.
+    # Earlier recordings only captured support beams. Read native breakage
+    # when available so a bar that failed independently cannot re-enter the fit.
+    broken_bars = set(snapshot['broken_torsions']) if snapshot and 'broken_torsions' in snapshot else None
     broken_pairs = {frozenset((b['a'], b['b'])) for b in compiled['beams'] if b['cid'] in broken}
     for bar in compiled.get('torsionbars', []):
         ids = [by_name[n] for n in bar[:4]]
-        if any(frozenset((a, b)) in broken_pairs for a, b in zip(ids, ids[1:])):
+        if broken_bars is not None and 'cid' in bar[4]:
+            if bar[4]['cid'] in broken_bars:
+                continue
+        elif any(frozenset((a, b)) in broken_pairs for a, b in zip(ids, ids[1:])):
             continue
         add(ids, gradient(points[ids]), bar[4]['spring'], bar[4]['damp'])
     matrix = coo_matrix((values, (rows, cols)), shape=(count * 3, column)).tocsr()
@@ -103,6 +108,9 @@ def summarize(run):
         if obstacle['job_id'] != job['id']:
             raise ValueError('Obstacle identity mismatch')
         result['obstacle'] = obstacle
+    if 'peak_kinetic_energy_j' in data.dtype.names:
+        result['peak_kinetic_energy_j'] = float(data['peak_kinetic_energy_j'][-1])
+        result['final_kinetic_energy_j'] = float(data['kinetic_energy_j'][-1])
     log = (run / 'beamng.log').read_text(errors='replace') if (run / 'beamng.log').exists() else ''
     result['native_instability_messages'] = [line for line in log.splitlines() if 'Instability detected' in line]
     # Completion alone is deliberately not called a pass: a damaged or floppy

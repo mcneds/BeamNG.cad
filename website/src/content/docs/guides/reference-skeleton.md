@@ -13,7 +13,7 @@ The front view therefore shows vehicle left on the screen's right. Choose
 view. The front three-quarter view looks down from above; changing view never
 swaps role names or assignments.
 
-Open **Joints → Connection guide**, or use
+Open **Joints** to see the guide above the editor, or use
 **Locate on reference skeleton** beside the CAD assignment's role picker. The
 searchable request list includes the applied configuration's hardpoints and
 their assignment/review status. Selecting a request shows its labelled example
@@ -23,16 +23,18 @@ point. Browsing the reference does not change the assignment.
 - Select a hardpoint request to show its orange marker and label. Wheel
   axes use two declared points. Separate housing/panel mounts appear as separate
   points. The guide is illustrative; capture the corresponding point on your CAD.
-- Right-drag to orbit, use the mouse wheel to zoom, or choose **Top**, **Front**
-  or **Side**. **Focus part** frames a small component; **Reset view** restores
-  the whole vehicle. Coordinates use BeamNG metres: +X left, -Y front, +Z up.
-- The guide matches the primary trailing-arm/AWD, alternate rear-wishbone/RWD,
-  or optional trailing-arm/radius-rod/toe-link AWD configuration. The latter has
-  three focused native tests; older archived configurations also have driving-test evidence. Those results apply only to their recorded builds.
-  Other combinations explicitly show no tested reference.
-  Some requests, such as the engine bearing axis or a separate caliper mount,
-  were not geometrically declared in the synthetic MVP. They say **not located**
-  rather than receiving invented coordinates. They still need your CAD input.
+- Right-drag to orbit or use the mouse wheel to zoom. Use **View** for camera
+  presets and **Focus part**, **Fit view** to frame the current selection, and
+  **Details** for the legend and example coordinates. Drag the divider to
+  resize the guide.
+- The guide includes the primary trailing-arm, rear-wishbone,
+  trailing-arm/radius-rod/toe-link, and chassis-ball rear layouts. The
+  chassis-ball example uses native exports of the synthetic CAD fixture.
+  If the drivetrain differs from the matching example, the guide shows the
+  frame and suspension only. Unsupported suspension layouts show an empty guide.
+  A request marked **not located** has no coordinates in the example
+  assembly. For example, capture the engine bearing axis or a separate caliper
+  mount from your own CAD when the guide has no marker.
 
 ![Reference skeleton with the rear-left trailing-arm pivot highlighted](/assets/reference-skeleton.png)
 

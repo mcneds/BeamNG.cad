@@ -11,7 +11,8 @@ namespace BeamNG.Cad.Preparation
         // Assembly-context persistent references include their document context.
         // Recapture them from the clone; resolving an old reference while both
         // documents are open can return the old document's component/body.
-        private void RebaseReferences(ModelDoc2 previous,ModelDoc2 revised,VehicleProject output)
+        private void RebaseReferences(ModelDoc2 previous, ModelDoc2 revised, VehicleProject output,
+            IReadOnlyDictionary<string,string> relocated = null)
         {
             var oldInstances=(((AssemblyDoc)previous).GetComponents(false) as object[]??Array.Empty<object>()).Cast<Component2>().ToArray();
             var newInstances=(((AssemblyDoc)revised).GetComponents(false) as object[]??Array.Empty<object>()).Cast<Component2>().ToArray();
@@ -20,7 +21,10 @@ namespace BeamNG.Cad.Preparation
             foreach(var old in oldInstances)
             {
                 var name=old.Name2;var path=old.GetPathName();
+                if(relocated!=null&&relocated.TryGetValue(path,out var privatePath))path=privatePath;
                 var match=newIdentities.SingleOrDefault(c=>c.Name==name&&ComponentAssignments.SameDocument(c.Path,path));
+                if(match==null&&relocated!=null)
+                    match=newIdentities.SingleOrDefault(c=>c.Component.GetID()==old.GetID()&&ComponentAssignments.SameDocument(c.Path,path));
                 if(match==null)throw new InvalidOperationException("Could not identify copied companion instance: "+name);
                 instances.Add(Reference(previous,old),match.Component);
             }
@@ -50,16 +54,23 @@ namespace BeamNG.Cad.Preparation
             {
                     var c=snapshot.Component;var oldBodies=snapshot.Bodies;
                     var refs=new List<SelectionReference>();
+                    var previousKeys=new List<string>();
                     foreach(var pair in oldBodies)
                     {
                         var key=Reference(previous,pair.Item1);var name=pair.Item2.Name;var bodies=bodiesFor(key);
                         if(!bodies.TryGetValue(name,out var body))throw new InvalidOperationException("Copied companion body is unavailable: "+name);
                         var saved=new SelectionReference {Kind="body",Name=c.Name+" / "+name,ComponentReference=copiedReferences[key],Reference=Reference(revised,body)};
-                        refs.Add(saved);bodyMap[key+"|"+Reference(previous,pair.Item2)]=saved;
+                        var previousKey=key+"|"+Reference(previous,pair.Item2);
+                        refs.Add(saved);bodyMap[previousKey]=saved;previousKeys.Add(previousKey);
                     }
                     var config=revised.ConfigurationManager.ActiveConfiguration.Name;
                     var ids=after.BodyIds(new FrameAssignment {Configuration=config,Selections=refs});
-                    if(snapshot.Name=="cad"){c.Selections=refs;c.BodyIds=ids;c.Configuration=config;}
+                    if(snapshot.Name=="cad")
+                    {
+                        CoiloverMassMaterial.RemapCopiedBodies(c,previousKeys,ids);
+                        WheelBodyRole.RemapCopiedBodies(c,previousKeys,ids);
+                        c.Selections=refs;c.BodyIds=ids;c.Configuration=config;
+                    }
                     else if(snapshot.Name=="appearance"){c.AppearanceSelections=refs;c.AppearanceConfiguration=config;}
                     else {var piece=c.AppearanceCoilover.Pieces.Single(p=>"coilover:"+p.Kind==snapshot.Name);piece.Selections=refs;piece.BodyIds=ids;piece.Configuration=config;}
             }
@@ -108,6 +119,9 @@ namespace BeamNG.Cad.Preparation
                 }
                 catch {anchor.Status="needs_repair";}
             }
+            foreach(var component in output.Components)
+                RebaseCoiloverProcedure(component.AppearanceCoilover?.Procedure,previous,revised,instances,
+                    saved=>RebaseCoiloverSelection(previous,revised,instances,saved));
             Activate(revised);
         }
         private static void CanonicalReferences(ModelDoc2 document,VehicleProject project)

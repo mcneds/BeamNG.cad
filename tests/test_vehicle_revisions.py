@@ -29,6 +29,28 @@ class RevisionTests(unittest.TestCase):
         write_stl(self.root/'cad/sheet.stl',np.array([[[0,0,0],[2,0,0],[0,2,0]]]))
         (self.root/'cad/geometry.json').write_text(json.dumps({'Meshes':[{'Id':'different_name','BodyKind':'surface','File':'sheet.stl'}]}))
     def tearDown(self):self.temp.cleanup()
+    def test_fixed_rack_appearance_revision_keeps_housing_and_slider_separate(self):
+        component=self.project['Components'][0]
+        component.update(Id='rack',MvpRole='steering_rack')
+        _,manifest,assets,_=r.load_baseline(self.project['LastBuildReceipt'])
+        manifest.update(component_parts={'rack':'fixture_aaaaaaaa'},component_meshes={'rack':['old']},
+                        steering_contract=dict(component='rack',fixed_housing_member='h',housing_nodes=['0','1','2'],
+                            housing_body_ids=['case'],slider_body_ids=['bar'],slider_group='slider_structure'))
+        path=self.root/'cad/geometry.json'
+        path.write_text(json.dumps(dict(Meshes=[dict(Id=body,File='sheet.stl') for body in ('bar','case')])))
+        baseline=self.root/'fixed-rack'
+        r.package_revision(baseline,self.project,manifest,assets,{},self.project['LastBuildReceipt'],'Fixture rack physics')
+        self.project['LastBuildReceipt']=str(baseline/'static_frame_build.json')
+        before=r.load_baseline(self.project['LastBuildReceipt'])[3]
+        output=self.root/'rack-appearance'
+        r.replace_appearance(self.project,['rack'],output)
+        _,updated,assets,after=r.load_baseline(output/'static_frame_build.json')
+        self.assertEqual(after,before)
+        part=json.loads(assets['vehicles/fixture_aaaaaaaa/fixture_aaaaaaaa.jbeam'])['fixture_aaaaaaaa']
+        bar,case=updated['component_meshes']['rack']
+        self.assertEqual(part['flexbodies'][1:],[[bar,['slider_structure'],[]]])
+        self.assertEqual(part['props'][1][1],case)
+
     def test_texture_revision_keeps_physics_and_packages_portable_image(self):
         from PIL import Image
         image=self.root/'carbon.jpg';Image.new('RGB',(16,16),(30,40,50)).save(image)
@@ -85,6 +107,41 @@ class RevisionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'rigid accessory'):
             r.replace_appearance(self.project,['engine'],self.root/'invalid-steering')
         self.assertFalse((self.root/'invalid-steering/static_frame_build.json').exists())
+    def test_cad_axis_revision_keeps_its_references_private_and_can_be_disabled(self):
+        comp=self.project['Components'][0]
+        appearance=self.root/'custom'
+        appearance.mkdir()
+        write_stl(appearance/'wheel.stl',np.array([[[0.,0.,0.],[.25,0.,0.],[0.,.2,0.]]]))
+        (appearance/'geometry.json').write_text(json.dumps(dict(Meshes=[dict(Id='wheel',File='wheel.stl')])))
+        settings=dict(Enabled=True,Pivot=[.1,.5,.7],Axis=[0,1,0],Up=[0,0,1],
+                      AxisBinding=dict(Document='private assembly',Configuration='test',Reference='persistent reference'))
+        comp.update(RigidAppearance=True,AppearanceDirectory=str(appearance),SteeringAppearance=settings)
+        _,manifest,assets,_=r.load_baseline(self.project['LastBuildReceipt'])
+        manifest.update(mass_allocations={'engine':{'0':1.,'1':1.,'2':1.}},component_meshes={'engine':['old']})
+        r.package_revision(self.root/'rigid',self.project,manifest,assets,{},self.project['LastBuildReceipt'],'Fixture')
+        self.project['LastBuildReceipt']=str(self.root/'rigid/static_frame_build.json')
+        before=r.load_baseline(self.project['LastBuildReceipt'])[3]
+        animated=self.root/'animated'
+        r.replace_appearance(self.project,['engine'],animated)
+        receipt=animated/'static_frame_build.json'
+        _,manifest,assets,after=r.load_baseline(receipt)
+        self.assertEqual(after,before)
+        self.assertIn('wheel.stl',manifest['appearance_inputs']['engine']['files'])
+        self.assertNotIn('AxisBinding',manifest['rigid_render']['engine']['steering'])
+        self.assertEqual(json.loads((animated/'project.snapshot.json').read_text())['Components'][0]['SteeringAppearance'],settings)
+        key='vehicles/fixture_aaaaaaaa/fixture_aaaaaaaa.jbeam'
+        self.assertEqual(json.loads(assets[key])['fixture_aaaaaaaa']['props'][1][0],'steering')
+
+        self.project['LastBuildReceipt']=str(receipt)
+        settings['Enabled']=False
+        disabled=self.root/'disabled'
+        r.replace_appearance(self.project,['engine'],disabled)
+        _,manifest,assets,after=r.load_baseline(disabled/'static_frame_build.json')
+        self.assertEqual(after,before)
+        self.assertIn('wheel.stl',manifest['appearance_inputs']['engine']['files'])
+        self.assertNotIn('steering',manifest['rigid_render']['engine'])
+        props=json.loads(assets[key])['fixture_aaaaaaaa']['props']
+        self.assertEqual([row[0] for row in props[1:]],['constant'])
     def test_low_disk_space_rejects_before_creating_partial_revision(self):
         from types import SimpleNamespace
         target=self.root/'missing-parent'/'revision'

@@ -22,6 +22,10 @@ def acknowledgement(component):
             raise ValueError('Geometry path escapes component directory')
         hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     settings = {k: component.get(k) for k in ('Representation','MassPolicy','CustomMassKg','VisualParentId','VisualParentMemberId','SurfaceMassMode','Thickness')}
+    if component.get('CoiloverMassMaterials'):
+        settings['CoiloverMassMaterials']=sorted(component['CoiloverMassMaterials'],key=lambda item:item['BodyId'])
+    if component.get('BodyMaterialFallbacks'):
+        settings['BodyMaterialFallbacks']=sorted(component['BodyMaterialFallbacks'],key=lambda item:item['BodyId'])
     return hashlib.sha256(json.dumps([settings,hashes],sort_keys=True).encode()).hexdigest()
 
 
@@ -60,7 +64,7 @@ def validate(project, read_geometry):
             if member_id and not parent_members:raise ValueError(c['Name']+': stale visual member selection')
             if any(a['ComponentId']==c['Id'] for a in project.get('Anchors',[])):
                 raise ValueError(c['Name']+': visual-only parts cannot own physical anchors or fasteners')
-            if mass == 0 and c.get('MassAcknowledgement') != acknowledgement(c):
+            if mass == 0 and not c.get('_AttachmentAppearanceOnly') and c.get('MassAcknowledgement') != acknowledgement(c):
                 raise ValueError(c['Name']+': acknowledge Visual only — mass excluded for the current geometry')
         reports.append(dict(component=c['Id'],representation=mode,mass_policy=policy,mass_kg=mass,
                             parent=c.get('VisualParentId') if visual(c) else None,member=c.get('VisualParentMemberId') if visual(c) else None))
@@ -83,7 +87,7 @@ def physical_project(project, read_geometry):
         # Endpoint-only wheel/shaft/coilover fits cannot preserve an arbitrary
         # added inertia tensor. Do not silently drop those moments.
         role = parent.get('MvpRole','')
-        if any(role.endswith(s) for s in ('_wheel','_halfshaft','_spring_damper','_tie_rod','_toe_link','_radius_rod')) or role in ('front_propshaft','cvt_output_shaft'):
+        if any(role.endswith(s) for s in ('_wheel','_halfshaft','_spring_damper','_tie_rod','_toe_link','_radius_rod')) or role in ('front_propshaft','cvt_output_shaft','drive_shaft'):
             raise ValueError(c['Name']+': this parent uses an endpoint mass approximation; choose a rigid physical host for positive visual mass')
         item = dict(source=c['Id'],mass=float(moment[0]),center=np.asarray(moment[1]).tolist(),inertia=np.asarray(moment[2]).tolist())
         parent.setdefault('_VisualMass',[]).append(item)

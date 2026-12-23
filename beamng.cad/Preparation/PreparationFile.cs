@@ -127,6 +127,8 @@ namespace BeamNG.Cad.Preparation
         [DataMember(EmitDefaultValue=false)] public string BodyKind;
         [DataMember(EmitDefaultValue=false)] public double? SurfaceAreaM2;
         [DataMember(EmitDefaultValue=false)] public double? DensityKgM3;
+        [DataMember(EmitDefaultValue=false)] public string ProjectSheetMaterial;
+        [DataMember(EmitDefaultValue=false)] public string ProjectBodyMaterial;
         [DataMember(EmitDefaultValue=false)] public List<AppearanceRange> AppearanceGroups;
     }
     [DataContract] internal sealed class AppearanceRange

@@ -15,8 +15,9 @@ def configuration(catalog, project):
         if option is None:raise ValueError('Unknown '+group['label']+' template: '+value)
         selected[group['id']]=dict(id=value,label=option['label']);ids.update(option['roles']);links.extend(option['associations'])
     if project.get('Driveline'):
-        from driveline import drive_role
+        from driveline import SHAFT_ROLE, drive_role
         ids={role for role in ids if not drive_role(role)}
+        ids.add(SHAFT_ROLE)
         ids.update(c['MvpRole'] for c in project['Components'] if drive_role(c.get('MvpRole')))
         links=[link for link in links if not drive_role(link['from_role']) and not drive_role(link['to_role'])]
     return selected,ids,links
@@ -59,7 +60,8 @@ def inventory(project, project_path=None):
                 group['files_sha256'][name]=hashlib.sha256(path.read_bytes()).hexdigest()
             group['geometry_status']='exported';group['bodies']=data['Meshes']
             try:
-                _,moments,_=c.read_geometry(component);group['mass_kg']=moments[0];group['mass_status']='ready'
+                _,moments,effective=c.read_geometry(component);group['mass_kg']=moments[0];group['mass_status']='ready'
+                if component.get('CoiloverMassMaterials'):group['bodies']=effective['Meshes']
                 if moments[0]==0 and not group['visual_parent']:raise ValueError('Choose a physical parent for weightless surfaces')
             except ValueError as e:group['mass_status']='needs_input';group['mass_issue']=str(e)
         except (OSError,ValueError,KeyError) as e:
@@ -75,7 +77,8 @@ def inventory(project, project_path=None):
         roles.append(definition|dict(status=state,components=assigned))
         if state=='duplicate':errors.append(definition['label']+': assign this role to one grouped component')
     role_groups={r['id']:r['components'] for r in roles}
-    anchors=project.get('Anchors',[]);connections=project.get('Connections',[]);by_anchor={a['Id']:a for a in anchors}
+    from frame_attachments import active_points
+    anchors,connections=active_points(project);by_anchor={a['Id']:a for a in anchors}
     for anchor in anchors:
         if anchor.get('Status')!='resolved':errors.append(anchor['Name']+': mounting point needs repair')
     associations=[]

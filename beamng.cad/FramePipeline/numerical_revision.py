@@ -89,7 +89,7 @@ def condition(part,manifest,frequency,members='all',frame_priority=1.,frame_freq
         if coupled_frequency is not None:
             from coupled_rigidity import fit as coupled_fit
             reports['_coupled_front']=coupled_fit(part,changed,float(coupled_frequency),manifest['template_definition']['parameters'].get('coupled_fit_objective','isotropic'),manifest)
-        budget=budget_connections(part,node_table(part),changed,limit=step_limit)
+        budget=budget_connections(part,node_table(part),changed,limit=step_limit,adjust_sliders=False)
     finally:
         if groups is not None:part['cadConstraintGroups']=groups
     # Only selected existing coefficients and internal member torsionbars vary.

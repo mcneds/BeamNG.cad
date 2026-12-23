@@ -23,7 +23,7 @@ def main():
     manifest,folder=intake(a.manifest)
     run=a.manifest.resolve().parent/('manual-review-'+uuid.uuid4().hex[:8]);run.mkdir()
     project=HarnessProject(game=a.game,userpath=a.profile,source=folder,runs=run,startup_timeout=180)
-    with DriveSession(project,'vehicle') as session:
+    with DriveSession(project, 'vehicle', show_window=not a.close_after_capture) as session:
         bridge=session.root/'mods/unpacked/vehicle_harness/lua/ge/extensions/session_bridge.lua'
         text=bridge.read_text(encoding='utf-8');anchor="    vehicleId=id;visuals="
         if text.count(anchor)!=1:raise ValueError('Review launch hook changed')

@@ -8,6 +8,8 @@ using System.Windows.Media.Media3D;
 
 namespace BeamNG.Cad.Preparation
 {
+    internal enum ComponentPreviewKind { Collision, Visual, Rigid }
+
     // Rendering data only. Never consumed by preparation, calibration or packaging.
     internal static class PreviewGeometry
     {
@@ -134,9 +136,14 @@ namespace BeamNG.Cad.Preparation
             return output;
         }
         public static Scene Exact(string path,Scene context,CancellationToken token)
+            => ReadExact(path,context,null,null,token);
+
+        internal static Scene ComponentExact(string path,string geometryFolder,ComponentPreviewKind kind,CancellationToken token)
+            => ReadExact(path,null,geometryFolder,kind,token);
+
+        private static Scene ReadExact(string path,Scene context,string geometryFolder,ComponentPreviewKind? kind,CancellationToken token)
         {
-            // Stream OFF, validate before allocation, and batch segments into one
-            // GPU mesh. No SolidWorks curves, modeler calls or temporary bodies.
+            // Stream the generated OFF and batch its edges into one viewport mesh.
             using(var reader=new StreamReader(path))
             {
                 Func<string[]> line=()=>{
@@ -146,12 +153,17 @@ namespace BeamNG.Cad.Preparation
                 if(line()[0]!="OFF")throw new InvalidDataException("Expected OFF hull.");
                 var counts=line();int count=int.Parse(counts[0]),faces=int.Parse(counts[1]);
                 if(count<1||count>1000000||faces<0||faces>2000000)throw new InvalidDataException("Hull exceeds preview limits.");
+                if(kind==ComponentPreviewKind.Rigid&&(faces!=0||count>100000/3))
+                    throw new InvalidDataException("Invalid or oversized compact rigid node preview.");
                 var points=new Point3D[count];var bounds=Rect3D.Empty;
                 for(int i=0;i<count;i++)
                 {
                     var p=line();points[i]=new Point3D(double.Parse(p[0],CultureInfo.InvariantCulture),double.Parse(p[1],CultureInfo.InvariantCulture),double.Parse(p[2],CultureInfo.InvariantCulture));
                     Check(points[i]);bounds.Union(points[i]);
                 }
+                string sourceNote=null;
+                var cad=string.IsNullOrEmpty(geometryFolder)?null:ReadCad(geometryFolder,token,out sourceNote);
+                if(cad!=null)foreach(var point in cad)bounds.Union(point);
                 var center=context?.Center??new Point3D(bounds.X+bounds.SizeX/2,bounds.Y+bounds.SizeY/2,bounds.Z+bounds.SizeZ/2);
                 double scale=context?.Scale??Math.Max(1e-9,Math.Sqrt(bounds.SizeX*bounds.SizeX+bounds.SizeY*bounds.SizeY+bounds.SizeZ*bounds.SizeZ));
                 var edges=new HashSet<long>();var mesh=new MeshGeometry3D();
@@ -164,14 +176,77 @@ namespace BeamNG.Cad.Preparation
                     {
                         int a=indices[i],b=indices[(i+1)%n];if(a==b)continue;
                         long key=((long)Math.Min(a,b)<<32)|(uint)Math.Max(a,b);if(!edges.Add(key))continue;
-                        if(edges.Count>100000)throw new InvalidDataException("Prepared graph exceeds the viewport's 100,000-edge budget. Prepared data is retained; inspect it externally or reduce grid resolution.");
+                        if(edges.Count>100000)throw new InvalidDataException(kind.HasValue
+                            ?"Component geometry exceeds the viewport's 100,000-edge budget. Inspect the retained OFF externally."
+                            :"Prepared graph exceeds the viewport's 100,000-edge budget. Prepared data is retained; inspect it externally or reduce grid resolution.");
                         Segment(mesh,Normalize(points[a],center,scale),Normalize(points[b],center,scale));
                     }
                 }
-                if(edges.Count==0)throw new InvalidDataException("Prepared hull has no edges.");
-                mesh.Freeze();return new Scene {Source=context?.Source,Overlay=mesh,Center=center,Scale=scale,
-                    Summary="Prepared hull: "+count.ToString("N0")+" vertices, "+edges.Count.ToString("N0")+" unique surface edges. Actual OFF result; these are not final braced beam counts."};
+                if(kind==ComponentPreviewKind.Rigid)
+                {
+                    var markers=new[]{new Vector3D(.009,0,0),new Vector3D(0,.009,0),new Vector3D(0,0,.009)};
+                    foreach(var point in points)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        var p=Normalize(point,center,scale);
+                        foreach(var marker in markers)Segment(mesh,p-marker,p+marker);
+                    }
+                }
+                else if(edges.Count==0)throw new InvalidDataException("Prepared hull has no edges.");
+                var countsLabel=count.ToString("N0")+" vertices, "+edges.Count.ToString("N0")+" unique ";
+                string summary;
+                switch(kind)
+                {
+                    case ComponentPreviewKind.Collision: summary="Component hull: "+countsLabel+"collision and beam edges.";break;
+                    case ComponentPreviewKind.Visual: summary="Visual surface: "+countsLabel+"edges. The surface follows its physical parent.";break;
+                    case ComponentPreviewKind.Rigid: summary="Compact rigid preview: "+count.ToString("N0")+" generated node positions.";break;
+                    default: summary="Prepared hull: "+countsLabel+"surface edges. Actual OFF result; these are not final braced beam counts.";break;
+                }
+                mesh.Freeze();
+                return new Scene {Source=cad==null?context?.Source:SourceMesh(cad,center,scale,token),Overlay=mesh,Center=center,Scale=scale,
+                    Summary=sourceNote==null?summary:summary+" "+sourceNote};
             }
+        }
+
+        private static Point3D[] ReadCad(string folder,CancellationToken token,out string note)
+        {
+            note=null;
+            var geometryPath=Path.GetFullPath(Path.Combine(folder,"geometry.json"));
+            var directory=Path.GetDirectoryName(geometryPath);
+            var geometry=JsonFile.Read<GeometryPackage>(geometryPath);
+            var matrix=AxisMapping.Matrix(AxisMapping.Standard);
+            var points=new List<Point3D>();
+            foreach(var record in geometry.Meshes)
+            {
+                token.ThrowIfCancellationRequested();
+                var path=Path.GetFullPath(Path.Combine(directory,record.File));
+                if(!string.Equals(Path.GetDirectoryName(path),directory,StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("CAD mesh escapes the preview geometry directory.");
+                using(var reader=new BinaryReader(File.OpenRead(path)))
+                {
+                    reader.BaseStream.Position=80;
+                    var count=reader.ReadUInt32();
+                    if(reader.BaseStream.Length!=84+50L*count)throw new InvalidDataException("Invalid CAD preview STL.");
+                    if(count>MaxSourceTriangles-points.Count/3)
+                    {
+                        note="CAD exceeds the viewport triangle budget.";
+                        return null;
+                    }
+                    for(int triangle=0;triangle<count;triangle++)
+                    {
+                        if(triangle%1024==0)token.ThrowIfCancellationRequested();
+                        reader.BaseStream.Position+=12;
+                        for(int vertex=0;vertex<3;vertex++)
+                        {
+                            var point=new Point3D(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());
+                            Check(point);
+                            points.Add(Map(point,matrix));
+                        }
+                        reader.ReadUInt16();
+                    }
+                }
+            }
+            return points.Count==0?null:points.ToArray();
         }
         internal static Scene Candidate(HullSearch reference,PreviewSurface surface,CancellationToken token)
         {

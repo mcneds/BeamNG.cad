@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$ProjectPath,[string]$OutputDirectory,[string]$Destination,[string]$DebugGate)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 [void][IO.Directory]::CreateDirectory($Destination)
@@ -68,7 +71,7 @@ public static class SavedAssignmentWorkflowTest {
    Check(((IList)Get(fresh,"Components")).Count>20 && ((IEnumerable)Get(fresh,"Components")).Cast<object>().All(c=>((IList)Get(c,"Selections")).Count==0&&((IList)Get(c,"AppearanceSelections")).Count==0),"fresh project contains required groups with empty assignments");
    Check(new[]{"LastBuildReceipt","FrameBuildReceipt","PhysicsBuildReceipt","PhysicsTemplateReceipt","TemplateDefinitionPath"}.All(n=>string.IsNullOrEmpty((string)Get(fresh,n))),"fresh project has no imported package, physics or hardpoints");
    form.GetType().GetMethod("SwitchProject",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(form,new[]{fresh});
-   list.SelectedItem=list.Items.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="rear_final_drive");Action(form,"AddAssignment",false);
+   list.SelectedItem=list.Items.Cast<object>().Single(c=>(string)Get(c,"MvpRole")=="fl_wheel");Action(form,"AddAssignment",false);
    Check((string)Get(list.SelectedItem,"CadSourceDocument")==model.GetPathName() && ((IList)Get(list.SelectedItem,"Selections")).Count>0,"assigning physical CAD works without any imported template");
    File.WriteAllText(Path.Combine(folder,"workflow.log"),form.Controls.Find("ComponentStatus",true).Single().Text+System.Environment.NewLine+form.Controls.Find("ComponentLog",true).Single().Text);
    Check(File.ReadAllBytes(projectPath).SequenceEqual(original),"original user project is byte-identical");
@@ -87,3 +90,4 @@ if($DebugGate){
  while(Test-Path -LiteralPath $DebugGate){if((Get-Date) -gt $deadline){throw 'Debug gate timed out'};Start-Sleep -Milliseconds 250}
 }
 [SavedAssignmentWorkflowTest]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$ProjectPath,[IO.Path]::GetFullPath($Destination))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

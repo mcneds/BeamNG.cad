@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'dependencies/cad-calibration/Test Harness'))
 from frame_harness.models import HarnessProject
 from frame_harness.session import DriveSession
-from frame_harness.component_tests import SCENARIOS, SOURCE_HASHES, SOURCE_FILES, run_components, compact_success
+from frame_harness.component_tests import SCENARIOS, SOURCE_HASHES, SOURCE_FILES, attachment_scenarios, run_components, compact_success
 from frame_harness.vehicle import intake
 from frame_harness.build import write_json
 
@@ -36,10 +36,7 @@ def main():
     with DriveSession(project, 'vehicle') as session:
         for path, manifest, digest in zip(paths, manifests, hashes):
             session.project.runs = path.parent/'tests'
-            breakable = [m for m in manifest['mounts'] if m['group']]
-            scenarios = [s for s in SCENARIOS if s != 'rack_sweep' and
-                         (s != 'mount_release' or breakable) and
-                         (s != 'mount_load_release' or breakable and all(m.get('per_beam_strength_n', 0)>0 for m in breakable))]
+            scenarios = attachment_scenarios(manifest)
             if args.scenario: scenarios = [args.scenario]
             record = dict(manifest=str(path), manifest_sha256=digest, required_runs=args.repeats*len(scenarios), runs=[])
             report['builds'].append(record)

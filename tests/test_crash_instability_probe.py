@@ -80,6 +80,21 @@ class CrashFixtureTests(unittest.TestCase):
         self.assertAlmostEqual(analysis.tangent(compiled, snapshot)['step_eigenvalue'],
                                .0005**2 * 120 * (1/3 + 1/4))
 
+    def test_native_torsion_break_is_independent_of_axial_support_breaks(self):
+        positions = [[0, 1, 0], [0, 0, 0], [1, 0, 0], [1, 0, 1]]
+        nodes = {name: dict(cid=i, mass_kg=1, position=p)
+                 for i, (name, p) in enumerate(zip('abcd', positions))}
+        bar = ['a', 'b', 'c', 'd', dict(cid=7, spring=100000., damp=0.)]
+        beam = dict(cid=0, a=1, b=2, beam_type=0, spring=100., damp=0.)
+        compiled = dict(actual_nodes=nodes, beams=[beam], torsionbars=[bar])
+        snapshot = dict(nodes={str(i): dict(p=p) for i, p in enumerate(positions)},
+                        beams=[dict(cid=0, broken=False)])
+        before = analysis.tangent(compiled, snapshot)['step_eigenvalue']
+        snapshot['broken_torsions'] = [7]
+        after = analysis.tangent(compiled, snapshot)['step_eigenvalue']
+        self.assertGreater(before, after)
+        self.assertAlmostEqual(after, 2*.0005**2*beam['spring'])
+
     def test_structural_mitigation_preserves_physical_coilover_coefficients(self):
         structure = ['a', 'b', dict(beamSpring=100, beamDamp=10, beamStrength=200)]
         coilover = ['b', 'c', dict(beamSpring=20, beamDamp=3, beamType='|BOUNDED')]

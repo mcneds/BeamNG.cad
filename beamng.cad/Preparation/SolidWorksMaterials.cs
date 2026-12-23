@@ -6,7 +6,6 @@ using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Security.Cryptography;
-using System.Xml;
 using System.Xml.Linq;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
@@ -52,13 +51,15 @@ namespace BeamNG.Cad.Preparation
         [DataMember(Name="yield_pa")] public double? Yield;
         [DataMember(Name="ultimate_pa")] public double? Ultimate;
         [DataMember(Name="error")] public string Error;
+        internal MaterialAuditState ReadState = MaterialAuditState.Unavailable;
     }
     // Reads the same assignments and databases as the native material editor.
     // No setter, document activation, or configuration change belongs here.
     internal sealed class SolidWorksMaterials
     {
         private readonly ISldWorks app;
-        private readonly Dictionary<string,Tuple<XDocument,string>> databases = new Dictionary<string,Tuple<XDocument,string>>(StringComparer.OrdinalIgnoreCase);
+        private MaterialDatabaseCatalog catalog;
+        private readonly Dictionary<string,MaterialLibrary> databases = new Dictionary<string,MaterialLibrary>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Tuple<ModelDoc2,string>,ILookup<string,Body2>> bodyLookup = new Dictionary<Tuple<ModelDoc2,string>,ILookup<string,Body2>>();
         public SolidWorksMaterials(ISldWorks application) { app=application; }
         internal static Body2 PartBody(Component2 component,Body2 body)
@@ -88,50 +89,37 @@ namespace BeamNG.Cad.Preparation
                 }
                 var source=lookup[result.Body].SingleOrDefault()??throw new InvalidOperationException("Body has no unique part-context counterpart");
                 string database;
-                var name=source.GetMaterialPropertyName(component.ReferencedConfiguration,out database);
+                var name=source.GetMaterialPropertyName(result.Configuration,out database);
                 result.Assignment="body";
                 if(string.IsNullOrWhiteSpace(name))
                 {
-                    name=((PartDoc)component.GetModelDoc2()).GetMaterialPropertyName2(component.ReferencedConfiguration,out database);
+                    name=part.GetMaterialPropertyName2(result.Configuration,out database);
                     result.Assignment="inherited part";
                 }
-                if(string.IsNullOrWhiteSpace(name))throw new InvalidDataException("No SolidWorks material assigned; choose a material for this body or its part");
-                result.Name=name;
-                var candidates=new List<string>();
-                if(!string.IsNullOrWhiteSpace(database))
+                if(string.IsNullOrWhiteSpace(name))
                 {
-                    if(Path.IsPathRooted(database) && File.Exists(database))candidates.Add(Path.GetFullPath(database));
-                    else
-                    {
-                        var known=(System.Collections.IEnumerable)app.GetMaterialDatabases();
-                        if(known!=null)candidates.AddRange(known.Cast<string>().Where(p=>
-                            (string.Equals(Path.GetFileName(p),Path.GetFileName(database),StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(Path.GetFileNameWithoutExtension(p),database,StringComparison.OrdinalIgnoreCase)) && File.Exists(p)).Select(Path.GetFullPath));
-                    }
+                    result.ReadState=MaterialAuditState.Missing;
+                    throw new InvalidDataException("No SolidWorks material assigned; choose a material for this body or its part");
                 }
-                candidates=candidates.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if(candidates.Count!=1)throw new InvalidDataException("Material database is unavailable or ambiguous: "+database);
-                result.Database=candidates[0];
+                result.Name=name;
+                result.ReadState=MaterialAuditState.Invalid;
+                catalog=catalog??MaterialDatabaseCatalog.Capture(app);
+                result.Database=catalog.Resolve(database);
                 if(!databases.TryGetValue(result.Database,out var loaded))
                 {
-                    var bytes=File.ReadAllBytes(result.Database);
-                    using(var stream=new MemoryStream(bytes)) using(var reader=XmlReader.Create(stream,new XmlReaderSettings { DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null }))
-                        loaded=Tuple.Create(XDocument.Load(reader),Hash(bytes));
+                    loaded=MaterialDatabaseCatalog.ReadLibrary(result.Database);
                     databases.Add(result.Database,loaded);
                 }
-                result.DatabaseHash=loaded.Item2;
-                var entries=loaded.Item1.Descendants().Where(e=>e.Name.LocalName=="material" && (string)e.Attribute("name")==name).ToList();
-                if(entries.Count!=1)throw new InvalidDataException("Material entry is missing or ambiguous: "+name);
-                ReadEntry(entries[0],result);
+                result.DatabaseHash=loaded.DatabaseHash;
+                ReadEntry(loaded.FindEntry(name),result);
+                result.ReadState=MaterialAuditState.Ready;
             }
             catch(Exception e) { result.Error=e.Message; }
             return result;
         }
-        private static string Hash(byte[] bytes)
-        { using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","").ToLowerInvariant(); }
         internal static void ReadEntry(XElement entry,BodyMaterial result)
         {
-            result.EntryHash=Hash(System.Text.Encoding.UTF8.GetBytes(entry.ToString(SaveOptions.DisableFormatting)));
+            result.EntryHash=MaterialDatabaseCatalog.Fingerprint(entry);
             var physical=entry.Elements().SingleOrDefault(e=>e.Name.LocalName=="physicalproperties")
                 ??throw new InvalidDataException("Material has no physical properties");
             var names=physical.Elements().Select(e=>e.Name.LocalName).ToArray();
@@ -152,7 +140,9 @@ namespace BeamNG.Cad.Preparation
             result.Density=ReadValue("DENS");result.Young=ReadValue("EX");result.Poisson=ReadValue("NUXY");
             result.Yield=ReadValue("SIGYLD");result.Ultimate=ReadValue("SIGXT");
             if(result.Ultimate<result.Yield)throw new InvalidDataException("Tensile strength is below yield strength");
-            result.Shear=names.Contains("GXY")?ReadValue("GXY"):result.Young/(2*(1+result.Poisson));
+            var shear=names.Contains("GXY")?ReadValue("GXY"):result.Young.Value/(2*(1+result.Poisson.Value));
+            if(double.IsInfinity(shear)||shear<=0)throw new InvalidDataException("Invalid derived shear modulus");
+            result.Shear=shear;
             result.ShearSource=names.Contains("GXY")?"SolidWorks GXY":"derived from EX and NUXY";
         }
     }

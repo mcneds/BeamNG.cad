@@ -16,14 +16,15 @@ namespace BeamNG.Cad.FramePipeline
         public static async Task Refresh(ISldWorks app,ModelDoc2 model,VehicleProject project,ExporterSettings settings,
             IProgress<string> progress,CancellationToken token)
         {
-            var oldPlacements=project.JointWorkspace.Placements;
-            var mates=await new NativeMateScanner(app,model,project).Capture(s=>progress?.Report(s),token);
-            var stamp=model.GetUpdateStamp();var config=model.ConfigurationManager.ActiveConfiguration.Name;
-            var workspace=project.JointWorkspace;var old=workspace.Mates;workspace.Mates=mates;
             var root=BuildStorage.EnsureDirectory(settings.FrameOutput);
             var snapshot=Path.Combine(root,"joint-job-"+Guid.NewGuid().ToString("N")+".json");var output=snapshot+".result";
+            var previous=project.JointWorkspace;
+            var workspace=JointWorkspace.ForCurrentAssembly(project).CopyForScan();
+            project.JointWorkspace=workspace;
             try
             {
+                workspace.Mates=await new NativeMateScanner(app,model,project).Capture(s=>progress?.Report(s),token);
+                var stamp=model.GetUpdateStamp();var config=model.ConfigurationManager.ActiveConfiguration.Name;
                 JsonFile.Write(snapshot,project);
                 var worker=Path.Combine(Path.GetDirectoryName(typeof(JointReview).Assembly.Location),"FramePipeline","component_worker.py");
                 await OwnedWorker.RunWithScratch(settings.CalibrationPythonExecutable,worker,
@@ -35,7 +36,7 @@ namespace BeamNG.Cad.FramePipeline
                 workspace.ScanStamp=stamp;workspace.ScanHash=ModPackage.Hash(output);
                 project.Save();
             }
-            catch {workspace.Mates=old;workspace.Placements=oldPlacements;throw;}
+            catch {project.JointWorkspace=previous;throw;}
             finally {if(File.Exists(snapshot))File.Delete(snapshot);if(File.Exists(output))File.Delete(output);}
         }
     }

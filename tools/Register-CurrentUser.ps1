@@ -1,5 +1,9 @@
 param([string]$OutputDirectory = (Join-Path $PSScriptRoot '..\beamng.cad\bin\Debug\net472'))
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
+if (Get-Process SLDWORKS -ErrorAction SilentlyContinue) { throw 'solidworks_registration_busy: finish the active CAD session before changing registration.' }
 if (-not [Environment]::Is64BitProcess) { throw 'Run this script in 64-bit Windows PowerShell.' }
 $guid = '{CC0A1EB8-E2C8-435C-BFFE-A3A0DCBC4A60}'
 if (-not (Test-Path "HKLM:\SOFTWARE\SolidWorks\Addins\$guid")) {
@@ -27,3 +31,4 @@ $actual = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\CLSID\$guid\InprocServe
 if (([Uri]$actual).LocalPath -ne $dll) { throw "Unexpected effective COM path: $actual" }
 Write-Output "Registered existing beamng.cad add-in for this user: $actual"
 Write-Output "Registration files and prior per-user backups: $registration"
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

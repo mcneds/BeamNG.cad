@@ -5,6 +5,26 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
 
 
+def uses_cad_axis(settings):
+    return settings is not None and settings.get('AxisBinding') is not None
+
+
+def with_packaged_appearance(project, components, rendered):
+    if not rendered:
+        return project
+    captures={component['Id']:component for component in components if component['Id'] in rendered}
+    saved=[]
+    for component in project['Components']:
+        captured=captures.get(component['Id'])
+        if captured is not None:
+            component=component | dict(SteeringAppearance=captured['SteeringAppearance'],
+                                      AppearanceDirectory=captured.get('AppearanceDirectory'),
+                                      AppearanceTransform=captured.get('AppearanceTransform'),
+                                      AppearancePackageState='current',AppearancePackageError=None)
+        saved.append(component)
+    return project | dict(Components=saved)
+
+
 def fingerprint(meshes):
     digest=hashlib.sha256()
     for _,triangles in meshes:
@@ -54,12 +74,27 @@ def fit(meshes):
 
 
 def transform(settings,meshes):
-    if settings.get('SourceHash')!=fingerprint(meshes):raise ValueError('Steering appearance geometry changed; refit its visual pivot before exporting')
-    pivot=np.asarray(settings['Pivot'],float);axis=np.asarray(settings['Axis'],float);up=np.asarray(settings['Up'],float)
-    if any(v.shape!=(3,) or not np.isfinite(v).all() for v in (pivot,axis,up)):raise ValueError('Steering appearance requires finite three-dimensional coordinates')
-    if np.linalg.norm(axis)<1e-8:raise ValueError('Steering appearance axis is zero')
-    axis/=np.linalg.norm(axis);up-=axis*(up@axis)
-    if np.linalg.norm(up)<1e-8:raise ValueError('Steering appearance up direction is parallel to its axis')
-    up/=np.linalg.norm(up);basis=np.column_stack((np.cross(up,axis),up,axis))
+    if uses_cad_axis(settings):
+        if not isinstance(settings['AxisBinding'],dict):
+            raise ValueError('Steering appearance requires a saved CAD axis binding')
+    elif settings.get('SourceHash')!=fingerprint(meshes):
+        raise ValueError('Steering appearance geometry changed; refit its visual pivot before exporting')
+    coordinate_error='Steering appearance requires finite three-dimensional pivot, axis and up vectors'
+    try:
+        pivot,axis,up=(np.asarray(settings.get(field),dtype=float) for field in ('Pivot','Axis','Up'))
+    except (TypeError,ValueError) as error:
+        raise ValueError(coordinate_error) from error
+    if any(v.shape!=(3,) or not np.isfinite(v).all() for v in (pivot,axis,up)):
+        raise ValueError(coordinate_error)
+    axis_length=np.linalg.norm(axis)
+    if not np.isfinite(axis_length) or axis_length<1e-8:
+        raise ValueError('Steering appearance axis must have finite nonzero length')
+    axis=axis/axis_length
+    up=up-axis*(up@axis)
+    up_length=np.linalg.norm(up)
+    if not np.isfinite(up_length) or up_length<1e-8:
+        raise ValueError('Steering appearance up direction is parallel to its axis or invalid')
+    up=up/up_length
+    basis=np.column_stack((np.cross(up,axis),up,axis))
     angles=Rotation.from_matrix(basis).as_euler('YZX',degrees=True)
     return pivot,basis,dict(x=float(angles[2]),y=float(angles[0]),z=float(angles[1]))

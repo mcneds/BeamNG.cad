@@ -7,6 +7,7 @@ local naturalLoads,naturalBroken,naturalForce,naturalComplete
 local rackSamples,rackHydro,rackAxis,rackSpec,rackActuators
 local telemetryFailure
 local releaseHistory,releaseBeams,releaseForces,nextReleaseSample
+local observedBrokenBeams,previousBeamScan
 local function finite(value) return value==value and value~=math.huge and value~=-math.huge end
 local function diagnosticNumber(value) return finite(value) and value or tostring(value) end
 local function position(cid) return obj:getNodePosition(cid)+obj:getPosition() end
@@ -29,15 +30,78 @@ local function finish(status,reason)
   obj:queueGameEngineLua(string.format('vehicleharness_bridge.completed(%q,%q,%q)',status,reason or '',job.id))
 end
 local function key(a,b) if a<b then return a..'|'..b end return b..'|'..a end
+local function compiledReleaseTravel(beam,spec)
+  local extension=spec.release_extension_m
+  local length=obj:getBeamRefLength(beam.cid)
+  local travel=length*(beam.beamLongBound or 0)
+  -- Stage 2 maps anisotropic to type 1. An absolute extent overrides the fractional bound.
+  if beam.beamType~=1 or type(beam.beamLongExtent)=='number' or length<=0
+      or not finite(travel) or math.abs(travel-extension)>math.max(1e-6,extension*1e-5)
+      or (beam.springExpansion or beam.beamSpring)~=beam.beamSpring
+      or (beam.dampExpansion or beam.beamDamp)~=beam.beamDamp
+      or beam.beamStrength~=spec.per_beam_strength_n then
+    error('Compiled short connector release travel or force differs for '..spec.name)
+  end
+  return travel
+end
+local function brokenCount(mount)
+  if mount.point then return vehicleharness_mountCouplers.count(mount.point,t) end
+  local count=0
+  for _,cid in ipairs(mount.cids) do if obj:beamIsBroken(cid) then count=count+1 end end
+  return count
+end
+local function mountState(mount)
+  if mount.point then return vehicleharness_mountCouplers.state(mount.point,t) end
+  return {broken=brokenCount(mount),total=#mount.cids}
+end
+local function releaseMount(mount)
+  if mount.point then
+    beamstate.breakBreakGroup(mount.group)
+  else
+    obj:breakBeam(mount.cids[1])
+  end
+end
+local function beamEndpoint(cid)
+  local node=v.data.nodes[cid]
+  local name=node and node.name
+  local spec=name and job.manifest.nodes[name]
+  return {cid=cid,name=name,component=spec and spec.component or nil,
+    wheel_id=node and node.wheelID or nil,part=node and node.partName or nil}
+end
 local function state()
   local intact,broken,internal=0,0,0;local details={};local mountBeams={}
   for _,mount in ipairs(mounts) do
-    local count=0
-    for _,cid in ipairs(mount.cids) do mountBeams[cid]=true;if obj:beamIsBroken(cid) then count=count+1 end end
-    if count==0 then intact=intact+1 end
-    details[mount.id]={broken=count,total=#mount.cids}
+    for _,cid in ipairs(mount.cids) do mountBeams[cid]=true end
+    local detail=mountState(mount)
+    if detail.broken==0 and (not mount.point or detail.attached) then intact=intact+1 end
+    if mount.point then broken=broken+detail.broken end
+    details[mount.id]=detail
   end
-  for _,beam in pairs(v.data.beams) do if obj:beamIsBroken(beam.cid) then broken=broken+1;if not mountBeams[beam.cid] then internal=internal+1 end end end
+  local newlyBroken
+  for _,beam in pairs(v.data.beams) do
+    if obj:beamIsBroken(beam.cid) then
+      broken=broken+1
+      if not mountBeams[beam.cid] then
+        internal=internal+1
+        if observedBrokenBeams and not observedBrokenBeams[beam.cid] then
+          observedBrokenBeams[beam.cid]=true
+          newlyBroken=newlyBroken or {}
+          newlyBroken[#newlyBroken+1]={cid=beam.cid,a=beamEndpoint(beam.id1),b=beamEndpoint(beam.id2)}
+        end
+      end
+    end
+  end
+  if observedBrokenBeams then
+    if newlyBroken then
+      table.sort(newlyBroken,function(a,b) return a.cid<b.cid end)
+      local first=events.natural and events.natural[1]
+      local history=events.non_mount_beam_failures
+      history[#history+1]={time=t,physics_step=steps,previous_scan_time=previousBeamScan,
+        broken_fastener_connectors=naturalBroken,first_fastener_loss_time=first and first.time or nil,
+        beams=newlyBroken}
+    end
+    previousBeamScan=t
+  end
   return intact,broken,internal,details
 end
 local function start(value)
@@ -46,6 +110,10 @@ local function start(value)
   componentOrder={}
   fixtureGearbox=nil;fixtureControl={};startup={};steps=0
   naturalLoads={};naturalBroken=0;naturalForce=0;naturalComplete=false
+  observedBrokenBeams=nil;previousBeamScan=nil
+  if job.scenario=='mount_load_release' then
+    observedBrokenBeams={};events.non_mount_beam_failures={}
+  end
   telemetryFailure=nil
   releaseHistory={};releaseBeams={};releaseForces={};nextReleaseSample=0
   if job.mount_load_application and job.mount_load_application~='mass_distributed' and job.mount_load_application~='mount_sites' then
@@ -108,17 +176,39 @@ local function start(value)
     if not actual then error('Missing compiled beam with matching properties '..expected.a..'/'..expected.b) end
     matched[actual.cid]=true
   end
+  local couplers
+  local travelLimits={}
   for _,spec in ipairs(job.manifest.mounts) do
     local mount={id=spec.id,parent=spec.parent,child=spec.child,group=spec.group,cids={}}
+    if spec.release_extension_m then
+      assert(spec.representation=='short_connector' and #spec.edges==3,'Release travel needs three short connectors')
+      travelLimits[spec.id]={}
+    end
     for _,edge in ipairs(spec.edges) do
       local candidates=beamIds[key(edge[1],edge[2])] or {}
       if #candidates~=1 then error('Missing or ambiguous mounting beam '..edge[1]..'/'..edge[2]) end
       mount.cids[#mount.cids+1]=candidates[1].cid
+      if spec.release_extension_m then
+        table.insert(travelLimits[spec.id],compiledReleaseTravel(candidates[1],spec))
+      end
     end
+    if spec.representation=='point_coupler' then
+      if not couplers then
+        extensions.load('vehicleharness/mountCouplers')
+        couplers=vehicleharness_mountCouplers
+        couplers.reset()
+      end
+      mount.point=couplers.bind(spec,byName)
+    elseif #mount.cids==0 then
+      error('Missing physical mount links for '..spec.id)
+    end
+    mount.total=mount.point and 1 or #mount.cids
     mounts[#mounts+1]=mount
     if job.scenario=='mount_load_release' and spec.group~='' then
-      if not spec.per_beam_strength_n or spec.per_beam_strength_n<=0 then error('Natural release requires declared connector strength') end
-      naturalLoads[spec.child]=(naturalLoads[spec.child] or 0)+spec.per_beam_strength_n*#spec.edges*2
+      local strength=spec.per_beam_strength_n
+      if mount.point then strength=spec.bolt_strength_n end
+      if type(strength)~='number' or not finite(strength) or strength<=0 then error('Natural release requires declared connector strength') end
+      naturalLoads[spec.child]=(naturalLoads[spec.child] or 0)+strength*mount.total*2
     end
   end
   if job.scenario=='mount_load_release' then
@@ -160,17 +250,29 @@ local function start(value)
       rackActuators[#rackActuators+1]={hydro=found,spec=spec}
     end
     local railCount,slideCount=0,0
-    -- rails.cids is an engine lookup table, not a fourth authored rail.
-    for _,rail in pairs(v.data.rails or {}) do if rail.cid~=nil and rail['links:'] and rail.capped then railCount=railCount+1 end end
+    local railNodes,railSliders={},{}
+    for name,rail in pairs(v.data.rails or {}) do
+      if rail.cid~=nil and rail['links:'] and rail.capped and (not rackSpec.rail_nodes or rackSpec.rail_nodes[name]) then
+        local ends={}
+        for _,cid in ipairs(rail['links:']) do ends[#ends+1]=v.data.nodes[cid].name end
+        railNodes[name]=ends
+        railCount=railCount+1
+      end
+    end
     for _,slide in pairs(v.data.slidenodes or {}) do
-      if slide.cid~=nil and slide.attached and slide.fixToRail and v.data.rails[slide.railName] then slideCount=slideCount+1 end
+      if slide.cid~=nil and slide.attached and slide.attached~=0 and slide.fixToRail and slide.fixToRail~=0 and railNodes[slide.railName] then
+        railSliders[v.data.nodes[slide.id].name]=slide.railName
+        slideCount=slideCount+1
+      end
     end
     local actuatorNodes={}
     for _,hydro in pairs(hydros.hydros or {}) do
       local beam=hydro.beamCID and v.data.beams[hydro.beamCID]
       if beam and hydro.inputSource=='steering_input' then actuatorNodes[#actuatorNodes+1]={v.data.nodes[beam.id1].name,v.data.nodes[beam.id2].name} end
     end
-    jsonWriteFile(job.output..'/rack_compiled.json',{job_id=job.id,rails=railCount,slidenodes=slideCount,actuator=rackHydro.beamCID,actuators=actuatorNodes},true)
+    jsonWriteFile(job.output..'/rack_compiled.json',{job_id=job.id,rails=railCount,slidenodes=slideCount,
+      rail_nodes=rackSpec.rail_nodes and railNodes,rail_sliders=rackSpec.rail_sliders and railSliders,
+      actuator=rackHydro.beamCID,actuators=actuatorNodes},true)
   end
   local wheelGraphs={}
   if job.manifest.allows_generated_wheel_graph then
@@ -189,7 +291,7 @@ local function start(value)
     for key,value in pairs(expected) do if actual[key]~=value then error('Controller state differs: '..name..'/'..key) end end
     controllerStates[name]=actual
   end
-  jsonWriteFile(job.output..'/compiled.json',{job_id=job.id,mass_kg=mass,node_count=count,fixed_nodes=fixed,beams=compiled,generated_wheels=wheelGraphs,controllers=controllerStates,fixture_control=fixtureControl},true)
+  jsonWriteFile(job.output..'/compiled.json',{job_id=job.id,mass_kg=mass,node_count=count,fixed_nodes=fixed,beams=compiled,generated_wheels=wheelGraphs,controllers=controllerStates,fixture_control=fixtureControl,short_link_release_travel_m=next(travelLimits) and travelLimits or nil},true)
   file=io.open(job.output..'/component.csv','w');if not file then error('Cannot open component telemetry') end
   for id,_ in pairs(components) do componentOrder[#componentOrder+1]=id end;table.sort(componentOrder)
   file:write('t,relative_speed,broken,internal_broken,intact_mounts,maximum_component_displacement,maximum_guarded_displacement')
@@ -215,24 +317,26 @@ local function onPhysicsStep(dt)
   end
   if job.scenario=='mount_release' then
     if t>=4 and not firstCut then
-      local seen={};for _,mount in ipairs(mounts) do if mount.group~='' and not seen[mount.child] then obj:breakBeam(mount.cids[1]);seen[mount.child]=true end end
+      local seen={};for _,mount in ipairs(mounts) do if mount.group~='' and not seen[mount.child] then releaseMount(mount);seen[mount.child]=true end end
       firstCut=true
     end
     if t>=8 and not allCut then
-      for _,mount in ipairs(mounts) do if mount.group~='' then obj:breakBeam(mount.cids[1]) end end
+      for _,mount in ipairs(mounts) do if mount.group~='' then releaseMount(mount) end end
       allCut=true
     end
   end
   if job.scenario=='mount_load_release' then
-    local count,total,details=0,0,{}
+    local count,total=0,0
     for _,mount in ipairs(mounts) do
-      local n=0;for _,cid in ipairs(mount.cids) do if obj:beamIsBroken(cid) then n=n+1 end end
-      details[mount.id]={broken=n,total=#mount.cids}
-      if mount.group~='' then count=count+n;total=total+#mount.cids end
+      mount.broken=brokenCount(mount)
+      if mount.group~='' then count=count+mount.broken;total=total+mount.total end
     end
     if count>naturalBroken then
+      local details={}
+      for _,mount in ipairs(mounts) do details[mount.id]=mountState(mount) end
       events.natural=events.natural or {}
-      events.natural[#events.natural+1]={time=t,applied_force_n=naturalForce,mounts=details}
+      events.natural[#events.natural+1]={time=t,applied_force_n=naturalForce,
+        applied_force_by_component_n=releaseForces,mounts=details}
       if naturalBroken==0 then capture('first_mount') end
       naturalBroken=count
       if count==total then naturalComplete=true;capture('release') end
@@ -242,7 +346,7 @@ local function onPhysicsStep(dt)
     if t>=3 and not naturalComplete then
       for child,maximum in pairs(naturalLoads) do
         local attached=false
-        for _,mount in ipairs(mounts) do if mount.child==child and mount.group~='' and details[mount.id].broken<details[mount.id].total then attached=true end end
+        for _,mount in ipairs(mounts) do if mount.child==child and mount.group~='' and mount.broken<mount.total then attached=true end end
         if attached then
           local force=maximum*math.min(1,(t-3)/7);naturalForce=naturalForce+force
           releaseForces[child]=force
@@ -253,6 +357,10 @@ local function onPhysicsStep(dt)
             -- distributed panel load; this never qualifies the default test.
             names={};local seen={}
             for _,mount in ipairs(mounts) do if mount.child==child and mount.group~='' then
+              if mount.point then
+                local name=v.data.nodes[mount.point.child].name
+                if not seen[name] then seen[name]=true;names[#names+1]=name end
+              end
               for _,cid in ipairs(mount.cids) do
                 local beam=v.data.beams[cid]
                 for _,nodeId in ipairs({beam.id1,beam.id2}) do
@@ -381,7 +489,11 @@ local function onPhysicsStep(dt)
     end
   end
   if t-lastProgress>1 then lastProgress=t;file:flush();jsonWriteFile(job.output..'/progress.json',{job_id=job.id,session_id=job.session_id,simulated_seconds=t},false) end
-  if t>=job.duration then finish('completed') end
+  if t>=job.duration then
+    local _,_,_,details=state()
+    events.final={time=t,mounts=details}
+    finish('completed')
+  end
 end
 local function protected(fn)
   return function(...) local ok,err=pcall(fn,...);if not ok then finish('failed',tostring(err)) end end

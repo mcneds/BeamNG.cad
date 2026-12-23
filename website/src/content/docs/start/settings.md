@@ -7,6 +7,8 @@ sidebar:
 
 Open **beamng.cad → Settings** before your first generation. Automatically discovered paths are conveniences; verify them on your machine. Edits remain pending until **Apply settings**. **Discard changes** restores the last applied values. Leaving Settings offers Apply/Discard/Cancel; typing, waiting and closing do not silently save paths. Changed fields are validated before saving; unrelated optional tools may remain unset.
 
+When tool paths are missing, opening Settings starts a background check. Use **Detect tools** to run it again. It checks configured paths, Python launcher entries, active virtual environments, common installation folders, PATH, and Steam libraries. Python candidates are tested for the worker packages they can load. A single interpreter can cover multiple roles. An existing selection that fails its check is reported so you can browse to its replacement. Check the suggested paths and choose **Apply settings** to keep them.
+
 | Setting | What to select |
 | --- | --- |
 | Python | An actual Python executable, not an unconfigured Store alias |
@@ -46,7 +48,8 @@ Settings live at `%LOCALAPPDATA%\beamng.cad\settings.xml`, with a backup of the 
 
 Keep the assembly's `.truemesh-prep.json` and `.beamng-project.json` companions with its CAD files. Build receipts and exported geometry live in the selected build directory; moving only the project JSON can leave its referenced files unavailable.
 
-**Save full build report** is off by default. Passing runs keep compact measurements and necessary evidence; failed runs retain diagnostics. Enable it before recording when raw telemetry is needed later.
+**Save full build report** is off by default. Frame qualification and quick reference comparisons keep their original recordings. Enable this setting to keep optional reports and diagnostic inputs from successful runs as well. Failed runs retain diagnostics automatically.
 
-Frame verification defaults to **Quick** in the UI. Full vehicle **Verify package** is a different operation with its own repeated driving suite.
+Frame verification defaults to **Quick** in the UI. For a complete vehicle,
+open **Verify** and click **Verify scenarios** to run the repeated driving tests.
 

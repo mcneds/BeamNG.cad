@@ -1,6 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$Assembly,[Parameter(Mandatory=$true)][string]$Part,
  [Parameter(Mandatory=$true)][string]$Output,[string]$ReplaceSourceInMemory)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name
+try {
 if(Get-Process SLDWORKS -ErrorAction SilentlyContinue){throw 'Close SolidWorks before owned context inspection'}
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use PowerShell -STA'}
 if(Test-Path -LiteralPath $Output){throw 'Use a new output path'}
@@ -51,3 +54,4 @@ public static class MirrorMaterialContext {
 }
 '@
 [MirrorMaterialContext]::Run((Resolve-Path -LiteralPath $Assembly).Path,(Resolve-Path -LiteralPath $Part).Path,[IO.Path]::GetFullPath($Output),$ReplaceSourceInMemory)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

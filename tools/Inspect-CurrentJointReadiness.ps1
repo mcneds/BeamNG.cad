@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$Destination)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
 if(Test-Path -LiteralPath $Destination){throw 'Use a new snapshot path'}
@@ -29,3 +32,4 @@ $refs=@('System.Core','System.Web.Extensions','System.Windows.Forms','System.Run
 foreach($ref in $refs[4..5]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [CurrentJointReadiness]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),$Destination)
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

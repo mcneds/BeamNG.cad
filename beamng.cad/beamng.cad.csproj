@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
+    <XCadRegDll Condition="'$(XCadRegDll)' == ''">false</XCadRegDll>
     <RootNamespace>BeamNG.Cad</RootNamespace>
     <AssemblyName>beamng.cad</AssemblyName>
 
@@ -10,6 +11,13 @@
     <!-- SOLIDWORKS hosts this library; dependencies must ship beside it. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(BeamNGPerformanceHarness)' == 'true'">
+    <DefineConstants>$(DefineConstants);BEAMNG_PERFORMANCE_HARNESS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BeamNGPerformanceHarness)' == 'true'">
+    <Compile Include="..\tools\SolidWorksPerformanceHarness.cs" Link="Diagnostics\SolidWorksPerformanceHarness.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="System.Runtime.Serialization" />
@@ -62,4 +70,8 @@
     <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\tools\Push-AfterBuild.ps1&quot;"
           ContinueOnError="WarnAndContinue" />
   </Target>
+  <Target Name="RequireSolidWorksBuildLease" BeforeTargets="BeforeClean;AfterBuild" Condition="'$(XCadRegDll)' != 'false'">
+    <Exec Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)/../tools/Assert-SolidWorksBuildLease.ps1&quot; -TargetPath &quot;$(TargetPath)&quot;" />
+  </Target>
 </Project>
+

@@ -53,5 +53,55 @@ class ReferenceSkeletonTests(unittest.TestCase):
         output=next(m for m in primary['roles']['engine']['markers'] if m['id']=='output_axis')
         self.assertEqual([],output['positions']);self.assertIn('Not explicitly located',output['note'])
 
+    def test_chassis_ball_reference_contains_declared_native_layout(self):
+        data=json.loads((ROOT/'beamng.cad/FramePipeline/reference/ball-radius-toe.json').read_text())
+        self.assertEqual('trailing_ball_radius_toe',data['templates']['rear_suspension'])
+        self.assertEqual('synthetic native CAD export',data['provenance']['kind'])
+        self.assertTrue(data['provenance']['files'])
+        for corner in ('rl','rr'):
+            arm=data['roles'][corner+'_trailing_arm']
+            upright=data['roles'][corner+'_upright']
+            for part in (arm,upright):
+                self.assertTrue(part['vertices'] and part['edges'])
+                self.assertTrue(all(0 <= index < len(part['vertices']) for edge in part['edges'] for index in edge))
+            markers={m['id']:m for m in arm['markers']}
+            self.assertEqual('hardpoints.'+corner.upper()+'.trailing_ball',markers['chassis_ball']['source'])
+            self.assertEqual(1,len(markers['chassis_ball']['positions']))
+            self.assertNotIn('pivot_axis_a',markers)
+            for name in ('carrier_axis_a','carrier_axis_b'):
+                other=next(m for m in upright['markers'] if m['id']==name)
+                self.assertEqual(1,len(other['positions']))
+                self.assertEqual(markers[name]['positions'],other['positions'])
+            for link in ('upper','lower'):
+                role=corner+'_'+link+'_radius_rod'
+                declared='radius_'+link+'_outer'
+                arm_marker=markers[link+'_radius_joint']
+                rod_marker=next(m for m in data['roles'][role]['markers'] if m['id']=='arm_joint')
+                self.assertEqual('hardpoints.'+corner.upper()+'.'+declared,rod_marker['source'])
+                self.assertEqual(1,len(rod_marker['positions']))
+                self.assertEqual(rod_marker['source'],arm_marker['source'])
+                self.assertEqual(rod_marker['positions'],arm_marker['positions'])
+
+    def test_radius_rod_outer_marker_follows_the_layout_attachment(self):
+        point=[.62,1.98,.4]
+        for template,marker in (('trailing_ball_radius_toe','arm_joint'),('trailing_radius_toe','upright_joint')):
+            definition=dict(templates={'rear_suspension':template},hardpoints={'RL':{'radius_upper_outer':point}})
+            markers={m['id']:m for m in publisher.markers('rl_upper_radius_rod',definition)}
+            self.assertEqual({'chassis_joint',marker},set(markers))
+            self.assertEqual([point],markers[marker]['positions'])
+
+    def test_native_shaft_markers_use_declared_tube_endpoints(self):
+        fixture=dict(kind='synthetic_native_vehicle',hardpoints={},components=[
+            dict(role='front_propshaft',primitives=[dict(kind='tube',a=[0,.12,.34],b=[0,1.78,.34])]),
+        ])
+        markers={m['id']:m for m in publisher.markers('front_propshaft',fixture)}
+        self.assertEqual([[0,.12,.34]],markers['front_joint']['positions'])
+        self.assertEqual([[0,1.78,.34]],markers['rear_joint']['positions'])
+        self.assertEqual('components[0].primitives[0].b',markers['rear_joint']['source'])
+        data=json.loads((ROOT/'beamng.cad/FramePipeline/reference/ball-radius-toe.json').read_text())
+        for role in ('fl_halfshaft','fr_halfshaft','rl_halfshaft','rr_halfshaft','front_propshaft','cvt_output_shaft'):
+            markers=data['roles'][role]['markers']
+            self.assertEqual(2,len(markers),role)
+            self.assertTrue(all(len(m['positions'])==1 and m['source'].startswith('components[') for m in markers),role)
 
 if __name__=='__main__':unittest.main()

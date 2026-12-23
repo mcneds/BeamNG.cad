@@ -91,7 +91,7 @@ namespace BeamNG.Cad.UI
         internal readonly ObjectCall ReadBuffer;
         internal readonly PixelsCall ReadPixels;
         private IntPtr window,dc,context;
-        private static T Load<T>(string name) where T:Delegate
+        internal static T Load<T>(string name) where T:Delegate
         {
             var pointer=wglGetProcAddress(name);
             if(pointer==IntPtr.Zero||pointer==new IntPtr(1)||pointer==new IntPtr(2)||pointer==new IntPtr(3)||pointer==new IntPtr(-1))pointer=GetProcAddress(GetModuleHandle("opengl32.dll"),name);

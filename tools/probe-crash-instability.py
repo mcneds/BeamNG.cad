@@ -28,21 +28,27 @@ base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 
 HOOK = r'''
-local crashFile,crashTime,crashStep,crashLaunched,crashPeak,crashHistory
+local crashFile,crashTime,crashStep,crashLaunched,crashPeak,crashHistory,snapshot
+local crashMass,crashEnergyPeak
 local crashStart=start
 start=function(value)
   crashStart(value)
   if not running then return end
   crashTime=0;crashStep=0;crashLaunched=false;crashPeak=0;crashHistory={}
+  crashMass={};crashEnergyPeak=0
+  for _,n in ipairs(nodes) do crashMass[n.cid]=obj:getNodeMass(n.cid) end
   crashFile=assert(io.open(job.output..'/disturbance.csv','w'))
-  crashFile:write('physics_s,force_x_n,force_y_n,force_z_n,max_node_speed,fastest_cid,broken\n')
+  crashFile:write('physics_s,force_x_n,force_y_n,force_z_n,max_node_speed,fastest_cid,broken,kinetic_energy_j,peak_kinetic_energy_j\n')
 end
 local crashFinish=finish
 finish=function(state,reason)
-  if crashFile then crashFile:flush();crashFile:close();crashFile=nil end
+  if crashFile then
+    crashFile:flush();crashFile:close();crashFile=nil
+    snapshot('final-state')
+  end
   crashFinish(state,reason)
 end
-local function snapshot(label)
+snapshot=function(label)
   local state={job_id=job.id,session_id=job.session_id,physics_s=crashTime,nodes={}}
   for _,n in ipairs(nodes) do
     local p=position(n.cid);local vel=obj:getNodeVelocityVector(n.cid)
@@ -51,6 +57,10 @@ local function snapshot(label)
   state.beams={}
   for _,b in pairs(v.data.beams) do
     state.beams[#state.beams+1]={cid=b.cid,broken=obj:beamIsBroken(b.cid),length=obj:getBeamLength(b.cid),rest=obj:getBeamRestLength(b.cid)}
+  end
+  state.broken_torsions={}
+  for _,bar in pairs(v.data.torsionbars or {}) do
+    if obj:torsionbarIsBroken(bar.cid) then table.insert(state.broken_torsions,bar.cid) end
   end
   jsonWriteFile(job.output..'/'..label..'.json',state,false)
 end
@@ -79,12 +89,14 @@ onPhysicsStep=function(dt)
       veh:applyClusterVelocityScaleAdd(veh:getRefNodeId(),0,dir.x*%g,dir.y*%g,0)
     ]],obj:getId(),dir.x,dir.y,roof,job.output..'/obstacle.json',job.id,roof,e.speed_m_s,e.speed_m_s,e.speed_m_s,e.speed_m_s))
   end
-  local maximum,fastest=0,-1
+  local maximum,fastest,energy=0,-1,0
   for _,n in ipairs(nodes) do
     local speed=obj:getNodeVelocityVector(n.cid):length()
     if speed~=speed then snapshot('nonfinite');finish('failed','Nonfinite node velocity');return end
+    energy=energy+0.5*crashMass[n.cid]*speed*speed
     if speed>maximum then maximum=speed;fastest=n.cid end
   end
+  crashEnergyPeak=math.max(crashEnergyPeak,energy)
   if maximum>math.max(30,crashPeak*2) then
     jsonWriteFile(job.output..'/before-onset-'..tostring(crashStep)..'.json',
       {job_id=job.id,session_id=job.session_id,samples=crashHistory},false)
@@ -100,7 +112,7 @@ onPhysicsStep=function(dt)
   end
   if crashStep%10==0 or maximum>100 then
     local broken=0;for _,b in pairs(v.data.beams) do if obj:beamIsBroken(b.cid) then broken=broken+1 end end
-    crashFile:write(string.format('%.12g,%.12g,%.12g,%.12g,%.12g,%d,%d\n',crashTime,force*e.axis[1],force*e.axis[2],force*e.axis[3],maximum,fastest,broken))
+    crashFile:write(string.format('%.12g,%.12g,%.12g,%.12g,%.12g,%d,%d,%.12g,%.12g\n',crashTime,force*e.axis[1],force*e.axis[2],force*e.axis[3],maximum,fastest,broken,energy,crashEnergyPeak))
   end
   if crashStep%200==0 then crashFile:flush() end
   if maximum>1000 then snapshot('divergence');finish('failed','Node speed exceeded 1000 m/s');return end
@@ -112,7 +124,7 @@ def instrument(source):
     return base.instrument(source).replace(base.HOOK, HOOK)
 
 
-def stage(source, destination, manifest, run, candidate):
+def stage(source, destination, manifest, run, candidate, prepare_main=None):
     """Copy physics inputs only; keep expected native properties synchronized."""
     destination.mkdir(parents=True, exist_ok=True)
     expected, changed, torsions = [], [], []
@@ -123,6 +135,8 @@ def stage(source, destination, manifest, run, candidate):
         target.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix == '.jbeam':
             parts = json.loads(path.read_bytes())
+            if prepare_main is not None and path == source / manifest['main_jbeam']:
+                prepare_main(parts[manifest['main_part']], manifest)
             for part in parts.values():
                 part.pop('flexbodies', None)
                 part.pop('props', None)
@@ -164,13 +178,16 @@ def stage(source, destination, manifest, run, candidate):
     return expected, changed
 
 
-def run_case(session, a, m, source, hashes, inputs, result, node):
+def run_case(session, a, m, source, hashes, inputs, result, node, *, recorder_hook=None, excitation=None,
+             prepare_main=None, fixed_nodes=(), suspended_height_m=None):
     session.retire()
     session.mode = 'null'
     session.visible_for_evidence = False
     mod = session.root / 'mods/unpacked/vehicle_harness'
     recorder = mod / 'lua/vehicle/extensions/vehicleharness/recorder.lua'
-    recorder.write_text(instrument((ROOT / 'dependencies/cad-calibration/Test Harness/frame_harness/lua/vehicle_recorder.lua').read_text()), encoding='utf-8')
+    production_recorder = (ROOT / 'dependencies/cad-calibration/Test Harness/frame_harness/lua/vehicle_recorder.lua').read_text()
+    recorder_source = instrument(production_recorder) if recorder_hook is None else base.instrument(production_recorder, recorder_hook)
+    recorder.write_text(recorder_source, encoding='utf-8')
     (a.output / 'diagnostic-recorder.lua').write_bytes(recorder.read_bytes())
     (mod / 'lua/ge/extensions/visuals.lua').write_text('return {new=function() local function noop() end;return {camera=noop,capture=noop,draw=noop,update=noop,dispose=noop} end}')
     bridge = mod / 'lua/ge/extensions/session_bridge.lua'
@@ -194,16 +211,23 @@ def run_case(session, a, m, source, hashes, inputs, result, node):
                                                    note='Repositioned at launch from native direction and settled roof height; see obstacle.json')
     bridge.write_text(text.replace(anchor, setup + anchor), encoding='utf-8')
     (a.output / 'diagnostic-session-bridge.lua').write_bytes(bridge.read_bytes())
-    expected, changed = stage(source, mod / 'vehicles' / m['model'], m, a.output, a.candidate)
+    expected, changed = stage(source, mod / 'vehicles' / m['model'], m, a.output, a.candidate, prepare_main)
     identity = 'crash-' + uuid.uuid4().hex
     out = session.control / 'results' / identity
     out.mkdir(parents=True)
-    job = dict(id=identity, model=m['model'], config=m['config'], duration=a.duration, gravity=-9.81,
+    job = dict(id=identity, session_id=session.id, model=m['model'], config=m['config'], duration=a.duration, gravity=-9.81,
                spawn_z=m['spawn_z'], scenario='crash_diagnostic', manifest=m, motion_reference=reference(m),
-               fixture_fixed_nodes=[], expected_beams=expected, changed_files=changed,
+               fixture_fixed_nodes=list(fixed_nodes), expected_beams=expected, changed_files=changed,
                output='/settings/vehicle_harness/results/' + identity,
                excitation=dict(kind=a.scenario, node=node, force_n=a.force, axis=a.axis,
                                start_s=3., duration_s=4., frequency_hz=2., speed_m_s=a.speed, steering=0.))
+    if excitation is not None:
+        job['excitation'] = excitation
+    if suspended_height_m is not None:
+        if not fixed_nodes or not math.isfinite(suspended_height_m) or suspended_height_m <= 0:
+            raise ValueError('A suspended fixture needs chassis supports and a positive lift')
+        job.update(spawn_z=m['spawn_z'] + suspended_height_m, fixture_ground_z=0.,
+                   fixture_minimum_clearance_m=.25, scenario=a.scenario)
     write_json(a.output / 'job.json', job)
     write_json(a.output / 'build_manifest.json', m)
     try:
@@ -221,7 +245,18 @@ def run_case(session, a, m, source, hashes, inputs, result, node):
         result['sources_unchanged'] = all(hashlib.sha256(f.read_bytes()).hexdigest() == hashes[str(f)] for f in inputs)
         result['instrumentation_sha256'] = {name: hashlib.sha256((a.output / name).read_bytes()).hexdigest()
                                            for name in ('diagnostic-recorder.lua', 'diagnostic-session-bridge.lua')}
-        write_json(a.output / 'probe.json', result)
+        summary = dict(result)
+        completion = result.get('completion')
+        if completion and completion.get('status') != 'completed':
+            # A native divergence may leave Inf/NaN in final velocities.
+            # The original completion marker is already archived verbatim.
+            # Emit its identifying fields without copying unstable snapshots
+            # into the strict-JSON diagnostic summary.
+            summary['completion'] = {key: completion[key] for key in (
+                'job_id', 'session_id', 'status', 'reason', 'simulated_seconds', 'samples')
+                if key in completion and not (isinstance(completion[key], float) and not math.isfinite(completion[key]))}
+            summary['native_completion_file'] = 'completion.json'
+        write_json(a.output / 'probe.json', summary)
 
 
 def main():

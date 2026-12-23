@@ -19,7 +19,9 @@ A one-degree-of-freedom result is necessary but does not establish adequate leve
 
 The generator uses normal beams and, where needed, four-node torsion bars to resist deformation while leaving whole-body motion free. Shared pivots accumulate each owner's mass contribution exactly once.
 
-Current default wishbones and trailing arms use `hardpoint_lumped` representation: actual mechanical hardpoints, plus any real shock, carrier or link attachment sites. An upper wishbone can therefore use three nodes. Existing hinge edges are reused. The report records mass, COM/inertia approximation errors, node count and any numerical support mass separately.
+The middle two nodes of a torsion bar define its axis. When they are close together, a small displacement under steering load can rotate the axis sharply even with long outer arms. The rigid-body fit screens the length of that axis along with the perpendicular reach of both outer arms. A full-lock driving test checks how the assembled mechanism behaves under load.
+
+The default `hardpoint_lumped` representation places nodes at the arm's mechanical attachments. A wishbone with two chassis pivots and an outer ball uses three nodes. A shock eye at a fourth location adds one node. In the ball-pivot trailing-arm template, one chassis ball, one shock eye, two upright hinge points and two radius-rod ends give the arm six nodes when these locations are distinct. The toe rod connects to the upright. The report records node count, mass, centre-of-mass and inertia errors, and any additional numerical support mass.
 
 The optional `cad_moments` representation retains auxiliary moment nodes and an exact-moment fitting approach for comparisons. Uprights default to `cad_moments`; their sparse alternative is experimental. These defaults were checked in `FramePipeline/vehicle_templates.py`.
 

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using BeamNG.Cad.FramePipeline;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using IOFile = System.IO.File;
@@ -48,26 +49,55 @@ namespace BeamNG.Cad
         }
         internal static List<Preparation.AppearanceRange> ExportSelectedBodyWithAppearance(ISldWorks app,Component2 component,Body2 body,string path,MathTransform transform)
             =>ExportSelectedBodyWithAppearance(app,component,body,path,transform,new Preparation.SolidWorksAppearances.Scene(app.ActiveDoc as ModelDoc2));
-        internal static List<Preparation.AppearanceRange> ExportSelectedBodyWithAppearance(ISldWorks app,Component2 component,Body2 body,string path,MathTransform transform,Preparation.SolidWorksAppearances.Scene scene)
+        internal static List<Preparation.AppearanceRange> ExportSelectedBodyWithAppearance(ISldWorks app,Component2 component,Body2 body,string path,MathTransform transform,Preparation.SolidWorksAppearances.Scene scene,bool allowAmbiguousAppearance=false)
         {
-            var appearance=new Preparation.SolidWorksAppearances(app,component,body,scene);
-            var ranges=new List<Preparation.AppearanceRange>();
-            var copy=(Body2)body.Copy();
+            Body2 copy;
+            using(BuildTiming.Measure("copy CAD body"))copy=(Body2)body.Copy();
             // Resolve copied faces in part coordinates before transforming the temporary
             // body. Never assume Copy preserves face enumeration order.
-            var sourceFaces=(body.GetFaces() as object[]??Array.Empty<object>()).Cast<Face2>().GroupBy(AppearanceFaceKey).ToDictionary(g=>g.Key,g=>g.ToArray());
-            var copiedAppearances=new Dictionary<Face2,Preparation.VisualAppearance>();
-            foreach(Face2 face in copy.GetFaces() as object[]??Array.Empty<object>())
+            var copiedFaces=new Dictionary<Face2,Face2>();
+            using(BuildTiming.Measure("match copied faces"))
             {
-                if(!sourceFaces.TryGetValue(AppearanceFaceKey(face),out var matches)||matches.Length!=1)
-                    throw new InvalidOperationException("Cannot uniquely map a copied CAD face to its appearance: "+body.Name);
-                copiedAppearances.Add(face,appearance.Read(matches[0]));
+                var sourceFaces=(body.GetFaces() as object[]??Array.Empty<object>()).Cast<Face2>().GroupBy(AppearanceFaceKey).ToDictionary(g=>g.Key,g=>g.ToArray());
+                foreach(Face2 face in copy.GetFaces() as object[]??Array.Empty<object>())
+                {
+                    if(!sourceFaces.TryGetValue(AppearanceFaceKey(face),out var matches)||matches.Length!=1)
+                    {
+                        if(allowAmbiguousAppearance)
+                        {
+                            copiedFaces=null;
+                            break;
+                        }
+                        throw new InvalidOperationException("Cannot uniquely map a copied CAD face to its appearance: "+body.Name);
+                    }
+                    copiedFaces.Add(face,matches[0]);
+                }
             }
-            if(transform!=null&&!copy.ApplyTransform(transform))throw new InvalidOperationException("Body appearance transform failed.");
-            var tess=(Tessellation)copy.GetTessellation(null);
-            tess.NeedFaceFacetMap=true;tess.NeedVertexNormal=false;tess.NeedVertexParams=false;tess.ImprovedQuality=true;
-            tess.MatchType=(int)swTesselationMatchType_e.swTesselationMatchFacetTopology;
-            if(!tess.Tessellate())throw new InvalidOperationException("Appearance mesh tessellation failed.");
+            Dictionary<Face2,Preparation.VisualAppearance> copiedAppearances=null;
+            if(copiedFaces!=null)
+            {
+                using var timing=BuildTiming.Measure("read face appearances");
+                Preparation.SolidWorksAppearances appearance;
+                using(BuildTiming.Measure("initialize body appearance"))
+                    appearance=new Preparation.SolidWorksAppearances(app,component,body,scene);
+                using(BuildTiming.Measure("query face appearances"))
+                    copiedAppearances=copiedFaces.ToDictionary(p=>p.Key,p=>appearance.Read(p.Value));
+            }
+            Tessellation tess;
+            using(BuildTiming.Measure("transform and tessellate"))
+            {
+                if(transform!=null&&!copy.ApplyTransform(transform))throw new InvalidOperationException("Body appearance transform failed.");
+                tess=(Tessellation)copy.GetTessellation(null);
+                tess.NeedFaceFacetMap=true;tess.NeedVertexNormal=false;tess.NeedVertexParams=false;tess.ImprovedQuality=true;
+                tess.MatchType=(int)swTesselationMatchType_e.swTesselationMatchFacetTopology;
+                if(!tess.Tessellate())throw new InvalidOperationException("Appearance mesh tessellation failed.");
+            }
+            if(copiedAppearances==null)
+            {
+                WriteBinaryStlFromTessellation(copy,tess,path);
+                return null;
+            }
+            var ranges=new List<Preparation.AppearanceRange>();
             uint start=0;
             WriteBinaryStlFromTessellation(copy,tess,path,(face,end)=>{
                 if(end==start)return;
@@ -404,7 +434,7 @@ namespace BeamNG.Cad
             bool useInverseXform)
         {
             Body2 bodyCopy = swBody.Copy() as Body2;
-            if (bodyCopy == null) throw new Exception("Body copy failed.");
+            if (bodyCopy == null) throw new InvalidOperationException("Body copy failed.");
 
             if (xform != null)
             {
@@ -414,11 +444,11 @@ namespace BeamNG.Cad
                     try { tUse = (MathTransform)tUse.Inverse(); } catch { /* ignore */ }
                 }
 
-                bodyCopy.ApplyTransform(tUse);
+                if (!bodyCopy.ApplyTransform(tUse)) throw new InvalidOperationException("Body transform failed.");
             }
 
             Tessellation tess = bodyCopy.GetTessellation(null) as Tessellation;
-            if (tess == null) throw new Exception("GetTessellation returned null.");
+            if (tess == null) throw new InvalidOperationException("GetTessellation returned null.");
 
             tess.NeedFaceFacetMap = true;
             tess.NeedVertexNormal = false;
@@ -427,7 +457,7 @@ namespace BeamNG.Cad
             tess.MatchType = (int)swTesselationMatchType_e.swTesselationMatchFacetTopology;
 
             if (!tess.Tessellate())
-                throw new Exception("Tessellate() failed.");
+                throw new InvalidOperationException("Tessellate() failed.");
 
             WriteBinaryStlFromTessellation(bodyCopy, tess, outStlPath);
         }
@@ -436,6 +466,11 @@ namespace BeamNG.Cad
             =>WriteBinaryStlFromTessellation(body,tess,outStlPath,null);
         private static void WriteBinaryStlFromTessellation(Body2 body,Tessellation tess,string outStlPath,Action<Face2,uint> faceCompleted)
         {
+            var timing = BuildTiming.Measure("traverse facets and write STL");
+            var measureWrites = BuildTiming.Enabled;
+            long writeTicks = 0;
+            uint triCountWritten = 0;
+            long writeStart = measureWrites ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             using (var fs = new FileStream(outStlPath, FileMode.Create, FileAccess.Write, FileShare.Read))
             using (var bw = new BinaryWriter(fs))
             {
@@ -447,7 +482,7 @@ namespace BeamNG.Cad
                 long triCountPos = fs.Position;
                 bw.Write((uint)0);
 
-                uint triCountWritten = 0;
+                if (measureWrites) writeTicks += System.Diagnostics.Stopwatch.GetTimestamp() - writeStart;
                 var seenFacets = new HashSet<int>();
 
                 Face2 face = body.GetFirstFace() as Face2;
@@ -491,6 +526,7 @@ namespace BeamNG.Cad
 
                             var n = ComputeNormal(p0, p1, p2);
 
+                            if (measureWrites) writeStart = System.Diagnostics.Stopwatch.GetTimestamp();
                             bw.Write((float)n[0]); bw.Write((float)n[1]); bw.Write((float)n[2]);
 
                             bw.Write((float)p0[0]); bw.Write((float)p0[1]); bw.Write((float)p0[2]);
@@ -498,6 +534,7 @@ namespace BeamNG.Cad
                             bw.Write((float)p2[0]); bw.Write((float)p2[1]); bw.Write((float)p2[2]);
 
                             bw.Write((ushort)0);
+                            if (measureWrites) writeTicks += System.Diagnostics.Stopwatch.GetTimestamp() - writeStart;
                             triCountWritten++;
                         }
                     }
@@ -506,11 +543,13 @@ namespace BeamNG.Cad
                     face = face.GetNextFace() as Face2;
                 }
 
+                if (measureWrites) writeStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 long endPos = fs.Position;
                 fs.Position = triCountPos;
                 bw.Write(triCountWritten);
                 fs.Position = endPos;
             }
+            if (measureWrites) timing.Record(triangles: triCountWritten, bufferedWriteTicks: writeTicks + System.Diagnostics.Stopwatch.GetTimestamp() - writeStart);
         }
 
         private static int FindConnected(int start, int a, int b, List<Tuple<int, int>> edges)

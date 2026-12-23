@@ -17,6 +17,8 @@ namespace BeamNG.Cad.FramePipeline
         {
             return Task.Run(() => {
                 token.ThrowIfCancellationRequested();
+                var workerName = BuildTiming.Enabled ? Path.GetFileName(script) : null;
+                using var timing = workerName == null ? default : BuildTiming.Measure("run worker "+workerName);
                 // run_path on a file does not add its directory to sys.path as
                 // direct script execution does. Workers import sibling modules.
                 var bootstrap = "import sys,runpy,os;sys.stdin.readline();sys.argv=sys.argv[1:];sys.path.insert(0,os.path.dirname(os.path.abspath(sys.argv[0])));runpy.run_path(sys.argv[0],run_name='__main__')";
@@ -35,6 +37,11 @@ namespace BeamNG.Cad.FramePipeline
                     process.Start();
                     try { job.Assign(process.Handle); }
                     catch { process.Kill(); throw; }
+                    if(workerName!=null)
+                    {
+                        BuildTiming.Measure("start worker "+workerName).Record(childPid:process.Id);
+                        BuildTiming.Flush();
+                    }
                     process.BeginOutputReadLine(); process.BeginErrorReadLine();
                     using (token.Register(() => {
                         if(cancelFile==null){job.Terminate();return;}

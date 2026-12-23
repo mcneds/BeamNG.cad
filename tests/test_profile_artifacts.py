@@ -34,7 +34,7 @@ class ProfileArtifactTests(unittest.TestCase):
         process.poll.return_value = None
         evidence = {}
         with patch('frame_harness.session.subprocess.Popen', return_value=process) as launch:
-            with DriveSession(self.project, 'vehicle') as session:
+            with DriveSession(self.project, 'vehicle', show_window=True) as session:
                 staged = session.artifacts.stage(self.package, 'campaign.zip', self.digest)
                 self.assertFalse(os.path.samefile(staged, self.blob))
                 mesh = session.root / 'temp/vehicles/car/body.cdae'

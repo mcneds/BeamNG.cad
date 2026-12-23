@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 
@@ -14,8 +15,10 @@ namespace BeamNG.Cad.Preparation
         [DataMember] public List<MovingMember> Members=new List<MovingMember>();
         [DataMember] public List<NativePlacement> Placements=new List<NativePlacement>();
         [DataMember] public Dictionary<string,double> Parameters=new Dictionary<string,double>();
+        [DataMember(EmitDefaultValue=false)] public RackMotionSettings RackMotion;
         [DataMember] public string ScanDocument,ScanConfiguration,ScanHash;
         [DataMember] public int ScanStamp;
+        internal string RackAxisSource=>RackMotion==null?RackMotionSettings.NativeMate:RackMotion.AxisSource;
         public void Normalize()
         {
             Mode=Mode??"legacy";Joints=Joints??new List<JointDefinition>();Bindings=Bindings??new List<HardpointBinding>();
@@ -32,6 +35,70 @@ namespace BeamNG.Cad.Preparation
             foreach(var binding in Bindings.Where(b=>changed.Contains(b.ComponentId)))binding.Status="needs_repair";
             ScanHash=null;
         }
+
+        internal JointWorkspace CopyForScan()=>(JointWorkspace)MemberwiseClone();
+
+        internal JointWorkspace WithoutMateScan(IEnumerable<MountAnchor> anchors)
+        {
+            var result=CopyForScan();
+            var discarded=new HashSet<string>(Joints.Where(j=>j.Source=="mates"||j.MateIds.Count>0).Select(j=>j.Id));
+            var manualPoints=new HashSet<string>(anchors.Where(a=>string.IsNullOrEmpty(a.GeneratedSource)).Select(a=>a.Id));
+            result.Joints=Joints.Where(j=>!discarded.Contains(j.Id)).ToList();
+            result.Bindings=new List<HardpointBinding>();
+            foreach(var binding in Bindings)
+            {
+                if(binding.GeneratedSource=="joint_inference")continue;
+                if(!discarded.Contains(binding.JointId))result.Bindings.Add(binding);
+                else if(manualPoints.Contains(binding.AnchorId)||!string.IsNullOrEmpty(binding.MirrorRequest))
+                    result.Bindings.Add(new HardpointBinding {Request=binding.Request,ComponentId=binding.ComponentId,
+                        AnchorId=binding.AnchorId,MirrorRequest=binding.MirrorRequest,
+                        Point=string.IsNullOrEmpty(binding.MirrorRequest)?"anchor":"mirror",Status="needs_repair"});
+            }
+            result.Mates=new List<NativeMateRecord>();
+            result.Placements=new List<NativePlacement>();
+            result.ScanDocument=result.ScanConfiguration=result.ScanHash=null;
+            result.ScanStamp=0;
+            return result;
+        }
+
+        internal static JointWorkspace ForCurrentAssembly(VehicleProject project)
+        {
+            var workspace=project.JointWorkspace;
+            if(string.IsNullOrEmpty(workspace.ScanDocument)||string.IsNullOrEmpty(project.FilePath))return workspace;
+            // Revisions have different CAD paths too. Only discard a scan if the
+            // receipt identifies it as a scan of this companion's original source.
+            try
+            {
+                if(ComponentAssignments.SameDocument(workspace.ScanDocument,project.SourceDocument))return workspace;
+                var adjacent=Path.Combine(Path.GetDirectoryName(project.FilePath),"working-assembly.json");
+                if(File.Exists(adjacent)&&FromOriginalSource(CompanionAssemblyLink.Read(adjacent),project))
+                    return workspace.WithoutMateScan(project.Anchors);
+                var linked=CompanionAssemblyLink.Find(project);
+                if(linked!=null&&!ComponentAssignments.SameDocument(linked,adjacent)&&FromOriginalSource(CompanionAssemblyLink.Read(linked),project))
+                    return workspace.WithoutMateScan(project.Anchors);
+            }
+            catch(Exception error) when(error is IOException||error is InvalidDataException||error is UnauthorizedAccessException||error is SerializationException||error is ArgumentException)
+            { /* Without valid provenance, keep the saved review history. */ }
+            return workspace;
+        }
+
+        private static bool FromOriginalSource(AssociationAssembly.Receipt receipt,VehicleProject project)=>
+            ComponentAssignments.SameDocument(receipt.Project,project.FilePath)&&
+            ComponentAssignments.SameDocument(receipt.Assembly,project.SourceDocument)&&
+            ComponentAssignments.SameDocument(receipt.SourceDocument,project.JointWorkspace.ScanDocument);
+    }
+    [DataContract] internal sealed class RackMotionSettings
+    {
+        internal const string NativeMate="native_mate",TieRodPoints="tie_rod_points",AxisPoints="axis_points",Unconfigured="unconfigured";
+        internal const string HalfTravelParameter="rack_half_travel_m",SpeedParameter="rack_speed_m_s";
+        internal const double DefaultHalfTravel=.04,DefaultSpeed=.1;
+        [DataMember] public string AxisSource;
+        [DataMember(EmitDefaultValue=false)] public string AxisPointAId,AxisPointBId;
+        [DataMember(EmitDefaultValue=false)] public string FixedHousingMemberId;
+
+        internal bool ContainsAnchor(string id)=>!string.IsNullOrEmpty(id)&&(id==AxisPointAId||id==AxisPointBId);
+        internal static bool IsHalfTravel(double value)=>value>=.001&&value<=.15;
+        internal static bool IsSpeed(double value)=>value>=.005&&value<=.5;
     }
     [DataContract] internal sealed class NativePlacement
     {
@@ -54,6 +121,7 @@ namespace BeamNG.Cad.Preparation
     {
         [DataMember] public string Request,ComponentId,AnchorId,JointId,Point="center",Status="resolved";
         [DataMember] public string GeneratedSource;
+        [DataMember(EmitDefaultValue=false)] public string MirrorRequest;
     }
     [DataContract] internal sealed class MovingMember
     {

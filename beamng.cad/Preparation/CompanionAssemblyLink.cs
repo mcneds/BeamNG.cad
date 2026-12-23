@@ -19,29 +19,66 @@ namespace BeamNG.Cad.Preparation
         private static string LinkPath(string project)=>project+".companion.json";
         public static AssociationAssembly.Receipt Read(string path)
         {
-            var value=JsonFile.Read<AssociationAssembly.Receipt>(path);
-            if(value.Format!="beamng-association-assembly"||value.Version<1||value.Version>4||value.Status!="completed")
-                throw new InvalidDataException("Choose a completed working-assembly.json receipt.");
-            if(!File.Exists(value.Assembly)||!File.Exists(value.Project)||!File.Exists(value.SourceProject))
-                throw new FileNotFoundException("A linked source project or companion file is missing. Restore it or choose the correct companion receipt.");
+            var value=ReadIdentity(path);
+            RequireFile(value.Assembly, "Companion assembly");
+            RequireFile(value.Project, "Companion project");
+            RequireFile(value.SourceProject, "Source project");
             return value;
         }
-        public static string Find(VehicleProject project)
+        private static void RequireFile(string path, string role)
         {
-            var link=LinkPath(project.FilePath);
+            if (!File.Exists(path)) throw new FileNotFoundException(role + " is missing: " + (path ?? "(no path recorded)"), path);
+        }
+
+        internal static AssociationAssembly.Receipt ReadIdentity(string path)
+        {
+            RequireFile(path, "Companion link receipt");
+            var value=JsonFile.Read<AssociationAssembly.Receipt>(path);
+            if(value==null||value.Format!="beamng-association-assembly"||value.Version<1||value.Version>5||value.Status!="completed")
+                throw new InvalidDataException("Choose a completed working-assembly.json receipt.");
+            return value;
+        }
+        internal static AssociationAssembly.Receipt PreviousRevision(AssociationAssembly.Receipt current)
+        {
+            if(string.IsNullOrEmpty(current.PreviousAssembly))return null;
+            var path=Path.Combine(Path.GetDirectoryName(current.Assembly),"previous-working-assembly.json");
+            if(!File.Exists(path))return null;
+            var previous=ReadIdentity(path);
+            if(!ComponentAssignments.SameDocument(previous.Assembly,current.PreviousAssembly)||
+                !ComponentAssignments.SameDocument(previous.SourceProject,current.SourceProject)||
+                !ComponentAssignments.SameDocument(previous.SourceDocument,current.SourceDocument))
+                throw new InvalidDataException("The previous receipt does not match this companion's revision history.");
+            return previous;
+        }
+        internal static string SelectedReceipt(string projectPath)
+        {
+            var link=LinkPath(projectPath);
             if(File.Exists(link))
             {
                 var value=JsonFile.Read<Link>(link);
-                if(value.Format!="beamng-companion-link")throw new InvalidDataException("Invalid companion link.");
+                if(value==null||value.Format!="beamng-companion-link"||string.IsNullOrWhiteSpace(value.Receipt))throw new InvalidDataException("Invalid companion link.");
                 return value.Receipt;
             }
+            return null;
+        }
+
+        public static string Find(VehicleProject project)
+        {
+            var selected = SelectedReceipt(project.FilePath);
+            if (selected != null) return selected;
             var adjacent=Path.Combine(Path.GetDirectoryName(project.FilePath),"working-assembly.json");
             if(File.Exists(adjacent))
             {
-                var value=Read(adjacent);
-                if(ComponentAssignments.SameDocument(value.Project,project.FilePath))return adjacent;
+                var value=ReadIdentity(adjacent);
+                if (ComponentAssignments.SameDocument(value.Project,project.FilePath))
+                    return RootReceipt(adjacent, value);
             }
             return null;
+        }
+        internal static bool IsWorkingCopy(VehicleProject project)
+        {
+            var path=Find(project);
+            return path!=null&&!ComponentAssignments.SameDocument(project.FilePath,ReadIdentity(path).SourceProject);
         }
         public static void Register(string receiptPath)
         {
@@ -51,23 +88,74 @@ namespace BeamNG.Cad.Preparation
         private static void WriteLinks(string receiptPath,AssociationAssembly.Receipt receipt)
         {
             var link=new Link {Receipt=receiptPath};
-            JsonFile.Write(LinkPath(receipt.SourceProject),link);JsonFile.Write(LinkPath(receipt.Project),link);
+            JsonFile.Write(LinkPath(receipt.Project),link);
+            JsonFile.Write(LinkPath(receipt.SourceProject),link);
         }
+        internal static void RegisterRevision(string receiptPath, AssociationAssembly.Receipt receipt)
+        {
+            // Every revision in this working folder uses the same root receipt. Its
+            // source may since have selected a different working folder.
+            var link = new Link { Receipt = Path.GetFullPath(receiptPath) };
+            JsonFile.Write(LinkPath(receipt.Project), link);
+            if (!File.Exists(LinkPath(receipt.SourceProject))) JsonFile.Write(LinkPath(receipt.SourceProject), link);
+        }
+
         internal static void Promote(string receiptPath,AssociationAssembly.Receipt receipt)
         {
             receiptPath=Path.GetFullPath(receiptPath);
             // Links point to the still-valid previous receipt until the final
             // atomic replacement succeeds. A link write failure cannot advance it.
-            WriteLinks(receiptPath,receipt);
+            RegisterRevision(receiptPath,receipt);
             JsonFile.Write(receiptPath,receipt);
         }
-        public static void Attach(VehicleProject project,string receiptPath)
+        // Each update saves a snapshot beside its revised assembly. Only the receipt in
+        // the original working folder advances when another update is completed.
+        private static string RootReceipt(string path, AssociationAssembly.Receipt receipt)
+        {
+            var folder = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (string.IsNullOrEmpty(receipt.PreviousAssembly) ||
+                !ComponentAssignments.SameDocument(folder, Path.GetDirectoryName(receipt.Assembly))) return path;
+            var root = Path.Combine(Path.GetDirectoryName(folder), "working-assembly.json");
+            var current = ReadIdentity(root);
+            if (!ComponentAssignments.SameDocument(current.SourceProject, receipt.SourceProject) ||
+                !ComponentAssignments.SameDocument(current.SourceDocument, receipt.SourceDocument))
+                throw new InvalidDataException("This revision and its parent working folder identify different sources.");
+            return root;
+        }
+
+        internal static AssociationAssembly.Receipt ReviewAttachment(VehicleProject project, string receiptPath)
         {
             var receipt=Read(receiptPath);
             if(!ComponentAssignments.SameDocument(receipt.SourceProject,project.FilePath)&&!ComponentAssignments.SameDocument(receipt.Project,project.FilePath))
                 throw new InvalidOperationException("That companion belongs to another project.");
-            Register(receiptPath);
+            var root = RootReceipt(receiptPath, receipt);
+            if (!ComponentAssignments.SameDocument(root, receiptPath))
+                throw new InvalidDataException("This is a revision snapshot. Select the current companion receipt: " + root);
+            var assemblyFolder = Path.GetDirectoryName(receipt.Assembly);
+            var expectedFolder = string.IsNullOrEmpty(receipt.PreviousAssembly) ? assemblyFolder : Path.GetDirectoryName(assemblyFolder);
+            var expected = Path.Combine(expectedFolder, "working-assembly.json");
+            if (!ComponentAssignments.SameDocument(expected, receiptPath))
+                throw new InvalidDataException("Choose the receipt in the companion's original working folder: " + expected);
+            RequireFile(receipt.SourceDocument, "Source assembly");
+            CheckProjectAssembly(receipt.SourceProject, receipt.SourceDocument);
+            CheckProjectAssembly(receipt.Project, receipt.Assembly);
+            return receipt;
         }
+
+        internal static VehicleProject CheckProjectAssembly(string projectPath, string assemblyPath)
+        {
+            var project = VehicleProject.Load(projectPath);
+            if (!ComponentAssignments.SameDocument(project.SourceDocument, assemblyPath))
+                throw new InvalidDataException("The saved project " + projectPath + " belongs to " +
+                    project.SourceDocument + ". The companion receipt identifies " + assemblyPath + ".");
+            return project;
+        }
+
+        public static void Attach(VehicleProject project,string receiptPath)
+        {
+            WriteLinks(Path.GetFullPath(receiptPath), ReviewAttachment(project, receiptPath));
+        }
+
         internal static string Serialized(object value,Type type)
         {
             using(var stream=new MemoryStream())
@@ -79,22 +167,45 @@ namespace BeamNG.Cad.Preparation
         private static readonly HashSet<string> artifacts=new HashSet<string> {"GeometryDirectory","AppearanceDirectory","AppearancePackageState","AppearancePackageError"};
         internal static IEnumerable<FieldInfo> Fields=>typeof(ComponentDefinition).GetFields().Where(f=>f.IsDefined(typeof(DataMemberAttribute),false)&&!artifacts.Contains(f.Name)).OrderBy(f=>f.Name);
         internal static string State(ComponentDefinition c)=>c==null?"null":string.Join("\n",Fields.Select(f=>f.Name+":"+(f.Name=="AppearanceCoilover"?CoiloverState(c.AppearanceCoilover):Serialized(f.GetValue(c),f.FieldType))));
-        private static string CoiloverState(CoiloverAppearance value)=>value==null?"null":value.HousingMount+"|"+string.Join("|",(value.Pieces??new List<CoiloverMeshAssignment>()).Select(p=>p.Kind+"|"+p.SourceDocument+"|"+p.Configuration+"|"+Serialized(p.Selections,typeof(List<SelectionReference>))+"|"+Serialized(p.BodyIds,typeof(List<string>))));
-        public static string Status(VehicleProject current,string receiptPath)
+        private static string CoiloverState(CoiloverAppearance value)=>value==null?"null":value.HousingMount+"|"+CoiloverProcedure.SettingsKey(value.Procedure)+"|"+string.Join("|",(value.Pieces??new List<CoiloverMeshAssignment>()).Select(p=>p.Kind+"|"+p.SourceDocument+"|"+p.Configuration+"|"+Serialized(p.Selections,typeof(List<SelectionReference>))+"|"+Serialized(p.BodyIds,typeof(List<string>))));
+        internal static (ComponentDefinition[] Added,ComponentDefinition[] Removed,ComponentDefinition[] Changed,
+            bool Layout,bool Driveline,bool Order) SourceChanges(AssociationAssembly.Receipt receipt,VehicleProject source)
         {
-            if(string.IsNullOrEmpty(receiptPath))return "No companion linked. Create one, or use Update companion assembly to select an existing copy.";
-            var receipt=Read(receiptPath);var source=VehicleProject.Load(receipt.SourceProject);
+            var baseline=receipt.SourceComponents??new List<ComponentDefinition>();
+            var before=baseline.ToDictionary(c=>c.Id);
+            var now=source.Components.ToDictionary(c=>c.Id);
+            return (source.Components.Where(c=>!before.ContainsKey(c.Id)).ToArray(),
+                baseline.Where(c=>!now.ContainsKey(c.Id)).ToArray(),
+                source.Components.Where(c=>before.TryGetValue(c.Id,out var prior)&&State(c)!=State(prior)).ToArray(),
+                Serialized(source.MvpTemplates,typeof(List<MvpTemplateChoice>))!=Serialized(receipt.SourceTemplates,typeof(List<MvpTemplateChoice>)),
+                Serialized(source.Driveline,typeof(Driveline))!=Serialized(receipt.SourceDriveline,typeof(Driveline)),
+                !source.Components.Select(c=>c.Id).SequenceEqual(baseline.Select(c=>c.Id)));
+        }
+        internal static bool MissingCadAssignment(ComponentDefinition source,ComponentDefinition previous,
+            ComponentDefinition companion,AssociationAssembly.Group group)=>source.Selections?.Count>0&&
+            (group!=null||previous?.Selections?.Count>0)&&!AssociationAssembly.KeepsReplacement(group)&&
+            (!(companion?.Selections?.Count>0)||!(group?.Scopes?.TryGetValue("cad",out var bodies)==true&&bodies?.Length>0));
+        public static string Status(VehicleProject current,string receiptPath)=>Describe(current,
+            string.IsNullOrEmpty(receiptPath)?null:Read(receiptPath));
+        internal static string Describe(VehicleProject current,AssociationAssembly.Receipt receipt)
+        {
+            if(receipt==null)return "No companion linked. Create one, or use Locate existing companion to choose a saved copy.";
             if(!ComponentAssignments.SameDocument(current.FilePath,receipt.SourceProject)&&!ComponentAssignments.SameDocument(current.FilePath,receipt.Project))
                 return "This is an earlier companion revision. Open companion to continue editing the latest revision.";
             if(receipt.SourceComponents==null)return "Existing companion linked. First update will establish assignment tracking; matching groups are retained.";
-            var before=receipt.SourceComponents.ToDictionary(c=>c.Id);var now=source.Components.ToDictionary(c=>c.Id);
-            var added=now.Keys.Except(before.Keys).Count();var removed=before.Keys.Except(now.Keys).Count();var changed=now.Keys.Intersect(before.Keys).Count(id=>State(now[id])!=State(before[id]));
-            var layout=Serialized(source.MvpTemplates,typeof(List<MvpTemplateChoice>))!=Serialized(receipt.SourceTemplates,typeof(List<MvpTemplateChoice>))||
-                Serialized(source.Driveline,typeof(Driveline))!=Serialized(receipt.SourceDriveline,typeof(Driveline));
-            var order=!source.Components.Select(c=>c.Id).SequenceEqual(receipt.SourceComponents.Select(c=>c.Id));
-            var additions=now.Keys.Except(before.Keys).Select(id=>now[id].Name).ToArray();
+            var source=ComponentAssignments.SameDocument(current.FilePath,receipt.SourceProject)?current:VehicleProject.Load(receipt.SourceProject);
+            var companion=ComponentAssignments.SameDocument(current.FilePath,receipt.Project)?current:VehicleProject.Load(receipt.Project);
+            var changes=SourceChanges(receipt,source);
+            var added=changes.Added.Length;var removed=changes.Removed.Length;var changed=changes.Changed.Length;
+            var layout=changes.Layout||changes.Driveline;
+            var order=changes.Order;
+            var additions=changes.Added.Select(c=>c.Name).ToArray();
             var replacements=AssociationAssembly.ReplacementIds(receipt).Count;
             var retained=replacements==0?"":" "+replacements+" reviewed replacement groups are owned by the companion and retained during source updates, including full geometry refresh.";
+            var missing=source.Components.Where(c=>MissingCadAssignment(c,receipt.SourceComponents.SingleOrDefault(p=>p.Id==c.Id),
+                companion.Components.SingleOrDefault(p=>p.Id==c.Id),receipt.Groups.SingleOrDefault(g=>g.Id==c.Id))).Select(c=>c.Name).ToArray();
+            if(missing.Length>0)return "Companion assignments need repair: "+string.Join(", ",missing.Take(5))+
+                (missing.Length>5?", ...":"")+". Use Update companion assembly to restore them."+retained;
             return (added+removed+changed>0||layout||order?"Companion updates pending: "+added+" added, "+removed+" removed, "+changed+" changed"+(layout?"; vehicle layout changed":"")+(order&&added+removed==0?"; order changed":"")+"."
                 +(additions.Length>0?" Added: "+string.Join(", ",additions.Take(5))+(additions.Length>5?", ...":"")+".":"")
                 +" Use Update companion assembly to apply saved changes.":"Saved assignments are synchronized. Use Refresh assigned geometry too for shape/material changes inside the same bodies.")+retained;

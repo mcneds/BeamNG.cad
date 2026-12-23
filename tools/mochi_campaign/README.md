@@ -4,7 +4,9 @@ This campaign predicts the response of the sealed 10 hp build with a separate re
 
 ## Continuing an in-progress check
 
-For warm batches, the headless Tech runner and the conditions under which it can satisfy a Drive physics check, see [native test execution](native-testing.md).
+Run compatible maneuvers and repeats together. Use the [warm worker](native-testing.md#keeping-a-worker-between-batches) when the next batch depends on the result and uses the same test inputs. Stop the worker before starting the tire, landing or hub runners. The [native execution guide](native-testing.md) also covers when headless Tech can satisfy a Drive physics check.
+
+For measured replay costs, current API coverage and the proposed first shared batch operation, see the [Mochi API transition investigation](api-transition.md).
 
 Start each campaign turn with the [realignment procedure](../../.agents/skills/mochi-campaign-realignment/SKILL.md) and follow the [campaign routing rule](../../AGENTS.md#routing-campaign-work). Use the latest run checkpoint to locate the active gate and next check, then verify the relevant [key insight](key-insights.md) against its evidence.
 

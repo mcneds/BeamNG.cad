@@ -5,12 +5,20 @@ sidebar:
   order: 8
 ---
 
-After tagging geometry, open **Vehicle setup / MVP → Working CAD assembly →
-Create working assembly...** and choose a writable parent folder for the new CAD revision.
-The tool creates a new dated folder, a native `.SLDASM`, and one native `.SLDPRT`
-per assigned group, then opens a Components window for that assembly. Your source
-CAD files and original project remain separate. Use the new assembly's 3D sketch
-or reference points for mounting work, or edit its copied parts to add references.
+After assigning the required CAD groups for native joint authoring, go to
+**Components → Next step → Create companion copy...**. Choose a writable parent
+folder. The add-in creates a dated subfolder containing the native `.SLDASM`,
+its copied `.SLDPRT` files and the copy's project, then opens **Joints** in the
+copy. Use the new assembly's 3D sketch or reference points for mounting work, or
+edit its copied parts to add references. Keep the entire dated folder together.
+During creation, the add-in reports the current group and stage. The copy's
+`companion-progress.log` records body import, appearance, save and display
+checkpoints beside `working-assembly.json`.
+
+You can also find **Create companion copy...** under **Project → Vehicle layout
+and project tools... → Companion**, or under **Vehicle setup →
+Companion** in the floating Components window. Use **Open companion**
+to return to a linked copy. Use **Locate existing companion...** to repair or change the link.
 
 This is an **independent snapshot**, not a live linked assembly. Only selected
 solid/surface bodies are imported; source sketches, mates and feature history are
@@ -30,6 +38,13 @@ and shader details not exposed by the API are not
 recreated. Check texture placement on transformed parts. This native CAD transfer
 is separate from BeamNG's approximate PBR conversion; it does not bake textures
 for BeamNG.
+
+The new mate workspace begins empty. Captured manual points are retained for
+repair, and a binding that depended only on a source mate returns to the
+hardpoint queue. In older companions, Joints skips a saved scan of the original
+source assembly. The next successful **Scan native mates** records the current
+companion's native mates. Scans from companion revisions remain available for
+review after geometry updates.
 
 ## Preserve colours and moving members
 
@@ -95,7 +110,7 @@ The Components window shows **group count | Project: full path** above its tabs.
 The source assembly and working assembly each remember their selected project,
 including projects saved outside the CAD folder. Opening one does not change
 which project opens for the other. To choose another saved set of assignments,
-use **Vehicle setup / MVP → Project → Open saved project** in the appropriate
+use **Vehicle setup → Project files → Open saved project** in the appropriate
 assembly. This switches projects without merging or overwriting their contents.
 If the remembered file is missing or belongs to another document, Components
 asks you to locate it instead of silently opening an older adjacent project.
@@ -108,21 +123,24 @@ requires assignments in the active source document/configuration and refuses to
 overwrite an existing working folder. Cancellation/failure leaves an explicitly
 incomplete receipt for diagnosis and returns to the source assembly.
 
+## Find the files you are editing
+
+Open **Project** to see the source CAD assembly and vehicle project together. **Companion selected by source** shows the assembly and project the source currently opens. Each pair includes full paths. **Show project file in folder** selects that project in Explorer.
+
+The header identifies an earlier companion revision. If the source now uses a different companion, the Project page also shows the working copy you selected. Use **Open current companion** to activate the source's selected assembly and project, or **Open source project** to return to the original assignments.
+
+Choose **Locate existing companion...** to repair a link or select another copy. Select `working-assembly.json` in the original working folder. The review shows the source, its previous target and the proposed companion. Confirming saves the link. Run **Update companion assembly** separately to apply source assignment changes. If a recorded CAD or project path is missing, restore the file at that path before linking.
+
 ## Updating the companion after tagging changes
 
-Use **Vehicle setup / MVP → Working CAD assembly → Update companion assembly**
-from either the source project or its companion. It activates the linked source
-automatically, even if another CAD document is currently active. **Open companion**
-only opens the saved revision; if a new group has not been copied yet, its name
-and the pending update are shown in the opening message. Leave **Refresh assigned
-geometry too** unchecked when adding a group: unchanged parts are reused.
-Scroll down in the upper setup
-pane to find **Working CAD assembly**. The status shows saved source
-groups added, removed or changed since the last synchronization. Edits mark the
-companion as pending; the button performs the CAD update. **Open companion** opens
+Open **Companion** in the project tools. Click
+**Update companion assembly** from either the source project or its companion.
+The updater activates the linked source automatically. Leave **Refresh assigned
+geometry too** unchecked when adding a group so the update reuses unchanged parts.
+The status shows saved source groups added, removed or changed since the last
+synchronization. Edits mark the companion as pending. **Open companion** opens
 the latest successful revision. The link persists across restarts beside each
-project in `.companion.json`. For an older copy without a link, Update prompts for
-its `working-assembly.json` once.
+project in `.companion.json`. Use **Locate existing companion...** to link an older copy before updating it.
 When viewing an older revision, use **Open companion** to return to the current
 one before editing or updating; older-revision edits remain separate.
 
@@ -138,13 +156,53 @@ Reassigned groups receive new parts, and affected mounting references are marked
 and applies source settings; unknown local groups are retained.
 Group renames update the assignment list and the native component reference label.
 Native instance names and part filenames stay stable to preserve body identities
-when the assembly is reopened.
+when the assembly is reopened. If the companion status reports a missing saved
+assignment, use **Update companion assembly** to restore it. The updater reuses
+the copied part when the receipt identifies its instance in the working assembly.
+If a body is added back in the source and its
+copy is still present, the updater restores its saved assignment and visibility
+using that same copied part. New revisions are checked for new dangling sketch
+relations and native feature errors before the link advances.
 
 Check **Refresh assigned geometry too** when body selections are the same but CAD
 shape, placement, material or appearance has changed. This explicitly recopies
 source-owned groups and requires mounting-reference repair on those replaced parts.
 Assignment tracking by itself does not monitor every edit inside SolidWorks bodies.
 Use this refresh once for older working copies that only contain flat colours.
+
+## Remove copied bodies from the companion
+
+In the current companion revision, open **Components**, select the source-owned
+group, and pick its copied bodies or faces in SolidWorks. Click **Remove selected**
+under **CAD assignment**. The confirmation lists the number of bodies to remove
+from the linked source and working-copy assignments.
+
+After confirmation, the add-in backs up the touched files and saves the focused
+assignment change. It hides the excluded bodies in a display state for the
+current working copy. Their native geometry remains available to sketches and
+mates. The same assembly stays open and its saved assignments omit the hidden
+bodies from the mod. Other pending source edits wait for **Update companion
+assembly**. You can select a copied body even if it was previously removed from
+the working copy's saved assignment and still exists in the part.
+Working-copy receipts with saved exclusions use version 5 so an earlier add-in
+cannot treat the hidden reference bodies as stale copied geometry.
+
+Pick only bodies belonging to the selected group. If a body is also in a separate
+appearance assignment, correct that assignment in the source first. For a split
+moving member, make the change in the source group and review its member
+assignments. Use **Open companion** to return to the current revision before
+editing an older copy.
+
+If verification finds new problems in the sketch or mate references, the add-in
+restores the affected files and reports the failure. To restore an excluded body,
+add it to the source group and then run **Update companion assembly**.
+
+If an earlier removal replaced the copied part and damaged sketch or mate
+references, open the intact previous working assembly in SolidWorks. Select the
+same omitted bodies and click **Remove selected**. When the linked revisions
+show a matching single removal, the **Recover the previous working copy**
+dialog offers **Recover and hide**. This resumes the previous assembly with
+the bodies excluded. The newer assembly stays available separately.
 
 ## Keep reviewed donor replacements
 
@@ -182,8 +240,9 @@ project, changed-part files and receipt are retained. Unchanged parts are shared
 across revisions, so this is not a full immutable archive of every part. Keep the
 whole folder together. The latest-revision link advances only after saved scopes
 resolve successfully. Cancellation or failure leaves the previous revision selected.
-A no-op update creates no new revision. The companion keeps its mod identity, but
-updated revisions clear build receipts and require fresh calibration/qualification.
+An update with no pending changes reports **Companion already up to date**.
+The companion keeps its mod identity. Each new revision clears build receipts
+and requires fresh calibration and qualification.
 
 ## Physical ownership after the copy
 

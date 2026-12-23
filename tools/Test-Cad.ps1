@@ -1,5 +1,8 @@
 param([string]$OutputDirectory = (Join-Path $PSScriptRoot '..\beamng.cad\bin\Debug\net472'), [string]$Gate)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -AttachSingle
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $root=Join-Path $OutputDirectory ('cad-smoke-'+[Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($root)
@@ -72,3 +75,4 @@ if ($Gate) { Write-Output "CAD_TEST_PID=$PID"; while(-not (Test-Path -LiteralPat
 [CadSmoke]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'),$root)
 & py -3.14 (Join-Path $PSScriptRoot '..\tests\check_cad_fixture.py') $root
 if ($LASTEXITCODE -ne 0) { throw 'CAD coordinate or identity validation failed.' }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

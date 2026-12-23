@@ -12,11 +12,14 @@ sidebar:
    Blender, CGAL Python, **Calibration Python** (3.11+, NumPy, SciPy, Matplotlib),
    material/settings source, build output, BeamNG installation
    and the active user profile's mods folder. Edits persist without a successful build.
-3. Select frame component instances, subassemblies, or bodies in the viewport/tree.
-   Open **Frame** > **Selected geometry**, choose **Use current selection**, and confirm the resolved
-   body list. A face pick selects its owning body. **Assign whole components**
-   explicitly expands a pick to its owning component. Expand selection sets into
-   their members before assigning them.
+3. Select the structural tube bodies in the viewport or tree. You can select
+   whole component instances or subassemblies when all their bodies belong in Frame.
+   Open **Frame → Selected geometry**, choose **Use current selection**, and
+   confirm the resolved body list. A face pick selects its owning body. A body
+   or cut-list folder selects the bodies it contains. Expand selection sets
+   into their members before assigning them. Link the result in **Components** with
+   **Use saved frame**. See [Move rigid hardware to Tabs](#move-rigid-hardware-to-tabs)
+   for brackets and plates carried by the frame.
 4. Open **Hull settings** to adjust grid resolution, surface offset, weld distance,
    proxy alpha divisor/offset ratio, and X symmetry (including source-half flip
    and seam merge distance). **Reset hull defaults** restores starting values.
@@ -36,18 +39,37 @@ sidebar:
    a narrow Task Pane and beside them when widened. Drag the divider to allocate
    space; changing settings keeps the viewport open and updates it in place.
    **Preview details** expands the renderer status, controls and fidelity limits.
-6. Choose **Prepare actual hull** for the authoritative hull. Selected bodies
-   and their assigned materials are freshly exported into an external build
-   directory; Blender and CGAL run in the background. The docked preview switches
-   to actual prepared hull edges, without creating SolidWorks wire bodies.
+6. Click **Review Materials** in Frame, or open **Materials** and choose
+   **Frame and welded panels** to inspect the current assignments. Use
+   **Needs attention** to locate missing materials, invalid material data and
+   required sheet thicknesses. Assign a material to the selected bodies with
+   **Assign material…**. Use **Set sheet thickness…** for a welded sheet that
+   needs a thickness. See the
+   [SolidWorks materials guide](/guides/components/#solidworks-materials).
+   Choose **Prepare actual hull** for the authoritative hull. Selected bodies
+   and their materials are freshly exported to the build directory. If any
+   welded panels lack valid material data or required sheet thickness, Frame
+   lists those issues and offers **Review Materials**. Fresh hull preparation
+   checks each main frame body's hollow section before starting Blender and
+   lists failures by component and body in **Preparation log**. Reviewed welded
+   panels use a separate sheet check. Use **Check contact** in **Joints →
+   Welds** to review the selected panel before saving its welds. The review
+   uses the geometry, contact, thickness and material checks used for frame
+   preparation. See
+   [Review panel welds](/guides/mounts/#review-panel-welds).
+   Once preparation succeeds, the docked preview displays the actual prepared
+   hull edges.
    **View prepared hull** displays that result again. The **Next step** panel above
    the preview identifies the first required CAD group that needs attention and
-   opens its editor. Link the saved frame in **Components**, assign the other
-   physical groups, then review the actual joints and hardpoints or load reviewed
+   opens its editor. Assign the other physical groups, then review the actual
+   joints and hardpoints or load reviewed
    mounting JSON. Preparing the hull can be done before these inputs are ready.
-   Choose **Accept hull / review fixtures** to run the mounting checks and create
-   a generation. If a check fails, follow the panel to the relevant editor, then
-   return to Frame. The prepared hull can be reused while its CAD inputs are current.
+   Choose **Accept hull for vehicle** to run the mounting checks and create
+   a generation. **Accept hull for frame only** creates a frame generation for
+   fixture and calibration work. The selected frame bodies need valid material
+   data for calibration.
+   If a check fails, follow the panel to the relevant editor, then return to Frame.
+   The prepared hull can be reused while its CAD inputs are current.
    Fixed-graph refitting also checks the existing mounting contract.
 7. In the fixture viewport, check the up/front arrows and select support and load
    nodes. Right-drag to orbit; click nodes to toggle membership in the selected
@@ -75,6 +97,19 @@ Calibration and verification compare each generation with its own CAD-derived
 mass, inertia, stiffness and yield targets. The archived 34.789158 kg / 78-node /
 435-beam Mochi result is only an unchanged-input regression fixture. New geometry
 can legitimately have different mass and topology. See [calibration integration](/guides/calibration/).
+
+## Move rigid hardware to Tabs
+
+Link the saved frame in **Components** first. In SolidWorks, select only the
+bodies to move. Open **Frame → Selected geometry**, click **Move selection to
+Tabs** or **Move selection to Frame**, then confirm the listed component and body
+names. The add-in creates **Tabs** as a **Fixed to frame** accessory when needed.
+Tabs carries the assigned bodies’ CAD mass and appearance on the frame, outside
+the structural tube fit.
+
+Keep at least one structural body in **Frame**. Reassign a weld, joint, or
+saved connection that uses a body before moving it. After a move, use **Prepare
+actual hull** again to check and export the updated frame assignment.
 
 ## Live approximation and its limits
 
@@ -223,10 +258,11 @@ their parent receipt; original builds and geometry remain unchanged.
 
 **Frame** opens the frame editor in the docked Task Pane. The older **Define Frame** shortcut routes here; **Generate Frame Mod** opens **Build**.
 **Show Frame Selection** restores its original selection scope. The docked editor leaves the assembly tree and viewport available. Generated geometry is never added to the assembly; previews are removed when the editor is disposed.
-The preview stays visible while the **Selected geometry**, **SolidWorks materials**,
-**Build / calibration** and **Preparation log** tabs provide access to the other
-frame tasks. Settings edits refresh the live approximation and disable acceptance
-of the previous prepared hull until **Prepare actual hull** succeeds again.
+Use **Selected geometry**, **Build / calibration** and **Preparation log** for
+frame tasks and open the task pane's **Materials** page to inspect native
+material assignments. Settings edits refresh the live approximation and disable
+acceptance of the previous prepared hull until **Prepare actual hull** succeeds
+again.
 Closing and reopening the same saved assembly replaces its native document
 object. While idle, Frame restores the saved assignment for the original
 configuration and clears cached results; choose **Refresh CAD** for new display

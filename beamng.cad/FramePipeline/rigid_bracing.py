@@ -10,18 +10,20 @@ from scipy.optimize import nnls
 from frame_harness.projection import axial_columns,reduced_mass_damping
 
 
-def budget_connections(part,nodes,connections,limit=3.2):
-    """Bound the assembled explicit tangent while preserving sealed/body blocks.
+def assemble_step_budget(part,nodes,connections,*,adjust_sliders=True):
+    """Assemble the mass-normalized columns used by the rest-state timestep screen.
 
     Pressure-wheel-generated beams are absent here and still require a native
     audit. Bounded stops and filtered coilover damping are nonlinear dynamics,
     not represented by this rest-state tangent screening.
+    Full assembly can scale slider springs. Immutable revisions pass
+    adjust_sliders=False to include the existing rail stiffness in the fixed block.
     """
     from scipy.sparse import coo_matrix
-    from scipy.sparse.linalg import eigsh
     names=list(nodes);index={n:i for i,n in enumerate(names)}
     masses=np.array([nodes[n]['options']['nodeWeight'] for n in names])
     selected={id(o) for o in connections};rows=[];cols=[];values=[];base=[];added=[];options_by_column={};dt=.0005
+    normal_preload_count=0;normal_preload_forces=np.zeros((len(names),3))
     def column(ids,vectors,spring,damp,adjustable=False):
         col=len(base);value=dt*dt*spring+2*dt*damp
         base.append(0 if adjustable else value);added.append(value if adjustable else 0)
@@ -35,13 +37,29 @@ def budget_connections(part,nodes,connections,limit=3.2):
             a,b=row[:2];options=defaults|(row[-1] if isinstance(row[-1],dict) else {})
             if options.get('beamType')=='|LBEAM':
                 raise ValueError('L-beam angular force tangent is not an axial spring; assembled stability screening does not support it')
-            delta=np.array(nodes[b]['position'],dtype=float)-nodes[a]['position'];delta/=np.linalg.norm(delta)
+            delta=np.array(nodes[b]['position'],dtype=float)-nodes[a]['position'];length=np.linalg.norm(delta);delta/=length
             bounded=options.get('beamType')=='|BOUNDED'
             if not bounded and options.get('dampCutoffHz',0):
                 raise ValueError('Assembled tangent requires unfiltered damping on normal beams; a cutoff adds unmodelled state')
-            column([a,b],[-delta,delta],float(options.get('beamSpring',0)),
-                   0 if bounded and options.get('dampCutoffHz') else float(options.get('beamDamp',0)),id(row[-1]) in selected)
-            if id(row[-1]) in selected:options_by_column[len(base)-1]=row[-1]
+            adjustable=id(row[-1]) in selected
+            spring=float(options.get('beamSpring',0))
+            ratio=float(options.get('beamPrecompression',1.))
+            if (section=='beams' and options.get('beamType','|NORMAL')=='|NORMAL' and not adjustable
+                    and not options.get('beamPrecompressionTime') and ratio!=1.):
+                # At its CAD span a sealed axial spring has tangent
+                # k*r uu' + k*(1-r) I, where r=Lrest/Lcad. The geometric
+                # term can be negative on individual compressed members.
+                geometric=spring*(1-ratio)
+                for direction in np.eye(3):
+                    column([a,b],[-direction,direction],geometric,0.)
+                force=geometric*length*delta
+                normal_preload_forces[index[a]]+=force
+                normal_preload_forces[index[b]]-=force
+                normal_preload_count+=1
+                spring*=ratio
+            column([a,b],[-delta,delta],spring,
+                   0 if bounded and options.get('dampCutoffHz') else float(options.get('beamDamp',0)),adjustable)
+            if adjustable:options_by_column[len(base)-1]=row[-1]
     for row in part.get('torsionbars',[])[1:]:
         if not isinstance(row,list):continue
         adjustable=id(row[4]) in selected
@@ -58,10 +76,21 @@ def budget_connections(part,nodes,connections,limit=3.2):
         d=pb-pa;t=float((pc-pa)@d/(d@d))
         if not 0<=t<=1 or np.linalg.norm(pc-(pa+t*d))>1e-7:raise ValueError('Slider does not start on its rail')
         for direction in np.eye(3):
-            column([name,a,b],[direction,-(1-t)*direction,-t*direction],options['spring'],0,True)
-            options_by_column[len(base)-1]=options
+            column([name,a,b],[direction,-(1-t)*direction,-t*direction],options['spring'],0,adjust_sliders)
+            if adjust_sliders:
+                options_by_column[len(base)-1]=options
     A=coo_matrix((values,(rows,cols)),shape=(3*len(names),len(base))).tocsr()
-    added=np.array(added);fixed=A.multiply(base)@A.T;variable=A.multiply(added)@A.T
+    return A,np.array(base),np.array(added),options_by_column,normal_preload_count,normal_preload_forces
+
+
+def budget_connections(part,nodes,connections,limit=3.2,*,adjust_sliders=True):
+    """Bound the assembled explicit tangent while preserving sealed/body blocks."""
+    from scipy.sparse.linalg import eigsh
+    A,base,added,options_by_column,normal_preload_count,normal_preload_forces=assemble_step_budget(
+        part,nodes,connections,adjust_sliders=adjust_sliders)
+    dt=.0005
+    names=list(nodes)
+    fixed=A.multiply(base)@A.T;variable=A.multiply(added)@A.T
     start=np.random.default_rng(0).normal(size=fixed.shape[0])
     def dominant(matrix):
         if not np.any(matrix.data):return np.zeros(1),np.zeros((matrix.shape[0],1))
@@ -159,6 +188,8 @@ def budget_connections(part,nodes,connections,limit=3.2):
         if damp in options:options[damp]*=scales[col]
     factors=[float(scales[col]) for col in options_by_column]
     return dict(step_seconds=dt,step_limit=limit,baseline_step_eigenvalue=baseline,
+                sealed_normal_preload_beams=normal_preload_count,
+                sealed_normal_preload_max_node_resultant_n=float(np.linalg.norm(normal_preload_forces,axis=1).max()),
                 requested_step_eigenvalue=before,connection_scale=min(factors,default=1),maximum_connection_scale=max(factors,default=1),
                 limited_connections=sum(v<1 for v in factors),iterations=iterations,
                 isolated_constraint_caps=initially_limited,
@@ -241,7 +272,11 @@ def reinforce(xyz,edges,masses,frequency=400,angular=True,damping_budget=2.,prio
             lu=np.linalg.norm(u);la=np.linalg.norm(axis);lw=np.linalg.norm(w)
             if min(lu,la,lw)<1e-7:continue
             s1=np.linalg.norm(np.cross(u,axis))/(lu*la);s2=np.linalg.norm(np.cross(w,axis))/(lw*la)
-            if min(lu*s1,lw*s2)<minimum_lever:continue
+            # The middle segment defines the native torsion axis. A tiny
+            # displacement of either endpoint can rotate a short axis even
+            # when the two outer torque arms are long and perpendicular.
+            # Screen all three lengths before fitting stiffness at rest.
+            if min(la,lu*s1,lw*s2)<minimum_lever:continue
             candidates.append((min(s1,s2),[first,second,third,d]))
         if not candidates:continue
         quality=max(v[0] for v in candidates)

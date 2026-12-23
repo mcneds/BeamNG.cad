@@ -14,10 +14,10 @@ The source of truth for preset role inventory is `beamng.cad/FramePipeline/templ
 | Rear double wishbone | Both arms, upright, locating links, shock and wheel axes |
 | Trailing arm + radius rods + toe link | Two chassis ball centres, separate ball carrier and all three rods |
 | Ball-pivot trailing arm + radius rods + hinged upright + toe link | One chassis ball, arm/upright hinge and explicit rod topology |
-| MacPherson strut | Inventory schema for future work; not supported full-vehicle generation |
+| MacPherson strut | CAD group assignment and inventory export only |
 | CVT rear drive | Engine/clutch/CVT, rear reduction/differential and actual ratios |
 | CVT rear drive with geared front output | Additional front output gearing, propshaft and front differential |
-| Endpoint-authored driveline graph | Explicit device ports, ratios, CAD shaft owners, joint centres/axes and support/plunge declarations; diagnostic generation with native acceptance required |
+| Endpoint-authored driveline graph | Device ports, ratios, Driveshaft CAD owners, fixed-axis propshaft datums and template halfshafts. Earlier graphs retain saved articulation and plunge. |
 
 ## Role ownership
 
@@ -32,6 +32,10 @@ Changing setup preserves saved selections and marks irrelevant tags **OUTSIDE CU
 ## Hardpoints
 
 Hardpoints are coordinates or directed axes captured from CAD or supplied in an explicitly reviewed definition. A `hub_axis` record is a second point, not a free direction vector. FL/FR and RL/RR refer to vehicle left/right as seated facing forward.
+
+In the authored Joints workflow, paired suspension and wheel hardpoints can use
+the opposite corner's captured CAD point reflected across the vehicle centreline.
+See [Joints & mounts](/guides/joints/) for the mirror controls and centreline convention.
 
 Example skeletons illustrate requests; they never assign real hardpoints. Frame mount plans must be recalibrated when the physical topology changes.
 

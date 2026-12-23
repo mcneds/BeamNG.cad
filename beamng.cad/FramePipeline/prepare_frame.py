@@ -160,7 +160,28 @@ def validate_hull(hull):
         raise ValueError('Unsupported coordinate convention or inconsistent mapping')
     rotate((0,0,0),hull['Orientation'])
 
-def prepare(geometry, materials, output, blender, cgal):
+def check_frame_sections(mesh, records, panel_ids, report):
+    from frame_harness.cad import audit_body, extract_member, read_bodies
+
+    labels={row['Id']: ' / '.join(dict.fromkeys(v for v in (row.get('Component'),row.get('Body')) if v))
+            for row in records}
+    sections={}
+    failures=[]
+    for body in read_bodies(mesh):
+        if body.name in panel_ids:
+            continue
+        body,_=audit_body(body)
+        try:
+            sections[body.name]=extract_member(body)
+        except ValueError as error:
+            failures.append(f'{labels.get(body.name) or body.name} ({body.name}): {error}')
+    report.write_text(json.dumps(dict(body_count=len(sections)+len(failures),section_issues=failures),allow_nan=False),encoding='utf-8')
+    if failures:
+        raise ValueError('Frame members need a hollow section. Review these bodies in Frame; assign rigid hardware to Tabs:\n'+
+                         '\n'.join(failures))
+
+
+def prepare(geometry, materials, output, blender, cgal, project=None, *, validate_sections=False, reuse_hull_from=None):
     geometry,materials,output=Path(geometry).resolve(),Path(materials).resolve(),Path(output).resolve()
     package=json.loads(geometry.read_text(encoding='utf-8-sig'))
     if package['Format'] != 'beamng-cad-frame-geometry' or package['Version'] != 1 or package['Units'] != 'metres':
@@ -179,24 +200,71 @@ def prepare(geometry, materials, output, blender, cgal):
         path=(geometry.parent/record['File']).resolve()
         if path.parent != geometry.parent: raise ValueError('Mesh file must belong to geometry package')
         meshes.append((record,read_stl(path,hull['Orientation'])))
+    welds = {}; panel_materials = []
+    if project is not None:
+        from welded_panels import prepare as prepare_welds
+        if not native or hull['Orientation'] != 'X-ZY':
+            raise ValueError('Welded panels require the native assembly coordinate and material export')
+        welds, plates, panel_materials = prepare_welds(project, meshes)
+        meshes.extend(plates)
+        if welds:
+            package['Meshes'].extend(record for record, _ in plates)
+            if len({v['Id'] for v in package['Meshes']}) != len(package['Meshes']):
+                raise ValueError('Frame and welded panels must own distinct CAD bodies')
+            (output/'welded-panels.json').write_text(json.dumps(welds, allow_nan=False), encoding='utf-8')
     write_stl(output/'frame.stl',[tri for _,tris in meshes for tri in tris])
     write_dae(output/'mochi.dae',meshes)
+    if validate_sections:
+        check_frame_sections(output/'mochi.dae',package['Meshes'],{r['body'] for r in welds.get('panels',[])},
+                             output/'frame-section-check.json')
     for file in files: shutil.copy2(materials/file,output/file)
     visual_materials=json.loads((output/'main.materials.json').read_text(encoding='utf-8-sig'))
     visual_materials.update(dae_materials((output/'mochi.dae').read_bytes(),'vehicles/mochi'))
     (output/'main.materials.json').write_text(json.dumps(visual_materials,indent=2),encoding='utf-8')
     if native:
-        shutil.copy2(geometry.parent/'material-snapshot.json',output/'material-snapshot.json')
+        if panel_materials:
+            snapshot = json.loads((geometry.parent/'material-snapshot.json').read_text(encoding='utf-8-sig'))
+            snapshot['bodies'].extend(panel_materials)
+            (output/'material-snapshot.json').write_text(json.dumps(snapshot, allow_nan=False), encoding='utf-8')
+        else:
+            shutil.copy2(geometry.parent/'material-snapshot.json',output/'material-snapshot.json')
         (output/'material.json').write_text(json.dumps({'source':'solidworks','snapshot':'material-snapshot.json'}),encoding='utf-8')
-    shutil.copy2(geometry,output/'geometry.json')
-    job={'frame':str(output/'frame.stl'),'off':str(output/'mochi_hull.off'),'cgal':cgal,'hull':hull}
+    if welds:
+        (output/'geometry.json').write_text(json.dumps(package, allow_nan=False), encoding='utf-8')
+    else:
+        shutil.copy2(geometry,output/'geometry.json')
+    job={'frame':str(output/'frame.stl'),'off':str(output/'mochi_hull.off'),'cgal':str(cgal),'hull':hull}
     (output/'hull_job.json').write_text(json.dumps(job,indent=2),encoding='utf-8')
-    subprocess.run([blender,'--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
-        '--python',str(Path(__file__).parent/'alpha_worker.py'),'--',str(output/'hull_job.json')],check=True)
+    worker=Path(__file__).parent/'alpha_worker.py'
+    def digest(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    key=dict(mesh_sha256=digest(output/'frame.stl'),options=hull,worker_sha256=digest(worker),
+             executables=[dict(path=str(Path(path).resolve()),mtime=Path(path).stat().st_mtime_ns) for path in (blender,cgal)])
+    reused=False
+    if reuse_hull_from is not None:
+        previous=Path(reuse_hull_from).resolve()
+        try:
+            saved=json.loads((previous/'hull-provenance.json').read_text(encoding='utf-8'))
+            prior_hull=previous/'mochi_hull.off'
+            if saved.get('inputs')==key and saved.get('hull_sha256')==digest(prior_hull):
+                shutil.copy2(prior_hull,output/'mochi_hull.off')
+                reused=True
+                print('Reused prepared hull for unchanged geometry and hull options',flush=True)
+        except (OSError,ValueError):
+            pass
+    if not reused:
+        subprocess.run([blender,'--background','--factory-startup','--disable-autoexec','--python-exit-code','1',
+            '--python',str(worker),'--',str(output/'hull_job.json')],check=True)
     if not (output/'mochi_hull.off').is_file(): raise RuntimeError('Hull worker produced no OFF mesh')
+    (output/'hull-provenance.json').write_text(json.dumps(dict(inputs=key,hull_sha256=digest(output/'mochi_hull.off'))),encoding='utf-8')
     print('Prepared frame: '+str(output),flush=True)
 
 if __name__ == '__main__':
     p=argparse.ArgumentParser()
     for name in ('geometry','materials','output','blender','cgal'): p.add_argument('--'+name,required=True)
-    args=p.parse_args();prepare(args.geometry,args.materials,args.output,args.blender,args.cgal)
+    p.add_argument('--project',type=Path,help='Project snapshot with explicitly welded frame panels')
+    p.add_argument('--validate-sections',action='store_true',help='Check calibrated frame members before starting Blender')
+    p.add_argument('--reuse-hull-from',type=Path,help='Reuse an earlier verified hull when its exact inputs match')
+    args=p.parse_args();prepare(args.geometry,args.materials,args.output,args.blender,args.cgal,
+                               json.loads(args.project.read_text(encoding='utf-8-sig')) if args.project else None,
+                               validate_sections=args.validate_sections,reuse_hull_from=args.reuse_hull_from)

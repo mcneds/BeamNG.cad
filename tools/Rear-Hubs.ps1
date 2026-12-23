@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId=36872,[string]$Action='inspect',[string]$OutputDirectory='artifacts/reconciliation')
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = if ($Action -ne 'compile') { Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId }
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $helper=Get-Content (Join-Path $PSScriptRoot 'Test-CurrentAssignmentInspection.ps1') -Raw
@@ -17,3 +20,4 @@ elseif($Action -eq 'verify'){[MirrorFrontSuspension]::VerifyHubReview($SolidWork
 elseif($Action -eq 'merge'){[MirrorFrontSuspension]::MergeHubs($SolidWorksProcessId,$OutputDirectory)}
 elseif($Action -eq 'audit'){[MirrorFrontSuspension]::AuditHubChanges($SolidWorksProcessId,$OutputDirectory)}
 else{[RearHubs]::Run($SolidWorksProcessId,$Action,$OutputDirectory)}
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

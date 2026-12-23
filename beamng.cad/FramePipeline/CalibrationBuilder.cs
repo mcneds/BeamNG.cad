@@ -31,11 +31,12 @@ namespace BeamNG.Cad.FramePipeline
             try { await OwnedWorker.RunWithScratch(python,Script,args+(settings.SaveBuildReports=="true"?" --save-report":"")+(cancel==null?"":" --cancel-file "+OwnedWorker.Quote(cancel)),progress,token,cancel,settings.FrameOutput); }
             catch(InvalidOperationException e) { throw new InvalidOperationException(e.Message+(job==null?"":" Evidence: "+Path.Combine(job,"worker.log")),e); }
         }
-        public static async Task<string> PrepareAsync(ExporterSettings settings,string source,IProgress<string> log,CancellationToken token)
+        public static async Task<string> PrepareAsync(ExporterSettings settings,string source,IProgress<string> log,CancellationToken token,bool frameOnly=false)
         {
             var output=NewOutput(settings,"generation");
             var previous=Directory.Exists(settings.LastCalibrationGeneration)?" --previous "+OwnedWorker.Quote(settings.LastCalibrationGeneration):"";
-            await Run(settings,"prepare --source "+OwnedWorker.Quote(source)+" --output "+OwnedWorker.Quote(output)+previous,log,token,output);
+            await Run(settings,"prepare --source "+OwnedWorker.Quote(source)+" --output "+OwnedWorker.Quote(output)+previous+
+                (frameOnly?" --frame-only":""),log,token,output);
             return output;
         }
         public static Task CalibrateAsync(ExporterSettings settings,string job,IProgress<string> log,CancellationToken token)=>

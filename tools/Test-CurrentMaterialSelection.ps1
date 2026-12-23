@@ -1,5 +1,8 @@
 param([string]$OutputDirectory=(Join-Path $PSScriptRoot '..\beamng.cad\bin\selection-materials'),[string]$Gate)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -AttachSingle
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $refs=@('System.Core',(Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'))
 [void][Reflection.Assembly]::LoadFrom((Join-Path $OutputDirectory 'SolidWorks.Interop.sldworks.dll'))
@@ -44,3 +47,4 @@ public static class CurrentMaterialSelectionSmoke {
 '@
 if($Gate){Write-Output "CURRENT_TEST_PID=$PID";while(-not (Test-Path -LiteralPath $Gate)){Start-Sleep -Milliseconds 250}}
 [CurrentMaterialSelectionSmoke]::Run((Join-Path $OutputDirectory 'beamng.cad.dll'))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

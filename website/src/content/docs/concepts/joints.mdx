@@ -21,8 +21,14 @@ pairs, incompatible motion and unused physical constraints. `authored_shafts.py`
 walks a connected, unbranched chain of supported joints. No mesh bound or source
 body order supplies a missing hardpoint.
 
+The authored rack takes its slide direction from an approved prismatic mate,
+the two inner tie-rod centres, or a separate pair of captured axis points.
+Both point sources define a translation between the classified rack and
+housing. The physical model uses the direction for the guides and leaves the
+tie-rod centres at their captured locations.
+
 `translating_rack.py` fits the two members' positive masses independently to
-their CAD mass/COM/inertia. Three parallel capped rails constrain rack rotation
+their CAD mass/COM/inertia. Capped rails constrain rack rotation
 and transverse movement; opposed steering hydros translate it, and both tie rods
 keep fixed lengths. Their springs share the assembled numerical step budget.
 The implementation derives the hydro's control sign by solving both front linkages
@@ -33,17 +39,20 @@ generation. The sign and toe gains are recorded in the steering contract.
 The implementation converts physical rack speed to relative hydro rate using the
 actuator's rest length, preserving speed when that numerical length changes.
 See [BeamNG's hydro controls](https://documentation.beamng.com/modding/vehicle/sections/hydros/).
-The implementation applies both actuators at one midpoint node between the rack
-endpoints, with opposite housing supports and clearance for the full stroke.
-The supports share the former total requested holding stiffness and damping;
-they target the same physical translation with opposite length changes. A
-single-sided numerical support introduced transverse-to-steering coupling even
-in a symmetric CAD rack. A regression independently solves the exported static
-stiffness and requires symmetric transverse loads to leave the rack center's
-axial position unchanged. All support nodes receive redistributed CAD member
-mass, and the assembled stiffness-and-damping step limit still applies. The
-three guides use this assembled budget without an additional local frequency
-cap. Native road-load verification remains in progress.
+When both inner tie points lie on the same line of travel, they slide on one
+rail. Each actuator runs from a fixed end of the housing to the farther tie
+point. A second, offset guide prevents the rack from rolling. Sharing the long
+rail removes redundant housing and slider nodes that would otherwise need
+support mass. When the CAD points travel on distinct parallel lines, each tie
+point has its own guide and the actuators drive a guided midpoint.
+
+In both arrangements the two actuators share the requested holding stiffness
+and damping. One lengthens as the other shortens over the same rack stroke.
+A regression checks the exported static stiffness under symmetric transverse
+loads. The assembled stiffness-and-damping step limit applies to the guides and
+actuators. The moving rack's rigid-body fit uses axial beams and angular braces
+to support its mechanical points and CAD inertia nodes under transverse loads.
+These restraints stay within the moving rack, leaving its translation to the guides.
 Compact rigid housings double mounting-node priority relative to their existing
 CAD mass allocation, then refit the same CAD mass, COM and inertia. Other nodes
 retain their relative allocation priority, including torque reaction supports.

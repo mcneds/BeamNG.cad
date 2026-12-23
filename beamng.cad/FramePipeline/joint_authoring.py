@@ -186,39 +186,103 @@ def requests(project):
     return result
 
 
+def _binding_point(binding,anchors,joints,mirrored=None):
+    key=binding['Request']
+    if binding.get('Status')!='resolved':raise ValueError('Repair '+key)
+    joint=None
+    if binding.get('JointId'):
+        joint=joints.get(binding['JointId'])
+        if not joint or joint.get('Status')!='approved':raise ValueError('Review joint for '+key)
+        if binding.get('ComponentId') not in (joint['Parent'],joint['Child']):raise ValueError('Joint does not belong to requested component')
+    mode=binding.get('Point','center')
+    if mirrored is not None:
+        position=mirrored
+    elif joint and mode=='center':
+        return point(joint.get('Center')).tolist()
+    else:
+        if joint and mode!='anchor':raise ValueError('Unknown joint point binding: '+str(mode))
+        anchor=anchors.get(binding.get('AnchorId'))
+        if not anchor or anchor.get('Status')!='resolved' or anchor['ComponentId']!=binding['ComponentId']:
+            raise ValueError('Repair CAD point for '+key)
+        if joint and anchor.get('GeneratedSource')=='joint_inference' and anchor.get('GeometryHash')!=joint.get('SourceHash'):
+            raise ValueError('Inferred joint site changed; preview again: '+key)
+        position=anchor['Position']
+    position=point(position)
+    if joint:
+        delta=position-point(joint['Center'])
+        if joint['Kind'] in ('revolute','cylindrical','prismatic'):
+            error=np.linalg.norm(np.cross(delta,axis(joint['Axis'])))
+        elif joint['Kind']=='spherical':error=np.linalg.norm(delta)
+        else:raise ValueError('Captured joint points require a spherical or axial joint')
+        if error>1e-4:
+            label='mirrored point' if mirrored is not None else 'captured CAD point'
+            raise ValueError(key+': '+label+' does not lie on the reviewed joint')
+    return position.tolist()
+
+
+_OPPOSITE_CORNERS={'FL':'FR','FR':'FL','RL':'RR','RR':'RL'}
+_HALFSHAFT_ROLES={corner.lower()+'_halfshaft' for corner in _OPPOSITE_CORNERS}
+_HALFSHAFT_ENDPOINTS=('inner_joint','outer_joint')
+
+
+def _mirror_source(target,catalog):
+    role=target['role'];marker=target.get('marker')
+    if role in _HALFSHAFT_ROLES and marker in _HALFSHAFT_ENDPOINTS:
+        opposite=_OPPOSITE_CORNERS[role[:2].upper()].lower()+'_halfshaft'
+        pair=[r for r in catalog.values() if r['role'] in (role,opposite) and r.get('marker')==marker]
+        if len(pair)==2 and sum(r['role']==role for r in pair)==1:
+            return next(r for r in pair if r['role']==opposite)
+        return None
+    corner,separator,suffix=target['id'].partition('.')
+    opposite=_OPPOSITE_CORNERS.get(corner)
+    if not opposite or not separator or not suffix or not marker or not role.startswith(corner.lower()+'_'):
+        return None
+    source=catalog.get(opposite+'.'+suffix)
+    if source and source['role']==opposite.lower()+role[2:] and source.get('marker')==marker:
+        return source
+    return None
+
+
 def resolve_bindings(project):
     workspace=project.get('JointWorkspace') or {};anchors={a['Id']:a for a in project.get('Anchors',[])}
-    joints={j['Id']:j for j in workspace.get('Joints',[])};values={}
-    active_requests={r['id'] for r in requests(project)} if project.get('Driveline') else None
-    for binding in workspace.get('Bindings',[]):
+    joints={j['Id']:j for j in workspace.get('Joints',[])}
+    saved=workspace.get('Bindings',[]);uses_driveline=bool(project.get('Driveline'))
+    catalog={r['id']:r for r in requests(project)} if uses_driveline or any(b.get('MirrorRequest') for b in saved) else {}
+    if catalog and not uses_driveline:
+        for component in project['Components']:
+            role=component.get('MvpRole')
+            if role in _HALFSHAFT_ROLES:
+                for endpoint in _HALFSHAFT_ENDPOINTS:
+                    key=component['Id']+'.'+endpoint
+                    catalog[key]=dict(id=key,role=role,marker=endpoint)
+    bindings={}
+    for binding in saved:
         key=binding['Request']
-        if active_requests is not None and key not in active_requests:continue
-        if key in values:raise ValueError('Duplicate hardpoint binding: '+key)
-        if binding.get('Status')!='resolved':raise ValueError('Repair '+key)
-        if binding.get('JointId'):
-            j=joints.get(binding['JointId'])
-            if not j or j.get('Status')!='approved':raise ValueError('Review joint for '+key)
-            if binding.get('ComponentId') not in (j['Parent'],j['Child']):raise ValueError('Joint does not belong to requested component')
-            mode=binding.get('Point','center')
-            if mode=='anchor':
-                a=anchors.get(binding.get('AnchorId'))
-                if not a or a.get('Status')!='resolved' or a['ComponentId']!=binding['ComponentId']:
-                    raise ValueError('Repair CAD point for '+key)
-                if a.get('GeneratedSource')=='joint_inference' and a.get('GeometryHash')!=j.get('SourceHash'):raise ValueError('Inferred joint site changed; preview again: '+key)
-                p=a['Position']
-                delta=point(p)-point(j['Center'])
-                if j['Kind'] in ('revolute','cylindrical','prismatic'):
-                    error=np.linalg.norm(np.cross(delta,axis(j['Axis'])))
-                elif j['Kind']=='spherical':error=np.linalg.norm(delta)
-                else:raise ValueError('Captured joint points require a spherical or axial joint')
-                if error>1e-4:raise ValueError(key+': captured CAD point does not lie on the reviewed joint')
-            elif mode=='center':p=j.get('Center')
-            else:raise ValueError('Unknown joint point binding: '+mode)
-        else:
-            a=anchors.get(binding.get('AnchorId'))
-            if not a or a.get('Status')!='resolved' or a['ComponentId']!=binding['ComponentId']:raise ValueError('Repair CAD point for '+key)
-            p=a['Position']
-        values[key]=point(p).tolist()
+        if (uses_driveline or binding.get('MirrorRequest')) and key not in catalog:continue
+        if key in bindings:raise ValueError('Duplicate hardpoint binding: '+key)
+        bindings[key]=binding
+    values={key:_binding_point(binding,anchors,joints) for key,binding in bindings.items() if not binding.get('MirrorRequest')}
+    for key,binding in bindings.items():
+        source_key=binding.get('MirrorRequest')
+        if not source_key:continue
+        opposite=_mirror_source(catalog[key],catalog)
+        if not opposite or source_key!=opposite['id'] or binding.get('Point')!='mirror' or binding.get('AnchorId'):
+            raise ValueError(key+': mirror requires the matching hardpoint on the opposite corner')
+        source=bindings.get(source_key)
+        anchor=anchors.get(source.get('AnchorId')) if source else None
+        if (source_key not in values or not anchor or source.get('MirrorRequest')
+                or anchor.get('GeneratedSource') or source.get('GeneratedSource')
+                or (source.get('JointId') and source.get('Point')!='anchor')):
+            raise ValueError(key+': capture a CAD point for '+source_key+' before mirroring')
+        owners=[]
+        for record,request in ((source,opposite),(binding,catalog[key])):
+            matches=[c for c in project['Components'] if c.get('MvpRole')==request['role']]
+            if len(matches)!=1 or matches[0]['Id']!=record.get('ComponentId') or matches[0].get('Representation')=='visual_only':
+                raise ValueError(request['id']+': mirrored hardpoints require the assigned physical component')
+            owners.append(matches[0]['Id'])
+        if owners[0]==owners[1]:raise ValueError(key+': mirrored hardpoints require distinct component owners')
+        x,y,z=values[source_key]
+        values[key]=_binding_point(binding,anchors,joints,mirrored=[-x,y,z])
     return values
 
 
@@ -286,7 +350,10 @@ def definition(project):
     result['shaft_chains']={} if project.get('Driveline') else compile_chains(project,result,values,parameters)
     if project.get('Driveline'):
         from driveline import resolve
+        from frame_attachments import rigid_housing
         result.update(version=2,driveline=resolve(project))
+        housings=sorted(c['Id'] for c in project['Components'] if rigid_housing(c))
+        if housings:result['rigid_housings']=housings
     from joint_contract import validate
     result['joint_contract']=validate(project,result)
     return result

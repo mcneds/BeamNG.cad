@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[int]$WorkerProcessId)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class MirrorPrompt{[DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);}'
 $processCondition=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,$SolidWorksProcessId)
@@ -19,3 +22,4 @@ while((Get-Process -Id $WorkerProcessId -ErrorAction SilentlyContinue) -and [Dat
  }
  Start-Sleep -Seconds 1
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

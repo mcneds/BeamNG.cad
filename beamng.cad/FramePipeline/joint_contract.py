@@ -3,13 +3,16 @@ import numpy as np
 
 
 def validate(project,definition):
+    from driveline import template_hub_endpoints
     workspace=project['JointWorkspace'];joints={j['Id']:j for j in workspace['Joints']};consumed=set()
     active_requests=None
-    if project.get('Driveline'):
+    driveline=project.get('Driveline') or {}
+    if driveline:
         from joint_authoring import requests
         active_requests={r['id'] for r in requests(project)}
-    for endpoint in (project.get('Driveline') or {}).get('endpoints',[]):
-        if endpoint.get('joint'):consumed.add(endpoint['joint'])
+    template_hubs=template_hub_endpoints(driveline)
+    for endpoint in driveline.get('endpoints',[]):
+        if endpoint.get('joint') and endpoint['id'] not in template_hubs:consumed.add(endpoint['joint'])
     for binding in workspace['Bindings']:
         if active_requests is not None and binding['Request'] not in active_requests:continue
         if not binding.get('JointId'):continue
@@ -35,11 +38,15 @@ def validate(project,definition):
             raise ValueError(request+': choose the native wheel-bearing centre or a CAD point')
         if joint.get('HasLimits'):
             raise ValueError(joint['Name']+': this suspension template cannot yet preserve native mate travel limits; specify its physical travel/stops separately and mark that limit as positioning-only')
-    rack=definition.get('steering')
-    if rack:consumed.add(rack['joint_id'])
+    rack=definition.get('steering') or {}
+    if rack.get('joint_id'):consumed.add(rack['joint_id'])
+    point_defined_rack=rack.get('axis_source') in ('tie_rod_points','axis_points')
+    rack_members={rack.get('housing_member'),rack.get('rack_member')}
     members={m['Id']:m for m in workspace['Members']}
     for joint in joints.values():
         if joint.get('Status')=='positioning_only':continue
+        if point_defined_rack and {joint.get('ParentMember'),joint.get('ChildMember')}==rack_members:
+            raise ValueError(joint['Name']+': the rack uses reference points. Mark this native rack arrangement Positioning only or choose the native mate axis source.')
         # A rigid native placement supplies the intact assembled motion. Its
         # independent fasteners still own failure; it must not add a hidden weld.
         mounts=[m for m in definition.get('attachment_contract',[]) if {m['parent'],m['child']}=={joint.get('Parent'),joint.get('Child')}]

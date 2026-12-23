@@ -26,10 +26,17 @@ def rates(settings, length, bump_travel):
             raise ValueError('Dual-rate coilover requires a positive finite '+name)
         values.append(float(value))
     main,tender,crossover=values
-    if crossover>=min(length,bump_travel):raise ValueError('Coilover crossover must be within available bump travel, measured from the CAD ride position')
+    if not math.isfinite(length) or length<=0:
+        raise ValueError('Coilover design eye length must be finite and positive')
+    if crossover>=length:
+        raise ValueError('Coilover crossover compression must be less than the design eye length')
+    if not math.isfinite(bump_travel) or bump_travel<=0:
+        raise ValueError('Nominal coilover bump stop compression must be finite and positive')
+    nominal_bump_stop=float(bump_travel)
     combined=1/(1/main+1/tender)
     return dict(mode=mode,main_rate_n_m=main,tender_rate_n_m=tender,initial_rate_n_m=combined,
                 final_rate_n_m=main,crossover_compression_m=crossover,design_length_m=float(length),
+                nominal_bump_stop_compression_m=nominal_bump_stop,crossover_after_nominal_bump_stop=crossover>nominal_bump_stop,
                 crossover_reference='Compression from the CAD design ride position',
                 preload_mode='Automatic support load at the CAD ride position',
                 visual_scope='Both coils can share the spring slot; separate crossover-collar and tender lockup animation is not implemented')

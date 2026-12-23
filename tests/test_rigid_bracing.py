@@ -9,6 +9,29 @@ from frame_harness.projection import axial_columns
 
 
 class AngularBracingTests(unittest.TestCase):
+    def test_sealed_rail_participates_in_the_budget_without_changing_its_spring(self):
+        nodes={n:dict(position=[x,0.,0.],options=dict(nodeWeight=1.))
+               for n,x in [('a',0.),('b',2.),('slider',1.)]}
+        support=dict(beamSpring=15e6,beamDamp=0.)
+        rail=dict(spring=6e6)
+        part=dict(beams=[['id1:','id2:'],['a','slider',support]],
+                  rails={'guide':{'links:':['a','b']}},
+                  slidenodes=[['id:','railName'],['slider','guide',rail]])
+        budget=budget_connections(part,nodes,[support],adjust_sliders=False)
+        self.assertEqual(rail['spring'],6e6)
+        self.assertLess(support['beamSpring'],15e6)
+        self.assertAlmostEqual(budget['baseline_step_eigenvalue'],1.5*6e6*.0005**2)
+        self.assertLessEqual(budget['final_step_eigenvalue'],3.2)
+
+    def test_long_rack_arms_do_not_rotate_about_a_short_mass_locator_pair(self):
+        points=np.array([[-.21,0,0],[.21,0,0],[0,0,0],[-.0014,-.00093,.0022],
+                         [0,-.016,.037],[.095,.003,-.004],[-.10,.002,-.004]])
+        edges=list(itertools.combinations(range(len(points)),2))
+        mass=np.array([2.,2.,2.,.021,2.,.021,.021])
+        _,_,bars=reinforce(points,edges,mass)
+        self.assertTrue(bars)
+        self.assertFalse(any(set(ids[1:3])=={2,3} for ids,_,_ in bars))
+
     def test_emitted_angular_levers_retain_screened_geometry(self):
         # Lexicographic energy deduplication used to emit a different ordering
         # than the one screened, making nearly parallel lever/axis pairs.

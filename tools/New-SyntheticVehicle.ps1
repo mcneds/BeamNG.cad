@@ -9,6 +9,9 @@ param(
 $ErrorActionPreference='Stop'
 if($CaptureExistingOnly -and -not $CaptureAssembly){throw 'CaptureExistingOnly requires CaptureAssembly'}
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $PSScriptRoot '..\beamng.cad\bin\synthetic-mvp'}
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory
+try {
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Recipe=(Resolve-Path -LiteralPath $Recipe).Path
 $Destination=[IO.Path]::GetFullPath($Destination)
@@ -167,7 +170,7 @@ Add-Type -ReferencedAssemblies $refs -TypeDefinition $source
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try {
- $process=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp\SOLIDWORKS\sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+ $process=Start-OwnedSolidWorks
  $ownedPid=$process.Id
  if($existing -contains $ownedPid){throw 'Refusing existing native user process'}
  $until=(Get-Date).AddSeconds(120)
@@ -182,3 +185,4 @@ try {
   if($app){[SyntheticNativeCad]::Finish($app)}else{Stop-Process -Id $ownedPid -ErrorAction SilentlyContinue}
  }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

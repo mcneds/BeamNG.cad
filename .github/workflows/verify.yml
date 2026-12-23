@@ -27,6 +27,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-ProjectWorkspace.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Workspace checks failed.' }
+          & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-CompanionState.ps1 -OutputDirectory beamng.cad/bin/ci -Destination (Join-Path $env:RUNNER_TEMP 'companion-links')
+          if ($LASTEXITCODE -ne 0) { throw 'Companion link and handbook checks failed.' }
           & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tools/Test-FrameDocumentContext.ps1 -OutputDirectory beamng.cad/bin/ci
           if ($LASTEXITCODE -ne 0) { throw 'Frame workflow checks failed.' }
 

@@ -59,13 +59,15 @@ function M.onPhysicsStep(dt)
   elapsed=elapsed+dt;steps=steps+1
   if steps%80==1 then
     local pts,w={},{}
-    for n,id in pairs(nodes) do pts[n]=xyz(obj:getNodePosition(id)) end
+    local origin=obj:getPosition()
+    -- Preserve the origin-relative coordinates at the current physics tick.
+    for n,id in pairs(nodes) do pts[n]=xyz(obj:getAbsNodePosition(id)-origin) end
     for _,wd in pairs(wheels.wheels) do
       w[wd.name]={normal=wd.downForceRaw,omega=wd.angularVelocity*wd.wheelDir,slip=wd.lastSlip,sideSlip=wd.lastSideSlip,
         torque=wd.propulsionTorque*wd.wheelDir,brake=wd.brakingTorque,material=wd.contactMaterialID1,otherMaterial=wd.contactMaterialID2}
     end
     local eng=powertrain.getDevice('mainEngine');local cvt=powertrain.getDevice('gearbox')
-    rows[#rows+1]={t=elapsed,p=pts,origin=xyz(obj:getPosition()),velocity=xyz(obj:getVelocity()),forward=xyz(obj:getDirectionVector()),up=xyz(obj:getDirectionVectorUp()),
+    rows[#rows+1]={t=elapsed,p=pts,origin=xyz(origin),velocity=xyz(obj:getVelocity()),forward=xyz(obj:getDirectionVector()),up=xyz(obj:getDirectionVectorUp()),
       wheels=w,input=inputNow,applied={electrics.values.steering_input,electrics.values.throttle,electrics.values.brake},
       damage=damage(),rpm=eng.outputAV1*9.5492966,ratio=cvt.gearRatio}
   end

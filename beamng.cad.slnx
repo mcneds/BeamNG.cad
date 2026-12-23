@@ -1,3 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="AGENTS.md" />
+    <File Path="website/public/assets/coilover-controls.png" />
+  </Folder>
   <Project Path="beamng.cad/beamng.cad.csproj" />
 </Solution>

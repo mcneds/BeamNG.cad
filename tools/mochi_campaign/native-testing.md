@@ -4,7 +4,18 @@ Harness-owned profiles inside a development run keep compiled vehicle meshes war
 
 The campaign, landing and hub runners publish frozen ZIPs under `packages/sha256` in the configured development root. Each native job's `session.json` records the package hash and stored path. The game reads an independent copy. Finalization removes a session-created copy only after checking both it and the stored object. Keep the stored ZIP with the recording when transferring evidence to another drive.
 
-Use one harness-owned Drive process for a batch of compatible tests. The campaign runner loads Small Grid once and retires the previous vehicle before issuing the next job. Select multiple maneuvers with `--cases` and use `--repeat` for repeated measurements. One owner holds the profile lock until the batch ends. [Campaign runner](run.py) · [Session lifecycle](../../dependencies/cad-calibration/Test%20Harness/frame_harness/session.py)
+Use one harness-owned Drive process for compatible tests. The campaign runner loads Small Grid once and retires the previous vehicle before issuing the next job. When you know the test matrix up front, submit it in one invocation with `--cases` and `--repeat`. When the next test depends on the previous result, use the warm worker below. [Campaign runner](run.py) · [Session lifecycle](../../dependencies/cad-calibration/Test%20Harness/frame_harness/session.py)
+
+## Running from a pinned checkout
+
+Older harness versions and custom launchers can affect the mouse even when their windows are hidden. On Windows, run those commands through the background desktop launcher from a current checkout. It starts the runner and its children on a desktop in a noninteractive window station, outside the window station that owns the mouse and keyboard. Set `$currentCheckout` to that checkout and `$python` to the full path of the experiment's interpreter. Run this from the pinned checkout after preparing its development storage.
+
+```powershell
+$launcher = Join-Path $currentCheckout 'dependencies/cad-calibration/Test Harness/frame_harness/background_desktop.py'
+& $python -B $launcher $python -B tools/mochi_campaign/run.py $archive $manifestPath $profile $output --no-ui
+```
+
+Use the same prefix for a one-off Python runner and pass `-noui` when it starts Drive. Drive's web UI can hang while loading in a noninteractive window station. The current harness selects `-noui` automatically for its background Drive sessions. Rendering stays enabled. The launcher passes through output and the exit code and keeps the working directory.
 
 ## What has been measured
 
@@ -16,7 +27,26 @@ Use one harness-owned Drive process for a batch of compatible tests. The campaig
 
 ### Keeping a worker between batches
 
-The runner currently closes its process on exit. To extend reuse across submissions, let a single long-lived owner accept queued requests and keep the lock, process handle and session ID. Reuse the world when the executable, profile, loaded packages, bridge, recorder and world settings are compatible. Between jobs, retire the vehicle, reset fixtures and controls, wait for the ready acknowledgement and assign a fresh job ID and output directory. Restart for incompatible settings, a failed reset or an unhealthy heartbeat. Release the worker when idle under memory pressure or when an interactive session needs the machine. An existing interactive or campaign-owned PID is unsuitable for adoption.
+Use `--keep-open` for successive Mochi batches that share an archive, manifest, protocol, recorder and runtime. From the repository root, run the worker in one terminal. Use the same fixture paths and optional `--protocol` argument as the [campaign procedure](README.md).
+
+```powershell
+. .\tools\Enter-DevelopmentStorage.ps1 -RunName mochi-warm
+$worker = Join-Path $env:BEAMNG_CAD_RUN_ROOT 'worker'
+$profile = Join-Path $env:BEAMNG_CAD_RUN_ROOT 'profile'
+python -B tools/mochi_campaign/run.py $archive $manifestPath $profile $worker --keep-open
+```
+
+In a second terminal, set `$worker` to the worker directory printed at startup. Submit one batch at a time as results come in, then stop the worker when finished.
+
+```powershell
+python -B tools/mochi_campaign/run.py submit $worker left --cases step_left_6 --repeat 2
+python -B tools/mochi_campaign/run.py submit $worker right --cases step_right_6 --repeat 2
+python -B tools/mochi_campaign/run.py stop $worker
+```
+
+Each `submit` waits for the recording batch and prints its output directory. It exits with status 1 on failure. `batch-left` and `batch-right` each have their own `reference.json`, `protocol.json` and per-case receipts and recordings. Pass the relevant batch directory to the existing reducer and scorer. Use a new batch name for a retry.
+
+The worker starts BeamNG on the first valid submission and holds the profile lock while the process is warm. It runs one car at a time, retires the car after each batch, and shuts down after five idle minutes by default. Use `--idle-seconds` to set a different window. After a lost process, stale heartbeat or failed reset, a later submission can start fresh. Stop the worker and start a new one for a different package, recorder, protocol or runtime, or for a check that requires a cold start. Use `--game` to select a Drive installation outside the default location.
 
 ### Running two tests on Small Grid
 

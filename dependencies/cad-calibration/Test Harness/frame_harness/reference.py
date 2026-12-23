@@ -119,6 +119,30 @@ def build_frame(sections, young=205e9, poisson=.29, materials=None):
             'continuous_segment_joints':len(continuous_pairs)}
 
 
+def cut_member_span(frame, member, endpoints):
+    """Remove one tube span's elastic contribution with the original weld and load stations."""
+    ends = np.asarray(endpoints, dtype=float)
+    if ends.shape != (2, 3) or not np.all(np.isfinite(ends)):
+        raise ValueError('CAD span cut needs two finite XYZ endpoints in frame coordinates')
+    selected = []
+    for element in frame['elements']:
+        if element['member'] != member:
+            continue
+        xyz = frame['positions'][[element['a'], element['b']]]
+        if any(np.allclose(xyz, order, atol=1e-6, rtol=0) for order in (ends, ends[::-1])):
+            selected.append(element)
+    if len(selected) != 1:
+        raise ValueError('CAD span cut must match exactly one reference element on ' + member)
+    element = selected[0]
+    damaged = {k:v for k,v in frame.items() if k != '_constraint_solutions'}
+    damaged['matrix'] = frame['matrix'].copy()
+    dofs = element['dofs']
+    transform = element['transform']
+    damaged['matrix'][np.ix_(dofs,dofs)] -= transform.T @ element['local'] @ transform
+    damaged['elements'] = [e for e in frame['elements'] if e is not element]
+    return damaged
+
+
 def transfer(position, xyz):
     i = int(np.argmin(np.linalg.norm(xyz-position,axis=1))); r = np.asarray(position)-xyz[i]
     skew = np.array([[0,-r[2],r[1]],[r[2],0,-r[0]],[-r[1],r[0],0]])

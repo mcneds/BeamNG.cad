@@ -148,13 +148,13 @@ test('unavailable graphics retains the static explanation and offers retry', asy
   await expect(demo.locator('[data-status]')).toContainText('could not start');
 });
 
-test('WebGPU compiles the TSL materials and renders the graph', async ({}, testInfo) => {
+test('WebGPU compiles the TSL materials and renders the graph', async ({baseURL}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'One backend check is sufficient; responsive behavior has separate coverage.');
   test.setTimeout(90000);
   const browser = await chromium.launch({ args: ['--enable-unsafe-webgpu'] });
   try {
-    const page = await browser.newPage();
-    await page.goto('http://127.0.0.1:4322/concepts/wrapping/');
+    const page = await browser.newPage({baseURL});
+    await page.goto('/concepts/wrapping/');
     const available = await page.evaluate(async () => Boolean(await (navigator as any).gpu?.requestAdapter()));
     test.skip(!available, 'This machine does not expose a WebGPU adapter to Chromium.');
     const errors: string[] = [];

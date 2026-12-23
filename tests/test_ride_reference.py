@@ -7,6 +7,13 @@ from suspension_loads import ride_reference
 
 
 class RideReferenceTests(unittest.TestCase):
+    def test_installed_limit_rejects_ride_pose_outside_travel(self):
+        from suspension_loads import installed_travel
+        for key, length in [('min', .52), ('max', .50), ('max', float('nan')), ('min', 0)]:
+            with self.subTest(key=key, length=length), self.assertRaisesRegex(ValueError, 'FL: front_'):
+                installed_travel({f'front_{key}_shock_eye_length_m': length}, 'FL', .51,
+                                 {'shortBoundRange': .04, 'longBoundRange': .04})
+
     def test_sag_and_alignment_share_height_without_moving_cad(self):
         from vehicle_alignment import solve
         model=TemplateModel(recipe('primary'));original={c:{k:v.tolist() for k,v in model.corner_points(c).items()} for c in ('FL','FR')}
@@ -66,6 +73,9 @@ class RideReferenceTests(unittest.TestCase):
             spec['parameters'].update(level_axle_ride_height=True,mirror_missing_coilover_settings=True)
             for axle,corner in [('front','FL'),('rear','RL')]:
                 spec['parameters'][axle+'_ride_hub_height_m']=spec['hardpoints'][corner]['hub'][2]+.01
+            points=spec['hardpoints']['FL']
+            eye=float(np.linalg.norm(np.subtract(points['shock_top'],points['shock_bottom'])))
+            spec['parameters'].update(front_min_shock_eye_length_m=eye-.036,front_max_shock_eye_length_m=eye+.020)
             for comp in components:
                 if comp['MvpRole'].endswith('_spring_damper') and comp['MvpRole']!='rr_spring_damper':
                     comp['CoiloverSpring']=dict(Mode='dual_rate',MainRateNPerM=30000,TenderRateNPerM=15000,CrossoverCompressionM=.01)
@@ -81,6 +91,17 @@ class RideReferenceTests(unittest.TestCase):
             self.assertAlmostEqual(spring['beamSpring'],10000.)
             self.assertAlmostEqual((captured*spring['beamPrecompression']-reference)*spring['beamSpring'],wheel['spring_preload_n'],places=5)
             self.assertAlmostEqual(captured*stop['beamPrecompression'],reference,places=8)
+            limits=wheel['installed_shock_travel']
+            self.assertAlmostEqual(limits['min_eye_length_m'],reference-stop['shortBoundRange'])
+            self.assertAlmostEqual(limits['max_eye_length_m'],reference+stop['longBoundRange'])
+            if corner.startswith('F'):
+                for end in ('min','max'):
+                    key=f'front_{end}_shock_eye_length_m'
+                    self.assertEqual(limits[end+'_source'],key)
+                    self.assertAlmostEqual(limits[end+'_eye_length_m'],spec['parameters'][key])
+                self.assertAlmostEqual(wheel['coilover_spring']['nominal_bump_stop_compression_m'],stop['shortBoundRange'])
+            else:
+                self.assertEqual(limits['max_source'],'nominal_wheel_travel_estimate')
             self.assertAlmostEqual(captured*crossover['beamPrecompression'],reference-.01,places=8)
             self.assertEqual(wheel['coilover_settings_source']['inherited'],corner=='RR')
 

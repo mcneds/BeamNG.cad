@@ -60,7 +60,7 @@ endpoints and typed device ports. Layout presets are starting points; graph
 connections determine the actual torque path, driven hubs and housing ownership.
 See [Driveline graphs and shaft sections](/guides/shafts/) for authoring and limits.
 
-Reaction nodes bind the engine and differential devices to their physical housings. Braking reacts through uprights or trailing arms. The numerical torsional budget includes both geared wheel inertia and housing recoil; provisional coupling compliance does not calibrate real shaft twist, heating or failure.
+Reaction nodes bind the engine and differential devices to their physical housings. Braking reacts through uprights or trailing arms. The authored drivetrain estimates centrifugal-clutch stiffness from the engine rotor, the driven wheel inertias, the gearing and a conservative allowance for housing recoil. An open differential divides input torque between its outputs. A locked splitter sends input torque to its primary port, and its own lock transfers torque to the secondary port. The clutch estimate follows those paths. Engagement RPM and torque capacity remain separately authored. Measuring shaft twist, clutch heating or failure requires hardware data.
 
 Native verification checks device parents, ports, ratios, wheel directions and reaction bindings. Supported tests also reject repeated wheel-speed reversals that an average-speed check could conceal.
 

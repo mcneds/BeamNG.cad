@@ -71,6 +71,18 @@ public static class SkeletonUiTest {
    ((CheckBox)Find(control,"ReferenceFocus")).Checked=true;Application.DoEvents();
    Check(Find(control,"ReferenceDetail").Text.Contains("hardpoints.RL.radius_lower_inner"),"lower radius rod has its own chassis ball marker");
    Capture(form,Path.Combine(folder,"reference-lower-radius-rod.png"));
+   choices[1].GetType().GetField("Template").SetValue(choices[1],"trailing_ball_radius_toe");
+   control.GetType().GetMethod("Configure").Invoke(control,new[]{catalog,project});Application.DoEvents();
+   Check(Find(control,"ReferenceHeading").Text.Contains("Chassis-ball rear"),"chassis-ball rear loads its own CAD reference");
+   foreach(var request in new[]{new[]{"rl_trailing_arm","chassis_ball","trailing_ball"},new[]{"rl_trailing_arm","carrier_axis_a","carrier_axis_a"},new[]{"rl_upright","carrier_axis_b","carrier_axis_b"}}){
+    tree.SelectedNode=tree.Nodes[request[0]].Nodes[request[1]];
+    Check(Find(control,"ReferenceDetail").Text.Contains("hardpoints.RL."+request[2]),request[1]+" shows its declared chassis-ball reference point");
+   }
+   choices[2].GetType().GetField("Template").SetValue(choices[2],"cvt_rear_drive");
+   control.GetType().GetMethod("Configure").Invoke(control,new[]{catalog,project});Application.DoEvents();
+   Check(Find(control,"ReferenceHeading").Text.Contains("suspension only"),"a different drivetrain keeps the exact suspension reference");
+   tree.SelectedNode=tree.Nodes["engine"];Application.DoEvents();
+   Check(Find(control,"ReferenceDetail").Text.Contains("Outside the suspension reference"),"the suspension reference excludes drivetrain geometry");
    var first=choices[0];first.GetType().GetField("Template").SetValue(first,"strut");
    control.GetType().GetMethod("Configure").Invoke(control,new[]{catalog,project});Application.DoEvents();
    Check(Find(control,"ReferenceHeading").Text.StartsWith("No tested reference"),"unsupported layout does not show misleading geometry");

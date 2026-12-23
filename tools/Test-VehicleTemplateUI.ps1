@@ -7,6 +7,9 @@ param(
  [switch]$CompileOnly
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = if (!$CompileOnly) { Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -BuildDirectory $OutputDirectory }
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Run with Windows PowerShell -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 $Receipt=(Resolve-Path -LiteralPath $Receipt).Path
@@ -118,7 +121,7 @@ public static class VehicleTemplateUiTest {
   using(var form=(Form)Create(code,"UI.ComponentWorkflow",app,model,settings)){
    form.Show();Application.DoEvents();SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
    var pages=(TabControl)ControlNamed(form,"WorkflowPages");
-   Check(pages.SelectedTab.Text=="Vehicle setup / MVP","setup is the first workflow page");
+   Check(pages.SelectedTab.Text=="Vehicle setup","setup is the first workflow page");
    Check(pages.TabPages.Cast<TabPage>().Any(p=>p.Text=="Log"),"log has its own page");
    Screenshot(form,Path.Combine(folder,"vehicle-setup.png"));
    Import(form,receipt);var imported=SelectedReceipt(form);Check(File.Exists(imported),"import produced a completed project package");receipts["imported"]=imported;
@@ -191,7 +194,7 @@ if(Get-Process BeamNG.drive.x64 -ErrorAction SilentlyContinue){throw 'Finish the
 $existing=@(Get-Process SLDWORKS -ErrorAction SilentlyContinue | ForEach-Object Id)
 $ownedPid=$null
 try{
- $process=Start-Process -FilePath (Join-Path $env:ProgramFiles 'SOLIDWORKS Corp/SOLIDWORKS/sldworks.exe') -ArgumentList '/r' -WindowStyle Hidden -PassThru
+ $process=Start-OwnedSolidWorks
  if($existing -contains $process.Id){throw 'Refusing an existing SolidWorks process'}
  $ownedPid=$process.Id;[VehicleTemplateUiTest]::GuardOwnedPrompt($ownedPid);$until=(Get-Date).AddSeconds(120)
  @{pid=$ownedPid;parent=$PID;start_utc=$process.StartTime.ToUniversalTime().ToString('O')} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Destination 'owned-process.json')
@@ -209,3 +212,4 @@ try{
   $process.Refresh();if(-not $process.HasExited){$process.Kill()}
  }
 }
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

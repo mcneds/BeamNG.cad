@@ -171,6 +171,14 @@ def allocate_support_mass(graph, corners, engine_reactions, parameters):
         for node in section['endpoints']:request(node,'driveline shaft joint')
     for rail in getattr(graph,'driveline_physics',{}).get('rails',[]):
         for key in ('a','b','slider'):request(rail[key],'driveline sliding interface')
+    rack=getattr(graph,'steering_contract',{})
+    for slider,rail in rack.get('rail_sliders',{}).items():
+        request(slider,'steering rack sliding interface')
+        for support in rack['rail_nodes'][rail]:
+            request(support,'steering rack rail support')
+    for actuator in rack.get('actuators',[]):
+        for node in actuator['nodes']:
+            request(node,'steering rack actuator')
     for node in getattr(graph,'rigidifier_nodes',()):request(node,'internal non-colliding member rigidifier')
     # Both sides of a mechanical joint receive its forces. In particular,
     # spherical shaft supports can select residual CAD-moment nodes on a

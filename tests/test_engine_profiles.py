@@ -1,10 +1,26 @@
-import math,sys,unittest
+import copy,math,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'beamng.cad/FramePipeline'))
 from vehicle_drivetrain import generate
+from engine_profiles import add_baja_engine_option
 
 
 class EngineProfileTests(unittest.TestCase):
+    def test_optional_baja_tune_keeps_base_engine_and_sets_ten_net_hp(self):
+        base, _ = generate('cvt_rear_drive', {}, ['a','b','c'], 'd')
+        original = copy.deepcopy(base)
+        option = add_baja_engine_option(base, 'sample')['sample__baja_10hp']
+        self.assertEqual(base.pop('slots')[1], [option['slotType'], '', 'Engine tune'])
+        self.assertEqual(base, original)
+        engine = base['mainEngine'] | option['mainEngine']
+        power = []
+        for rpm, gross in engine['torque'][1:]:
+            omega = rpm * math.pi / 30
+            net = gross - engine['friction'] - engine['dynamicFriction'] * omega
+            power.append(net * omega / 745.699872)
+        self.assertAlmostEqual(max(power), 10)
+        self.assertEqual(engine['revLimiterRPM'], 3750)
+
     def build(self,**kw):
         return generate('cvt_rear_front_output',dict(engine_profile='baja_na_ch440_2026',**kw),['a','b','c'],'d')
 

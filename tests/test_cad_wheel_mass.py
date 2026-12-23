@@ -4,9 +4,50 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'beamng.cad/FramePipeline'))
 from vehicle_templates import cad_wheel_support_mass,wheel_options,wheel_axis_points,cad_tire_budget
+from wheel_body_roles import assignments,pressure_wheel
 
 
 class CadWheelMassTests(unittest.TestCase):
+    def test_reviewed_roles_require_unique_owned_bodies_and_positive_native_mass(self):
+        roles=[dict(BodyId='rubber',Role='tire'),dict(BodyId='alloy',Role='rim')]
+        component=dict(Name='Front left wheel',BodyIds=['rubber','alloy'],WheelBodyRoles=roles)
+        self.assertIsNone(assignments(dict(BodyIds=['rubber','alloy'])))
+        self.assertEqual(assignments(component),dict(rubber='tire',alloy='rim'))
+        for change,match in ((dict(BodyIds=['rubber','new']), 'ownership changed'),
+                             (dict(WheelBodyRoles=[*roles,roles[0]]), 'one valid rotation role'),
+                             (dict(WheelBodyRoles=[roles[0],dict(BodyId='alloy',Role='stationary')]), 'one valid rotation role'),
+                             (dict(MassPolicy='custom'), 'CAD material mass')):
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,match):
+                assignments(dict(component,**change))
+        meshes=[(dict(Id=body,mass_contribution=dict(mass_kg=mass)),None) for body,mass in zip(component['BodyIds'],[5.,0.])]
+        with self.assertRaisesRegex(ValueError,'positive CAD mass'):
+            pressure_wheel(wheel_options(5,True,{},100),component,assignments(component),meshes,
+                           (5.,np.zeros(3),np.eye(3)),np.zeros(3),[1.,0.,0.])
+
+    def test_explicit_ignored_wheel_surface_retains_appearance_with_no_mass(self):
+        component = dict(Name='Front left wheel', BodyIds=['rubber','alloy','skin'], SurfaceMassMode='ignore',
+                         WheelBodyRoles=[dict(BodyId='rubber',Role='tire'),dict(BodyId='alloy',Role='rim'),
+                                         dict(BodyId='skin',Role='rotor')])
+        roles = assignments(component)
+        skin = dict(Id='skin', BodyKind='surface',
+                    mass_contribution=dict(kind='surface',mode='ignore',mass_kg=0.))
+        physical = [(dict(Id='rubber',mass_contribution=dict(mass_kg=5.)),None),
+                    (dict(Id='alloy',mass_contribution=dict(mass_kg=3.)),None)]
+        moments = (8.,np.zeros(3),np.eye(3))
+        options = wheel_options(8,True,{},100)
+        result,report = pressure_wheel(options,component,roles,[*physical,(skin,None)],moments,np.zeros(3),[1.,0.,0.])
+        self.assertEqual(report['bodies']['skin'],dict(role='rotor',mass_kg=0.,appearance_only=True))
+        self.assertEqual(report['generated_mass_kg'],8.)
+        self.assertEqual(result['nodeWeight']*2*result['numRays'],5.)
+        self.assertEqual(result['hubNodeWeight']*2*result['numRays'],3.)
+        for owner,geometry in ((dict(component,SurfaceMassMode='thickness'),skin),
+                               (component,dict(skin,BodyKind='solid'))):
+            with self.assertRaisesRegex(ValueError,'positive CAD mass'):
+                pressure_wheel(options,owner,roles,[*physical,(geometry,None)],moments,np.zeros(3),[1.,0.,0.])
+        with self.assertRaisesRegex(ValueError,'positive CAD mass to the tire'):
+            pressure_wheel(options,component,dict(roles,rubber='rim',skin='tire'),[*physical,(skin,None)],
+                           moments,np.zeros(3),[1.,0.,0.])
+
     def test_small_ring_budget_preserves_mass_dimensions_and_pressure(self):
         source=wheel_options(5,False,{},180)
         source.update(hubNodeWeight=.009,nodeWeight=.125)

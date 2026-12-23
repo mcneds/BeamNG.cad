@@ -136,7 +136,11 @@ class ExperimentTests(unittest.TestCase):
                         write_json(project.userpath/"current/settings/frame_harness/status.json",
                                    {"state":"failed","reason":"Vehicle failed to load","session_id":read_json(project.userpath/"current/settings/frame_harness/session.json")["session_id"],"job_id":run.name+"-0"})
                     return process
-                with patch("frame_harness.runner.subprocess.Popen",side_effect=fake_launch):
+                with (patch("frame_harness.session.BackgroundDesktop") as desktop,
+                      patch("frame_harness.session.subprocess.Popen", side_effect=fake_launch)):
+                    background = desktop.return_value.__enter__.return_value
+                    background.name = "test-desktop"
+                    background.launch.side_effect = fake_launch
                     state, target=run_attempt(project,run,scenario,manifest,0)
                 self.assertEqual(state["status"],"failed")
                 self.assertIn({"exit":"exited", "timeout":"Vehicle startup timed out", "load-failure":"Vehicle failed"}[mode],state["reason"])

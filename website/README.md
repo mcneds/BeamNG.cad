@@ -47,13 +47,13 @@ Full instructions: [Deployment](src/content/docs/contributors/deployment.md) and
 
 The How it works pages include interactive SVG diagrams and graphs built with ordinary Astro scripts and browser custom elements. They need no UI framework or `client:` directive. Astro's development toolbar is disabled in `astro.config.mjs`; its “No islands detected” inspector message only means there are no hydrated framework components.
 
-See `src/components/explainers/` for the visuals. The frame explorer uses Three.js WebGPU/TSL with WebGL2 fallback, on-demand rendering, and nine actual CGAL parameter sweeps from the exported Mochi frame. It follows the proxy, grid boundary, projection, weld, structural graph and bracing. Calibration and mate diagrams use fingerprinted solver outputs. New UI screenshots are deferred until the generator MVP and interface settle.
+See `src/components/explainers/` for the visuals. The frame explorer uses Three.js WebGPU/TSL with WebGL2 fallback, on-demand rendering, and nine actual CGAL parameter sweeps from the exported Mochi frame. It follows the proxy, grid boundary, projection, weld, structural graph and bracing. Calibration and mate diagrams use fingerprinted solver outputs. Add new UI screenshots once the generation workflow and its controls are stable.
 
 Numeric claims, settings and figures carry `data-doc-evidence` tags. `npm run docs:check` detects source changes using `src/data/doc-evidence.json`; the maintenance guide lists refresh commands and review responsibilities. Keep historical measurements dated. Record reviewed changes with `npm run docs:review -- --group=<group>` after updating the affected content.
 
 The historical verification chart uses selected fields in `src/data/checkpoint.json`. From the full project checkout, refresh them with `node scripts/extract-explainer-evidence.mjs`; review the dated caption and source hashes together. The normal build needs only the committed extract, never raw recordings.
 
-This site is the maintained handbook. The original README and migrated guides are retained under `../docs/archive/`. Only selected illustrations, one example fragment and four milestone summaries are public. Full local evidence, logs, CAD files and working project data stay outside the build.
+This site is the maintained handbook. The original README and migrated guides are retained under `../docs/archive/`. Only selected illustrations, one example fragment and selected milestone summaries are public. Full local evidence, logs, CAD files and working project data stay outside the build.
 
 The website links to the GitHub repository and offers page editing against `main`. Preserve `package-lock.json` and rerun checks after framework upgrades.
 

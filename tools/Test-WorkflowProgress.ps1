@@ -44,11 +44,23 @@ public static class WorkflowProgressSmoke {
   flush.Invoke(instance,null);
   if(!label.Text.StartsWith("Inspecting material targets...\r\nTest batch 1 / 2 | Elapsed "))throw new Exception("Batch detail or elapsed time lost");
   type.GetField("batchDetail",flags).SetValue(instance,"");
-  status.Text="";
-  method.Invoke(instance,new object[]{"CAD_PROGRESS {\"phase\":\"recording\",\"completed\":4,\"total\":8}"});
-  if(bar.Value!=50||bar.Style!=ProgressBarStyle.Continuous)throw new Exception("Measured progress not displayed");
+  status.Text="Auditing CAD bodies...";
+  queue.Enqueue("CAD_PROGRESS {\"phase\":\"CAD body audit\",\"completed\":4,\"total\":8}");
+  flush.Invoke(instance,null);
+  var percent=type.GetProperty("TaskPercent",flags);
+  if(bar.Value!=50||bar.Style!=ProgressBarStyle.Continuous||!Equals(percent.GetValue(instance,null),50))throw new Exception("Measured progress not available to the docked footer");
+  var dockMessage=(string)type.GetProperty("TaskMessage",flags).GetValue(instance,null);
+  if(!dockMessage.StartsWith("CAD body audit 4 / 8\r\nElapsed ")||!dockMessage.Contains(" | Phase ")||!dockMessage.Contains(" | Last update "))throw new Exception("Docked progress omitted the current phase or its timing");
   method.Invoke(instance,new object[]{"CAD_PROGRESS {\"phase\":\"Material fit\",\"completed\":null,\"total\":null}"});
   if(bar.Style!=ProgressBarStyle.Marquee)throw new Exception("Unknown duration must remain indeterminate");
+  queue.Enqueue("CAD_PROGRESS {\"phase\":\"Stiffness fit\",\"completed\":0,\"total\":20000,\"indeterminate\":true}");
+  queue.Enqueue("CAD_PROGRESS {\"phase\":\"Stiffness fit\",\"completed\":24,\"total\":20000,\"indeterminate\":true,\"detail\":\"Unlogged tick\"}");
+  queue.Enqueue("CAD_PROGRESS {\"phase\":\"Stiffness fit\",\"completed\":25,\"total\":20000,\"indeterminate\":true,\"detail\":\"Resolving load cases\",\"checkpoint\":true}");
+  flush.Invoke(instance,null);
+  if(bar.Style!=ProgressBarStyle.Marquee||percent.GetValue(instance,null)!=null||
+     !label.Text.StartsWith("Stiffness fit 25 / 20000 - Resolving load cases"))throw new Exception("Fit budget was presented as a completion estimate");
+  if(!log.Text.Contains("] CAD body audit 4 / 8")||!log.Text.Contains("] Stiffness fit 0 / 20000")||
+     !log.Text.Contains("] Stiffness fit 25 / 20000")||log.Text.Contains("Unlogged tick"))throw new Exception("Phase and checkpoint logging did not retain the expected milestones");
   method.Invoke(instance,new object[]{"CAD_PROGRESS {\"phase\":\"Calibration rejected\",\"detail\":\"Combine11\",\"outcome\":\"rejected\"}"});
   if(!((string)type.GetField("studyOutcome",flags).GetValue(instance)).Contains("Combine11"))throw new Exception("Rejection detail lost");
   method.Invoke(instance,new object[]{"CAD_PROGRESS broken"});
@@ -79,7 +91,7 @@ public static class WorkflowProgressSmoke {
    if(bar.Visible||label.Text!=finalText||elapsed.IsRunning)throw new Exception("Terminal result changed after "+result);
   }
   bar.Dispose();label.Dispose();status.Dispose();log.Dispose();
-  Console.WriteLine("PASS: material instruction deduplication, detail/batch/elapsed formatting, measured/indeterminate progress, rejection, completion, cancellation, failure, late output, restart, and retained logs/results");
+  Console.WriteLine("PASS: phase timing, measured/indeterminate progress, retained checkpoints, material instructions, study outcomes, and worker lifecycle");
  }
 }
 '@

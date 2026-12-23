@@ -1,67 +1,278 @@
 [
   {
+    "id": "front-upper-hinge-spacing",
+    "system": "Frame",
+    "status": "open",
+    "updated": "2026-12-16",
+    "question": "What is the smallest modeled separation that reduces front upper pickup load without changing driving behavior beyond the accepted gates?",
+    "finding": "At the same 1 kN outer-ball load, adding 5 to 40 mm reduced both wishbone-link reactions. The governing left rear frame support still took its first set at 2.815 to 2.838 kN. The +5 mm spacing passed driving protection. The +10 and +20 mm trials exceeded the left-turn front wheel-load gate after release. Keep the accepted 138.2 mm geometry.",
+    "next": "Reopen spacing selection against an explicit pickup-force or first-set load target and representative load directions. Investigate the limiting left rear pickup support if first-set capacity is the objective.",
+    "closure": "Measure reaction and first-set improvements against the specified load targets for both sides, then compare a qualifying spacing and the next smaller one under the same inputs and driving gates.",
+    "evidence": [
+      [
+        "Matched structural load and unload",
+        "upper-hinge-spacing-20261216/structural-report.md"
+      ],
+      [
+        "Paired native spacing measurements",
+        "upper-hinge-spacing-20261216/native-report.md"
+      ],
+      [
+        "Offline spacing sweep and next native gate",
+        "upper-hinge-spacing-20261216/report.md"
+      ]
+    ]
+  },
+  {
     "id": "steering-path-loads",
     "system": "Steering",
-    "status": "active",
-    "updated": "2026-12-01",
+    "status": "open",
+    "updated": "2026-12-14",
     "question": "Can the steering path improve on both turns within the wheel-load limits?",
-    "finding": "The 2.08% tie change passed five isolated maneuvers and every full-batch gate except primary path. Ordinary left-control spread was 273 mm CAD and 259 mm matched. Conservative left gains were -74 and -72 mm. The larger tie edit previously failed wheel-load limits. The combined front corner gained 52 mm left and 39 mm right but exceeded the 10 mm front travel and 200 N wheel-load limits in straight braking. The fixed-mass rear-left upright trial increased left path error by 42.7 mm and reduced right path error by 22.8 mm. Its 343 N front-left braking load difference exceeded the 200 N limit.",
-    "next": "Keep the accepted upper-pickup control. Carry the steering observer into paired diagnostics. Source braking improves the 50 ms delay response in both turns, but fresh coast pitch reaches 2.39 to 2.45 degrees of error. The accepted-derived front-drive intervention restored 43 mm of rebound clearance at matched speed and 1.80 kN front load. Use freewheeling fronts for July steering comparisons. Matching that state on both native builds cut the front brake travel differences below 4 mm. Matching the free front drive state in both mass references preserved the 115/93 mm left/right gains and left more than 3.3 m absolute error. Check force validity at the observed turn conditions before further stiffness tuning.",
+    "finding": "The roll model improved at 6 m/s but lost the left 3 m/s path check. Retain the 22 mm rack and the existing July decision. Live heading gives 7.51 and 4.08 deg/s peak reference errors in the 6 m/s left step. The repeatability floor is 2.35 deg/s against 5. Adding the inclined contact offset and opposite-turn trail reduced left lateral RMS by about 0.187 m but raised right RMS by 0.141-0.144 m against the shared steering and camber control. A common correction remains unverified.",
+    "next": "Reopen July map selection with synchronized independent ground speed on both turns or an installed rack or road-wheel calibration against indicated steering. Retain the 22 mm rack.",
     "closure": "A frozen candidate retains both path gains, passes the full 14-case Drive checks and demonstrates add-in parity.",
     "evidence": [
-      ["Fixed-mass rear upright, lateral toe, driving limits and overload", "rear-upright-drive-ab-20261201/rear-upright-drive-ab.md"],
-      ["Stock front mass controls and comparative rack displacement under 1 kN", "stock-utv-front-20261201/report.md"],
-      ["Height holdout decision", "tie-rod-height-holdout-20261201/isolated-driving-decision.json"],
-      ["Elastic tie-rod comparison", "tie-rod-elastic-20261201/report.md"],
-      ["Contact force through steer release", "beam-order-null-20261201/report.md"],
-      ["Constrained tie-rod native decision and error table", "tie-rod-constrained-20261201/report.md"],
-      ["Front drive and suspension reaction", "upper-pickup-driving-followup-20261201/accepted-front-drive-reaction.md"],
-      ["Coupled front corner under held wheel loads", "front-corner-coupled-20261201/held-wheel-load-replay.json"],
-      ["Rack upper rail geometry measured against the team views", "upper-pickup-driving-followup-20261201/rack-image-tube-screen.json"],
-      ["Rack reaction on the two documented diagonals", "rack-two-rail-load-path-20261201/matched-road-replay.json"],
-      ["Coupled front corner paired driving", "front-corner-coupled-20261201/isolated-driving-decision.json"],
-      ["July free-front A/B and brake impulse", "front-corner-coupled-20261201/free-front-brake-witness.json"]
-    ]
+      [
+        "Contact moments, pressure and gearing controls",
+        "contact-patch-134-20261214/report.md"
+      ],
+      [
+        "Wheel spin momentum driving",
+        "campaign-scorecard-20261202/wheel-spin-momentum-driving.json"
+      ],
+      [
+        "Driving sprung lever inertia",
+        "campaign-scorecard-20261202/driving-sprung-lever-inertia.json"
+      ],
+      [
+        "Steering camber contact work",
+        "campaign-scorecard-20261202/steering-camber-contact-work.json"
+      ],
+      [
+        "Steering measured side force",
+        "campaign-scorecard-20261202/steering-measured-side-force.json"
+      ],
+      [
+        "Steering inclination sources",
+        "campaign-scorecard-20261202/steering-inclination-sources.json"
+      ],
+      [
+        "Road tire free coverage",
+        "campaign-scorecard-20261202/road-tire-free-coverage.json"
+      ],
+      [
+        "At the eight 6 m/s turn wheel conditions the frozen correction passed 24/24 reserved carriage stages and both 0.15 force screens on every road wheel. There were 189/200 matched road bins. Across nominal repeats and longer entries, the remaining signed mean yaw error was +199.6 to +200.4 N m left and -195.3 to -194.4 N m right against 30 N m.",
+        "campaign-scorecard-20261202/road-tire-force-and-yaw.json"
+      ],
+      [
+        "July speed reference and two reserved steering-window scores",
+        "campaign-scorecard-20261202/july-steering-reference-decision.json"
+      ],
+      [
+        "Matching rear wheel peripheral speed reduced one lateral acceleration discrepancy by 0.086 g and the other by 0.007 g. The holdout yaw and sensor-split tradeoff persisted.",
+        "campaign-scorecard-20261202/july-speed-feedback.json"
+      ],
+      [
+        "Full-lock matched-guide stroke and unchanged-control results",
+        "campaign-scorecard-20261202/full-lock-stroke-ab.json"
+      ],
+      [
+        "Paired July rear-drive native steering, accelerometer and gyro",
+        "campaign-scorecard-20261202/july-native-steering.json"
+      ],
+      [
+        "Full lock gives a 6.27 m wheel exterior at a commanded 1.5 m/s. The accepted 22 mm half stroke is smaller than the 29.91 mm implied by direct transmission of the reported Oregon steering wheel sweep.",
+        "campaign-scorecard-20261202/full-lock-radius.json"
+      ],
+      [
+        "Measured front force substitution closed held yaw in both directions. Full carriage force substitution missed at least 127 Nm under matched conditions.",
+        "campaign-scorecard-20261202/front-rear-yaw-transfer.json"
+      ],
+      [
+        "Fixed-mass rear upright, lateral toe, driving limits and overload",
+        "rear-upright-drive-ab-20261201/rear-upright-drive-ab.md"
+      ],
+      [
+        "Stock front mass controls and comparative rack displacement under 1 kN",
+        "stock-utv-front-20261201/report.md"
+      ],
+      [
+        "Height holdout decision",
+        "tie-rod-height-holdout-20261201/isolated-driving-decision.json"
+      ],
+      [
+        "Elastic tie-rod comparison",
+        "tie-rod-elastic-20261201/report.md"
+      ],
+      [
+        "Contact force through steer release",
+        "beam-order-null-20261201/report.md"
+      ],
+      [
+        "Constrained tie-rod native decision and error table",
+        "tie-rod-constrained-20261201/report.md"
+      ],
+      [
+        "Front drive and suspension reaction",
+        "upper-pickup-driving-followup-20261201/accepted-front-drive-reaction.md"
+      ],
+      [
+        "Coupled front corner under held wheel loads",
+        "front-corner-coupled-20261201/held-wheel-load-replay.json"
+      ],
+      [
+        "Rack upper rail geometry measured against the team views",
+        "upper-pickup-driving-followup-20261201/rack-image-tube-screen.json"
+      ],
+      [
+        "Rack reaction on the two documented diagonals",
+        "rack-two-rail-load-path-20261201/matched-road-replay.json"
+      ],
+      [
+        "Coupled front corner paired driving",
+        "front-corner-coupled-20261201/isolated-driving-decision.json"
+      ],
+      [
+        "July free-front A/B and brake impulse",
+        "front-corner-coupled-20261201/free-front-brake-witness.json"
+      ],
+      [
+        "Matched-mass 6 m/s paths with source driveline",
+        "campaign-scorecard-20261202/shaft-driving-transfer.json"
+      ],
+      [
+        "Steering at matched distance and measured axle headings",
+        "campaign-scorecard-20261202/loaded-steer.json"
+      ],
+      [
+        "Continuous yaw and held-force moment transfer",
+        "campaign-scorecard-20261202/hub-moment-transfer.json"
+      ],
+      [
+        "Live yaw and wheel sensor timing",
+        "campaign-scorecard-20261202/yaw-and-wheel-load-sample-clocks.json"
+      ],
+      [
+        "Fixed-road force comparison",
+        "campaign-scorecard-20261202/fixed-road-wheel-sensor-clock.json"
+      ]
+    ],
+    "prior_finding": "The 2.08% tie change passed five isolated maneuvers and every full-batch gate except primary path. Ordinary left-control spread was 273 mm CAD and 259 mm matched. Conservative left gains were -74 and -72 mm. The larger tie edit previously failed wheel-load limits. The combined front corner gained 52 mm left and 39 mm right but exceeded the 10 mm front travel and 200 N wheel-load limits in straight braking. The fixed-mass rear-left upright trial increased left path error by 42.7 mm and reduced right path error by 22.8 mm. Its 343 N front-left braking load difference exceeded the 200 N limit. Measured front force substitution closed held yaw in both directions. Full carriage force substitution missed at least 127 Nm under matched conditions. Full lock gives a 6.27 m wheel exterior at a commanded 1.5 m/s. The accepted 22 mm half stroke is smaller than the 29.91 mm implied by direct transmission of the reported Oregon steering wheel sweep. On common guides the longer stroke removed about half of the numerical Oregon radius gap. The stronger steering map halved held July yaw RMS to 14.9 deg/s but increased front sensor split and lateral acceleration error. Matching rear wheel peripheral speed reduced one lateral acceleration discrepancy by 0.086 g and the other by 0.007 g. The holdout yaw and sensor-split tradeoff persisted. Retain the accepted 22 mm rack half-stroke. On the two reserved turns from the only July Foxglove run, stronger gain improved yaw and worsened front shock split. July absolute ground-speed uncertainty is unquantified for both maps. At the eight 6 m/s turn wheel conditions the frozen correction passed 24/24 reserved carriage stages and both 0.15 force screens on every road wheel. There were 189/200 matched road bins. Across nominal repeats and longer entries, the remaining signed mean yaw error was +199.6 to +200.4 N m left and -195.3 to -194.4 N m right against 30 N m."
   },
   {
     "id": "upper-arm-mass-representation",
     "system": "Suspension",
-    "status": "active",
-    "updated": "2026-12-01",
+    "status": "open",
+    "updated": "2026-12-02",
     "question": "Can the front upper arms reproduce registered solid-body mass, mass distribution and compliance within the native timestep and driving gates?",
-    "finding": "The eight exported sheet bodies per side matched eight solids. The provisional assembled mass is 1.3875 kg per side with comparator tube density. Even removing all four arm springs and dampers at the centered masses exceeds the timestep ceiling. Predicted outer-joint change under accepted steering loads was 0.018 to 0.119 mm RMS. The 20-recording elastic-only trial failed protected left heading by 0.00275 degrees despite 5.03 mm of left path gain.",
+    "finding": "The elastic-only change gained 5 mm of left path but missed protected heading. Arm and hardware mass and the assembled response still need verification.",
     "next": "Revisit with independent mass support or different joint topology and measured hardware mass. The screened three-port layout cannot qualify by changing arm rates alone.",
     "closure": "Verify source mass and moment errors, loaded response, full-assembly timestep, native steering and braking, all 14 maneuvers and add-in parity.",
-    "evidence": [["Registered upper arms and feasibility bounds", "upper-arm-source-20261201/report.md"], ["Measured walls and wrapped mass", "upper-arm-wrap-20261201/report.md"]]
+    "evidence": [
+      [
+        "Registered upper arms and feasibility bounds",
+        "upper-arm-source-20261201/report.md"
+      ],
+      [
+        "Measured walls and wrapped mass",
+        "upper-arm-wrap-20261201/report.md"
+      ]
+    ],
+    "prior_finding": "The eight exported sheet bodies per side matched eight solids. The provisional assembled mass is 1.3875 kg per side with comparator tube density. Even removing all four arm springs and dampers at the centered masses exceeds the timestep ceiling. Predicted outer-joint change under accepted steering loads was 0.018 to 0.119 mm RMS. The 20-recording elastic-only trial failed protected left heading by 0.00275 degrees despite 5.03 mm of left path gain."
   },
   {
     "id": "frame-first-set",
     "system": "Frame",
     "status": "resolved",
-    "updated": "2026-12-01",
+    "updated": "2026-12-02",
     "question": "Does the native frame take its first permanent set at the CAD-predicted load and location?",
-    "finding": "Twelve matched Drive ramps reproduced same-rate onset and residual. In left steer the pickup bar set at 13.215 to 13.240 times road load versus 4.359 or 6.319 in CAD. In right steer the slow ramp selected a beam at 11.899; the two faster rates selected a pickup bar at 5.428 and 7.295. First rows lay 0.900 to 1.131 m from the predicted stations. Comparison closed with a mismatch.",
+    "finding": "On the left, Drive first took a permanent set at 13.2 times road load. CAD predicted 4.4 to 6.3 times. First-yield accuracy remains unqualified.",
     "closure": "Compare native load ramps and unloading against the CAD first-yield load and member under the same steering forces, including repeatability across ramp rates.",
-    "evidence": [["Pinned frame, both steering fields and three repeated ramp rates", "frame-first-set-comparison-20261201/frame-first-set.md"], ["Onset comparison", "angular-bay-20261201/onset-comparison.json"], ["Signed-stroke and unloading review", "rack-frame-tire-review-20261201/results.md"]]
+    "evidence": [
+      [
+        "Pinned frame, both steering fields and three repeated ramp rates",
+        "frame-first-set-comparison-20261201/frame-first-set.md"
+      ],
+      [
+        "Onset comparison",
+        "angular-bay-20261201/onset-comparison.json"
+      ],
+      [
+        "Signed-stroke and unloading review",
+        "rack-frame-tire-review-20261201/results.md"
+      ]
+    ],
+    "prior_finding": "Twelve matched Drive ramps reproduced same-rate onset and residual. In left steer the pickup bar set at 13.215 to 13.240 times road load versus 4.359 or 6.319 in CAD. In right steer the slow ramp selected a beam at 11.899; the two faster rates selected a pickup bar at 5.428 and 7.295. First rows lay 0.900 to 1.131 m from the predicted stations. Comparison closed with a mismatch."
   },
   {
     "id": "tire-force-transfer",
     "system": "Tires",
-    "status": "open",
-    "updated": "2026-12-01",
+    "status": "resolved",
+    "updated": "2026-12-04",
     "question": "Does the reduced tire law reproduce the forces used to explain steering error?",
-    "finding": "The steering reference passed zero of 18 force-generating carriage groups on the accepted tire. A fit using pure-slip and free-roll data at 3 and 6 m/s passed all eight held-out 4 m/s groups, reducing front lateral error from 0.510 to 0.029 of wheel load. The fit missed front combined slip at 3 m/s (0.15086 lateral). Both laws missed at least one axis on every wheel in both 6 m/s-entry turns using the campaign radius.",
-    "next": "Freeze the diagnostic fit. Repeat the front 3 m/s combined group and compare forces and free-rolling radius at the observed loaded front wheel inclinations and at level under otherwise matched road conditions.",
+    "finding": "The wheel-level force test passed in all eight matched groups. Free driving never entered that calibrated range. On the fixed road controls, the front 50 ms linear sample grid has a 244/228 N lower bound against the early 40 ms vertical-force balance.",
+    "next": "The stated matched operating-point force closure passes for the 6 m/s turns, including reserved speeds. Carry the remaining signed yaw error under steering-path-loads. Reopen local tire transfer for a new operating envelope or independent contradictory forces.",
     "closure": "Show that the reduced law clears both 0.15 force screens at matched operating points, including the held-out speed, before using it for steering attribution.",
-    "evidence": [["Carriage holdouts and reconstructed road wheel forces", "tire-force-attribution-20261201/tire-force-attribution.md"], ["Native tire force comparison", "rack-frame-tire-review-20261201/results.md"]]
+    "evidence": [
+      [
+        "At the eight 6 m/s turn wheel conditions the frozen correction passed 24/24 reserved carriage stages and both 0.15 force screens on every road wheel. There were 189/200 matched road bins. Across nominal repeats and longer entries, the remaining signed mean yaw error was +199.6 to +200.4 N m left and -195.3 to -194.4 N m right against 30 N m.",
+        "campaign-scorecard-20261202/road-tire-force-and-yaw.json"
+      ],
+      [
+        "At 5.50 m/s and 765 N, the frozen carriage force correction passed all 18 reserved front and rear stages, with worst normalized RMS 0.064 longitudinal and 0.071 lateral (rounded up). Both original turn speeds exceed its 5.75 m/s upper training speed.",
+        "campaign-scorecard-20261202/tire-speed-load-factorial.json"
+      ],
+      [
+        "Measured front heading rotation worsened conditioned held yaw in both directions and both repeats.",
+        "campaign-scorecard-20261202/front-heading-carriage.json"
+      ],
+      [
+        "Held force histories by axle and direction",
+        "campaign-scorecard-20261202/front-rear-yaw-transfer.json"
+      ],
+      [
+        "Controlled slip, force crossover and independent holdouts",
+        "controlled-slip-inclination-20261202/decision.md"
+      ],
+      [
+        "Outside front validation and inclined carriage controls",
+        "outside-front-contact-20261202/outside-front-contact.md"
+      ],
+      [
+        "One hundred paired front tire points and both vehicle turns",
+        "front-tire-road-transfer-20261201/front-tire-road-transfer.md"
+      ],
+      [
+        "Carriage holdouts and reconstructed road wheel forces",
+        "tire-force-attribution-20261201/tire-force-attribution.md"
+      ],
+      [
+        "Native tire force comparison",
+        "rack-frame-tire-review-20261201/results.md"
+      ],
+      [
+        "Continuous yaw and held-force moment transfer",
+        "campaign-scorecard-20261202/hub-moment-transfer.json"
+      ],
+      [
+        "Live yaw and wheel sensor timing",
+        "campaign-scorecard-20261202/yaw-and-wheel-load-sample-clocks.json"
+      ],
+      [
+        "Fixed-road force comparison",
+        "campaign-scorecard-20261202/fixed-road-wheel-sensor-clock.json"
+      ]
+    ],
+    "prior_finding": "The reduced law passes 17 of 24 independent carriage groups. Rear wheel-speed control meets both force screens on matched bins in all eight groups. At matched driving conditions the full carriage forces still miss held yaw by at least 127 Nm. Measured front forces substituted into the frozen law bring both turns inside 30 Nm. Measured front heading rotation worsened conditioned held yaw in both directions and both repeats. At 5.50 m/s and 765 N, the frozen carriage force correction passed all 18 reserved front and rear stages, with worst normalized RMS 0.064 longitudinal and 0.071 lateral (rounded up). Both original turn speeds exceed its 5.75 m/s upper training speed. At the eight 6 m/s turn wheel conditions the frozen correction passed 24/24 reserved carriage stages and both 0.15 force screens on every road wheel. There were 189/200 matched road bins. Across nominal repeats and longer entries, the remaining signed mean yaw error was +199.6 to +200.4 N m left and -195.3 to -194.4 N m right against 30 N m."
   },
   {
     "id": "rear-upright-loaded-toe",
     "system": "Suspension",
     "status": "open",
-    "updated": "2026-12-01",
+    "updated": "2026-12-02",
     "question": "How much does the physical rear wheel steer under lateral hub load at matched travel, and how much of that motion follows its attachment points?",
-    "finding": "At nominal ride under a 250 N lateral hub load, the accepted rear-left wheel turned 0.184 degrees in Drive. The best-fit rotation of the two carrier nodes and outer tie node accounted for 0.168 degrees. Reducing isolated toe/camber coupling by 73% increased assembled toe at all three heights.",
+    "finding": "At 250 N the native rear-left wheel turned 0.184 degrees. Measure toe and the same three attachment points at matched preload and travel.",
     "closure": "Compare signed wheel toe and the motion of the same three attachment points at matched preload, hub travel and lateral force against a physical measurement or independently validated elastic reference.",
     "evidence": [
       [
@@ -72,48 +283,223 @@
         "Toe relative to the three attachment points",
         "rear-upright-drive-ab-20261201/toe-decomposition.json"
       ]
-    ]
+    ],
+    "prior_finding": "At nominal ride under a 250 N lateral hub load, the accepted rear-left wheel turned 0.184 degrees in Drive. The best-fit rotation of the two carrier nodes and outer tie node accounted for 0.168 degrees. Reducing isolated toe/camber coupling by 73% increased assembled toe at all three heights."
   },
   {
     "id": "rear-link-compliance",
     "system": "Suspension",
     "status": "open",
-    "updated": "2026-11-29",
+    "updated": "2026-12-02",
     "question": "How much rear toe-link compliance comes from the tube and how much from the rod ends?",
-    "finding": "The modeled outside link shortened about 0.4 mm near 0.9 kN. The measured channel spans the entire assembly.",
+    "finding": "The model shortens about 0.4 mm near 0.9 kN. Measure the installed tube and rod ends separately under that load.",
     "closure": "Measure eye-to-eye axial deflection near that load on the installed assembly while measuring the tube and rod ends separately.",
-    "evidence": [["Rear toe-link compliance review", "rear-compliance-20261129-191300/report.md"]]
+    "evidence": [
+      [
+        "Rear toe-link compliance review",
+        "rear-compliance-20261129-191300/report.md"
+      ]
+    ],
+    "prior_finding": "The modeled outside link shortened about 0.4 mm near 0.9 kN. The measured channel spans the entire assembly."
   },
   {
     "id": "installed-gearing-rollout",
     "system": "Drivetrain",
     "status": "resolved",
-    "updated": "2026-12-01",
+    "updated": "2026-12-02",
     "question": "Which bevel gearing applies to Mochi, and how were the front wheels driven in July?",
-    "finding": "The owner confirmed rear-wheel drive with freewheeling fronts for the July tests. The V1 drawings specify the 20- and 25-tooth bevel gears. The driveshaft workbook specifies a 1.25 bevel speed increase and a 42/13 front differential reduction. The earlier workbook gearing kept simulated shaft-speed mismatch below 0.10% in four coasts.",
+    "finding": "Drawings and owner confirmation settle the gearing and July rear-wheel-drive configuration. Loaded tire rollout still needs a measurement.",
     "closure": "The drawings and owner confirmation settle the gearing and July configuration. Mochi loaded rollout remains unmeasured. Future physical measurements of rollout and powered driveline behavior belong to Roxy.",
-    "evidence": [["Axle source reconciliation", "axle-source-reconciliation-20261129-131237/report.md"]]
+    "evidence": [
+      [
+        "Axle source reconciliation",
+        "axle-source-reconciliation-20261129-131237/report.md"
+      ]
+    ],
+    "prior_finding": "The owner confirmed rear-wheel drive with freewheeling fronts for the July tests. The V1 drawings specify the 20- and 25-tooth bevel gears. The driveshaft workbook specifies a 1.25 bevel speed increase and a 42/13 front differential reduction. The earlier workbook gearing kept simulated shaft-speed mismatch below 0.10% in four coasts."
   },
   {
     "id": "coupon-twist",
     "system": "Frame",
     "status": "resolved",
-    "updated": "2026-12-01",
+    "updated": "2026-12-02",
     "question": "Can a native torsion bar reproduce small-load tube twist in the coupon?",
-    "finding": "At 2 kHz the coupon reproduced static twist within 0.005% and both fixture frequencies within 1.09% with the declared attached inertia.",
+    "finding": "Twist matched within 0.005 percent and both fixture frequencies within 1.09 percent.",
     "closure": "Both lever-arm fixtures passed the small-load twist check with the same tube stiffness. The result applies to this coupon and its attached inertia.",
-    "evidence": [["Two native coupon scores", "stock-tube-comparison-20261201/native-twist-cell-step-score.json"]]
+    "evidence": [
+      [
+        "Two native coupon scores",
+        "stock-tube-comparison-20261201/native-twist-cell-step-score.json"
+      ]
+    ],
+    "prior_finding": "At 2 kHz the coupon reproduced static twist within 0.005% and both fixture frequencies within 1.09% with the declared attached inertia."
   },
   {
     "id": "inboard-rear-service-brake",
     "system": "Braking",
-    "status": "open",
-    "updated": "2026-12-01",
-    "question": "Can the final theoretical Mochi build reproduce the single rear disc on the shared gearbox output, alongside the two front discs, using verified Mochi brake geometry?",
-    "finding": "The owner's 1,918.99 mm² pad footprint on each face of the 177.8 mm test rotor produced +29.96 and −29.36 N·m housing reactions for ±30 N·m in the Drive fixture. Held relative speed reached 10.33–10.36 rad/s against 1 rad/s allowed. The accepted-derived rigid-shaft road trial stopped from 5.88 m/s in 5.50 m at 65% pedal in both repeats. Flat launch, both one-sided bumps and heave exceeded paired travel or wheel-load limits in the full driving suite. Matched physical Mochi stop distance and installed drag remain unmeasured in the reviewed records.",
-    "next": "Retain the accepted control. Diagnose pad-torque reversals against measured rotor, carrier and receiver motion in the native hold recordings before changing brake capacity or repeating road tuning.",
-    "closure": "The final theoretical build requires one rear rotor at the shared gearbox output, two opposing pad faces at the verified footprint and a caliper reaction through the gearbox mounts. Pass the signed rear-only stop, hold and release checks in both directions. With both front brakes active, verify stopping response, pitch and wheel loads, and pass the full driving gates on an accepted-derived build. Score rear-brake behavior independently of the control's rear wheel-brake implementation.",
+    "status": "active",
+    "updated": "2026-12-04",
+    "question": "Can the complete Mochi service-brake system reproduce the two upright-mounted front brakes and the single gearbox-output rear brake at a consistent level of detail?",
+    "finding": "With the same three brakes and suspension, opening front drive at brake onset reduced early straight-brake pitch RMS error from 3.95–3.96° to 0.72–0.73°. Full-event peak error remained 3.37–3.45° against 2°. In both documented-gear three-disc brake turns, the registered nine-station pitch error peaks at 2.43° versus the independent free body, above the 2° gate; independent live vehicle direction gives 2.42°/2.36°. Right front exceeded its extension bound by 0.72/0.76 mm approximately 201 ms before measured pad torque. The first clear pose was at 2.05 s and torque began at 2.0505 s. Inside front was already 2.38°/2.37° less rightward before the possible contact interval. The sampled clearance cannot determine sub-frame release timing or force. On the documented-gear three-disc vehicle, the diagnostic 2 MN/m brace reduced pre-brake local pickup motion from 0.983 to 0.541 mm RMS; both brake-turn pitch repeats still exceeded 2 degrees. The 2 and 4 MN/m pairs failed the 200 N front-left load criterion at 276/288 N. Front-right extension tension began about 225 ms before the pads.",
+    "next": "Compare pre-brake roll, individual front wheel forces and suspension response with the direct-load joint witness. Preserve the three-disc configuration and recheck straight braking and both turning stops before the full protocol.",
+    "closure": "Compare complete vehicles with consistent brake fidelity on both axles. For a detailed build verify the two front pad/disc torques and upright reactions and the single rear pad/disc torque and gearbox reaction under matched input. Disable overlapping wheel-brake torques and preserve the signed stop, hold and release limits. Verify brake balance, stopping distance, pitch and wheel loads, brake-turn and all protected maneuvers.",
     "evidence": [
+      [
+        "Front upper shock mount flex isolated",
+        "campaign-scorecard-20261202/rigidify-front-shock-mounts.json"
+      ],
+      [
+        "Front drive opened at brake onset",
+        "campaign-scorecard-20261202/brake-front-drive-posture.json"
+      ],
+      [
+        "Reaction-path and suspension comparison",
+        "campaign-scorecard-20261202/brake-suspension-route.json"
+      ],
+      [
+        "Three-disc matched vehicle gate",
+        "campaign-scorecard-20261202/three-disc-road.json"
+      ],
+      [
+        "Analytic front bores and PS-1 pad footprint",
+        "campaign-scorecard-20261202/front-ps1-registration.json"
+      ],
+      [
+        "Both front CAD registrations and accepted brake actuation",
+        "campaign-scorecard-20261202/front-rear-brake-configuration.json"
+      ],
+      [
+        "Rear service brake native comparison",
+        "campaign-scorecard-20261202/rear-gearbox-coupled-native.json"
+      ],
+      [
+        "Native response of the accepted gearbox support",
+        "campaign-scorecard-20261202/rear-gearbox-native-load-transfer.json"
+      ],
+      [
+        "Closed-loop finite housing forecast",
+        "campaign-scorecard-20261202/rear-bearing-flexible-housing.json"
+      ],
+      [
+        "Simulated stopping threshold and zero crossing at three rates",
+        "campaign-scorecard-20261202/rear-bearing-stop-sampling.json"
+      ],
+      [
+        "Sixteen rear-only native runs at the CAD bearing span",
+        "campaign-scorecard-20261202/rear-bearing-native-holdout.json"
+      ],
+      [
+        "Both bearing seats and V2 housing evidence",
+        "campaign-scorecard-20261202/rear-output-bearing-planes.json"
+      ],
+      [
+        "Signed stop and reversal",
+        "campaign-scorecard-20261202/rear-bearing-stop-reversal.json"
+      ],
+      [
+        "Energy returned by the fixture",
+        "campaign-scorecard-20261202/rear-bearing-reversal-energy.json"
+      ],
+      [
+        "Measured loads on the sealed frame attachments",
+        "campaign-scorecard-20261202/rear-bearing-housing-replay.json"
+      ],
+      [
+        "Repeated native registered contact stops",
+        "campaign-scorecard-20261202/rear-pad-registered-native.json"
+      ],
+      [
+        "Registered contact sensitivity",
+        "campaign-scorecard-20261202/rear-caliper-rigid-carrier-cross.json"
+      ],
+      [
+        "Separate caliper mass and inertia",
+        "campaign-scorecard-20261202/rear-caliper-split-moments.json"
+      ],
+      [
+        "Sealed gearbox mass ownership",
+        "campaign-scorecard-20261202/rear-caliper-mass-ownership.json"
+      ],
+      [
+        "Caliper CAD and catalogue",
+        "campaign-scorecard-20261202/rear-caliper-registration-and-inertia.json"
+      ],
+      [
+        "Native housing motion",
+        "campaign-scorecard-20261202/rear-brake-shaft-observer-cross.json"
+      ],
+      [
+        "Stop-time integration check",
+        "campaign-scorecard-20261202/rear-disc-mounted-convergence.json"
+      ],
+      [
+        "Mounted caliper response",
+        "campaign-scorecard-20261202/rear-disc-mounted-response.json"
+      ],
+      [
+        "Separate rotor and axle stop response",
+        "campaign-scorecard-20261202/rear-disc-axle-conditional.json"
+      ],
+      [
+        "Entry speed and rotor angle",
+        "campaign-scorecard-20261202/pad-phase-speed-cross.json"
+      ],
+      [
+        "Higher-speed signed holdout",
+        "campaign-scorecard-20261202/pad-distributed-native-holdout.json"
+      ],
+      [
+        "Four signed native fixture passes",
+        "campaign-scorecard-20261202/pad-distributed-native.json"
+      ],
+      [
+        "Native timestep and disc stiffness",
+        "campaign-scorecard-20261202/rear-rotor-native-stability.json"
+      ],
+      [
+        "Pad rigid ring forecast",
+        "campaign-scorecard-20261202/pad-rigid-ring-forecast.json"
+      ],
+      [
+        "Rear rotor band compliance",
+        "campaign-scorecard-20261202/rear-rotor-band-compliance.json"
+      ],
+      [
+        "Pad finite patch forecast",
+        "campaign-scorecard-20261202/pad-finite-patch-forecast.json"
+      ],
+      [
+        "Pad queued impulse forecast",
+        "campaign-scorecard-20261202/pad-queued-impulse-forecast.json"
+      ],
+      [
+        "Pad rebound discrete work",
+        "campaign-scorecard-20261202/pad-rebound-discrete-work.json"
+      ],
+      [
+        "Pad rebound energy",
+        "campaign-scorecard-20261202/pad-rebound-energy.json"
+      ],
+      [
+        "Pad rotor photo stop bound",
+        "campaign-scorecard-20261202/pad-rotor-photo-stop-bound.json"
+      ],
+      [
+        "Rear rotor photo and pad",
+        "campaign-scorecard-20261202/rear-rotor-photo-and-pad.json"
+      ],
+      [
+        "After stiffening the ring and bearing, the fixture housing accounts for 71.8% of its linearized elastic strain energy under the pad wrench. Before either change it accounted for 13.8%.",
+        "campaign-scorecard-20261202/pad-fixture-elastic-modes.json"
+      ],
+      [
+        "Both registered mount faces have five 5.00 mm-radius seats on a 42.50 mm radius at 72-degree intervals. The team machining record gives a 9.75 mm rear button shoulder. The simplified annulus clears the mount outline by 8.30 mm. The installed mating profile and float remain unverified.",
+        "campaign-scorecard-20261202/brake-button-interface.json"
+      ],
+      [
+        "The stiffer rotor ring and mounted-inertia damping held within 0.33 rad/s on four runs. Negative first-stop samples passed; positive samples missed the first threshold crossing and occurred at 86 ms. The reconstructed first crossings were 21.4-21.6 ms, followed by 7.4-7.9 rad/s of rebound. Suppressing positive pad work left hold at 1.08-1.09 rad/s.",
+        "campaign-scorecard-20261202/pad-hold-motion-and-contact.json"
+      ],
       [
         "Owner selection, inertia replay and past native A/B",
         "gearbox-brake-body-20261201/report.md"
@@ -125,6 +511,262 @@
       [
         "Accepted-derived pad response and fresh full-vehicle driving gates",
         "gearbox-brake-body-20261201/accepted-control-pad-road-score.json"
+      ],
+      [
+        "Three-disc pitch and actual pad timing",
+        "campaign-scorecard-20261202/brake-turn-pose-and-pad-clock.json"
+      ],
+      [
+        "Twelve three-disc brace recordings and reserve scores",
+        "campaign-scorecard-20261202/front-pickup-brace-native.json"
+      ]
+    ],
+    "prior_finding": "The CAD pad footprint reproduced all eight forecast stop samples in BeamNG.drive. Lower-speed trials passed both ways. At higher speed both repeats stopped in 41.5 ms forward and 42.0 ms reverse against the 38.5 ms upper limit.",
+    "prior_rear_closure": "The final theoretical build requires one rear rotor at the shared gearbox output, two opposing pad faces at the verified footprint and a caliper reaction through the gearbox mounts. Pass the signed rear-only stop, hold and release checks in both directions. With both front brakes active, verify stopping response, pitch and wheel loads, and pass the full driving gates on an accepted-derived build. Score rear-brake behavior independently of the control's rear wheel-brake implementation."
+  },
+  {
+    "id": "front-heave-response",
+    "system": "Suspension",
+    "status": "resolved",
+    "updated": "2026-12-04",
+    "question": "Can the predicted front heave response reproduce the accepted vehicle after removing flat-road posture?",
+    "finding": "With measured chassis forces and pitch moment all corners cleared 10 mm on both repeats and the one-sided bumps. The free model still misses by 26 mm. The published left wheel arrays reproduce exactly. Fifty-five of 275 pose records duplicate all 59 nodes at the predicted graphics cadence. At peak rebound the film timing adds 30.5 ms. Both wheels peak near 2.65 s versus 2.40 s CAD. First crest arrival accounts for 169–170 ms, leaving approximately 81 ms. The two deterministic heave repeats reproduce the film motion. From 4–8 s paired flat subtraction leaves +4.8/+5.3 mm mean front travel error.",
+    "next": "The stationary recovery comparison continues under direct-whoop-front-recovery. The free approach-speed comparison continues under whoops-approach-acceleration.",
+    "closure": "Bring the incremental heave response within the 10 mm wheel travel scale on both repeats and check both one-sided bumps, or isolate which measured input or component prevents agreement.",
+    "evidence": [
+      [
+        "Stationary first-whoop force replay and both repeats",
+        "campaign-scorecard-20261202/whoop-direct-hub-force.json"
+      ],
+      [
+        "Fresh deterministic film-config launches on flat and whoops, with measured-speed replay",
+        "campaign-scorecard-20261202/whoops-crest-approach.json"
+      ],
+      [
+        "Flat-road chassis motion and pitch",
+        "campaign-scorecard-20261202/whoops-flat-travel-components.json"
+      ],
+      [
+        "Front-wheel timing at the two crests",
+        "campaign-scorecard-20261202/whoops-wheel-station.json"
+      ],
+      [
+        "Filmed whoops and both front-wheel residuals",
+        "campaign-scorecard-20261202/whoops-transient-error.json"
+      ],
+      [
+        "Ride pitch law cross repeat",
+        "campaign-scorecard-20261202/ride-pitch-law-cross-repeat.json"
+      ],
+      [
+        "The free CAD hub-sweep model included tire velocity from suspension travel and the matching virtual work at the wheel and body. Matched-mass heave error increased from 26.07-26.19 to 29.62-29.65 mm across the two repeats. Overall 63 of 87 channels exceeded limits on both repeats compared with 64 for the source.",
+        "campaign-scorecard-20261202/ride-hub-sweep-driving.json"
+      ],
+      [
+        "Combining that input with the independent horizontal momentum input in pitch reduced matched-mass heave error to 12.35 and 11.63 mm against 10 mm. The left bump reached 8.75 and 8.72 mm and the right bump 5.80 and 5.68 mm. Half steps changed these RMS values by less than 0.01 mm.",
+        "campaign-scorecard-20261202/ride-vertical-pitch-factorial.json"
+      ],
+      [
+        "Applying the measured vertical-force discrepancy to the chassis and equally and oppositely to the wheels reduced matched-mass front-right heave error to 19.22 and 17.90 mm. Both isolated arms were reproduced in the combined calculation.",
+        "campaign-scorecard-20261202/ride-mounted-vertical-force.json"
+      ],
+      [
+        "A flat-only front extension-stop fit reduced active-force RMS error from 182-344 N to 3.2-5.3 N on seven held recordings. Across all 14 maneuvers the matched reference still exceeded 64 of 87 peak limits on both repeats. Front-right heave error was 26.01 and 25.89 mm against 10 mm.",
+        "campaign-scorecard-20261202/front-extension-stop-driving.json"
+      ],
+      [
+        "On both repeats the front extension stops produced 286-289 N RMS of vertical interaction and 173-175 N m RMS in pitch. The net mounted response was 139-140 N and 86-88 N m; the other load paths partly cancelled the coilover reactions.",
+        "campaign-scorecard-20261202/ride-interaction-wrench.json"
+      ],
+      [
+        "Of the front-right interaction error, body-datum heave accounts for 58-59% and pitch for 44-45% on both matched-mass repeats. The hub height contribution opposes the error by about 5%.",
+        "campaign-scorecard-20261202/ride-interaction-motion.json"
+      ],
+      [
+        "With each paired flat removed, simultaneous front-right wheel travel differed from the sum of the one-sided bumps by 24.73-24.82 mm RMS in Drive and 3.87 mm in the matched-mass model. The interaction accounts for 60% of the signed projection of the heave travel error on both repeats.",
+        "campaign-scorecard-20261202/ride-two-sided-interaction.json"
+      ],
+      [
+        "Matching the front axle to the strip leaves 26.24 and 26.14 mm of heave error. An individually optimized constant distance shift within 0.50 m still leaves 25.12 and 24.89 mm against 10 mm.",
+        "campaign-scorecard-20261202/ride-road-phase.json"
+      ],
+      [
+        "In matched-mass replay the measured nonvertical pitch correction reduced front-right heave error to 19.16 and 19.17 mm. The vertical correction alone raised it to 41.76 and 41.36 mm. Both together yielded 28.53 and 28.33 mm against 10 mm.",
+        "campaign-scorecard-20261202/ride-mounted-pitch-residual.json"
+      ],
+      [
+        "In the free matched-mass model, using measured whole-vehicle longitudinal force only in pitch lowered front-right heave error to 19.0-19.3 mm and both one-sided bumps below 8.0 mm on both repeats. Using it only for translation increased heave error to 32.5 mm.",
+        "campaign-scorecard-20261202/ride-longitudinal-momentum.json"
+      ],
+      [
+        "At measured motion a single relaxation branch missed front-right incremental peak force on heave (298 N) and right bump (250 N) against 200 N. In the free matched-mass model, replaying the measured radial force-law error left 26.08-26.21 mm FR heave error, and replaying both shock-force and eye-motion errors left 25.37 mm; the limit is 10 mm.",
+        "campaign-scorecard-20261202/ride-tire-shock-interventions.json"
+      ],
+      [
+        "At measured motion the higher radial rate reduced absolute force error but worsened the same-repeat heave increment. Measured corner support reduced free heave error to 22.4 mm and worsened the opposite bump.",
+        "campaign-scorecard-20261202/ride-transfer-checks.json"
+      ],
+      [
+        "Replacing measured moving-link and shaft inertia reduced heave pitch-moment error by about 1 Nm at 120 ms, with a larger effect on bump roll.",
+        "campaign-scorecard-20261202/ride-mass-attribution.json"
+      ],
+      [
+        "Two accepted repeats and conditional suspension checks",
+        "campaign-scorecard-20261202/scorecard.md"
+      ],
+      [
+        "Hub-conditioned driving response",
+        "campaign-scorecard-20261202/hub-replay.json"
+      ],
+      [
+        "Pitch intervention and measured force balance",
+        "campaign-scorecard-20261202/pitch-replay.json"
+      ],
+      [
+        "Conditional traction and free response",
+        "campaign-scorecard-20261202/shaft-driving-transfer.json"
+      ],
+      [
+        "Measured link forces and free-prediction sweep intervention",
+        "campaign-scorecard-20261202/link-sweep-driving.json"
+      ],
+      [
+        "Published whoop clock",
+        "campaign-scorecard-20261202/film-whoop-pose-clock.json"
+      ]
+    ],
+    "prior_finding": "Using measured wheel torque reduced conditioned front-right heave error from 50 to 21–22 mm. Using measured pitch brought it to 9.1 mm. Free prediction with verified drivetrain and rest initialization still misses by 26.1–26.2 mm at matched mass. Replacing measured moving-link and shaft inertia reduced heave pitch-moment error by about 1 Nm at 120 ms, with a larger effect on bump roll. At measured motion the higher radial rate reduced absolute force error but worsened the same-repeat heave increment. Measured corner support reduced free heave error to 22.4 mm and worsened the opposite bump. At measured motion a single relaxation branch missed front-right incremental peak force on heave (298 N) and right bump (250 N) against 200 N. In the free matched-mass model, replaying the measured radial force-law error left 26.08-26.21 mm FR heave error, and replaying both shock-force and eye-motion errors left 25.37 mm; the limit is 10 mm. In the free matched-mass model, using measured whole-vehicle longitudinal force only in pitch lowered front-right heave error to 19.0-19.3 mm and both one-sided bumps below 8.0 mm on both repeats. Using it only for translation increased heave error to 32.5 mm. Combining that input with the independent horizontal momentum input in pitch reduced matched-mass heave error to 12.35 and 11.63 mm against 10 mm. The left bump reached 8.75 and 8.72 mm and the right bump 5.80 and 5.68 mm. Half steps changed these RMS values by less than 0.01 mm. The free CAD hub-sweep model included tire velocity from suspension travel and the matching virtual work at the wheel and body. Matched-mass heave error increased from 26.07-26.19 to 29.62-29.65 mm across the two repeats. Overall 63 of 87 channels exceeded limits on both repeats compared with 64 for the source."
+  },
+  {
+    "id": "field-launch-cvt",
+    "system": "Powertrain",
+    "status": "open",
+    "updated": "2026-12-04",
+    "question": "Can the accepted 10 hp vehicle reproduce the team standing-start acceleration with a source-supported CVT setup?",
+    "finding": "The July ECU source gives a 0.8–1.1 s full-pedal indicated rise with the faster CVT at either upshift limit. The earlier instantaneous wheel-speed comparison gave 1.5–1.6 s. The recorded passages took 1.4–1.7 s. The owner confirms the reported 45 km/h top speed came downhill. It is an event estimate. Level terminal speed, July throttle and July pulse count remain separate unknowns.",
+    "next": "Keep the documented 7.5936 rear reduction. Confirm the July flashed rear-ECU revision and pulses per rear axle revolution, passage-tagged CVT setup, applied pedal, and primary and secondary RPM. The Oregon speed observation is independent of the July passage timing.",
+    "closure": "Match setup and timing assumptions, quantify field and native repeatability, reproduce the launch response and pass the other protected driving checks.",
+    "evidence": [
+      [
+        "July rear-ECU pulse and CAN replay",
+        "campaign-scorecard-20261202/july-ecu-speed.json"
+      ],
+      [
+        "Field launch and CVT native comparison",
+        "campaign-scorecard-20261202/july-cvt-top-ratio.json"
+      ],
+      [
+        "Rear gear ratio sensitivity and July setup sheet",
+        "campaign-scorecard-20261202/july-final-drive-sensitivity.json"
+      ],
+      [
+        "Repeated crossing distances and missing metric scale",
+        "campaign-scorecard-20261202/july-crossing-speed.json"
+      ],
+      [
+        "Thirteen anchored July launches all have IMU gaps over 80 ms. Changing gap handling shifts inferred speed increments by up to 3.25 m/s.",
+        "campaign-scorecard-20261202/july-launch-imu.json"
+      ],
+      [
+        "Accepted launches, field repeats and independent CVT comparison",
+        "campaign-scorecard-20261202/scorecard.md"
+      ],
+      [
+        "Four frozen native configurations and direct throttle",
+        "campaign-scorecard-20261202/native-launch-scores.json"
+      ],
+      [
+        "Driving reserve and independent speed comparison",
+        "campaign-scorecard-20261202/scorecard.md"
+      ],
+      [
+        "July rear-drive RPM and speed-proxy transfer",
+        "campaign-scorecard-20261202/july-native-score.json"
+      ],
+      [
+        "Downhill competition estimate",
+        "https://ubcbaja.zulipchat.com/#narrow/channel/529111/topic//near/644245687"
+      ]
+    ],
+    "prior_finding": "Drive took 7.49 s to reach 30 m. The three field setup means span 4.67 to 4.93 s. A faster CVT change lost 13 protected maneuvers."
+  },
+  {
+    "id": "whoops-approach-acceleration",
+    "system": "Powertrain and vehicle acceleration",
+    "status": "open",
+    "updated": "2026-12-03",
+    "question": "Which launch-model assumption produces the early speed deficit before the first whoop?",
+    "finding": "The front wheels had 152–153 ms of delay before the strip and 169–170 ms at the crest. Prescribing measured speed and applied pedal timing brought arrival within 6 ms. Power, clutch, traction and effective mass remain possible contributors.",
+    "next": "Compare flat-road acceleration, wheel torque, applied controls and speed from rest. Keep the directly forced suspension response as a separate test.",
+    "closure": "Predict the held-out flat-launch speed and first-crest arrival from the freely running model with independently supported inputs, then verify the result on a fresh whoops run.",
+    "evidence": [
+      [
+        "Two original-film-config flat and whoops launches",
+        "campaign-scorecard-20261202/whoops-crest-approach.json"
+      ]
+    ]
+  },
+  {
+    "id": "direct-whoop-front-recovery",
+    "system": "Suspension",
+    "status": "open",
+    "updated": "2026-12-04",
+    "question": "Can the free suspension reference reproduce the duration and impulse of front extension-stop contact and the subsequent wheel recovery under prescribed hub loads?",
+    "finding": "With the two front extension stops bypassed in an isolated Drive package, recovery through −40 mm was 293 ms later on the left and 273 ms later on the right on both full-amplitude repeats. The half pulse never engaged the stops and the two native configurations produced identical travel there. The stop stiffness previously measured on flat ground predicted the full-pulse peak elastic forces to about 3%. In the free CAD calculation the left/right stops released 40/43 ms earlier and supplied 60/58 N·s against 107/101 N·s in Drive. Halfway recovery error grew from 51/41 ms to 103/75 ms, with CAD late. At half amplitude CAD was 23/24 ms early. Correcting only measured damping-force error in the original full-pulse calculation removed about 7 ms on both sides. Using the authored mass distribution and pressure-wheel inertia in the free reference leaves 2.0/0.7 ms recovery error at full load and 2.8/2.3 ms at half load. Physical Mochi uses adjustable chassis-to-lower-arm limit straps. The two shock-eye stops in the numerical fixture have a 559.65 mm onset. The as-installed shock span at strap take-up remains unknown. Frozen intermediate amplitudes passed at 40% and 90%. Both 65% repeats exceeded the 10% stop-impulse limit by predicting 19–20% too much on both sides. The left recovery timing error was 10.71 ms against a 10 ms limit. With measured hub motion and four wishbone lengths the conditional errors became +11.7%/-4.6%. Eight new Drive recordings expose the inner pivots, ball joints and steering-arm points. On the 65% repeats, supplying the measured lower-arm pivots, lower ball and upper eye to the three finite links and angular spring predicts stop impulse of 16.13/4.18 versus 16.24/4.26 N·s without event shock forces. The free qualification criterion remains open. Coupling the independently predicted inner pivots to the observed bearing path gives 17.61/4.54 versus 16.24/4.26 N·s at 65%. On frozen free wheel heights with CAD bearing paths the one-way estimate is 16.22/3.23 N·s. The right error exceeds 10%. Four signed steering-axis damping rows account for the missing moment in Drive, reducing inverse tie-load error from 59.85/67.77 N RMS to 3.54/2.83 N on both 65% repeats. At 90% it is 6.68/6.82 N. The forward force-only reference remains open.",
+    "next": "Predict the upright rotation and tie load from authored tie stiffness, steering-axis dampers and wheel/upright inertia, withholding in-event tie length and wheel attitude. Compare measured versus free upper/lower ball trajectories as boundary controls, then feed the candidate into the independent four-hub dynamics and score recovery, stop impulse and protected maneuvers.",
+    "closure": "A source-supported free prediction reproduces stop engagement, release and impulse and both front wheel recovery events on independent force amplitudes, including a pulse below stop engagement. Record timing and travel limits before a qualification run.",
+    "evidence": [
+      [
+        "Direct wheel-load comparison",
+        "campaign-scorecard-20261202/whoop-direct-hub-force.json"
+      ],
+      [
+        "Measured shock forces and independent flat-road stiffness",
+        "campaign-scorecard-20261202/whoop-front-recovery.json"
+      ],
+      [
+        "Matched native stop bypass and half-amplitude control",
+        "campaign-scorecard-20261202/whoop-stop-isolation.json"
+      ],
+      [
+        "Free fixture with distributed inertia",
+        "campaign-scorecard-20261202/upper-mount-free-inertia.json"
+      ],
+      [
+        "Independent limit geometry in native fixture",
+        "campaign-scorecard-20261202/front-extension-stop-law.json"
+      ],
+      [
+        "Front tab design, slides 3 and 4",
+        "https://docs.google.com/presentation/d/12lPfLCHN91TK6AWeBlmNChJC3VxcFHAe8h1hoMWM-ak/edit"
+      ],
+      [
+        "Frozen load amplitudes and damping work",
+        "campaign-scorecard-20261202/front-recovery-fresh-holdouts.json"
+      ],
+      [
+        "Measured-height structural replay",
+        "campaign-scorecard-20261202/front-recovery-measured-height-replay.json"
+      ],
+      [
+        "Elastic lower-eye equilibrium",
+        "campaign-scorecard-20261202/front-lower-shock-eye-equilibrium.json"
+      ],
+      [
+        "Wishbone upright forecast",
+        "campaign-scorecard-20261202/front-wishbone-upright-closure.json"
+      ],
+      [
+        "Direct joint-motion witness",
+        "campaign-scorecard-20261202/front-joint-direct-witness.json"
+      ],
+      [
+        "Measured and frozen hub-path transfer",
+        "campaign-scorecard-20261202/front-hub-path-transfer.json"
+      ],
+      [
+        "Steering-axis moment balance",
+        "campaign-scorecard-20261202/front-steering-axis-momentum.json"
       ]
     ]
   }

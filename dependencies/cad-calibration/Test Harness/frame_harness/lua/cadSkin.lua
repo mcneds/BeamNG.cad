@@ -1,7 +1,5 @@
--- Local CAD render patches have four supporting nodes. Once their locator
--- graph separates, interpolation across those pieces is no longer defined.
--- Remove that patch, not either intact component. This is a coarse visual
--- erosion model, not a material fracture or fragment-generation model.
+-- CAD patches interpolate on four frame nodes. Check their local load paths
+-- when a beam breaks. Other parts of the vehicle cannot bridge a frame cut.
 local M = {type = 'auxiliary'}
 local regions, byBeam, hidden, dirty, breakEvents, visibilityResults
 
@@ -18,21 +16,47 @@ local function init(data)
   local names = {}
   -- Pressure wheels add anonymous nodes. Only authored nodes can be locators.
   for cid,node in pairs(v.data.nodes) do if node.name then names[node.name] = cid end end
-  for index,region in ipairs(regions) do
-    region.edges = {}
-    local selected = {}
+  local frame,incident = {},{}
+  for _,region in ipairs(regions) do
+    region.terminals = {}
     for _,name in ipairs(region.nodes) do
-      assert(names[name]~=nil,'Missing CAD skin locator '..tostring(name))
-      selected[names[name]] = true
+      local id = assert(names[name],'Missing CAD skin locator '..tostring(name))
+      frame[id] = true
+      incident[id] = incident[id] or {}
+      region.terminals[#region.terminals+1] = id
     end
-    for cid,beam in pairs(v.data.beams) do
-      if selected[beam.id1] and selected[beam.id2] then
-        region.edges[#region.edges+1] = {cid=cid,a=beam.id1,b=beam.id2}
-        byBeam[cid] = byBeam[cid] or {}
-        byBeam[cid][#byBeam[cid]+1] = index
+  end
+  for cid,beam in pairs(v.data.beams) do
+    local structure = beam.beamType==0 or beam.cadFrameTear==true
+    if frame[beam.id1] and frame[beam.id2] and structure and beam.beamSpring>0 then
+      incident[beam.id1][cid] = beam.id2
+      incident[beam.id2][cid] = beam.id1
+    end
+  end
+  for index,region in ipairs(regions) do
+    local terminals, center = {},vec3(0,0,0)
+    for _,id in ipairs(region.terminals) do
+      terminals[id] = true
+      center = center + v.data.nodes[id].pos
+    end
+    center = center / #region.terminals
+    local radius = 0
+    for _,id in ipairs(region.terminals) do
+      radius = math.max(radius,(v.data.nodes[id].pos-center):length())
+    end
+    -- Admit a two-beam detour only through another render locator within the
+    -- original cell's extent. Two intermediate nodes cannot chain detours.
+    region.edges = {}
+    for _,id in ipairs(region.terminals) do
+      for cid,other in pairs(incident[id]) do
+        if (terminals[other] and id<other) or
+            (not terminals[other] and (v.data.nodes[other].pos-center):length()<=radius) then
+          region.edges[#region.edges+1] = {cid=cid,a=id,b=other}
+          byBeam[cid] = byBeam[cid] or {}
+          byBeam[cid][#byBeam[cid]+1] = index
+        end
       end
     end
-    region.first = names[region.nodes[1]]
   end
 end
 
@@ -45,17 +69,24 @@ local function updateGFX()
   for index in pairs(dirty) do
     if not hidden[index] then
       local region = regions[index]
-      local reached = {[region.first]=true}
-      for _=1,3 do
+      local reached = {[region.terminals[1]]=true}
+      local changed
+      repeat
+        changed = false
         for _,edge in ipairs(region.edges) do
-          if not obj:beamIsBroken(edge.cid) and (reached[edge.a] or reached[edge.b]) then
+          if reached[edge.a]~=reached[edge.b] and not obj:beamIsBroken(edge.cid) then
             reached[edge.a],reached[edge.b] = true,true
+            changed = true
           end
         end
+      until not changed
+      for _,id in ipairs(region.terminals) do
+        if not reached[id] then
+          hidden[index]=true
+          visibility(region.mesh,0)
+          break
+        end
       end
-      local count=0
-      for _ in pairs(reached) do count=count+1 end
-      if count < 4 then hidden[index]=true;visibility(region.mesh,0) end
     end
   end
   dirty = {}

@@ -5,32 +5,45 @@ sidebar:
   order: 9
 ---
 
-**Project → Vehicle layout and project tools...** determines which CAD groups are
-required. The first configuration has front double wishbones, rear two-point
-trailing arms, and a CVT driving the rear final drive with a geared front output.
-The second has front and rear wishbones with CVT rear drive. Their inventories
-differ: changing suspension configuration changes the required arms, upright and
-locating-link roles. Tags outside the active configuration remain visible for repair.
+In **Vehicle setup → Layout**, choose the front and rear suspension. These
+choices set the required arms, uprights and locating links. Use **CAD checklist**
+to review assignments and **Open driveline** to edit the torque path.
 
-1. Choose the configuration and **Start fresh from CAD**, or **Apply vehicle
-   setup** in an existing fresh project. Select a required row, select CAD, and
-   **Set to selected** or **Assign whole components**. Use **New tagged
-   group** for an additional repeated group.
+1. Click **Apply vehicle setup**, then open **Components**. Select a required
+   row, select the CAD bodies and click **Set to selected**, or use **Assign
+   whole components** for an entire part or subassembly. To add another group
+   such as a body panel, click **New component**, choose its role, enter a
+   name and click **Create new group**.
    The frame uses **Use saved frame**. Solid bodies, surface bodies, faces and body
    folders are supported; unrelated features do not silently select whole components.
-2. For surfaces, choose thickness plus a SolidWorks material, or exclude their
-   mass and choose a physical visual parent. Weightless skins have no independent
-   collision structure or detachable mounting behavior.
-3. Complete **Joints & mounts** with actual CAD points/reviewed joints, or keep
-   **Reviewed template definition** and **Load template hardpoints** from a reviewed
-   file. These are explicit vehicle coordinates, not guesses from mesh bounds.
+2. In **Materials → Physical properties**, set how the group's surfaces
+   contribute mass. For weighted sheets, save the thickness and check their
+   SolidWorks material in **Material audit**. For a weightless skin, exclude
+   its mass and choose its physical visual parent. Weightless skins have no
+   independent collision structure or detachable mounting behavior.
+3. Complete **Joints & mounts** with actual CAD points and reviewed joints. If you
+   have a reviewed file with explicit vehicle coordinates, open **Joints →
+   Definition**, choose **Reviewed template definition**, and use **Load template
+   hardpoints**.
    Include the resulting mounting plan before fresh frame calibration.
 4. **Refresh tagged CAD**, then **Regenerate physics / package**. The worker checks
    the role inventory, mount plan, CAD properties and source hashes. A changed
    frame mounting plan requires fresh calibration.
-5. **Verify package** runs the appropriate native scenarios in an owned profile.
-   Full vehicle acceptance is eight scenarios repeated three times and stops on
-   the first failure. Install through **Manage project mod** after reviewing its status.
+5. In **Verify**, click **Verify scenarios** to run the full vehicle checks in
+   a dedicated BeamNG profile. The suite runs eight scenarios three times each
+   and stops on the first failure. Review the result before installing through
+   **Manage project mod**.
+
+When a mirrored suspension part contains both the seed bodies and their mirrored
+copies, select the bodies that belong on that corner. A left arm captured again
+under the right arm follows the right suspension in the game. Its mass and inertia
+also enter the right arm's physics. Correct the physical CAD assignment and
+regenerate the vehicle to repair both.
+
+A stiff detachable sheet keeps the CAD appearance and each authored bolt
+location. Its collision outline can use a nearby bolt as a vertex. The component
+report gives the outline or surface tolerance, node count and mass fit. Use
+the mount and driving recordings to check release behaviour under load.
 
 The operations below deliberately have different effects:
 
@@ -45,8 +58,8 @@ The operations below deliberately have different effects:
 | Reset to imported template | Restored from the original imported receipt; current project namespace retained | Baseline component snapshot restored | Baseline appearance restored; later edits discarded |
 
 If you accidentally assigned bodies in **CAD assignment** while attempting an
-appearance-only trial, use **Vehicle setup / MVP → Reset to imported template**
-in the **Project** section at the top of the page.
+appearance-only trial, use **Physics import → Reset to imported template** in the docked project tools, or
+**Project files → Reset to imported template** in the floating window.
 It restores the original template's component list, hardpoint definition and
 packaged physics, removing added groups, later appearance edits and custom
 mounting-point/connection edits from the active project. It leaves CAD documents,
@@ -93,7 +106,7 @@ lock-to-lock travel requires a separately established steering ratio. See
 
 ## Import a reviewed baseline
 
-Choose **Import physics template** and select the source package's actual build receipt. Import creates a separate project namespace. Keep the source package directory intact because the receipt checks its package and provenance.
+In **Physics import** (or **Project files** in the floating window), choose **Import physics template** and select the source package's actual build receipt. Import creates a separate project namespace. Keep the source package directory intact because the receipt checks its package and provenance.
 
 Replace and align appearance by component role, save visual assignments, then **Package saved appearances**. The new mesh does not supply new physical properties until an explicit property refit or regeneration. A template's passed tests describe that recorded configuration, not a newly recalibrated vehicle.
 

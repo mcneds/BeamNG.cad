@@ -32,6 +32,25 @@ class VehicleMeasurementTests(unittest.TestCase):
                 (root/'render_meshes.json').write_text(json.dumps(evidence))
                 self.assertEqual(rendered_meshes_loaded(root,manifest,dict(job_id='current')),expected)
 
+    def test_fitted_coilover_needs_separator_prop_and_both_spring_flexbodies(self):
+        from frame_harness.vehicle import rendered_meshes_loaded
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary)
+            pieces={kind:[kind] for kind in ('housing','shaft','separator','main_spring','tender_spring')}
+            manifest=dict(component_meshes={'shock':list(pieces)},coilover_render={'shock':dict(meshes=pieces)})
+            props=dict(housing=True,shaft=True,separator=True)
+            vertices=dict(main_spring=80,tender_spring=60)
+            fixtures=[
+                (props,vertices,True),
+                (props|dict(separator=False),vertices|dict(separator=25),False),
+                (props|dict(tender_spring=True),vertices|dict(tender_spring=0),False),
+                (props,vertices|dict(main_spring=0),False),
+            ]
+            for shown,counts,expected in fixtures:
+                evidence=dict(job_id='current',success=True,vertices=counts,props=shown)
+                (root/'render_meshes.json').write_text(json.dumps(evidence))
+                self.assertEqual(rendered_meshes_loaded(root,manifest,dict(job_id='current')),expected)
+
     def test_missing_or_stale_rendered_component_is_rejected(self):
         from frame_harness.vehicle import rendered_meshes_loaded
         with tempfile.TemporaryDirectory() as temporary:
@@ -77,6 +96,13 @@ class VehicleMeasurementTests(unittest.TestCase):
             for value,status in [(2.,'passed'),(.8,'failed'),(None,'failed')]:
                 (root/'compiled.json').write_text(json.dumps(dict(mass_kg=10,actual_nodes={'a':dict(mass_kg=value),'b':dict(mass_kg=2.)})))
                 self.assertEqual(analyze(root,manifest,'settle',dict(status='completed',samples=31))['status'],status)
+            manifest['wheels']['FL']['mass_allocation']=dict(model='cad_body_roles')
+            manifest['numerical_mass']=dict(nodes={'a':dict(target_kg=2.),'b':dict(target_kg=3.)})
+            for outboard,expected in [(3.,True),(2.,False)]:
+                (root/'compiled.json').write_text(json.dumps(dict(mass_kg=10,actual_nodes={
+                    'a':dict(mass_kg=2.),'b':dict(mass_kg=outboard)})))
+                result=analyze(root,manifest,'settle',dict(status='completed',samples=31))
+                self.assertEqual(result['checks']['FL_loaded_axle_mass'],expected)
 
     def test_all_loaded_support_floors_are_checked_independently_of_total_mass(self):
         with tempfile.TemporaryDirectory() as temporary:

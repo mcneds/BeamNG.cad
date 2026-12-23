@@ -24,12 +24,15 @@ export function groupFor(slug){
 }
 // Track published datasets and the programs that produce/render each plot too.
 definitions['frame-generation'].sources.push('website/public/assets/wrapping', 'tools/generate-docs-wrap.py', 'tools/docs-wrap-blender.py', 'tools/generate-docs-graph.py', 'website/src/lib/wrap-viewer.ts', 'website/src/components/explainers/WrapExplorer.astro');
-definitions['frame-calibration'].sources.push('website/src/data/frame-tuning.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/TuningExplorer.astro');
+definitions['frame-calibration'].sources.push('dependencies/cad-calibration/Test Harness/frame_harness/member_stiffness.py', 'website/src/data/frame-tuning.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/TuningExplorer.astro');
 definitions['mate-compilation'].sources.push('website/src/data/mate-compilation.json', 'tools/generate-docs-evidence.py', 'website/src/components/explainers/MateExplorer.astro');
 definitions['vehicle-generation'].sources.push('website/src/lib/explainers.ts', 'website/src/components/explainers/SpringExplorer.astro');
 definitions.verification.sources.push('website/src/data', 'website/src/components/explainers/EvidenceChart.astro');
 definitions.verification.sources.push('tools/probe-drive-execution.py', 'tools/steady_speed_control.py', 'tools/analyze-low-speed.py', 'tools/analyze-suspension-frequency.py');
+definitions.verification.sources.push('tools/whoops_course.py', 'tools/whoops_course.lua');
 definitions.verification.sources.push('tools/probe-driveline.py', 'tests/test_driveline.py');
+definitions.verification.sources.push('tools/probe-panel-pull.py', 'tools/panel-pull-recorder.lua', 'tools/analyze-panel-pull-trace.py');
+definitions.verification.sources.push('tools/probe-crash-instability.py', 'tests/test_panel_pull_probe.py');
 for(const group of ['frame-generation','frame-calibration','mate-compilation'])definitions[group].sources.push('website/src/components/explainers/explorers.css');
 definitions.website.sources.push('website/scripts/doc-evidence.mjs','website/scripts/remark-doc-evidence.mjs','website/scripts/check-links.mjs','website/src/components/ReviewedPageTitle.astro');
 definitions.website.sources.push('website/src/components/ReviewedMarkdownContent.astro');

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -35,6 +36,8 @@ namespace BeamNG.Cad.Preparation
             [DataMember] public string Id,Name,Part;
             [DataMember] public List<string> SourceBodies=new List<string>();
             [DataMember] public List<string> CopiedBodies=new List<string>();
+            // Hidden reference bodies remain in the native part and in the copy map.
+            [DataMember(EmitDefaultValue=false)] public List<string> HiddenSourceBodies;
             [DataMember] public Dictionary<string,string[]> Scopes=new Dictionary<string,string[]>();
             [DataMember] public string ComponentReference;
             [DataMember] public List<Group> Members=new List<Group>();
@@ -123,7 +126,8 @@ namespace BeamNG.Cad.Preparation
         }
         private static double[] Color(VisualAppearance appearance)=>new[]{appearance.BaseColor[0],appearance.BaseColor[1],appearance.BaseColor[2],.3,.8,.3,1-appearance.Roughness,1-appearance.BaseColor[3],0};
         private static string FaceKey(Face2 face)=>string.Join("|",((double[])face.GetBox()).Concat(new[]{face.GetArea()}).Select(x=>Math.Round(x,9).ToString("G17",CultureInfo.InvariantCulture)));
-        private BodyCopy CopyBody(Tuple<Component2,Body2> pair,List<string> notes)
+        private BodyCopy CopyBody(Tuple<Component2,Body2> pair,Dictionary<RenderMaterial,NativeAppearance> native,List<string> notes,
+            Action<int,int> capturingFace)
         {
             // Rebind detached appearances/materials to destination entities rather
             // than carrying native attributes owned by the source document.
@@ -135,11 +139,13 @@ namespace BeamNG.Cad.Preparation
                 // Never stamp face IDs or appearance properties on the source body.
                 var reader=new SolidWorksAppearances(app,pair.Item1,pair.Item2,appearanceScene);
                 var colors=((object[])pair.Item2.GetFaces()).Cast<Face2>().ToLookup(FaceKey);
-                var native=new List<Tuple<RenderMaterial,NativeAppearance>>();
                 var result=new BodyCopy {Geometry=copy};
                 var capturedFaces=new List<Tuple<Face2,double[],NativeAppearance>>();
-                foreach(Face2 face in (object[])copy.GetFaces())
+                var faces=(object[])copy.GetFaces();
+                for(var index=0;index<faces.Length;index++)
                 {
+                    capturingFace(index+1,faces.Length);
+                    var face=(Face2)faces[index];
                     var originals=colors[FaceKey(face)].ToArray();var matches=originals.Select(reader.Read).ToArray();
                     var faceId=++nextCopiedFaceId;
                     face.SetFaceId(faceId); // Unique throughout this generated part, never on source geometry.
@@ -149,8 +155,8 @@ namespace BeamNG.Cad.Preparation
                         var finish=reader.ReadNative(originals[0]);
                         if(finish!=null)
                         {
-                            captured=native.FirstOrDefault(n=>app.IsSame(n.Item1,finish)==(int)swObjectEquality.swObjectSame)?.Item2;
-                            if(captured==null){captured=new NativeAppearance(finish);native.Add(Tuple.Create(finish,captured));}
+                            if(!native.TryGetValue(finish,out captured))
+                                native.Add(finish,captured=new NativeAppearance(finish));
                             result.NativeFinishes.Add(faceId,captured);
                         }
                         capturedFaces.Add(Tuple.Create(face,color,captured));
@@ -203,16 +209,34 @@ namespace BeamNG.Cad.Preparation
             var receiptPath=Path.Combine(folder,"working-assembly.json");JsonFile.Write(receiptPath,receipt);
             var owned=new List<ModelDoc2>();ModelDoc2 assembly=null;
             var success=false;
+            using var checkpoints=new StreamWriter(Path.Combine(folder,"companion-progress.log")) {AutoFlush=true};
+            void Log(string subject,string stage)
+            {
+                checkpoints.WriteLine(DateTime.UtcNow.ToString("O",CultureInfo.InvariantCulture)+" "+subject+" | "+stage);
+            }
             try
             {
                 using(var quiet=new MaterialUiUpdateScope(app))
                 {
                     quiet.CoverDocumentTransitions();
+                    void ReportProgress(int value,string message)
+                    {
+                        quiet.SetStatus(message);
+                        progress?.Invoke(value,message);
+                    }
                     for(var index=0;index<snapshot.Components.Count;index++)
                     {
                         token.ThrowIfCancellationRequested();var c=snapshot.Components[index];
-                        progress?.Invoke(index*80/snapshot.Components.Count,"Copying "+c.Name+" ("+(index+1)+" / "+snapshot.Components.Count+")");
-                        quiet.SetStatus("Creating working assembly: "+c.Name);
+                        void Report(string stage)=>ReportProgress(index*80/snapshot.Components.Count,c.Name+" · "+stage);
+                        var faceProgress=Stopwatch.StartNew();
+                        void ReportFace(string stage,int face,int total,bool boundary)
+                        {
+                            if(!boundary&&faceProgress.ElapsedMilliseconds<100)return;
+                            Report(stage+" · face "+face+" of "+total);
+                            faceProgress.Restart();
+                        }
+                        void Checkpoint(string stage)=>Log(c.Name,stage);
+                        Report("resolving assignments (group "+(index+1)+" of "+snapshot.Components.Count+")");
                         Activate(source);
                         var group=new Group {Id=c.Id,Name=c.Name};
                         var unique=new Dictionary<string,Tuple<Component2,Body2>>();
@@ -230,14 +254,24 @@ namespace BeamNG.Cad.Preparation
                         try
                         {
                             var materials=new SolidWorksMaterials(app);
+                            var native=new Dictionary<RenderMaterial,NativeAppearance>();
+                            Checkpoint("Copying "+unique.Count+" bodies");
                             foreach(var pair in unique)
                             {
                                 token.ThrowIfCancellationRequested();
+                                var bodyNumber=copies.Count+1;
+                                var bodyStage="body "+bodyNumber+" of "+unique.Count;
+                                if(copies.Count%16==0||bodyNumber==unique.Count)
+                                    Report("copying "+bodyStage);
                                 var material=materials.Read(pair.Value.Item1,pair.Value.Item2,pair.Key);
                                 // Preserve a missing/unsupported assignment as such, never substitute steel.
                                 if(material.Error!=null)receipt.Notes.Add(c.Name+" / "+pair.Value.Item2.Name+": "+material.Error);
-                                copies.Add(Tuple.Create(pair.Key,CopyBody(pair.Value,receipt.Notes),material));
+                                var captureStage="capturing appearances · "+bodyStage;
+                                var copy=CopyBody(pair.Value,native,receipt.Notes,
+                                    (face,total)=>ReportFace(captureStage,face,total,bodyNumber==1&&face==1));
+                                copies.Add(Tuple.Create(pair.Key,copy,material));
                             }
+                            Checkpoint("Importing "+copies.Count+" bodies");
                             // These generated parts need geometry/material APIs,
                             // not document windows. Restore the creation setting
                             // immediately, including when native creation fails.
@@ -249,6 +283,8 @@ namespace BeamNG.Cad.Preparation
                             foreach(var copy in copies)
                             {
                                 token.ThrowIfCancellationRequested();
+                                if(bodyIndex%16==0||bodyIndex+1==copies.Count)
+                                    Report("importing body "+(bodyIndex+1)+" of "+copies.Count);
                                 var feature=((PartDoc)part).CreateFeatureFromBody3(copy.Item2.Geometry,false,(int)swCreateFeatureBodyOpts_e.swCreateFeatureBodyCheck) as Feature;
                                 if(feature==null)throw new InvalidOperationException(c.Name+": native body import failed.");
                                 var body=(Body2)feature.GetBody();
@@ -267,38 +303,77 @@ namespace BeamNG.Cad.Preparation
                                 imported.Add(Tuple.Create(bodyName,copy.Item2));
                             }
                             // Commit imported topology before binding appearances.
+                            Report("saving imported geometry");Checkpoint("Saving imported geometry");
                             part.ClearSelection2(true);part.ForceRebuild3(false);Save(part,group.Part);
+                            Checkpoint("Imported geometry saved");
                             var savedBodies=((object[])((PartDoc)part).GetBodies2((int)swBodyType_e.swAllBodies,false))
                                 .Cast<Body2>().ToDictionary(b=>b.Name);
                             // Restore visual finishes after all body imports and
                             // physical material assignments have completed.
-                            foreach(var importedBody in imported)
+                            Report("matching appearances on "+imported.Count+" bodies");Checkpoint("Matching appearances");
+                            var nativeFaces=new Dictionary<NativeAppearance,List<Face2>>();
+                            for(var importedIndex=0;importedIndex<imported.Count;importedIndex++)
                             {
                                 token.ThrowIfCancellationRequested();
+                                var importedBody=imported[importedIndex];
                                 var body=savedBodies[importedBody.Item1];var copied=importedBody.Item2;var finishes=copied.Finishes;
-                                var nativeFaces=new Dictionary<NativeAppearance,List<Face2>>();
-                                foreach(Face2 face in (object[])body.GetFaces())
+                                var facesOnBody=(object[])body.GetFaces();
+                                var matchStage="matching appearances · body "+(importedIndex+1)+" of "+imported.Count;
+                                for(var faceIndex=0;faceIndex<facesOnBody.Length;faceIndex++)
                                 {
-                                    var values=finishes[FaceKey(face)].ToArray();
+                                    ReportFace(matchStage,faceIndex+1,facesOnBody.Length,importedIndex==0&&faceIndex==0);
+                                    var face=(Face2)facesOnBody[faceIndex];
+                                    var key=FaceKey(face);
                                     if(copied.FaceColors.TryGetValue(face.GetFaceId(),out var color))face.MaterialPropertyValues=color;
-                                    else if(values.Length>0&&values.All(v=>v.SequenceEqual(values[0])))face.MaterialPropertyValues=values[0];
-                                    else receipt.Notes.Add(c.Name+" / "+body.Name+": an imported face finish could not be mapped uniquely.");
-                                    var candidates=copied.NativeKeys[FaceKey(face)].Distinct().ToArray();
-                                    if(!copied.NativeFinishes.TryGetValue(face.GetFaceId(),out var finish)&&candidates.Length==1)finish=candidates[0];
+                                    else
+                                    {
+                                        var values=finishes[key].ToArray();
+                                        if(values.Length>0&&values.All(v=>v.SequenceEqual(values[0])))face.MaterialPropertyValues=values[0];
+                                        else receipt.Notes.Add(c.Name+" / "+body.Name+": an imported face finish could not be mapped uniquely.");
+                                    }
+                                    if(!copied.NativeFinishes.TryGetValue(face.GetFaceId(),out var finish))
+                                    {
+                                        var candidates=copied.NativeKeys[key].Distinct().ToArray();
+                                        if(candidates.Length==1)finish=candidates[0];
+                                    }
                                     if(finish!=null)
                                     {if(!nativeFaces.TryGetValue(finish,out var faces))nativeFaces.Add(finish,faces=new List<Face2>());faces.Add(face);}
                                 }
-                                foreach(var finish in nativeFaces)finish.Key.Apply(part,finish.Value,folder,receipt.Notes);
                             }
+                            Checkpoint("Matched "+nativeFaces.Count+" native appearances");
+                            var appearanceIndex=0;
+                            foreach(var finish in nativeFaces)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                var stage="appearance "+(++appearanceIndex)+" of "+nativeFaces.Count;
+                                var faceCount=finish.Value.Count;
+                                Report("preparing "+stage);Checkpoint("Applying "+stage+" to "+faceCount+" faces");
+                                var applyStage="applying "+stage;
+                                finish.Key.ApplyWithProgress(part,finish.Value,folder,receipt.Notes,
+                                    face=>ReportFace(applyStage,face,faceCount,face==1||face==faceCount),
+                                    ()=>Report("registering "+stage));
+                                Checkpoint("Applied "+stage);
+                            }
+                            if(nativeFaces.Count>0)
+                            {
+                                Report("refreshing graphics");Checkpoint("Refreshing graphics");
+                                part.Extension.UpdateRenderMaterialsInSceneGraph(true);
+                                part.SetSaveFlag();
+                                Checkpoint("Graphics refreshed");
+                            }
+                            Report("saving appearances");Checkpoint("Saving appearances");
                             part.ClearSelection2(true);int finishError=0,finishWarning=0;
                             if(!part.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent,ref finishError,ref finishWarning)||finishError!=0)
                                 throw new IOException("Could not save copied appearances: "+group.Part+" ("+finishError+").");
+                            Checkpoint("Appearances saved");
                             // Closing an active generated part makes SolidWorks
                             // destroy its window and implicitly choose the next
                             // document in one native callback. Activate the stable
                             // source first, then close the now inactive copy.
+                            Report("closing working part");Checkpoint("Closing working part");
                             Activate(source);
                             app.CloseDoc(part.GetTitle());owned.Remove(part);
+                            Checkpoint("Working part closed");
                             receipt.Groups.Add(group);JsonFile.Write(receiptPath,receipt);
                         }
                         finally {foreach(var copy in copies)Marshal.ReleaseComObject(copy.Item2.Geometry);}
@@ -312,7 +387,8 @@ namespace BeamNG.Cad.Preparation
                         progress?.Invoke(100,"Moving member parts copied");
                         return new Result {ReceiptPath=receiptPath};
                     }
-                    progress?.Invoke(82,"Assembling tagged groups");quiet.SetStatus("Assembling tagged groups");
+                    ReportProgress(82,"Assembling tagged groups");
+                    Log("Assembly","Assembling tagged groups");
                     assembly=(ModelDoc2)app.NewDocument(assemblyTemplate,0,0,0)??throw new InvalidOperationException("Could not create working assembly.");owned.Add(assembly);
                     if((((AssemblyDoc)assembly).GetComponents(false) as object[])?.Length>0)
                         throw new InvalidOperationException("Choose an empty default assembly template before creating a working assembly.");
@@ -320,9 +396,11 @@ namespace BeamNG.Cad.Preparation
                     var newSelection=new FrameSelection(app,assembly,true);
                     var configuration=assembly.ConfigurationManager.ActiveConfiguration.Name;
                     var instances=new Dictionary<string,Component2>();
-                    foreach(var group in receipt.Groups)
+                    for(var groupIndex=0;groupIndex<receipt.Groups.Count;groupIndex++)
                     {
                         token.ThrowIfCancellationRequested();int error=0,warning=0;
+                        var group=receipt.Groups[groupIndex];
+                        ReportProgress(82,group.Name+" · inserting group "+(groupIndex+1)+" of "+receipt.Groups.Count);
                         var part=OpenBackgroundPart(group.Part,ref error,ref warning);
                         if(part==null)throw new IOException("Could not load working part: "+group.Part);owned.Add(part);
                         Activate(assembly);
@@ -333,8 +411,10 @@ namespace BeamNG.Cad.Preparation
                         app.CloseDoc(part.GetTitle());owned.Remove(part);
                     }
                     Activate(assembly);Save(assembly,path);assembly.ClearSelection2(true);
-                    foreach(var group in receipt.Groups)
+                    for(var groupIndex=0;groupIndex<receipt.Groups.Count;groupIndex++)
                     {
+                        var group=receipt.Groups[groupIndex];
+                        ReportProgress(82,group.Name+" · rebinding group "+(groupIndex+1)+" of "+receipt.Groups.Count);
                         var c=snapshot.Components.Single(item=>item.Id==group.Id);var instance=instances[group.Id];
                         group.ComponentReference=Reference(assembly,instance);
                         object info;var bodies=((object[])instance.GetBodies3((int)swBodyType_e.swAllBodies,out info)).Cast<Body2>().ToDictionary(b=>b.Name);
@@ -345,19 +425,32 @@ namespace BeamNG.Cad.Preparation
                                 return new SelectionReference {Kind="body",Name=group.Name+" / "+body.Name,Reference=Reference(assembly,body),ComponentReference=Reference(assembly,instance)};
                             }).ToList();
                             var ids=newSelection.BodyIds(new FrameAssignment {Configuration=configuration,Selections=refs});
-                            if(scope.Key=="cad"){c.Selections=refs;c.BodyIds=ids;c.Configuration=configuration;c.CadSourceDocument=path;}
+                            if(scope.Key=="cad")
+                            {
+                                CoiloverMassMaterial.RemapCopiedBodies(c,scope.Value,ids);
+                                WheelBodyRole.RemapCopiedBodies(c,scope.Value,ids);
+                                c.Selections=refs;c.BodyIds=ids;c.Configuration=configuration;c.CadSourceDocument=path;
+                            }
                             else if(scope.Key=="appearance"){c.AppearanceSelections=refs;c.AppearanceConfiguration=configuration;c.AppearanceSourceDocument=path;c.AppearancePackageState="pending";}
                             else {var piece=c.AppearanceCoilover.Pieces.Single(p=>"coilover:"+p.Kind==scope.Key);piece.Selections=refs;piece.BodyIds=ids;piece.SourceDocument=path;piece.Configuration=configuration;c.AppearancePackageState="pending";}
                         }
                     }
-                    token.ThrowIfCancellationRequested();progress?.Invoke(95,"Saving working assignments");
+                    token.ThrowIfCancellationRequested();ReportProgress(95,"Saving working assignments");
                     // New documents invalidate native face references and build provenance.
                     // Keep names/IDs/connection topology and recorded positions for explicit repair.
                     foreach(var anchor in snapshot.Anchors){anchor.Status="needs_repair";anchor.References.Clear();anchor.BodyReferences?.Clear();anchor.ComponentReference=null;}
                     if(snapshot.Anchors.Count>0)receipt.Notes.Add(snapshot.Anchors.Count+" mounting points retained with their connections and recorded coordinates; use Repair selected point to bind them to the copied CAD.");
                     var copyProject=VehicleProject.Open(path);
                     copyProject.Components=snapshot.Components;copyProject.Anchors=snapshot.Anchors;copyProject.Connections=snapshot.Connections;copyProject.MvpTemplates=snapshot.MvpTemplates;
-                    copyProject.JointWorkspace=snapshot.JointWorkspace;
+                    foreach(var component in copyProject.Components)
+                    {
+                        var procedure=component.AppearanceCoilover?.Procedure;
+                        if(procedure==null)continue;
+                        procedure.Picks.Clear();
+                        procedure.NativeState=null;
+                        if(procedure.Enabled)CoiloverAppearance.Pending(component);
+                    }
+                    copyProject.JointWorkspace=snapshot.JointWorkspace.WithoutMateScan(snapshot.Anchors);
                     copyProject.Driveline=snapshot.Driveline?.Copy();
                     copyProject.JointWorkspace.Invalidate(snapshot.Components.Select(c=>c.Id),"Copied CAD needs new native joint references");
                     // A reviewed definition is editable input, but its old source identities are not acceptance evidence.
@@ -371,12 +464,14 @@ namespace BeamNG.Cad.Preparation
                     profile.Save(copyProject.ProfilePath);
                     foreach(var c in copyProject.Components.Where(c=>c.Template=="calibrated_frame"&&c.Selections.Count>0))
                         PreparationFile.Load(path).Save(new FrameAssignment {Id=c.Id,Configuration=configuration,Selections=c.Selections,Hull=c.Hull});
+                    Log("Assembly","Saving working assembly and assignments");
                     copyProject.Save();Save(assembly,path);
                     receipt.Status="completed";JsonFile.Write(receiptPath,receipt);
                     JsonFile.Write(Path.Combine(folder,"appearance-provenance.json"),receipt);success=true;
+                    Log("Assembly","Working assembly and assignments saved");
                     var result=new Result {Document=assembly,Project=copyProject,ReceiptPath=receiptPath};
                     var splitOwners=copyProject.Components.Where(c=>CoiloverAppearance.Active(c)&&AssignedCoiloverMembers(c)!=null).Select(c=>c.Id).ToArray();
-                    foreach(var c in copyProject.Components.Where(c=>CoiloverAppearance.Active(c)&&AssignedCoiloverMembers(c)==null))
+                    foreach(var c in copyProject.Components.Where(c=>CoiloverAppearance.Active(c)&&!CoiloverAppearance.IsProcedural(c)&&AssignedCoiloverMembers(c)==null))
                         receipt.Notes.Add(c.Name+": moving pieces remain combined because housing/shaft/spring assignments do not partition every physical body. Review Moving members.");
                     JsonFile.Write(receiptPath,receipt);
                     for(var i=0;i<splitOwners.Length;i++)
@@ -401,7 +496,16 @@ namespace BeamNG.Cad.Preparation
                     foreach(var document in owned.AsEnumerable().Reverse())try{app.CloseDoc(document.GetTitle());}catch{}
                     Activate(source);
                 }
-                else if(assembly!=null){Activate(assembly);assembly.ShowNamedView2("*Isometric",7);assembly.ViewZoomtofit2();assembly.GraphicsRedraw2();}
+                else if(assembly!=null)
+                {
+                    Log("Assembly","Activating saved assembly");
+                    Activate(assembly);
+                    Log("Assembly","Setting isometric view and zoom");
+                    assembly.ShowNamedView2("*Isometric",7);assembly.ViewZoomtofit2();
+                    Log("Assembly","Redrawing saved assembly");
+                    assembly.GraphicsRedraw2();
+                    Log("Assembly","Saved assembly displayed");
+                }
                 else Activate(source);
             }
         }

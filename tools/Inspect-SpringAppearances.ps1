@@ -1,5 +1,8 @@
 param([int]$SolidWorksProcessId,[string]$OutputDirectory,[string]$Destination,[string]$ComponentPattern='spring|coil|shock|damper',[string]$DocumentPath,[int]$MaximumBodies=0,[int]$MaximumFaces=6)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/SolidWorksSlot.ps1"
+$BeamNGSolidWorksLease = Enter-SolidWorksSlot -Purpose $MyInvocation.MyCommand.Name -ExistingProcessId $SolidWorksProcessId
+try {
 if([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA'){throw 'Use -STA'}
 $OutputDirectory=(Resolve-Path -LiteralPath $OutputDirectory).Path
 [void][IO.Directory]::CreateDirectory($Destination)
@@ -45,3 +48,4 @@ $refs=@('System.Core','System.Web.Extensions',(Join-Path $OutputDirectory 'Solid
 foreach($ref in $refs[2..3]){[void][Reflection.Assembly]::LoadFrom($ref)}
 Add-Type -ReferencedAssemblies $refs -TypeDefinition $code
 [SpringAppearanceInspection]::Run($SolidWorksProcessId,(Join-Path $OutputDirectory 'beamng.cad.dll'),[IO.Path]::GetFullPath($Destination))
+} finally { Exit-SolidWorksSlot $BeamNGSolidWorksLease }

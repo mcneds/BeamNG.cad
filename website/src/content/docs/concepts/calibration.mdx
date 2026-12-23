@@ -22,6 +22,15 @@ path extraction audits the individual CAD bodies, including coped and curved
 members; ambiguous geometry is rejected. Those centerlines belong only to this
 frame reference. Panel, bulk-part and vehicle mechanism generation do not require them.
 
+Reviewed flat panels extend the reference with plane-stress triangles for
+in-plane tension, compression and shear. Formed CAD midsurfaces use a faceted
+elastic shell with MITC3+ transverse shear and bending. Approved perimeter or
+inboard seam spans tie the sheet to the contacted tube sections. The graph fit
+uses the combined tube and sheet response, including the sheet's material mass
+and inertia. Welded-panel qualification covers elastic response. Flat-sheet
+local bending, weld fracture, sheet yield, and buckling are outside that
+qualification.
+
 Positive node masses fit total CAD mass, COM and inertia. A linear program
 maximizes the minimum supported node weight; the numerical fallback is reported.
 An exact-moment, strictly convex second step distributes the remaining mass
@@ -33,7 +42,7 @@ and edges. Its smooth minimax objective focuses on the worst load-case residual;
 loads sharing fixed supports reuse one matrix factorization per iteration. Every
 declared mounting patch is checked in three directions, alongside whole-frame
 flex/torsion and hinge couples. Each case faces independent acceptance checks.
-Yield capacities use independently calculated member targets and a
+Tube-only yield capacities use independently calculated member targets and a
 load-case capacity envelope. The final mass-normalized spectrum screens stability,
 and endpoint reduced masses determine damping. Final acceptance checks the response
 again after numerical spring projection. New geometry needs a new calibration;
@@ -41,10 +50,16 @@ the archived Mochi mass/node/beam counts are not targets for another frame.
 
 An optional `elastic_seed_file` initializes spring fitting from an earlier graph
 with identical nodes and edges. The file must be part of the sealed generation
-inputs; all current reference, mass, modal and yield checks run again. The optional
+inputs. A generation with `verify_fitted_seed: true` checks the seed's fitted
+node masses and spring coefficients directly. The evaluator checks graph
+identity, CAD mass, centre of mass and inertia, the highest mode, and the
+current load cases. Each local mount must satisfy the tighter ceiling from the
+original and fitted mass allocations. Passing these offline checks qualifies
+the responses at the reviewed fixtures. Other load positions require their own
+checks. The optional
 `elastic_fit_target_error` stops optimization at a chosen error between zero and
-8% (default 1%). It does not change the independent 10% response acceptance limit
-or skip yield checks. Changed settings require a fresh generation directory.
+8% (default 1%). The independent 10% response acceptance limit still applies.
+Changed settings require a fresh generation directory.
 
 Mounted frames also declare [native four-node torsion bars](https://documentation.beamng.com/modding/vehicle/sections/torsionbars/)
 before calibration. Axial beams alone can leave thin structures too compliant

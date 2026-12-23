@@ -18,6 +18,7 @@ namespace BeamNG.Cad.UI
         private readonly GpuFramePreview gpu=new GpuFramePreview {Visible=false};
         private readonly Label backend=new Label {AutoSize=true,Dock=DockStyle.Bottom};
         private readonly ToolTip tips=new ToolTip();
+        private readonly bool componentPreview;
         internal bool ForceCpuPreview=false;
         private bool gpuReady;
         private readonly System.Windows.Controls.Viewport3D viewport=new System.Windows.Controls.Viewport3D {IsHitTestVisible=false};
@@ -47,30 +48,52 @@ namespace BeamNG.Cad.UI
         public FramePreviewWindow()
             :this(null){}
         internal FramePreviewWindow(ExporterSettings candidateSettings)
+            :this(candidateSettings,false){}
+        internal FramePreviewWindow(ExporterSettings candidateSettings,bool componentPreview)
         {
             this.candidateSettings=candidateSettings;
+            this.componentPreview=componentPreview;
             Text="Frame live preview";Width=850;Height=650;MinimumSize=new System.Drawing.Size(420,360);ShowInTaskbar=false;
             var toolbar=new FlowLayoutPanel {Dock=DockStyle.Top,AutoSize=true};
             capturePreview.Click+=(s,e)=>RefreshRequested?.Invoke();
             var fit=new Button {Text="Fit view",AutoSize=true};fit.Click+=(s,e)=>ResetCamera();
-            var stop=new Button {Text="Stop update",AutoSize=true};stop.Click+=(s,e)=>{CancelUpdate();state.Text="Preview update stopped. Change a setting or refresh CAD to resume.";};
             var details=new CheckBox {Text="Preview details",AutoSize=true};
             showProxy.Text="Hull";
-            toolbar.Controls.AddRange(new Control[]{capturePreview,fit,stop,showSource,showProxy,showVolume,details});
+            if(componentPreview)toolbar.Controls.AddRange(new Control[]{fit,showSource,showProxy,details});
+            else
+            {
+                var stop=new Button {Text="Stop update",AutoSize=true};
+                stop.Click+=(s,e)=>{CancelUpdate();state.Text="Preview update stopped. Change a setting or refresh CAD to resume.";};
+                toolbar.Controls.AddRange(new Control[]{capturePreview,fit,stop,showSource,showProxy,showVolume,details});
+            }
             var help=new Label {AutoSize=true,Dock=DockStyle.Bottom,Text="Drag to orbit; wheel or +/− to zoom; arrows to orbit; Home to fit. Orange: approximation or prepared edges. Grey: captured CAD."};
             var views=new Panel {Dock=DockStyle.Fill};views.Controls.Add(host);views.Controls.Add(gpu);
-            Controls.Add(views);Controls.Add(state);Controls.Add(limits);Controls.Add(toolbar);Controls.Add(help);Controls.Add(backend);
-            InitializeSearch();
+            Controls.Add(views);Controls.Add(state);
+            if(!componentPreview)Controls.Add(limits);
+            Controls.Add(toolbar);Controls.Add(help);
+            if(componentPreview)
+            {
+                Text="Component hull preview";
+                state.Text="Generate a preview for the selected component.";
+                help.Text="Drag or use arrows to orbit. Scroll or press +/− to zoom. Home fits the view. Grey shows exported CAD. Orange shows the generated result.";
+                showSource.Enabled=showProxy.Enabled=false;
+            }
+            else
+            {
+                Controls.Add(backend);
+                InitializeSearch();
+            }
             // Keep the viewport usable in a narrow native task pane. Full diagnostics
             // and approximation limits remain available without taking its whole height.
             state.AutoSize=false;state.Height=38;state.AutoEllipsis=true;
             limits.Visible=help.Visible=backend.Visible=false;
             details.CheckedChanged+=(s,e)=>{
-                limits.Visible=help.Visible=backend.Visible=details.Checked;
+                help.Visible=details.Checked;
+                limits.Visible=backend.Visible=!componentPreview&&details.Checked;
                 state.AutoSize=details.Checked;if(!details.Checked)state.Height=38;
             };
             state.TextChanged+=(s,e)=>tips.SetToolTip(state,state.Text);
-            tips.SetToolTip(showProxy,"Orange: projected preview grid or actual prepared hull edges. Prepare actual hull to confirm the estimate.");
+            tips.SetToolTip(showProxy,componentPreview?"Orange: generated component geometry.":"Orange: projected preview grid or actual prepared hull edges. Prepare actual hull to confirm the estimate.");
             tips.SetToolTip(showSource,"Grey: captured CAD. Drag to orbit; scroll to zoom; Home to fit.");
             var surface=new System.Windows.Controls.Border {Background=new SolidColorBrush(Color.FromRgb(24,29,36)),Focusable=true,Child=viewport};
             host.Child=surface;viewport.Camera=camera;viewport.Children.Add(visual);
@@ -101,6 +124,7 @@ namespace BeamNG.Cad.UI
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if(componentPreview)return;
             if(ForceCpuPreview){UseFallback("CPU fallback selected for verification.");return;}
             try{gpu.Initialize();gpuReady=true;backend.Text="GPU compute + direct rendering: "+gpu.Renderer;}
             catch(Exception error){UseFallback(error.Message);}
@@ -124,6 +148,11 @@ namespace BeamNG.Cad.UI
         private void Render()
         {
             gpu.ShowSource=showSource.Checked;gpu.ShowProxy=showProxy.Checked;gpu.ShowVolume=showVolume.Checked;gpu.Invalidate();
+            if(componentPreview)
+            {
+                showSource.Enabled=scene?.Source!=null;
+                showProxy.Enabled=scene?.Overlay!=null;
+            }
             var group=new Model3DGroup();group.Children.Add(new AmbientLight(Colors.White));
             if(scene!=null)
             {
@@ -167,7 +196,8 @@ namespace BeamNG.Cad.UI
         {
             capturePreview.Text="Start preview";
             InvalidateSearch();
-            CancelUpdate();source=null;scene=null;gpu.ClearSnapshot();Render();state.Text=reason+" Refresh CAD to update the preview.";
+            CancelUpdate();source=null;scene=null;gpu.ClearSnapshot();Render();
+            state.Text=componentPreview?reason:reason+" Refresh CAD to update the preview.";
         }
         internal void SetMessage(string text){if(!stopped)state.Text=text;}
         private async void UpdateProxy()
@@ -197,8 +227,19 @@ namespace BeamNG.Cad.UI
             finally{if(entered)worker.Release();if(ReferenceEquals(pending,local))pending=null;local.Dispose();}
         }
         internal Task ShowExactAsync(string file,CancellationToken token)
-            =>PreviewUiThread.Run(this,async ()=>{await ShowExactCoreAsync(file,token);return true;});
-        private async Task ShowExactCoreAsync(string file,CancellationToken token)
+            =>PreviewUiThread.Run(this,async ()=>{await ShowExactCoreAsync(file,null,null,token);return true;});
+        internal Task ShowComponentAsync(string file,string geometryFolder,ComponentPreviewKind kind,CancellationToken token)
+        {
+            if(stopped)return Task.FromCanceled(new CancellationToken(true));
+            CancelUpdate();
+            var version=revision;
+            return PreviewUiThread.Run(this,async ()=>{
+                if(version!=revision)throw new OperationCanceledException();
+                await ShowExactCoreAsync(file,geometryFolder,kind,token);
+                return true;
+            });
+        }
+        private async Task ShowExactCoreAsync(string file,string geometryFolder,ComponentPreviewKind? kind,CancellationToken token)
         {
             InvalidateSearch();
             CancelUpdate();var version=revision;var context=scene;
@@ -207,12 +248,24 @@ namespace BeamNG.Cad.UI
                 pending=local;bool entered=false;
                 try
                 {
-                    state.Text="Loading prepared hull into viewport…";
+                    state.Text=kind.HasValue?"Loading component preview…":"Loading prepared hull into viewport…";
                     await worker.WaitAsync(local.Token);entered=true;
                     if(context==null&&source!=null)
                         context=await Task.Run(()=>PreviewGeometry.Proxy(source,options,local.Token),local.Token);
-                    var result=await Task.Run(()=>PreviewGeometry.Exact(file,context,local.Token),local.Token);
-                    if(stopped||version!=revision)return;
+                    var result=await Task.Run(()=>kind.HasValue
+                        ?PreviewGeometry.ComponentExact(file,geometryFolder,kind.Value,local.Token)
+                        :PreviewGeometry.Exact(file,context,local.Token),local.Token);
+                    if(stopped||version!=revision)
+                    {
+                        if(kind.HasValue)throw new OperationCanceledException();
+                        return;
+                    }
+                    local.Token.ThrowIfCancellationRequested();
+                    if(kind.HasValue)
+                    {
+                        showProxy.Text=kind==ComponentPreviewKind.Rigid?"Nodes":kind==ComponentPreviewKind.Visual?"Surface":"Hull";
+                        ResetCamera();
+                    }
                     gpu.Visible=false;host.Visible=true;scene=result;Render();state.Text=result.Summary;UpdateVolumeAvailability();
                 }
                 finally{if(entered)worker.Release();if(ReferenceEquals(pending,local))pending=null;}
@@ -224,6 +277,11 @@ namespace BeamNG.Cad.UI
             {
                 stopped=true;CancelUpdate();debounce.Dispose();tips.Dispose();source=null;scene=null;
                 StopSearch();SearchControls?.Dispose();
+                if(componentPreview)
+                {
+                    foreach(var control in new Control[]{capturePreview,showVolume,limits,backend,searchQuality,
+                        suggestions,searchMessage,findHull,applyHull,checkHull,applyStatus})control.Dispose();
+                }
                 visual.Content=null;viewport.Children.Clear();host.Child=null;
                 // In-flight tasks release the semaphore and their CTS themselves.
             }
